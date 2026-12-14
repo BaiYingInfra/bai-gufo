@@ -171,3 +171,7 @@ token. At scale 1, measured for SC117 and trial-217 only, prefill and AR
 decode stayed within 0.2 points. MTP decode rose to +1.8% for SC117 (25/25
 drafts accepted) and +14.9% for trial-217, whose 24/24 against stock's 25/25
 costs one more verification cycle.
+
+## Radeon 8060S (gfx1151)
+
+[Qwen4 UD-Q4_K_M on Ryzen AI Max+ 395, December 11, 2026](395-8060S性能优化报告-20261211.md) covers the ROCm kernels, Turbo mode, cache tests and per-run measurements.

@@ -1,0 +1,40 @@
+================ WAVE 4 TURBO: QUALITY (4/4) ================
+[quality:gufo] Starting server (ctx=65536, MTP=ON)...
+[quality:gufo] Running moe_zh (think=True, max_tokens=2048)...
+  -> ok=True finish=length gen=2048 tg=96.32 t/s check={'length_chars': 1898}
+[quality:gufo] Running code_py (think=True, max_tokens=4096)...
+  -> ok=True finish=stop gen=3074 tg=116.23 t/s check={'has_def': True, 'has_doctest': True}
+[quality:gufo] Running strict_json (think=False, max_tokens=128)...
+  -> ok=True finish=stop gen=11 tg=113.88 t/s check={'exact_match': True, 'has_fence': False, 'valid_json_raw': True}
+[quality:gufo] Running needle_32k (think=False, max_tokens=128)...
+  -> ok=True finish=stop gen=6 tg=67.4 t/s check={'found_code': True}
+
+================ WAVE 4 TURBO: SPEC (32K MTP OFF vs ON) ================
+[spec:gufo] Starting server (ctx=32768, MTP=OFF)...
+[spec:gufo] MTP=off r1 (warmup): ok=True pp=2324.68 t/s tg=71.72 t/s ttft=0.2247s draft=0/0 gtt=29102MiB
+[spec:gufo] MTP=off r2 (hot): ok=True pp=2525.44 t/s tg=71.93 t/s ttft=0.2072s draft=0/0 gtt=29102MiB
+[spec:gufo] MTP=off r3 (hot): ok=True pp=2546.81 t/s tg=71.89 t/s ttft=0.2055s draft=0/0 gtt=29169MiB
+[spec:gufo] Starting server (ctx=32768, MTP=ON)...
+[spec:gufo] MTP=on r1 (warmup): ok=True pp=2282.32 t/s tg=106.25 t/s ttft=0.2293s draft=278/403 gtt=30106MiB
+[spec:gufo] MTP=on r2 (hot): ok=True pp=2451.7 t/s tg=107.25 t/s ttft=0.2129s draft=281/406 gtt=30106MiB
+[spec:gufo] MTP=on r3 (hot): ok=True pp=2481.58 t/s tg=112.16 t/s ttft=0.211s draft=299/424 gtt=30091MiB
+
+================ WAVE 4 TURBO: CONC (MTP OFF, N=1,2,4) ================
+[conc:gufo] Starting server (ctx=16384, parallel=4, MTP=OFF)...
+[conc:gufo] N=1 r1 (warmup): ok=1/1 agg_total=59.43 t/s agg_dec=69.4 t/s stream_dec=69.51 t/s ttft=0.619s wall=4.3073s
+[conc:gufo] N=1 r2 (hot): ok=1/1 agg_total=59.47 t/s agg_dec=69.46 t/s stream_dec=69.56 t/s ttft=0.619s wall=4.3046s
+[conc:gufo] N=1 r3 (hot): ok=1/1 agg_total=59.5 t/s agg_dec=69.45 t/s stream_dec=69.55 t/s ttft=0.617s wall=4.3027s
+[conc:gufo] N=2 r1 (warmup): ok=2/2 agg_total=83.98 t/s agg_dec=93.39 t/s stream_dec=54.38 t/s ttft=0.97s wall=6.0968s
+[conc:gufo] N=2 r2 (hot): ok=2/2 agg_total=83.06 t/s agg_dec=92.43 t/s stream_dec=53.91 t/s ttft=0.981s wall=6.1644s
+[conc:gufo] N=2 r3 (hot): ok=2/2 agg_total=83.54 t/s agg_dec=92.69 t/s stream_dec=53.88 t/s ttft=0.959s wall=6.1285s
+[conc:gufo] N=4 r1 (warmup): ok=4/4 agg_total=107.6 t/s agg_dec=114.89 t/s stream_dec=37.73 t/s ttft=1.712s wall=9.5167s
+[conc:gufo] N=4 r2 (hot): ok=4/4 agg_total=106.74 t/s agg_dec=114.01 t/s stream_dec=37.3 t/s ttft=1.719s wall=9.5937s
+[conc:gufo] N=4 r3 (hot): ok=4/4 agg_total=106.61 t/s agg_dec=113.85 t/s stream_dec=37.27 t/s ttft=1.721s wall=9.6049s
+
+================ WAVE 4 TURBO: CONC WITH MTP ON (N=4, N=8) ================
+[conc-mtp:N=4] r1: ok=4/4 agg_total=115.79 t/s agg_dec=124.82 t/s stream_dec=46.25 t/s ttft=1.944s wall=8.844s
+[conc-mtp:N=4] r2: ok=4/4 agg_total=120.38 t/s agg_dec=130.10 t/s stream_dec=47.22 t/s ttft=1.915s wall=8.506s
+[conc-mtp:N=4] r3: ok=4/4 agg_total=119.78 t/s agg_dec=129.52 t/s stream_dec=47.22 t/s ttft=1.936s wall=8.549s
+[conc-mtp:N=8] r1: ok=8/8 agg_total=138.28 t/s agg_dec=144.51 t/s stream_dec=29.39 t/s ttft=3.485s wall=14.810s
+[conc-mtp:N=8] r2: ok=8/8 agg_total=137.35 t/s agg_dec=143.63 t/s stream_dec=29.55 t/s ttft=3.426s wall=14.911s
+[conc-mtp:N=8] r3: ok=8/8 agg_total=139.42 t/s agg_dec=146.11 t/s stream_dec=30.86 t/s ttft=3.458s wall=14.689s

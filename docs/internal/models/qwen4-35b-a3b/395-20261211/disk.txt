@@ -1,0 +1,2 @@
+[disk-cache] Cold 32K: ok=True ttft=9.7233s pp=3302.9 t/s tg=97.21 t/s
+[disk-cache] Post-Restart 32K Hit: ok=True ttft=0.3435s cached=32164 tg=93.47 t/s

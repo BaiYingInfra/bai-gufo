@@ -1,0 +1,15 @@
+=== WAVE 4C TURBO AR BENCH ===
+  ,___,   gufo development
+  (◉,◉)   Fast LLM & DiT inference · gfx1151
+Model loaded in 6661 ms (success).
+| model                            |       size | backend    |               test |                   t/s |
+| -------------------------------- | ---------- | ---------- | ------------------ | --------------------- |
+| Qwen4-35B-A3B                    |  32.77 GiB | ROCm (HIP) |             pp2048 |       3656.71 ± 8.15 |
+| Qwen4-35B-A3B                    |  32.77 GiB | ROCm (HIP) |             pp8192 |       3701.49 ± 2.56 |
+| Qwen4-35B-A3B                    |  32.77 GiB | ROCm (HIP) |              tg128 |         73.47 ± 0.54 |
+| Qwen4-35B-A3B                    |  32.77 GiB | ROCm (HIP) |     pp2048 @ d8192 |       3482.24 ± 5.75 |
+| Qwen4-35B-A3B                    |  32.77 GiB | ROCm (HIP) |     pp8192 @ d8192 |       3603.68 ± 5.56 |
+| Qwen4-35B-A3B                    |  32.77 GiB | ROCm (HIP) |      tg128 @ d8192 |         70.52 ± 0.29 |
+| Qwen4-35B-A3B                    |  32.77 GiB | ROCm (HIP) |    pp2048 @ d32768 |      3317.20 ± 11.36 |
+| Qwen4-35B-A3B                    |  32.77 GiB | ROCm (HIP) |    pp8192 @ d32768 |       3448.44 ± 8.57 |
+| Qwen4-35B-A3B                    |  32.77 GiB | ROCm (HIP) |     tg128 @ d32768 |         69.82 ± 0.29 |
