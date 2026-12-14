@@ -175,3 +175,5 @@ costs one more verification cycle.
 ## Radeon 8060S (gfx1151)
 
 [Qwen4 UD-Q4_K_M on Ryzen AI Max+ 395, December 11, 2026](395-8060S性能优化报告-20261211.md) covers the ROCm kernels, Turbo mode, cache tests and per-run measurements.
+
+[December 14 prefetch measurements](395-20261214/README.md) on UD-Q4_K_M with Turbo enabled gave 84.52 tok/s for tg128, 119.48 tok/s for single-session HTTP MTP and 3,685.82 tok/s for pp2048. Turbo still fails the 1,024-token numerical check.

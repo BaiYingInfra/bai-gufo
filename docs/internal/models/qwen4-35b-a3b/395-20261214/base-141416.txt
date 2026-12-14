@@ -1,0 +1,7 @@
+Model loaded in 5309 ms (success).
+| Qwen4-35B-A3B                    |  32.77 GiB | ROCm (HIP) |             pp2048 |      3697.61 ± 20.39 |
+Qwen4-35B-A3B tg depth=0 cycles=0 drafted=0 accepted=0 lookup_proposed=0 lookup_accepted=0 output_sha256=13ed3942cd558e25ac9a79778706a208b26dcee08fce666f41a768aed3606757
+Qwen4-35B-A3B tg depth=0 cycles=0 drafted=0 accepted=0 lookup_proposed=0 lookup_accepted=0 output_sha256=13ed3942cd558e25ac9a79778706a208b26dcee08fce666f41a768aed3606757
+Qwen4-35B-A3B tg depth=0 cycles=0 drafted=0 accepted=0 lookup_proposed=0 lookup_accepted=0 output_sha256=13ed3942cd558e25ac9a79778706a208b26dcee08fce666f41a768aed3606757
+Qwen4-35B-A3B tg depth=0 cycles=0 drafted=0 accepted=0 lookup_proposed=0 lookup_accepted=0 output_sha256=13ed3942cd558e25ac9a79778706a208b26dcee08fce666f41a768aed3606757
+| Qwen4-35B-A3B                    |  32.77 GiB | ROCm (HIP) |              tg128 |         72.89 ± 0.20 |
