@@ -1835,7 +1835,10 @@ void Executor::Prefetch(std::uint32_t n_tokens, const DeviceTensor* a,
   if (hipEventRecord(prefetch_fork_, stream_) != hipSuccess ||
       hipStreamWaitEvent(prefetch_stream_, prefetch_fork_, 0) != hipSuccess)
     return;
-  PrefetchRangesKernelLaunch(ranges, kPrefetchBlocks, prefetch_stream_);
+  // Qwen4-35B-A3B on 8060S benefits from more concurrent cache fills.
+  const bool wide = config().hidden_size == 2048 && config().hc_low_rank == 256;
+  PrefetchRangesKernelLaunch(ranges, wide ? 32 : kPrefetchBlocks,
+                             prefetch_stream_);
   prefetch_pending_ = true;
 }
 
