@@ -1,6 +1,7 @@
 #ifndef GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_DEVICE_MODEL_HPP_
 #define GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_DEVICE_MODEL_HPP_
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <gufo/ext/families/qwen/draft_vocab/draft_vocab.hpp>
@@ -39,6 +40,36 @@ struct DeviceTensor {
   /// Optional opt-in Q4_K decode shadow of a Q8_0 dense projection
   /// (GUFO_DENSE_Q4K=1): prefill keeps Q8_0 while 1..8-token decode reads Q4_K.
   void* decode_q4k{nullptr};
+
+  struct Range {
+    const void* data;
+    std::size_t bytes;
+  };
+
+  // Both prefetch kernels issue uint4 loads. Keep the pointer and length
+  // together: the decode shadow only holds 144 bytes per 256 weights.
+  [[nodiscard]] Range PrefetchRange(std::size_t limit,
+                                    bool vector_decode) const noexcept {
+    const auto range = [limit](const void* ptr, std::size_t bytes) {
+      return Range{ptr, std::min(limit, bytes) / 16 * 16};
+    };
+    if (empty())
+      return {};
+    if (vector_decode && decode_q4k && cols % 256 == 0)
+      return range(decode_q4k, std::size_t{rows} * (cols / 256) * 144);
+    const std::size_t n = std::size_t{rows} * cols * experts;
+    switch (type) {
+      case core::GgmlType::kQ8_0:
+        return range(data, n / 32 * 34);
+      case core::GgmlType::kF16:
+      case core::GgmlType::kBF16:
+        return range(data, n * 2);
+      case core::GgmlType::kF32:
+        return range(data, n * 4);
+      default:
+        return {};
+    }
+  }
 
   [[nodiscard]] bool empty() const noexcept { return data == nullptr; }
   [[nodiscard]] const float* f32() const noexcept {

@@ -768,17 +768,10 @@ bool Executor::HcMix(const DeviceMixer& m, const float* res, bool normed,
           1.0F / static_cast<float>(c.hc_count)};
       mix.q4k_weights = use_q4k;
       if (mix_next_ != nullptr && !mix_next_->empty()) {
-        if (mix_next_->decode_q4k != nullptr && n_tokens <= kVecBatch &&
-            mix_next_->cols % 256 == 0) {
-          const std::size_t q4k_bytes =
-              std::size_t{mix_next_->rows} * (mix_next_->cols / 256) * 144;
-          mix.next = mix_next_->decode_q4k;
-          mix.next_bytes = std::min(kMixNextBytes, q4k_bytes) / 16 * 16;
-        } else {
-          mix.next = mix_next_->data;
-          mix.next_bytes =
-              std::min(kMixNextBytes, WeightBytes(*mix_next_)) / 16 * 16;
-        }
+        const auto range =
+            mix_next_->PrefetchRange(kMixNextBytes, n_tokens <= kVecBatch);
+        mix.next = range.data;
+        mix.next_bytes = range.bytes;
       }
       if (p.moe) {
         mix.moe_out = s_.down_e;
@@ -1880,26 +1873,6 @@ bool Executor::DefaultMoeFfn(const DeviceLayer& l,
   return MoeExperts(l, x, out, n_tokens, error_msg) && JoinSide(error_msg);
 }
 
-namespace executor_detail {
-
-/// Bytes of a weight in its stored layout (0 for an unhandled type).
-std::size_t WeightBytes(const DeviceTensor& w) {
-  const std::size_t n = std::size_t{w.rows} * w.cols * w.experts;
-  switch (w.type) {
-    case GgmlType::kQ8_0:
-      return n / 32 * 34;
-    case GgmlType::kF16:
-    case GgmlType::kBF16:
-      return n * 2;
-    case GgmlType::kF32:
-      return n * 4;
-    default:
-      return 0;
-  }
-}
-
-}  // namespace executor_detail
-
 void Executor::Prefetch(std::uint32_t n_tokens, const DeviceTensor* a,
                         std::size_t a_bytes, const DeviceTensor* b,
                         std::size_t b_bytes) const {
@@ -1909,12 +1882,11 @@ void Executor::Prefetch(std::uint32_t n_tokens, const DeviceTensor* a,
   for (auto [w, bytes] : {std::pair{a, a_bytes}, std::pair{b, b_bytes}}) {
     if (w == nullptr || w->empty() || bytes == 0)
       continue;
-    const std::size_t total = WeightBytes(*w);
-    bytes = std::min(bytes, total) / 16 * 16;
-    if (bytes == 0)
+    const auto range = w->PrefetchRange(bytes, true);
+    if (range.bytes == 0)
       continue;
-    ranges.data[ranges.count] = w->data;
-    ranges.bytes[ranges.count++] = bytes;
+    ranges.data[ranges.count] = range.data;
+    ranges.bytes[ranges.count++] = range.bytes;
   }
   if (ranges.count == 0)
     return;
