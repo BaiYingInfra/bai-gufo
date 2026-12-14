@@ -37,26 +37,19 @@ struct DeviceTensor {
   /// Uploader::HalfProjection): the dense F16 WMMA routes take it as they
   /// take Q8_0 weights, with F16 rows in place of the decoded codes.
   bool f16_projection{false};
-  /// Optional opt-in Q4_K decode shadow of a Q8_0 dense projection
-  /// (GUFO_DENSE_Q4K=1): prefill keeps Q8_0 while 1..8-token decode reads Q4_K.
-  void* decode_q4k{nullptr};
 
   struct Range {
     const void* data;
     std::size_t bytes;
   };
 
-  // Both prefetch kernels issue uint4 loads. Keep the pointer and length
-  // together: the decode shadow only holds 144 bytes per 256 weights.
-  [[nodiscard]] Range PrefetchRange(std::size_t limit,
-                                    bool vector_decode) const noexcept {
+  // Both prefetch kernels issue uint4 loads from the stored weight.
+  [[nodiscard]] Range PrefetchRange(std::size_t limit) const noexcept {
     const auto range = [limit](const void* ptr, std::size_t bytes) {
       return Range{ptr, std::min(limit, bytes) / 16 * 16};
     };
     if (empty())
       return {};
-    if (vector_decode && decode_q4k && cols % 256 == 0)
-      return range(decode_q4k, std::size_t{rows} * (cols / 256) * 144);
     const std::size_t n = std::size_t{rows} * cols * experts;
     switch (type) {
       case core::GgmlType::kQ8_0:

@@ -49,9 +49,9 @@ struct TempDir {
 void CheckPrefetchRanges() {
   using gufo::core::GgmlType;
   using gufo::models::qwen4exp::rocm::DeviceTensor;
-  int original, shadow;
+  int original;
   DeviceTensor w;
-  Require(w.PrefetchRange(4096, true).bytes == 0, "empty weight");
+  Require(w.PrefetchRange(4096).bytes == 0, "empty weight");
   w.data = &original;
   for (const auto type : {GgmlType::kQ8_0, GgmlType::kBF16}) {
     w.type = type;
@@ -59,25 +59,16 @@ void CheckPrefetchRanges() {
       w.rows = rows;
       for (unsigned cols : {32U, 256U, 512U, 2048U, 8192U}) {
         w.cols = cols;
-        for (bool present : {false, true}) {
-          w.decode_q4k = present ? &shadow : nullptr;
-          for (bool decode : {false, true}) {
-            const bool packed = present && decode && cols % 256 == 0;
-            const unsigned size = rows * cols / 32 *
-                                  (packed                    ? 18U
-                                   : type == GgmlType::kQ8_0 ? 34U
-                                                             : 64U);
-            for (unsigned cap :
-                 {0U, 15U, 16U, size - 1, size, size + 1, 1U << 22}) {
-              const auto range = w.PrefetchRange(cap, decode);
-              Require(range.data == (packed ? &shadow : &original),
-                      "wrong prefetch buffer");
-              Require(range.bytes % 16 == 0 && range.bytes <= size &&
-                          range.bytes <= cap &&
-                          range.bytes + 16 > std::min(size, cap),
-                      "prefetch must cover only complete uint4 blocks");
-            }
-          }
+        const unsigned size =
+            rows * cols / 32 * (type == GgmlType::kQ8_0 ? 34U : 64U);
+        for (unsigned cap :
+             {0U, 15U, 16U, size - 1, size, size + 1, 1U << 22}) {
+          const auto range = w.PrefetchRange(cap);
+          Require(range.data == &original, "wrong prefetch buffer");
+          Require(range.bytes % 16 == 0 && range.bytes <= size &&
+                      range.bytes <= cap &&
+                      range.bytes + 16 > std::min(size, cap),
+                  "prefetch must cover only complete uint4 blocks");
         }
       }
     }

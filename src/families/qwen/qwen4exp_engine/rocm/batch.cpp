@@ -833,13 +833,6 @@ bool Executor::DenseBatch(const DeviceTensor& w, const float* x, float* out,
   const auto project = [&](std::uint32_t first, std::uint32_t count) {
     const auto* input = static_cast<const std::uint8_t*>(s_.x_q8t) +
                         qwen4exp_mmq_q8_1_bytes(first, w.cols);
-    if (w.decode_q4k != nullptr && count <= 8 && w.cols % 256 == 0) {
-      return qwen4exp_mmq_q4_K_dense_vec_preq(
-                 w.decode_q4k, input,
-                 out + static_cast<std::size_t>(first) * w.rows, w.rows, count,
-                 w.cols, stream_) == 0 ||
-             Fail(error, "batched Q4_K shadow projection failed");
-    }
     return qwen4exp_mmq_q8_0_dense_vec_preq(
                w.data, nullptr, input,
                out + static_cast<std::size_t>(first) * w.rows, w.rows, count,
