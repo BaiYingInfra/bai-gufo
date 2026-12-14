@@ -1,5 +1,9 @@
 # Qwen4 35B-A3B quality
 
+## Native weights, December 14, 2026
+
+[Native runs](395-native-20261214/README.md) passed the 1024-token check with the legacy flag set on the new binary. Turbo requantization has been removed.
+
 ## Radeon 8060S prefetch, December 14, 2026
 
 The [UD-Q4_K_M comparisons](395-20261214/README.md) matched AR token hashes, MTP response hashes and draft counts. Default mode passed the 1,024-token prefill check. Turbo failed before and after the change (cosine 0.973114, maximum error 6.15288). Disabling the output sketch or any single shadow group (attention, HC mixer, shared expert) still failed, so the divergence is spread across the Q8_0/BF16→Q4_K requantized weights rather than one component. These checks do not establish equivalence between Turbo and default mode. The structured-output suite passed functionally in four base and four candidate alternating runs with identical 787/523 draft counts; every timing flag either appeared in the unchanged-base control (first concurrent request queue, startup) or failed to reproduce, so the comparisons stay inconclusive with no candidate-attributable regression.

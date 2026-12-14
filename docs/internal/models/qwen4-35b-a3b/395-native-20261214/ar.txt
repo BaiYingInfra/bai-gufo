@@ -1,0 +1,16 @@
+ar 16862 547.169 498.994 91.2
+mul_mat_vec_q8_ahead 2560 190.989 34.9
+mul_mat_vec_q_moe 2560 110.346 20.17
+HcMixQ8FusedKernel 2496 87.849 16.06
+mul_mat_vec_q8 2656 25.704 4.7
+GdnDecodeFusedKernel 960 23.096 4.22
+mul_mat_vec_sketch2 32 22.002 4.02
+SmallGemmKernel 384 12.117 2.21
+RouterFusedKernel 1280 8.363 1.53
+AttentionKernel 320 5.562 1.02
+quantize_q8_1 1408 2.683 0.49
+mul_mat_vec_q8_rescore 32 1.819 0.33
+PrepareAttentionKernel 320 1.396 0.26
+RmsNormKernel 192 1.3 0.24
+qwen4exp_q8_hc_down_kernel 96 1.217 0.22
+AttentionMergeKernel 320 1.18 0.22
