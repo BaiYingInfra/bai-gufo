@@ -9,6 +9,7 @@
 #include <stdexcept>
 #include <vector>
 
+#include "src/families/qwen/qwen4exp_engine/mtp_batch_budget.hpp"
 #include "src/families/qwen/qwen4exp_engine/mtp_policy.hpp"
 #include "src/models/qwen4_35b_a3b/traits.hpp"
 #include "tests/models/qwen27b/sampling_cases.hpp"
@@ -23,6 +24,46 @@ namespace sampling = gufo::sampling;
 void Require(bool condition, const char* message) {
   if (!condition)
     throw std::runtime_error(message);
+}
+
+void CheckQ8BatchBudget() {
+  constexpr auto shape = qfn::kQwen4_35B_A3BGeometry;
+  std::vector<qfn::rocm::DeviceLayer> layers(shape.layers);
+  for (auto& layer : layers) {
+    auto& gate = layer.ffn_gate_exps;
+    gate.type = gufo::core::GgmlType::kQ8_0;
+    gate.cols = shape.hidden;
+    gate.rows = shape.expert_ff;
+    gate.experts = shape.experts;
+    layer.ffn_up_exps = gate;
+  }
+  auto check = [&](const auto& geometry, bool enabled) {
+    for (unsigned width = 1; width <= 8; ++width) {
+      for (unsigned limit = 0; limit <= 7; ++limit) {
+        std::array<qfn::MtpBatchController::Row, 8> rows{};
+        for (unsigned i = 0; i < rows.size(); ++i)
+          rows[i].budget = (limit + i) % 8;
+        const auto before = rows;
+        qfn::LimitQ8BatchDrafts(geometry, layers, std::span(rows).first(width));
+        for (unsigned i = 0; i < rows.size(); ++i) {
+          const auto want = enabled && width == 4 && i < width
+                                ? std::min(3U, before[i].budget)
+                                : before[i].budget;
+          Require(rows[i].budget == want, "wrong four-way Q8 draft budget");
+        }
+      }
+    }
+  };
+  check(shape, true);
+  check(qfn::kFlashNextGeometry, false);
+  auto& last = layers.back().ffn_up_exps;
+  last.format_state = &layers;
+  check(shape, false);
+  last.format_state = nullptr;
+  last.type = gufo::core::GgmlType::kQ4_K;
+  check(shape, false);
+  layers.pop_back();
+  check(shape, false);
 }
 
 void CheckBatchBackoffRecovery() {
@@ -637,6 +678,7 @@ int main() {
   try {
     CheckVerificationBoundaries();
     CheckLengthController();
+    CheckQ8BatchBudget();
     CheckBatchBackoffRecovery();
     CheckOccupancyOverride();
     CheckPolicyConcurrency();

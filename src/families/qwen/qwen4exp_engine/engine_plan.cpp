@@ -9,6 +9,7 @@
 #include <span>
 
 #include "src/families/qwen/qwen4exp_engine/engine.hpp"
+#include "src/families/qwen/qwen4exp_engine/mtp_batch_budget.hpp"
 #include "src/families/qwen/qwen4exp_engine/mtp_policy.hpp"
 #include "src/families/qwen/qwen4exp_engine/rocm/executor.hpp"
 
@@ -63,8 +64,10 @@ std::optional<std::uint32_t> Session::PlanBatch(
                    (cap != 0)};
     batch_context = std::max(batch_context, r.session->Position());
   }
-  return requests.front().session->BatchPolicy().Choose(
-      std::span(rows).first(requests.size()), batch_context);
+  auto batch = std::span(rows).first(requests.size());
+  const auto& model = *requests.front().session->model_;
+  LimitQ8BatchDrafts(model.traits().geometry(), model.device_->layers(), batch);
+  return requests.front().session->BatchPolicy().Choose(batch, batch_context);
 }
 
 }  // namespace gufo::models::qwen4exp
