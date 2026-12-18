@@ -1,5 +1,20 @@
 # Qwen4 35B-A3B benchmarks
 
+## Four-way Q8 on Windows, December 18, 2026
+
+Ryzen AI Max+ 395, gfx1151, Windows release preset, ROCm 10.2 nightly
+20260916, UD-Q8_K_XL with the built-in MTP head. Against the merged
+baseline `b9bc1018`, `51372310` raised four-way SQL output per wall second
+from 139.95 to 144.62 tok/s. Each process ran four batches of the same
+four 100-token questions. Take the median within each process, then the
+median over four baseline and two candidate processes.
+
+With 2,064 tokens primed per slot and 128 tokens generated per turn, the
+four-stream common decode window moved from 129.32 to 131.82 tok/s.
+The full decode span moved from 114.41 to 116.76 tok/s. The two candidate
+common-window means were 129.14 and 134.51 tok/s, so the effect overlaps
+run variation. See [quality](QUALITY.md#four-way-q8-on-windows-december-18-2026).
+
 As of December 7, 2026 (Gufo columns; llama.cpp as of December 4).
 
 `gufo bench -p 2048 -n 128 -r 2` (release build, PR #1712 on `9dd5a068`) against

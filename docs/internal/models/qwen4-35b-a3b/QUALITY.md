@@ -1,5 +1,14 @@
 # Qwen4 35B-A3B quality
 
+## Four-way Q8 on Windows, December 18, 2026
+
+Across 11 process starts, all 46 requests per start matched the first
+merged baseline by input digest, response text SHA-256, generated count,
+finish reason and cached token count. This covers greedy telemetry
+continuations and SQL text. It does not establish SQL semantics or full
+logit parity. The MTP policy test exercises widths 1–8 and budgets 0–7,
+including mixed weights, custom formats and a missing layer.
+
 ## Int8 WMMA output head, December 13, 2026
 
 On gfx1151 with UD-Q4_K_XL, the WMMA Q6_K head against the dp4a head on the same build (logit dumps of a
