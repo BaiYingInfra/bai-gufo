@@ -187,6 +187,50 @@ bool Executor::HeadQ6K(const float* x, float* out, std::uint32_t n_tokens,
   return true;
 }
 
+bool Executor::HeadQ8Sketch(const float* x, float* out, std::uint32_t n_tokens,
+                            std::string* error_msg) const {
+  const DeviceTensor& w = model_->output();
+  const auto& sketch = model_->output_sketch();
+  // 14.0-logit safety margin covers greedy argmax (max sketch error ~5.9) as
+  // well as top-k / top-p sampling tails down to p < 1e-4 with exact Q8_0.
+  static const float kMargin = []() {
+    if (const char* env = std::getenv("GUFO_OUTPUT_SKETCH_MARGIN")) {
+      const float v = std::strtof(env, nullptr);
+      if (v > 0.0F)
+        return v;
+    }
+    return 14.0F;
+  }();
+  constexpr std::uint32_t kRows = 8;
+  for (std::uint32_t r0 = 0; r0 < n_tokens; r0 += kRows) {
+    const std::uint32_t rows = std::min(kRows, n_tokens - r0);
+    const float* src = x + static_cast<std::size_t>(r0) * w.cols;
+    Q8Input q;
+    if (!Quantize(src, rows, w.cols, &q, error_msg))
+      return false;
+    const void* input = q.data;
+    if (input == nullptr) {
+      void* slot = s_.x_q8[q8_slot_];
+      q8_slot_ ^= 1u;
+      if (qwen4exp_mmq_quantize_q8_1(src, slot, static_cast<int>(rows),
+                                     static_cast<int>(w.cols), stream_) != 0) {
+        AssignError(error_msg, "activation quantization failed");
+        return false;
+      }
+      input = slot;
+    }
+    if (qwen4exp_mmq_q8_0_sketch_vec_preq(
+            sketch.codes, sketch.scales, sketch.row_scales, w.data, input,
+            out + static_cast<std::size_t>(r0) * w.rows, sketch.counters,
+            static_cast<int>(w.rows), static_cast<int>(rows),
+            static_cast<int>(w.cols), kMargin, stream_) != 0) {
+      AssignError(error_msg, "Q8_0 sketch output head projection failed");
+      return false;
+    }
+  }
+  return true;
+}
+
 bool Executor::Dense(const DeviceTensor& w, const float* x, float* out,
                      std::uint32_t n_tokens, std::string* error_msg) const {
   if (w.format_state != nullptr) [[unlikely]] {
@@ -194,6 +238,9 @@ bool Executor::Dense(const DeviceTensor& w, const float* x, float* out,
   }
   if (&w == &model_->output() && !model_->output_q6k().empty())
     return HeadQ6K(x, out, n_tokens, error_msg);
+  if (&w == &model_->output() && model_->output_sketch().codes != nullptr &&
+      n_tokens <= 64)
+    return HeadQ8Sketch(x, out, n_tokens, error_msg);
   if (w.type == GgmlType::kQ4_K) {
     // The draft head (DeviceModel::SetDraftVocab): use the dense Q4_K decode
     // kernel at decode widths.
@@ -436,6 +483,10 @@ bool Executor::Experts(const DeviceTensor& w, const float* x,
                               K, T, E, U, stream_);
   } else {
     switch (w.type) {
+      case GgmlType::kIQ4_XS:
+        rc = qwen4exp_mmq_iq4_xs_moe_raw(w.data, x, ids, out, M, K, T, E, U,
+                                         stream_);
+        break;
       case GgmlType::kQ4_K:
         rc = qwen4exp_mmq_q4_K_moe_raw(w.data, x, ids, out, M, K, T, E, U,
                                        stream_);
@@ -484,7 +535,8 @@ bool Executor::GatedExperts(const DeviceTensor& a, const DeviceTensor& b,
                           a.cols == b.cols && a.experts == b.experts;
   if (!MatrixRows(n_tokens) && n_used <= 32 && same_shape &&
       (a.type == GgmlType::kQ4_K || a.type == GgmlType::kQ5_K ||
-       a.type == GgmlType::kQ6_K || a.type == GgmlType::kQ8_0)) {
+       a.type == GgmlType::kQ6_K || a.type == GgmlType::kQ8_0 ||
+       a.type == GgmlType::kIQ4_XS)) {
     // The shared expert quantized the same rows (or their producer did).
     const void* ready = ReadyQ8(x, n_tokens, a.cols);
     if ((ready != nullptr
@@ -545,7 +597,8 @@ bool Executor::FusedDownInput(const DeviceLayer& l) const {
          g.rows <= kMoeDownQ8Rows && c.num_experts_used > 1 &&
          c.num_experts_used <= 32 && d.cols == g.rows &&
          (g.type == GgmlType::kQ4_K || g.type == GgmlType::kQ5_K ||
-          g.type == GgmlType::kQ6_K || g.type == GgmlType::kQ8_0) &&
+          g.type == GgmlType::kQ6_K || g.type == GgmlType::kQ8_0 ||
+          g.type == GgmlType::kIQ4_XS) &&
          (d.type == GgmlType::kQ5_1 || d.type == GgmlType::kQ5_K ||
           d.type == GgmlType::kQ6_K || d.type == GgmlType::kQ8_0);
 }
@@ -666,6 +719,16 @@ void Executor::Combine(float* res, const float* gamma, std::uint32_t n_tokens,
             c.hidden_size, c.hc_count, c.rms_eps, stream_, false, steer);
 }
 
+// Decode reads the lossless C12 copy where present. Its side table is
+// separate from the packed projection and must not extend this range.
+static DeviceTensor::Range DecodeRange(const DeviceTensor& w,
+                                       std::size_t limit) noexcept {
+  if (!w.c12)
+    return w.PrefetchRange(limit);
+  const auto bytes = std::size_t{w.rows} * w.cols / 32 * kC12BlockBytes;
+  return {w.c12, std::min(limit, bytes) / 16 * 16};
+}
+
 bool Executor::HcMix(const DeviceMixer& m, const float* res, bool normed,
                      float* mixed, float* inject, std::uint32_t n_tokens,
                      std::string* error_msg, bool half_only,
@@ -708,15 +771,9 @@ bool Executor::HcMix(const DeviceMixer& m, const float* res, bool normed,
           c.rms_eps,
           1.0F / static_cast<float>(c.hc_count)};
       if (mix_next_ != nullptr && !mix_next_->empty()) {
-        // The rows the next projection reads (its 12.25-bit copy).
-        const bool c12 = mix_next_->c12 != nullptr;
-        mix.next = c12 ? mix_next_->c12 : mix_next_->data;
-        mix.next_bytes =
-            std::min(kMixNextBytes, c12 ? std::size_t{mix_next_->rows} *
-                                              mix_next_->cols / 32 *
-                                              kC12BlockBytes
-                                        : WeightBytes(*mix_next_)) /
-            16 * 16;
+        const auto range = DecodeRange(*mix_next_, kMixNextBytes);
+        mix.next = range.data;
+        mix.next_bytes = range.bytes;
       }
       mix.steer = p.steer;
       if (p.moe) {
@@ -2247,26 +2304,6 @@ bool Executor::DefaultMoeFfn(const DeviceLayer& l,
   return MoeExperts(l, x, out, n_tokens, error_msg) && JoinSide(error_msg);
 }
 
-namespace executor_detail {
-
-/// Bytes of a weight in its stored layout (0 for an unhandled type).
-std::size_t WeightBytes(const DeviceTensor& w) {
-  const std::size_t n = std::size_t{w.rows} * w.cols * w.experts;
-  switch (w.type) {
-    case GgmlType::kQ8_0:
-      return n / 32 * 34;
-    case GgmlType::kF16:
-    case GgmlType::kBF16:
-      return n * 2;
-    case GgmlType::kF32:
-      return n * 4;
-    default:
-      return 0;
-  }
-}
-
-}  // namespace executor_detail
-
 void Executor::Prefetch(std::uint32_t n_tokens, const DeviceTensor* a,
                         std::size_t a_bytes, const DeviceTensor* b,
                         std::size_t b_bytes) const {
@@ -2276,23 +2313,21 @@ void Executor::Prefetch(std::uint32_t n_tokens, const DeviceTensor* a,
   for (auto [w, bytes] : {std::pair{a, a_bytes}, std::pair{b, b_bytes}}) {
     if (w == nullptr || w->empty() || bytes == 0)
       continue;
-    // Decode widths read a projection's 12.25-bit copy (SmallGemmC12).
-    const bool c12 = w->c12 != nullptr;
-    const std::size_t total =
-        c12 ? std::size_t{w->rows} * w->cols / 32 * kC12BlockBytes
-            : WeightBytes(*w);
-    bytes = std::min(bytes, total) / 16 * 16;
-    if (bytes == 0)
+    const auto range = DecodeRange(*w, bytes);
+    if (range.bytes == 0)
       continue;
-    ranges.data[ranges.count] = c12 ? w->c12 : w->data;
-    ranges.bytes[ranges.count++] = bytes;
+    ranges.data[ranges.count] = range.data;
+    ranges.bytes[ranges.count++] = range.bytes;
   }
   if (ranges.count == 0)
     return;
   if (hipEventRecord(prefetch_fork_, stream_) != hipSuccess ||
       hipStreamWaitEvent(prefetch_stream_, prefetch_fork_, 0) != hipSuccess)
     return;
-  PrefetchRangesKernelLaunch(ranges, kPrefetchBlocks, prefetch_stream_);
+  // Qwen4-35B-A3B on 8060S benefits from more concurrent cache fills.
+  const bool wide = config().hidden_size == 2048 && config().hc_low_rank == 256;
+  PrefetchRangesKernelLaunch(ranges, wide ? 32 : kPrefetchBlocks,
+                             prefetch_stream_);
   prefetch_pending_ = true;
 }
 
@@ -2305,15 +2340,11 @@ void Executor::PrefetchStep() const {
   const auto add = [&](const DeviceTensor* w, std::size_t bytes) {
     if (w == nullptr || w->empty() || ranges.count == PrefetchRanges::kMax)
       return;
-    const bool c12 = w->c12 != nullptr;
-    const std::size_t total =
-        c12 ? std::size_t{w->rows} * w->cols / 32 * kC12BlockBytes
-            : WeightBytes(*w);
-    bytes = std::min(bytes, total) / 16 * 16;
-    if (bytes == 0)
+    const auto range = DecodeRange(*w, bytes);
+    if (range.bytes == 0)
       return;
-    ranges.data[ranges.count] = c12 ? w->c12 : w->data;
-    ranges.bytes[ranges.count++] = bytes;
+    ranges.data[ranges.count] = range.data;
+    ranges.bytes[ranges.count++] = range.bytes;
   };
   add(&l.hc_attn.down, kStepPrefetchMixerBytes);
   add(&l.hc_attn.up, kStepPrefetchMixerBytes);
@@ -2360,7 +2391,10 @@ bool Executor::WmmaExperts(const DeviceLayer& l, std::uint32_t n_tokens) const {
                     l.ffn_down_exps.type == GgmlType::kQ8_0;
   return ExpertMatrixRows(n_tokens) &&
          (l.ffn_gate_exps.type == GgmlType::kQ4_K ||
-          l.ffn_gate_exps.type == GgmlType::kQ5_K || q8_0) &&
+          l.ffn_gate_exps.type == GgmlType::kQ5_K ||
+          (l.ffn_gate_exps.type == GgmlType::kIQ4_XS &&
+           routed_wide_tiles_ != 0) ||
+          q8_0) &&
          l.ffn_up_exps.type == l.ffn_gate_exps.type &&
          (l.ffn_down_exps.type == GgmlType::kQ5_1 ||
           l.ffn_down_exps.type == GgmlType::kQ5_K ||
@@ -2415,9 +2449,10 @@ bool Executor::MoeExperts(const DeviceLayer& l, const float* x, float* out,
     // materializing the gate; decode-time batches keep separate projections.
     auto* up_half = reinterpret_cast<__half*>(s_.up_e);
     const WeightType gate_type =
-        l.ffn_gate_exps.type == GgmlType::kQ8_0   ? WeightType::kQ8_0
-        : l.ffn_gate_exps.type == GgmlType::kQ5_K ? WeightType::kQ5_K
-                                                  : WeightType::kQ4_K;
+        l.ffn_gate_exps.type == GgmlType::kQ8_0     ? WeightType::kQ8_0
+        : l.ffn_gate_exps.type == GgmlType::kQ5_K   ? WeightType::kQ5_K
+        : l.ffn_gate_exps.type == GgmlType::kIQ4_XS ? WeightType::kIQ4_XS
+                                                    : WeightType::kQ4_K;
     const bool gated_ok =
         routed_wide_tiles_ != 0
             ? RoutedGatedF16Gemm(l.ffn_gate_exps.data, l.ffn_up_exps.data,

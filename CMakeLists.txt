@@ -81,52 +81,55 @@ pkg_check_modules(WEBP REQUIRED IMPORTED_TARGET libwebp)
 # XRT's package config validates every exported target, including optional
 # static OpenCL libraries that may not be installed. On Windows, use XRT from
 # C:\xrt; do not set XILINX_XRT there because the NPU driver supplies XRT.
-set(_GUFO_XRT_PREFIXES /opt/xilinx/xrt C:/xrt/xrt_sdk/xrt)
-if(XRT_DIR)
-  get_filename_component(_GUFO_XRT_CONFIG_PREFIX "${XRT_DIR}/../../.." ABSOLUTE)
-  list(PREPEND _GUFO_XRT_PREFIXES "${_GUFO_XRT_CONFIG_PREFIX}")
+option(GUFO_ENABLE_NPU "Build XRT NPU backend module" ON)
+if(GUFO_ENABLE_NPU OR WIN32)
+  set(_GUFO_XRT_PREFIXES /opt/xilinx/xrt C:/xrt/xrt_sdk/xrt)
+  if(XRT_DIR)
+    get_filename_component(_GUFO_XRT_CONFIG_PREFIX "${XRT_DIR}/../../.." ABSOLUTE)
+    list(PREPEND _GUFO_XRT_PREFIXES "${_GUFO_XRT_CONFIG_PREFIX}")
+  endif()
+  if(DEFINED ENV{XILINX_XRT} AND NOT "$ENV{XILINX_XRT}" STREQUAL "")
+    list(PREPEND _GUFO_XRT_PREFIXES "$ENV{XILINX_XRT}")
+  endif()
+  find_path(GUFO_XRT_INCLUDE_DIR NAMES xrt/xrt_bo.h
+    HINTS ${_GUFO_XRT_PREFIXES} PATH_SUFFIXES include REQUIRED)
+  if(WIN32)
+    find_library(GUFO_XRT_COREUTIL_LIBRARY NAMES xrt_coreutil
+      HINTS ${_GUFO_XRT_PREFIXES} PATH_SUFFIXES lib lib64 REQUIRED)
+    add_library(XRT::xrt_coreutil UNKNOWN IMPORTED)
+  else()
+    # Production XRT is dynamically linked; do not fall back to a static archive.
+    set(_GUFO_SAVED_FIND_LIBRARY_SUFFIXES "${CMAKE_FIND_LIBRARY_SUFFIXES}")
+    set(CMAKE_FIND_LIBRARY_SUFFIXES .so)
+    find_library(GUFO_XRT_COREUTIL_LIBRARY NAMES xrt_coreutil
+      HINTS ${_GUFO_XRT_PREFIXES} PATH_SUFFIXES lib lib64 REQUIRED)
+    set(CMAKE_FIND_LIBRARY_SUFFIXES "${_GUFO_SAVED_FIND_LIBRARY_SUFFIXES}")
+    unset(_GUFO_SAVED_FIND_LIBRARY_SUFFIXES)
+    add_library(XRT::xrt_coreutil SHARED IMPORTED)
+  endif()
+  set_target_properties(XRT::xrt_coreutil PROPERTIES
+    IMPORTED_LOCATION "${GUFO_XRT_COREUTIL_LIBRARY}"
+    INTERFACE_INCLUDE_DIRECTORIES "${GUFO_XRT_INCLUDE_DIR}")
+  if(NOT WIN32)
+    # XRT's public headers include <uuid/uuid.h>. Publish libuuid's header and
+    # library directories with the target so compilers that do not inherit the
+    # Nix wrapper's include and library flags (hipcc as CMAKE_CXX_COMPILER) find
+    # them too. CMake drops either directory where the compiler already
+    # searches it implicitly.
+    find_path(GUFO_UUID_INCLUDE_DIR NAMES uuid/uuid.h REQUIRED)
+    find_library(GUFO_UUID_LIBRARY NAMES uuid REQUIRED)
+    get_filename_component(_GUFO_UUID_LIBRARY_DIR "${GUFO_UUID_LIBRARY}"
+      DIRECTORY)
+    set_property(TARGET XRT::xrt_coreutil APPEND PROPERTY
+      INTERFACE_INCLUDE_DIRECTORIES "${GUFO_UUID_INCLUDE_DIR}")
+    set_property(TARGET XRT::xrt_coreutil PROPERTY
+      INTERFACE_LINK_DIRECTORIES "${_GUFO_UUID_LIBRARY_DIR}")
+    set_property(TARGET XRT::xrt_coreutil PROPERTY INTERFACE_LINK_LIBRARIES uuid)
+    unset(_GUFO_UUID_LIBRARY_DIR)
+  endif()
+  unset(_GUFO_XRT_PREFIXES)
+  unset(_GUFO_XRT_CONFIG_PREFIX)
 endif()
-if(DEFINED ENV{XILINX_XRT} AND NOT "$ENV{XILINX_XRT}" STREQUAL "")
-  list(PREPEND _GUFO_XRT_PREFIXES "$ENV{XILINX_XRT}")
-endif()
-find_path(GUFO_XRT_INCLUDE_DIR NAMES xrt/xrt_bo.h
-  HINTS ${_GUFO_XRT_PREFIXES} PATH_SUFFIXES include REQUIRED)
-if(WIN32)
-  find_library(GUFO_XRT_COREUTIL_LIBRARY NAMES xrt_coreutil
-    HINTS ${_GUFO_XRT_PREFIXES} PATH_SUFFIXES lib lib64 REQUIRED)
-  add_library(XRT::xrt_coreutil UNKNOWN IMPORTED)
-else()
-  # Production XRT is dynamically linked; do not fall back to a static archive.
-  set(_GUFO_SAVED_FIND_LIBRARY_SUFFIXES "${CMAKE_FIND_LIBRARY_SUFFIXES}")
-  set(CMAKE_FIND_LIBRARY_SUFFIXES .so)
-  find_library(GUFO_XRT_COREUTIL_LIBRARY NAMES xrt_coreutil
-    HINTS ${_GUFO_XRT_PREFIXES} PATH_SUFFIXES lib lib64 REQUIRED)
-  set(CMAKE_FIND_LIBRARY_SUFFIXES "${_GUFO_SAVED_FIND_LIBRARY_SUFFIXES}")
-  unset(_GUFO_SAVED_FIND_LIBRARY_SUFFIXES)
-  add_library(XRT::xrt_coreutil SHARED IMPORTED)
-endif()
-set_target_properties(XRT::xrt_coreutil PROPERTIES
-  IMPORTED_LOCATION "${GUFO_XRT_COREUTIL_LIBRARY}"
-  INTERFACE_INCLUDE_DIRECTORIES "${GUFO_XRT_INCLUDE_DIR}")
-if(NOT WIN32)
-  # XRT's public headers include <uuid/uuid.h>. Publish libuuid's header and
-  # library directories with the target so compilers that do not inherit the
-  # Nix wrapper's include and library flags (hipcc as CMAKE_CXX_COMPILER) find
-  # them too. CMake drops either directory where the compiler already
-  # searches it implicitly.
-  find_path(GUFO_UUID_INCLUDE_DIR NAMES uuid/uuid.h REQUIRED)
-  find_library(GUFO_UUID_LIBRARY NAMES uuid REQUIRED)
-  get_filename_component(_GUFO_UUID_LIBRARY_DIR "${GUFO_UUID_LIBRARY}"
-    DIRECTORY)
-  set_property(TARGET XRT::xrt_coreutil APPEND PROPERTY
-    INTERFACE_INCLUDE_DIRECTORIES "${GUFO_UUID_INCLUDE_DIR}")
-  set_property(TARGET XRT::xrt_coreutil PROPERTY
-    INTERFACE_LINK_DIRECTORIES "${_GUFO_UUID_LIBRARY_DIR}")
-  set_property(TARGET XRT::xrt_coreutil PROPERTY INTERFACE_LINK_LIBRARIES uuid)
-  unset(_GUFO_UUID_LIBRARY_DIR)
-endif()
-unset(_GUFO_XRT_PREFIXES)
-unset(_GUFO_XRT_CONFIG_PREFIX)
 set(GUFO_FFMPEG_EXECUTABLE "ffmpeg" CACHE STRING
   "FFmpeg executable used for generated media")
 set(GUFO_FFPROBE_EXECUTABLE "ffprobe" CACHE STRING

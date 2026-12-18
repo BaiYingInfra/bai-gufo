@@ -1,6 +1,7 @@
 #ifndef GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_DEVICE_MODEL_HPP_
 #define GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_DEVICE_MODEL_HPP_
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <gufo/ext/families/qwen/draft_vocab/draft_vocab.hpp>
@@ -45,6 +46,32 @@ struct DeviceTensor {
   /// allow it.
   void* c12{nullptr};
   void* c12_side{nullptr};
+
+  struct Range {
+    const void* data;
+    std::size_t bytes;
+  };
+
+  // Both prefetch kernels issue uint4 loads from the stored weight.
+  [[nodiscard]] Range PrefetchRange(std::size_t limit) const noexcept {
+    const auto range = [limit](const void* ptr, std::size_t bytes) {
+      return Range{ptr, std::min(limit, bytes) / 16 * 16};
+    };
+    if (empty())
+      return {};
+    const std::size_t n = std::size_t{rows} * cols * experts;
+    switch (type) {
+      case core::GgmlType::kQ8_0:
+        return range(data, n / 32 * 34);
+      case core::GgmlType::kF16:
+      case core::GgmlType::kBF16:
+        return range(data, n * 2);
+      case core::GgmlType::kF32:
+        return range(data, n * 4);
+      default:
+        return {};
+    }
+  }
 
   [[nodiscard]] bool empty() const noexcept { return data == nullptr; }
   [[nodiscard]] const float* f32() const noexcept {
@@ -213,6 +240,9 @@ public:
     std::uint32_t* counters{nullptr};
   };
   const DraftSketch& draft_sketch() const noexcept { return draft_sketch_; }
+  /// A two-bit sketch of a Q8_0 output() head (SketchQ8_0, 2.25 bits/weight)
+  /// with 9 device counter words for 1..8-token exact-rescore projection.
+  const DraftSketch& output_sketch() const noexcept { return output_sketch_; }
   /// Special tokens above the prefix: the first rows of each session's
   /// draft table.
   std::span<const std::int32_t> draft_specials() const noexcept {
@@ -316,6 +346,7 @@ private:
   std::size_t output_bytes_{0};
   DeviceTensor draft_output_;
   DraftSketch draft_sketch_;
+  DraftSketch output_sketch_;
   DeviceTensor draft_source_;
   std::size_t draft_source_bytes_{0};
   std::vector<std::int32_t> draft_specials_;

@@ -286,3 +286,11 @@ The runs used built-in MTP and the gufo-org Q4_K_M DFlash2 drafter on UD-Q4_K_XL
 | AntiSlop whole | 208.4 (−0.1%) | 598.3 (+1.7%) | 1180.9 (+2.5%) | 17.93 (+0.62) | 9.74 (−0.02) | 82/90 (91.1%) | 7.09 (+0.11) | 100/102 (98.0%) |
 
 Paired in each leg, whole minus stripped Elia was +3.3% and +3.1% of prefill at 4,096 tokens, +0.84 and +0.87 ms/token in AR, +0.23 in MTP in both legs and +0.23 and +0.17 in DFlash2. For AntiSlop it was +2.1% and +1.7%, +0.38 and +0.49, −0.10 and −0.03, and +0.05 and +0.09. Each selection returned the same choices, top-5 logprobs included, in both legs and all three modes. AntiSlop kept stock's greedy tokens on this prompt and changed the top-5 logprobs.
+
+## Radeon 8060S (gfx1151)
+
+[Qwen4 UD-Q4_K_M on Ryzen AI Max+ 395, December 11, 2026](395-8060S性能优化报告-20261211.md) covers the ROCm kernels, Turbo mode, cache tests and per-run measurements.
+
+[December 14 prefetch measurements](395-20261214/README.md) on UD-Q4_K_M with Turbo enabled gave 84.52 tok/s for tg128, 119.48 tok/s for single-session HTTP MTP and 3,685.82 tok/s for pp2048. Turbo still fails the 1,024-token numerical check.
+
+[December 14 native weight retest](395-native-20261214/README.md) supersedes Turbo. AR rose from 63.35 to 64.14 tok/s. MTP and pp2048 stayed near 96 and 3664 tok/s.

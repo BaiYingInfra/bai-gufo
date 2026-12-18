@@ -835,7 +835,8 @@ bool Executor::QuantizeBatch(const float* x, std::uint32_t rows,
 bool Executor::DenseBatch(const DeviceTensor& w, const float* x, float* out,
                           std::uint32_t rows, std::string* error) const {
   if (rows <= kDecodeRows || w.format_state != nullptr ||
-      (&w == &model_->output() && !model_->output_q6k().empty()))
+      (&w == &model_->output() && (!model_->output_q6k().empty() ||
+                                   model_->output_sketch().codes != nullptr)))
     return Dense(w, x, out, rows, error);
   if (w.type != core::GgmlType::kQ8_0) {
     // A BF16 projection's 12.25-bit copy in groups of decode rows: the

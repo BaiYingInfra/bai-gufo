@@ -70,6 +70,14 @@ On this history, storage changed four top tokens, as did the scale control. The 
 
 Mean KL was slightly below the scale control. The p99 was slightly higher, and the maximum about half the control’s. Stock differed from the old rule by about 12 times as much in mean KL. These results cover one history.
 
+## Native weights, December 14, 2026
+
+[Native runs](395-native-20261214/README.md) passed the 1024-token check with the legacy flag set on the new binary. Turbo requantization has been removed.
+
+## Radeon 8060S prefetch, December 14, 2026
+
+The [UD-Q4_K_M comparisons](395-20261214/README.md) matched AR token hashes, MTP response hashes and draft counts. Default mode passed the 1,024-token prefill check. Turbo failed before and after the change (cosine 0.973114, maximum error 6.15288). Disabling the output sketch or any single shadow group (attention, HC mixer, shared expert) still failed, so the divergence is spread across the Q8_0/BF16→Q4_K requantized weights rather than one component. These checks do not establish equivalence between Turbo and default mode. The structured-output suite passed functionally in four base and four candidate alternating runs with identical 787/523 draft counts; every timing flag either appeared in the unchanged-base control (first concurrent request queue, startup) or failed to reproduce, so the comparisons stay inconclusive with no candidate-attributable regression.
+
 ## GGUF text LoRA, December 10, 2026
 
 On gfx1151 at upstream base `e771d31e`, which includes #1863 (`ab947200`), every prefill piece, however short, keeps the BF16 residual and, with Q8_0 experts, the paired expert route. The routed oracle's three-row prefill took the WMMA route on all 40 generated and all 26 SC117 routed layers of both files. On UD-Q8_K_XL that moved it from the tiled Q8_0 route (`AddIndexed`, F32 rows) to the paired Q8_0 route (`AddIndexedFp16`, F16 rows, one rounding per term); the worst F16 error over all routes was unchanged. Omitting the indexed update after the fused gate/up and down launch still failed layer 0 on both files.

@@ -100,6 +100,7 @@ enum class WeightType : std::uint32_t {
   kQ4_K = 12,
   kQ5_K = 13,
   kQ6_K = 14,
+  kIQ4_XS = 23,
   kBF16 = 30,
 };
 
@@ -1067,6 +1068,7 @@ void VerificationCandidates(const float* logits, GreedyPenaltyRows penalties,
 /// values. One launch; the result depends only on the input bytes.
 void QuantizeQ8_0ToQ4K(const void* q8, void* q4k, std::size_t rows,
                        std::uint32_t cols, hipStream_t stream);
+
 /// Two-bit codes of 32 draft-head weights: weight 16 h + 4 s + b is bits
 /// 8 b + 2 s of words[h], so (word >> 2 s) & 0x03030303 holds the codes of
 /// four consecutive weights, in the byte order of their Q8_1 inputs. Code c
@@ -1080,6 +1082,10 @@ struct DraftSketchGroup {
 /// scale being row_scales[row] * 2^(-e / 16).
 void SketchQ4K(const void* q4k, void* codes, void* scales, void* row_scales,
                std::size_t rows, std::uint32_t cols, hipStream_t stream);
+
+/// A two-bit sketch of Q8_0 rows (cols a multiple of 32, at most 256 groups).
+void SketchQ8_0(const void* q8, void* codes, void* scales, void* row_scales,
+                std::size_t rows, std::uint32_t cols, hipStream_t stream);
 
 /// Draft logits of empty table slots (table[i] < 0) become -infinity.
 void MaskDraftLogits(float* logits, const std::int32_t* table, std::uint32_t n,

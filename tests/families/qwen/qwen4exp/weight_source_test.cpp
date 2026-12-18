@@ -9,6 +9,7 @@
 #include <string_view>
 #include <vector>
 
+#include "src/families/qwen/qwen4exp_engine/rocm/device_model.hpp"
 #include "tests/fixtures/gguf_builder.hpp"
 
 namespace {
@@ -42,9 +43,42 @@ struct TempDir {
   }
 };
 
+void CheckPrefetchRanges() {
+  using gufo::core::GgmlType;
+  using gufo::models::qwen4exp::rocm::DeviceTensor;
+  int original;
+  DeviceTensor w;
+  Require(w.PrefetchRange(4096).bytes == 0, "empty weight");
+  w.data = &original;
+  for (const auto type :
+       {GgmlType::kQ8_0, GgmlType::kBF16, GgmlType::kF16, GgmlType::kF32}) {
+    w.type = type;
+    for (unsigned rows : {1U, 17U, 256U, 2048U}) {
+      w.rows = rows;
+      for (unsigned cols : {32U, 256U, 512U, 2048U, 8192U}) {
+        w.cols = cols;
+        const unsigned size =
+            type == GgmlType::kQ8_0
+                ? rows * cols / 32 * 34U
+                : rows * cols * (type == GgmlType::kF32 ? 4U : 2U);
+        for (unsigned cap :
+             {0U, 15U, 16U, size - 1, size, size + 1, 1U << 22}) {
+          const auto range = w.PrefetchRange(cap);
+          Require(range.data == &original, "wrong prefetch buffer");
+          Require(range.bytes % 16 == 0 && range.bytes <= size &&
+                      range.bytes <= cap &&
+                      range.bytes + 16 > std::min(size, cap),
+                  "prefetch must cover only complete uint4 blocks");
+        }
+      }
+    }
+  }
+}
+
 }  // namespace
 
 int main() {
+  CheckPrefetchRanges();
   namespace q = gufo::models::qwen4exp;
   TempDir temp;
   const auto trunk = temp.path / "trunk.gguf";

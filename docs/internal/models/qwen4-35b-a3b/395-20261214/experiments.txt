@@ -1,0 +1,161 @@
+base.bench
+| Qwen4-35B-A3B                    |  32.77 GiB | ROCm (HIP) |             pp2048 |      3706.90 ± 10.03 |
+Qwen4-35B-A3B tg depth=0 cycles=0 drafted=0 accepted=0 lookup_proposed=0 lookup_accepted=0 output_sha256=13ed3942cd558e25ac9a79778706a208b26dcee08fce666f41a768aed3606757
+Qwen4-35B-A3B tg depth=0 cycles=0 drafted=0 accepted=0 lookup_proposed=0 lookup_accepted=0 output_sha256=13ed3942cd558e25ac9a79778706a208b26dcee08fce666f41a768aed3606757
+Qwen4-35B-A3B tg depth=0 cycles=0 drafted=0 accepted=0 lookup_proposed=0 lookup_accepted=0 output_sha256=13ed3942cd558e25ac9a79778706a208b26dcee08fce666f41a768aed3606757
+| Qwen4-35B-A3B                    |  32.77 GiB | ROCm (HIP) |              tg128 |         73.54 ± 0.18 |
+stage1.bench
+| Qwen4-35B-A3B                    |  32.77 GiB | ROCm (HIP) |             pp2048 |       3710.20 ± 5.61 |
+Qwen4-35B-A3B tg depth=0 cycles=0 drafted=0 accepted=0 lookup_proposed=0 lookup_accepted=0 output_sha256=13ed3942cd558e25ac9a79778706a208b26dcee08fce666f41a768aed3606757
+Qwen4-35B-A3B tg depth=0 cycles=0 drafted=0 accepted=0 lookup_proposed=0 lookup_accepted=0 output_sha256=13ed3942cd558e25ac9a79778706a208b26dcee08fce666f41a768aed3606757
+Qwen4-35B-A3B tg depth=0 cycles=0 drafted=0 accepted=0 lookup_proposed=0 lookup_accepted=0 output_sha256=13ed3942cd558e25ac9a79778706a208b26dcee08fce666f41a768aed3606757
+| Qwen4-35B-A3B                    |  32.77 GiB | ROCm (HIP) |              tg128 |         70.36 ± 0.19 |
+stage2.bench
+| Qwen4-35B-A3B                    |  32.77 GiB | ROCm (HIP) |             pp2048 |       3662.27 ± 4.80 |
+Qwen4-35B-A3B tg depth=0 cycles=0 drafted=0 accepted=0 lookup_proposed=0 lookup_accepted=0 output_sha256=13ed3942cd558e25ac9a79778706a208b26dcee08fce666f41a768aed3606757
+Qwen4-35B-A3B tg depth=0 cycles=0 drafted=0 accepted=0 lookup_proposed=0 lookup_accepted=0 output_sha256=13ed3942cd558e25ac9a79778706a208b26dcee08fce666f41a768aed3606757
+Qwen4-35B-A3B tg depth=0 cycles=0 drafted=0 accepted=0 lookup_proposed=0 lookup_accepted=0 output_sha256=13ed3942cd558e25ac9a79778706a208b26dcee08fce666f41a768aed3606757
+| Qwen4-35B-A3B                    |  32.77 GiB | ROCm (HIP) |              tg128 |         73.40 ± 0.38 |
+stage3.bench
+| Qwen4-35B-A3B                    |  32.77 GiB | ROCm (HIP) |             pp2048 |      3714.41 ± 17.79 |
+Qwen4-35B-A3B tg depth=0 cycles=0 drafted=0 accepted=0 lookup_proposed=0 lookup_accepted=0 output_sha256=13ed3942cd558e25ac9a79778706a208b26dcee08fce666f41a768aed3606757
+Qwen4-35B-A3B tg depth=0 cycles=0 drafted=0 accepted=0 lookup_proposed=0 lookup_accepted=0 output_sha256=13ed3942cd558e25ac9a79778706a208b26dcee08fce666f41a768aed3606757
+Qwen4-35B-A3B tg depth=0 cycles=0 drafted=0 accepted=0 lookup_proposed=0 lookup_accepted=0 output_sha256=13ed3942cd558e25ac9a79778706a208b26dcee08fce666f41a768aed3606757
+| Qwen4-35B-A3B                    |  32.77 GiB | ROCm (HIP) |              tg128 |         73.01 ± 0.12 |
+serial.ar
+Qwen4-35B-A3B tg depth=0 cycles=0 drafted=0 accepted=0 lookup_proposed=0 lookup_accepted=0 output_sha256=13ed3942cd558e25ac9a79778706a208b26dcee08fce666f41a768aed3606757
+Qwen4-35B-A3B tg depth=0 cycles=0 drafted=0 accepted=0 lookup_proposed=0 lookup_accepted=0 output_sha256=13ed3942cd558e25ac9a79778706a208b26dcee08fce666f41a768aed3606757
+Qwen4-35B-A3B tg depth=0 cycles=0 drafted=0 accepted=0 lookup_proposed=0 lookup_accepted=0 output_sha256=13ed3942cd558e25ac9a79778706a208b26dcee08fce666f41a768aed3606757
+| Qwen4-35B-A3B                    |  32.77 GiB | ROCm (HIP) |              tg128 |         81.66 ± 0.18 |
+nopref.ar
+Qwen4-35B-A3B tg depth=0 cycles=0 drafted=0 accepted=0 lookup_proposed=0 lookup_accepted=0 output_sha256=13ed3942cd558e25ac9a79778706a208b26dcee08fce666f41a768aed3606757
+Qwen4-35B-A3B tg depth=0 cycles=0 drafted=0 accepted=0 lookup_proposed=0 lookup_accepted=0 output_sha256=13ed3942cd558e25ac9a79778706a208b26dcee08fce666f41a768aed3606757
+Qwen4-35B-A3B tg depth=0 cycles=0 drafted=0 accepted=0 lookup_proposed=0 lookup_accepted=0 output_sha256=13ed3942cd558e25ac9a79778706a208b26dcee08fce666f41a768aed3606757
+| Qwen4-35B-A3B                    |  32.77 GiB | ROCm (HIP) |              tg128 |         83.43 ± 0.42 |
+shadow.ar
+Qwen4-35B-A3B tg depth=0 cycles=0 drafted=0 accepted=0 lookup_proposed=0 lookup_accepted=0 output_sha256=13ed3942cd558e25ac9a79778706a208b26dcee08fce666f41a768aed3606757
+Qwen4-35B-A3B tg depth=0 cycles=0 drafted=0 accepted=0 lookup_proposed=0 lookup_accepted=0 output_sha256=13ed3942cd558e25ac9a79778706a208b26dcee08fce666f41a768aed3606757
+Qwen4-35B-A3B tg depth=0 cycles=0 drafted=0 accepted=0 lookup_proposed=0 lookup_accepted=0 output_sha256=13ed3942cd558e25ac9a79778706a208b26dcee08fce666f41a768aed3606757
+| Qwen4-35B-A3B                    |  32.77 GiB | ROCm (HIP) |              tg128 |         84.78 ± 0.15 |
+base.ar
+Qwen4-35B-A3B tg depth=0 cycles=0 drafted=0 accepted=0 lookup_proposed=0 lookup_accepted=0 output_sha256=13ed3942cd558e25ac9a79778706a208b26dcee08fce666f41a768aed3606757
+Qwen4-35B-A3B tg depth=0 cycles=0 drafted=0 accepted=0 lookup_proposed=0 lookup_accepted=0 output_sha256=13ed3942cd558e25ac9a79778706a208b26dcee08fce666f41a768aed3606757
+Qwen4-35B-A3B tg depth=0 cycles=0 drafted=0 accepted=0 lookup_proposed=0 lookup_accepted=0 output_sha256=13ed3942cd558e25ac9a79778706a208b26dcee08fce666f41a768aed3606757
+| Qwen4-35B-A3B                    |  32.77 GiB | ROCm (HIP) |              tg128 |         73.90 ± 0.11 |
+base.default
+| Qwen4-35B-A3B                    |  32.77 GiB | ROCm (HIP) |             pp2048 |       3685.95 ± 8.36 |
+Qwen4-35B-A3B tg depth=0 cycles=0 drafted=0 accepted=0 lookup_proposed=0 lookup_accepted=0 output_sha256=13ed3942cd558e25ac9a79778706a208b26dcee08fce666f41a768aed3606757
+Qwen4-35B-A3B tg depth=0 cycles=0 drafted=0 accepted=0 lookup_proposed=0 lookup_accepted=0 output_sha256=13ed3942cd558e25ac9a79778706a208b26dcee08fce666f41a768aed3606757
+| Qwen4-35B-A3B                    |  32.77 GiB | ROCm (HIP) |              tg128 |         63.53 ± 0.47 |
+fix.default
+| Qwen4-35B-A3B                    |  32.77 GiB | ROCm (HIP) |             pp2048 |      3678.16 ± 10.52 |
+Qwen4-35B-A3B tg depth=0 cycles=0 drafted=0 accepted=0 lookup_proposed=0 lookup_accepted=0 output_sha256=13ed3942cd558e25ac9a79778706a208b26dcee08fce666f41a768aed3606757
+Qwen4-35B-A3B tg depth=0 cycles=0 drafted=0 accepted=0 lookup_proposed=0 lookup_accepted=0 output_sha256=13ed3942cd558e25ac9a79778706a208b26dcee08fce666f41a768aed3606757
+| Qwen4-35B-A3B                    |  32.77 GiB | ROCm (HIP) |              tg128 |         63.75 ± 0.22 |
+pair.pp
+| Qwen4-35B-A3B                    |  32.77 GiB | ROCm (HIP) |             pp2048 |      3679.78 ± 15.65 |
+fix.pp
+| Qwen4-35B-A3B                    |  32.77 GiB | ROCm (HIP) |             pp2048 |      3687.57 ± 13.98 |
+base.valid
+[Prefill Validation] tokens=1024 finite=1 scalar_winner_rank=1 rmse=0.968989 cosine=0.973114 max_error=6.15288
+fix.valid
+[Prefill Validation] tokens=1024 finite=1 scalar_winner_rank=1 rmse=0.968989 cosine=0.973114 max_error=6.15288
+base:0:0.valid
+[Prefill Validation] tokens=1024 finite=1 scalar_winner_rank=1 rmse=0.361948 cosine=0.996032 max_error=2.9774
+| Qwen4-35B-A3B                    |  32.77 GiB | ROCm (HIP) |             pp2048 |       3612.01 ± 0.00 |
+fix:0:0.valid
+[Prefill Validation] tokens=1024 finite=1 scalar_winner_rank=1 rmse=0.361948 cosine=0.996032 max_error=2.9774
+| Qwen4-35B-A3B                    |  32.77 GiB | ROCm (HIP) |             pp2048 |       3687.98 ± 0.00 |
+fix:1:1.valid
+[Prefill Validation] tokens=1024 finite=1 scalar_winner_rank=1 rmse=1.03838 cosine=0.97654 max_error=5.45692
+fix:0:1.valid
+[Prefill Validation] tokens=1024 finite=1 scalar_winner_rank=1 rmse=0.385376 cosine=0.996502 max_error=2.04454
+| Qwen4-35B-A3B                    |  32.77 GiB | ROCm (HIP) |             pp2048 |       3691.18 ± 0.00 |
+attention.valid
+[Prefill Validation] tokens=1024 finite=1 scalar_winner_rank=1 rmse=0.908895 cosine=0.973013 max_error=5.61585
+mixer.valid
+[Prefill Validation] tokens=1024 finite=1 scalar_winner_rank=1 rmse=0.960418 cosine=0.970777 max_error=6.01462
+shared.valid
+[Prefill Validation] tokens=1024 finite=1 scalar_winner_rank=1 rmse=0.967467 cosine=0.97411 max_error=5.49639
+base HTTP: round, decode_tps, accepted/drafted, sha256
+1 106.05 278/403 8ec563f50f5a70351dec02f679b88a9a03cbab5ac5f1f4e2b5f5bca656a83f3d
+2 106.84 281/406 1d5df1976053e827a383ed39cf277e9aff8f4a62db0330bf54b285a88418fb00
+3 111.78 299/424 687201268a3d3f527e4122860862394069cc17502f8e39a8035aa5b9df2eeae8
+serial HTTP: round, decode_tps, accepted/drafted, sha256
+1 115.73 278/403 8ec563f50f5a70351dec02f679b88a9a03cbab5ac5f1f4e2b5f5bca656a83f3d
+2 116.38 281/406 1d5df1976053e827a383ed39cf277e9aff8f4a62db0330bf54b285a88418fb00
+3 121.45 299/424 687201268a3d3f527e4122860862394069cc17502f8e39a8035aa5b9df2eeae8
+nopref HTTP: round, decode_tps, accepted/drafted, sha256
+1 117.31 278/403 8ec563f50f5a70351dec02f679b88a9a03cbab5ac5f1f4e2b5f5bca656a83f3d
+2 118.36 281/406 1d5df1976053e827a383ed39cf277e9aff8f4a62db0330bf54b285a88418fb00
+3 118.41 299/424 687201268a3d3f527e4122860862394069cc17502f8e39a8035aa5b9df2eeae8
+shadow HTTP: round, decode_tps, accepted/drafted, sha256
+1 99.22 278/403 8ec563f50f5a70351dec02f679b88a9a03cbab5ac5f1f4e2b5f5bca656a83f3d
+2 113.82 281/406 1d5df1976053e827a383ed39cf277e9aff8f4a62db0330bf54b285a88418fb00
+3 112.34 299/424 687201268a3d3f527e4122860862394069cc17502f8e39a8035aa5b9df2eeae8
+stage3 HTTP: round, decode_tps, accepted/drafted, sha256
+1 101.8 258/377 ad4282a563095ffde13aaa90a502a781c8302b45a013b082b072d0733ced4d6e
+2 105.32 276/420 f0bd1fdeb9c1c43d623a94f8db6a2620ddad72cf1deef366c97d06b7fa54a949
+3 103.0 269/419 3e73d089acb20d0a5c4132e621af73716f8d61fe5ff12501be6d26781221ead9
+pair HTTP: round, decode_tps, accepted/drafted, sha256
+1 115.4 270/384 ff03baf9424691874aebc6e27cb9b997918b2578d40e06c4a539d338a611712d
+2 114.64 273/414 9d4b5689d136afbf8ab04dfa5bd2bd37202361246055429daea22f171076f950
+3 115.2 263/367 5ecdd082ac093e6e58d1701ac2e874a3894747c7dfa7333d07dc4dcd12c9e88a
+sdk-base passed {'loaded_mode': 'mtp', 'draft_tokens': 787, 'draft_tokens_accepted': 523, 'draft_execution_observed': True} startup_ms=6246.571275987662
+sdk-fix inconclusive {'loaded_mode': 'mtp', 'draft_tokens': 787, 'draft_tokens_accepted': 523, 'draft_execution_observed': True} startup_ms=7666.8910029984545
+quality_or_coverage_changes=[]
+structured.requests.json:schema_responses_stream:0 client_ttft_ms 34.40124497865327 -> 45.68466899218038 inconclusive
+server startup_ms 6246.571275987662 -> 7666.8910029984545 inconclusive
+retest-fix inconclusive {'loaded_mode': 'mtp', 'draft_tokens': 787, 'draft_tokens_accepted': 523, 'draft_execution_observed': True} startup_ms=9473.282074002782
+quality_or_coverage_changes=[]
+structured.requests.json:schema_concurrent:0 wall_ms 168.9441189810168 -> 322.529836994363 inconclusive
+structured.requests.json:schema_concurrent:0 client_ttft_ms 98.82602098514326 -> 257.31918899691664 inconclusive
+structured.requests.json:schema_concurrent:0 queue_ms 1.438545 -> 161.908712 inconclusive
+structured.requests.json:schema_concurrent:0 server_duration_ms 166.9 -> 321.4 inconclusive
+structured.requests.json:schema_concurrent:0 ttft_ms 97.12816 -> 256.29648 inconclusive
+structured.requests.json:schema_responses_stream:0 client_ttft_ms 34.40124497865327 -> 45.60722102178261 inconclusive
+structured.requests.json:schema_annotations:0 cache_snapshot_ms 3.861541 -> 14.258192999999999 inconclusive
+server startup_ms 6246.571275987662 -> 9473.282074002782 inconclusive
+retest-base inconclusive {'loaded_mode': 'mtp', 'draft_tokens': 787, 'draft_tokens_accepted': 523, 'draft_execution_observed': True} startup_ms=9170.280193997314
+quality_or_coverage_changes=[]
+structured.requests.json:schema_concurrent:0 wall_ms 168.9441189810168 -> 332.67619300750084 inconclusive
+structured.requests.json:schema_concurrent:0 client_ttft_ms 98.82602098514326 -> 262.1149900078308 inconclusive
+structured.requests.json:schema_concurrent:0 queue_ms 1.438545 -> 166.97486 inconclusive
+structured.requests.json:schema_concurrent:0 server_duration_ms 166.9 -> 331.9 inconclusive
+structured.requests.json:schema_concurrent:0 ttft_ms 97.12816 -> 261.041841 inconclusive
+structured.requests.json:schema_responses_stream:0 client_ttft_ms 34.40124497865327 -> 32.83266199287027 passed
+server startup_ms 6246.571275987662 -> 9170.280193997314 inconclusive
+alt-fix-1 inconclusive {'loaded_mode': 'mtp', 'draft_tokens': 787, 'draft_tokens_accepted': 523, 'draft_execution_observed': True} startup_ms=9779.92265499779
+quality_or_coverage_changes=[]
+structured.requests.json:schema_concurrent:0 wall_ms 168.9441189810168 -> 324.46728699142113 inconclusive
+structured.requests.json:schema_concurrent:0 client_ttft_ms 98.82602098514326 -> 259.4034769863356 inconclusive
+structured.requests.json:schema_concurrent:0 queue_ms 1.438545 -> 163.169079 inconclusive
+structured.requests.json:schema_concurrent:0 server_duration_ms 166.9 -> 323.2 inconclusive
+structured.requests.json:schema_concurrent:0 ttft_ms 97.12816 -> 258.284519 inconclusive
+structured.requests.json:schema_responses_stream:0 client_ttft_ms 34.40124497865327 -> 42.997237003874034 passed
+server startup_ms 6246.571275987662 -> 9779.92265499779 inconclusive
+alt-base-1 inconclusive {'loaded_mode': 'mtp', 'draft_tokens': 787, 'draft_tokens_accepted': 523, 'draft_execution_observed': True} startup_ms=7555.755199020496
+quality_or_coverage_changes=[]
+structured.requests.json:schema_concurrent:0 wall_ms 168.9441189810168 -> 334.70391199807636 inconclusive
+structured.requests.json:schema_concurrent:0 client_ttft_ms 98.82602098514326 -> 263.9964909758419 inconclusive
+structured.requests.json:schema_concurrent:0 queue_ms 1.438545 -> 168.258836 inconclusive
+structured.requests.json:schema_concurrent:0 server_duration_ms 166.9 -> 333.8 inconclusive
+structured.requests.json:schema_concurrent:0 ttft_ms 97.12816 -> 262.812082 inconclusive
+structured.requests.json:schema_responses_stream:0 client_ttft_ms 34.40124497865327 -> 38.602882996201515 passed
+server startup_ms 6246.571275987662 -> 7555.755199020496 inconclusive
+alt-fix-2 inconclusive {'loaded_mode': 'mtp', 'draft_tokens': 787, 'draft_tokens_accepted': 523, 'draft_execution_observed': True} startup_ms=6248.4660370100755
+quality_or_coverage_changes=[]
+structured.requests.json:schema_default_reasoning:0 ttft_ms 114.299572 -> 124.967403 inconclusive
+structured.requests.json:schema_responses_stream:0 client_ttft_ms 34.40124497865327 -> 33.29718700842932 passed
+alt-base-2 inconclusive {'loaded_mode': 'mtp', 'draft_tokens': 787, 'draft_tokens_accepted': 523, 'draft_execution_observed': True} startup_ms=6249.114600010216
+quality_or_coverage_changes=[]
+structured.requests.json:schema_open_responses:0 wall_ms 218.6970869952347 -> 233.23754701414146 inconclusive
+structured.requests.json:schema_open_responses:0 decode_ms 115.97992500000001 -> 129.089991 inconclusive
+structured.requests.json:schema_open_responses:0 decode_ms_per_token 8.921532692307693 -> 9.929999307692308 inconclusive
+structured.requests.json:schema_open_responses:0 server_duration_ms 217.5 -> 232.0 inconclusive
+structured.requests.json:schema_concurrent:0 wall_ms 168.9441189810168 -> 344.9062870058697 inconclusive
+structured.requests.json:schema_concurrent:0 client_ttft_ms 98.82602098514326 -> 273.5580920125358 inconclusive
+structured.requests.json:schema_concurrent:0 queue_ms 1.438545 -> 177.973766 inconclusive
+structured.requests.json:schema_concurrent:0 server_duration_ms 166.9 -> 343.0 inconclusive
+structured.requests.json:schema_concurrent:0 ttft_ms 97.12816 -> 272.063927 inconclusive
+structured.requests.json:schema_responses_stream:0 client_ttft_ms 34.40124497865327 -> 40.562022011727095 passed

@@ -1779,6 +1779,38 @@ std::unique_ptr<DeviceModel> DeviceModel::UploadShards(
   m->layers_ = std::move(uploaded.layers);
   m->mtp_ = uploaded.mtp;
   m->has_mtp_ = mtp != nullptr;
+  // Build a two-bit sketch of large Q8_0 output heads so 1..8-token decode and
+  // verification read 2.25 bits/weight instead of 8.5, rescoring candidates
+  // with exact Q8_0 dot products. Set GUFO_DISABLE_OUTPUT_SKETCH=1 to bypass.
+  const char* disable_sketch = std::getenv("GUFO_DISABLE_OUTPUT_SKETCH");
+  const bool want_output_sketch =
+      (disable_sketch == nullptr || std::string_view(disable_sketch) != "1") &&
+      m->output_q6k_.empty() && m->output_.format_state == nullptr &&
+      m->output_.type == core::GgmlType::kQ8_0 && m->output_.rows >= 32768 &&
+      m->output_.cols % 32 == 0 && m->output_.cols <= 3072;
+  if (want_output_sketch) {
+    const std::size_t rows = m->output_.rows;
+    const std::size_t groups = rows * (m->output_.cols / 32);
+    void* sketch = nullptr;
+    const std::size_t sketch_bytes = groups * (sizeof(DraftSketchGroup) + 1) +
+                                     rows * sizeof(float) +
+                                     9 * sizeof(std::uint32_t);
+    if (hipMalloc(&sketch, sketch_bytes) == hipSuccess) {
+      m->allocations_.push_back(sketch);
+      m->bytes_ += sketch_bytes;
+      auto* codes = static_cast<std::uint8_t*>(sketch);
+      auto* row_scales =
+          reinterpret_cast<float*>(codes + groups * sizeof(DraftSketchGroup));
+      auto* counters = reinterpret_cast<std::uint32_t*>(row_scales + rows);
+      auto* scales = reinterpret_cast<std::uint8_t*>(counters + 9);
+      SketchQ8_0(m->output_.data, codes, scales, row_scales, rows,
+                 m->output_.cols, nullptr);
+      if (hipMemsetAsync(counters, 0, 9 * sizeof(std::uint32_t), nullptr) ==
+          hipSuccess) {
+        m->output_sketch_ = {codes, scales, row_scales, counters};
+      }
+    }
+  }
   for (const auto& c : conversions) {
     if (c.expand_q8) {
       ExpandQ8_0(c.source, static_cast<float*>(c.destination), c.count,

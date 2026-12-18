@@ -221,7 +221,6 @@ inline constexpr std::size_t kMixNextBytes = std::size_t{1} << 20;
 inline constexpr float kDraftSketchMargin = 10.0F;
 /// Most routed slots HcMixQ8Fused sums as the MoE epilogue (kFusedMoeSlots).
 inline constexpr std::uint32_t kFusedMoeEpilogueSlots = 16;
-std::size_t WeightBytes(const DeviceTensor& w);
 
 /// Memory a wide pass needs beyond its scratch set: its own K/V, indexer
 /// and checkpoint pages.

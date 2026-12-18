@@ -1,0 +1,13 @@
+| Qwen4-35B-A3B                    |  32.77 GiB | ROCm (HIP) |             pp2048 |      3691.29 ± 22.40 |
+Qwen4-35B-A3B tg depth=0 cycles=0 drafted=0 accepted=0 lookup_proposed=0 lookup_accepted=0 output_sha256=13ed3942cd558e25ac9a79778706a208b26dcee08fce666f41a768aed3606757
+Qwen4-35B-A3B tg depth=0 cycles=0 drafted=0 accepted=0 lookup_proposed=0 lookup_accepted=0 output_sha256=13ed3942cd558e25ac9a79778706a208b26dcee08fce666f41a768aed3606757
+Qwen4-35B-A3B tg depth=0 cycles=0 drafted=0 accepted=0 lookup_proposed=0 lookup_accepted=0 output_sha256=13ed3942cd558e25ac9a79778706a208b26dcee08fce666f41a768aed3606757
+Qwen4-35B-A3B tg depth=0 cycles=0 drafted=0 accepted=0 lookup_proposed=0 lookup_accepted=0 output_sha256=13ed3942cd558e25ac9a79778706a208b26dcee08fce666f41a768aed3606757
+| Qwen4-35B-A3B                    |  32.77 GiB | ROCm (HIP) |              tg128 |         63.44 ± 0.41 |
+| Qwen4-35B-A3B                    |  32.77 GiB | ROCm (HIP) |             pp2048 |      3645.00 ± 42.57 |
+Qwen4-35B-A3B tg depth=0 cycles=0 drafted=0 accepted=0 lookup_proposed=0 lookup_accepted=0 output_sha256=13ed3942cd558e25ac9a79778706a208b26dcee08fce666f41a768aed3606757
+Qwen4-35B-A3B tg depth=0 cycles=0 drafted=0 accepted=0 lookup_proposed=0 lookup_accepted=0 output_sha256=13ed3942cd558e25ac9a79778706a208b26dcee08fce666f41a768aed3606757
+Qwen4-35B-A3B tg depth=0 cycles=0 drafted=0 accepted=0 lookup_proposed=0 lookup_accepted=0 output_sha256=13ed3942cd558e25ac9a79778706a208b26dcee08fce666f41a768aed3606757
+Qwen4-35B-A3B tg depth=0 cycles=0 drafted=0 accepted=0 lookup_proposed=0 lookup_accepted=0 output_sha256=13ed3942cd558e25ac9a79778706a208b26dcee08fce666f41a768aed3606757
+| Qwen4-35B-A3B                    |  32.77 GiB | ROCm (HIP) |              tg128 |         63.25 ± 0.14 |
+[Prefill Validation] tokens=1024 finite=1 scalar_winner_rank=1 rmse=0.361948 cosine=0.996032 max_error=2.9774

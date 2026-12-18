@@ -931,6 +931,10 @@ private:
   /// any batch width.
   bool HeadQ6K(const float* x, float* out, std::uint32_t n_tokens,
                std::string* error_msg) const;
+  /// The Q8_0 output head via its two-bit sketch + exact Q8_0 rescore (1..8
+  /// rows per launch) for decode and speculative verification.
+  bool HeadQ8Sketch(const float* x, float* out, std::uint32_t n_tokens,
+                    std::string* error_msg) const;
   /// The shared expert's out = (up . x + du) * silu(gate . x + dg), with
   /// the pass plan's updates; s_.shexp_gate is scratch (the updated up rows).
   /// With `down` (the projection that consumes the result), a wide batch
