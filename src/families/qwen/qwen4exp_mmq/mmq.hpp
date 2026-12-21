@@ -790,8 +790,8 @@ template <int mmq_y, bool need_check> static __device__ __forceinline__ void loa
     }
 }
 
-template <int mmq_y, bool need_check> static __device__ __forceinline__ void load_tiles_q8_0(
-    const char * __restrict__ x, int * __restrict__ x_tile, const int kbx0, const int i_max, const int stride) {
+template <int mmq_y, bool need_check> static __device__ __forceinline__ void load_tiles_q8_0_impl(
+    const char * __restrict__ x, int * __restrict__ x_tile, const int kbx0, const int i_max, const int stride, const int valid) {
     constexpr int nwarps = mmq_get_nwarps_device();
     constexpr int warp_size = ggml_hip_get_physical_warp_size();
 
@@ -819,14 +819,17 @@ template <int mmq_y, bool need_check> static __device__ __forceinline__ void loa
             i = min(i, i_max);
         }
 
-        const block_q8_0 * bxi = (const block_q8_0 *) x + kbx0 + i*stride + kbx;
+        const block_q8_0 * bxi = (const block_q8_0 *) x + kbx0 + i*stride;
+        const int lo = kbx < valid ? get_int_b2(bxi[kbx].qs, kqsx) : 0;
+        const int hi_idx = kbx + MMQ_TILE_NE_K/QI8_0;
+        const int hi = hi_idx < valid ? get_int_b2(bxi[hi_idx].qs, kqsx) : 0;
 
 #if defined(AMD_MFMA_AVAILABLE) || defined(AMD_WMMA_AVAILABLE)
-        x_qs[i*MMQ_MMA_TILE_X_K_Q8_0 + 0             + txi] = get_int_b2(bxi[0].qs,                   kqsx);
-        x_qs[i*MMQ_MMA_TILE_X_K_Q8_0 + MMQ_TILE_NE_K + txi] = get_int_b2(bxi[MMQ_TILE_NE_K/QI8_0].qs, kqsx);
+        x_qs[i*MMQ_MMA_TILE_X_K_Q8_0 + 0             + txi] = lo;
+        x_qs[i*MMQ_MMA_TILE_X_K_Q8_0 + MMQ_TILE_NE_K + txi] = hi;
 #else
-        x_qs[i*(2*MMQ_TILE_NE_K + 1) + 0             + txi] = get_int_b2(bxi[0].qs,                   kqsx);
-        x_qs[i*(2*MMQ_TILE_NE_K + 1) + MMQ_TILE_NE_K + txi] = get_int_b2(bxi[MMQ_TILE_NE_K/QI8_0].qs, kqsx);
+        x_qs[i*(2*MMQ_TILE_NE_K + 1) + 0             + txi] = lo;
+        x_qs[i*(2*MMQ_TILE_NE_K + 1) + MMQ_TILE_NE_K + txi] = hi;
 #endif // defined(AMD_MFMA_AVAILABLE) || defined(AMD_WMMA_AVAILABLE)
     }
 
@@ -842,14 +845,19 @@ template <int mmq_y, bool need_check> static __device__ __forceinline__ void loa
             i = min(i, i_max);
         }
 
-        const block_q8_0 * bxi = (const block_q8_0 *) x + kbx0 + i*stride + kbxd;
+        const block_q8_0 * bxi = (const block_q8_0 *) x + kbx0 + i*stride;
 
 #if defined(AMD_MFMA_AVAILABLE) || defined(AMD_WMMA_AVAILABLE)
-        x_df[i*MMQ_MMA_TILE_X_K_Q8_0                 + kbxd] = bxi->d;
+        x_df[i*MMQ_MMA_TILE_X_K_Q8_0                 + kbxd] = kbxd < valid ? float(bxi[kbxd].d) : 0.0f;
 #else
-        x_df[i*(2*MMQ_TILE_NE_K/QI8_0) + i/(QI8_0/2) + kbxd] = bxi->d;
+        x_df[i*(2*MMQ_TILE_NE_K/QI8_0) + i/(QI8_0/2) + kbxd] = kbxd < valid ? float(bxi[kbxd].d) : 0.0f;
 #endif // defined(AMD_MFMA_AVAILABLE) || defined(AMD_WMMA_AVAILABLE)
     }
+}
+
+template <int mmq_y, bool need_check> static __device__ __forceinline__ void load_tiles_q8_0(
+    const char * __restrict__ x, int * __restrict__ x_tile, const int kbx0, const int i_max, const int stride) {
+    load_tiles_q8_0_impl<mmq_y, need_check>(x, x_tile, kbx0, i_max, stride, 2*MMQ_TILE_NE_K/QI8_0);
 }
 
 template <int mmq_y, bool need_check> static __device__ __forceinline__ void load_tiles_mxfp4(
@@ -3455,6 +3463,15 @@ static __device__ __forceinline__ void mul_mat_q_process_tile(
                     x, tile_x, offset_x + kb0, tile_x_max_i, stride_row_x);
             } else if (x_soa != nullptr) {
                 load_tiles_iq2_xxs_soa<mmq_y, need_check>(x_soa, soa_blocks, tile_x, offset_x + kb0, tile_x_max_i, stride_row_x);
+            } else {
+                load_tiles(x, tile_x, offset_x + kb0, tile_x_max_i, stride_row_x);
+            }
+        } else if constexpr (type == GGML_TYPE_Q8_0) {
+            // A partial last tile has no weight padding. Even a zero
+            // activation cannot mask a nonfinite scale beyond the last row.
+            if (kb0_stop - kb0 < blocks_per_iter) {
+                load_tiles_q8_0_impl<mmq_y, need_check>(
+                    x, tile_x, offset_x + kb0, tile_x_max_i, stride_row_x, kb0_stop - kb0);
             } else {
                 load_tiles(x, tile_x, offset_x + kb0, tile_x_max_i, stride_row_x);
             }

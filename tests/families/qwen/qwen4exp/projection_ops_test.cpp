@@ -818,6 +818,12 @@ double Run(std::size_t batch, std::size_t m, std::size_t k, std::uint32_t seed,
            "upload");
   CheckHip(hipMemset(d_w8, 0, batch * m * 4), "memset");
   CheckHip(hipMemset(d_f16, 0, batch * m * 4), "memset");
+  // The last Q8_0 row has no following row. Poison its guard so a
+  // partial K tile cannot silently consume a nonfinite scale.
+  if (k % 256 != 0)
+    CheckHip(hipMemset(static_cast<std::uint8_t*>(d_w) + w.blocks.size(), 0xFF,
+                       4096),
+             "MMQ ragged K guard");
   if (qwen4exp_mmq_q8_0_dense(d_w, d_x, d_mmq, static_cast<int>(m),
                               static_cast<int>(batch), static_cast<int>(k),
                               nullptr) != 0) {
