@@ -669,8 +669,8 @@ extern "C" int qwen4exp_mmq_q8_0_sketch_vec_preq(
     const void* W, const void* X_q8, float* out_f32, uint32_t* counters, int M,
     int N, int K, float margin, hipStream_t stream) {
   if (!codes || !scales || !row_scales || !W || !X_q8 || !out_f32 ||
-      !counters || M <= 0 || N <= 0 || N > 8 || K <= 0 || K % QK8_0 != 0 ||
-      K > 3072) {
+      !counters || M <= 0 || N <= 0 || N > QWEN4EXP_Q8_SKETCH_ROWS ||
+      K <= 0 || K % QK8_0 != 0 || K > 3072) {
     fprintf(stderr,
             "qwen4exp_mmq_q8_0_sketch_vec_preq: bad arguments M=%d N=%d K=%d\n",
             M, N, K);

@@ -104,7 +104,10 @@ int qwen4exp_mmq_moe_down_vec_routed(int weight_type, const void* W,
                                      int32_t* order, float* out, int m, int k,
                                      int slots, int experts,
                                      hipStream_t stream);
-// 1..8 caller-quantized rows of a Q8_0 output head through its two-bit sketch:
+// Seven decoders, one prompt tail and one cache checkpoint. Provide
+// one counter per row plus one for the last rescore block to exit.
+enum { QWEN4EXP_Q8_SKETCH_ROWS = 9 };
+// 1..9 caller-quantized rows of a Q8_0 output head through its two-bit sketch:
 // rows within `margin` of each token's largest sketch logit get exact Q8_0 logits.
 int qwen4exp_mmq_q8_0_sketch_vec_preq(const void* codes, const void* scales,
                                  const float* row_scales, const void* W,

@@ -1779,7 +1779,7 @@ std::unique_ptr<DeviceModel> DeviceModel::UploadShards(
   m->layers_ = std::move(uploaded.layers);
   m->mtp_ = uploaded.mtp;
   m->has_mtp_ = mtp != nullptr;
-  // Build a two-bit sketch of large Q8_0 output heads so 1..8-token decode and
+  // Build a two-bit sketch of large Q8_0 output heads so mixed decode and
   // verification read 2.25 bits/weight instead of 8.5, rescoring candidates
   // with exact Q8_0 dot products. Set GUFO_DISABLE_OUTPUT_SKETCH=1 to bypass.
   const char* disable_sketch = std::getenv("GUFO_DISABLE_OUTPUT_SKETCH");
@@ -1789,12 +1789,13 @@ std::unique_ptr<DeviceModel> DeviceModel::UploadShards(
       m->output_.type == core::GgmlType::kQ8_0 && m->output_.rows >= 32768 &&
       m->output_.cols % 32 == 0 && m->output_.cols <= 3072;
   if (want_output_sketch) {
+    constexpr std::size_t counter_words = QWEN4EXP_Q8_SKETCH_ROWS + 1;
     const std::size_t rows = m->output_.rows;
     const std::size_t groups = rows * (m->output_.cols / 32);
     void* sketch = nullptr;
     const std::size_t sketch_bytes = groups * (sizeof(DraftSketchGroup) + 1) +
                                      rows * sizeof(float) +
-                                     9 * sizeof(std::uint32_t);
+                                     counter_words * sizeof(std::uint32_t);
     if (hipMalloc(&sketch, sketch_bytes) == hipSuccess) {
       m->allocations_.push_back(sketch);
       m->bytes_ += sketch_bytes;
@@ -1802,11 +1803,11 @@ std::unique_ptr<DeviceModel> DeviceModel::UploadShards(
       auto* row_scales =
           reinterpret_cast<float*>(codes + groups * sizeof(DraftSketchGroup));
       auto* counters = reinterpret_cast<std::uint32_t*>(row_scales + rows);
-      auto* scales = reinterpret_cast<std::uint8_t*>(counters + 9);
+      auto* scales = reinterpret_cast<std::uint8_t*>(counters + counter_words);
       SketchQ8_0(m->output_.data, codes, scales, row_scales, rows,
                  m->output_.cols, nullptr);
-      if (hipMemsetAsync(counters, 0, 9 * sizeof(std::uint32_t), nullptr) ==
-          hipSuccess) {
+      if (hipMemsetAsync(counters, 0, counter_words * sizeof(std::uint32_t),
+                         nullptr) == hipSuccess) {
         m->output_sketch_ = {codes, scales, row_scales, counters};
       }
     }

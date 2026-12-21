@@ -1,6 +1,7 @@
 #include "qwen4exp_mmq_prelude.h"
 namespace qwen4exp_mmq {
 #include "mmvq.hpp"
+#include "qwen4exp_mmq.h"
 #include "unary.hpp"
 #include "vecdotq.hpp"
 
@@ -2058,7 +2059,7 @@ void mul_mat_vec_q4k_sketch_dispatch(const void* codes, const void* scales,
       weights, input, output, counters, counters + 1, k, rows, margin);
 }
 
-// Multi-token two-bit sketch for Q8_0 output head (2..8 tokens): reads the
+// Multi-token two-bit sketch for Q8_0 output head (2..9 tokens): reads the
 // 2.25-bit sketch weights once per row across all tokens in the batch, and
 // specializes max_groups=2 for K=2048 (18 KiB LDS instead of 28 KiB).
 template<int tokens, int max_groups>
@@ -2248,7 +2249,7 @@ void mul_mat_vec_q8_sketch_dispatch(const void* codes, const void* scales,
                                     hipStream_t stream) {
   const int groups = k / 32;
   GGML_ASSERT(k % QK8_0 == 0 && groups <= 32 * kSketchGroups && tokens >= 1 &&
-              tokens <= 8);
+              tokens <= QWEN4EXP_Q8_SKETCH_ROWS);
   switch (tokens) {
     case 1:
       launch_q8_sketch<1>(codes, scales, row_scales, weights, input, output,
@@ -2276,6 +2277,10 @@ void mul_mat_vec_q8_sketch_dispatch(const void* codes, const void* scales,
       break;
     case 7:
       launch_q8_sketch<7>(codes, scales, row_scales, weights, input, output,
+                          counters, k, rows, input_stride, margin, stream);
+      break;
+    case 9:
+      launch_q8_sketch<9>(codes, scales, row_scales, weights, input, output,
                           counters, k, rows, input_stride, margin, stream);
       break;
     default:

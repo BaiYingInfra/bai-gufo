@@ -1208,6 +1208,17 @@ bool Executor::ForwardWide(Session& session,
   return ForwardBatchImpl(std::span(&item, 1), true, error);
 }
 
+bool Executor::FitsMixedHead(std::uint32_t decode, std::size_t prompt) const {
+  if (decode < 2 || decode > kDecodeRows || prompt == 0 || prompt > kDecodeRows)
+    return false;
+  const auto total = decode + prompt;
+  if (total > scratch_rows_ ||
+      total > kBatchSessions * std::min(kDecodeRows, options_.max_speculative))
+    return false;
+  return model_->output_sketch().codes != nullptr &&
+         total <= QWEN4EXP_Q8_SKETCH_ROWS;
+}
+
 bool Executor::ForwardBatchImpl(std::span<const BatchItem> items, bool wide,
                                 std::string* error) const {
   selected_logits_ = nullptr;
@@ -1507,8 +1518,14 @@ bool Executor::ForwardBatchImpl(std::span<const BatchItem> items, bool wide,
     }
   }
   const Scratch base = s_;
-  // Every exit restores the ordinary single-session scratch view. Enqueued
-  // work is drained before a caller can reuse its pinned staging buffers.
+  // Consume the offer once. A retry, wider verification or a changed
+  // adapter must not publish scratch belonging to another turn.
+  auto* joint = std::exchange(prompt_head_, nullptr);
+  if (wide || plan || rows != items.size() || rows < 2 ||
+      (joint && !FitsMixedHead(rows, joint->residuals.size())))
+    joint = nullptr;
+  // All sessions can cancel inside the loop, before any head is submitted.
+  bool mixed_submitted = false;
   const auto body = [&]() -> bool {
     if (!AnyActive(items))
       return true;
@@ -1893,11 +1910,43 @@ bool Executor::ForwardBatchImpl(std::span<const BatchItem> items, bool wide,
       }
     }
     UseScratch(base);
-    return HcMixBatch(model_->hc_head(), base.res, false, base.mixed, nullptr,
-                      rows, error) &&
-           DenseBatch(model_->output(), base.mixed, batch_logits_, rows,
-                      error) &&
-           (plan == nullptr || ReadLoraStatus(batch_logits_, rows, error));
+    auto head_rows = rows;
+    if (joint) {
+      for (const float* residual : joint->residuals) {
+        if (!Check(hipMemcpyAsync(base.res + std::size_t{head_rows} * c.HcDim(),
+                                  residual, c.HcDim() * sizeof(float),
+                                  hipMemcpyDeviceToDevice, stream_),
+                   error))
+          return false;
+        ++head_rows;
+      }
+      joint->logits.resize(joint->residuals.size() * c.vocab_size);
+    }
+    // Keep the mixer on its narrow route even for 7 decode rows plus a
+    // tail and checkpoint. The sketch projection accepts them all at once.
+    const auto first = head_rows <= kDecodeRows ? head_rows : rows;
+    if (!HcMixBatch(model_->hc_head(), base.res, false, base.mixed, nullptr,
+                    first, error))
+      return false;
+    if (first != head_rows &&
+        !HcMixBatch(model_->hc_head(),
+                    base.res + std::size_t{first} * c.HcDim(), false,
+                    base.mixed + std::size_t{first} * c.hidden_size, nullptr,
+                    head_rows - first, error))
+      return false;
+    if (!DenseBatch(model_->output(), base.mixed, batch_logits_, head_rows,
+                    error))
+      return false;
+    if (joint) {
+      mixed_submitted =
+          Check(hipMemcpyAsync(joint->logits.data(),
+                               batch_logits_ + std::size_t{rows} * c.vocab_size,
+                               joint->logits.size() * sizeof(float),
+                               hipMemcpyDeviceToHost, stream_),
+                error);
+      return mixed_submitted;
+    }
+    return plan == nullptr || ReadLoraStatus(batch_logits_, rows, error);
   };
   const PassLora pass_lora{*this, plan};
   std::optional<hip::DeviceLoraPlan::Submission> submission;
@@ -1945,6 +1994,10 @@ bool Executor::ForwardBatchImpl(std::span<const BatchItem> items, bool wide,
       session.gdn_conv_pending_ = 0;
     }
   }
+  // Only decoder rows participate in session updates and logits selection.
+  if (mixed_submitted)
+    joint->decoded = rows;
+  hook_batch_rows_ = !wide && !plan && rows == items.size() ? rows : 0;
   batch_rows_ = rows;
   wide_rows_ = wide ? rows : 0;
   return true;

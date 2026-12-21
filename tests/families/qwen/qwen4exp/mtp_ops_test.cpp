@@ -695,9 +695,10 @@ void CheckQ4KDraftHead() {
 // The batched greedy draft head's sketch route: each row of a 1..8-row
 // launch equals its one-row launch bit for bit (candidates, rescored logits
 // and sketch logits alike), and every counter returns to zero.
-void CheckQ4KSketchRows() {
+void CheckSketchRows() {
   constexpr std::uint32_t kRows = 4133, kCols = 2048, kBlocks = kCols / 32;
-  constexpr std::uint32_t kInputs = 8, kStride = kRows + 7;
+  constexpr std::uint32_t kDraft = 8, kInputs = QWEN4EXP_Q8_SKETCH_ROWS,
+                          kStride = kRows + 7;
   std::uint32_t state = 0x2545F491U;
   const auto next = [&] {
     state = state * 1664525U + 1013904223U;
@@ -758,7 +759,7 @@ void CheckQ4KSketchRows() {
   constexpr float kMargin = 10.0F;
   auto single = Allocate<float>(kRows);
   std::vector<float> want(std::size_t{kInputs} * kRows);
-  for (std::uint32_t t = 0; t < kInputs; ++t) {
+  for (std::uint32_t t = 0; t < kDraft; ++t) {
     if (qwen4exp_mmq_q4_K_sketch_vec_preq(
             codes.get(), scales.get(), row_scales.get(), device_q4.get(),
             x_q8.get() + t * q8_row, single.get(), counters.get(), kRows, kCols,
@@ -770,7 +771,7 @@ void CheckQ4KSketchRows() {
   }
   auto batch = Allocate<float>(std::size_t{kInputs} * kStride);
   std::vector<float> got(std::size_t{kInputs} * kStride);
-  for (std::uint32_t n = 1; n <= kInputs; ++n) {
+  for (std::uint32_t n = 1; n <= kDraft; ++n) {
     if (qwen4exp_mmq_q4_K_sketch_rows_preq(
             codes.get(), scales.get(), row_scales.get(), device_q4.get(),
             x_q8.get(), batch.get(), counters.get(), kRows, static_cast<int>(n),
@@ -798,6 +799,43 @@ void CheckQ4KSketchRows() {
   }
   std::cout << "Q4_K draft head sketch: 1..8-row launches equal one-row "
                "launches, counters cleared\n";
+
+  // The target sketch packs up to seven decoders plus the prompt tail
+  // and a checkpoint. Compare all vocabulary entries, not only winners.
+  constexpr std::size_t target_words = kInputs + 1;
+  auto target = Allocate<std::uint32_t>(target_words);
+  CheckHip(hipMemset(target.get(), 0, target_words * sizeof(std::uint32_t)),
+           "target counters");
+  q::SketchQ8_0(device_q8.get(), codes.get(), scales.get(), row_scales.get(),
+                kRows, kCols, nullptr);
+  auto project = [&](std::uint32_t start, std::uint32_t n, float* dst) {
+    if (qwen4exp_mmq_q8_0_sketch_vec_preq(
+            codes.get(), scales.get(), row_scales.get(), device_q8.get(),
+            x_q8.get() + start * q8_row, batch.get(), target.get(), kRows,
+            static_cast<int>(n), kCols, 14.0F, nullptr) != 0)
+      throw std::runtime_error("target sketch launch");
+    CheckHip(hipMemcpy(dst, batch.get(), std::size_t{n} * kRows * sizeof(float),
+                       hipMemcpyDeviceToHost),
+             "target logits");
+    std::vector<std::uint32_t> left(target_words);
+    CheckHip(
+        hipMemcpy(left.data(), target.get(),
+                  target_words * sizeof(std::uint32_t), hipMemcpyDeviceToHost),
+        "target counters");
+    for (auto w : left)
+      if (w != 0)
+        throw std::runtime_error("target counters not cleared");
+  };
+  for (std::uint32_t t = 0; t < kInputs; ++t)
+    project(t, 1, want.data() + std::size_t{t} * kRows);
+  for (std::uint32_t n = kInputs; n > 0; --n) {
+    project(0, n, got.data());
+    if (std::memcmp(got.data(), want.data(),
+                    std::size_t{n} * kRows * sizeof(float)))
+      throw std::runtime_error("target sketch mismatch at width " +
+                               std::to_string(n));
+  }
+  std::cout << "Q8_0 mixed target head: rows match and counters cleared\n";
 }
 
 // The greedy draft head's sketch route: every row within the margin of the
@@ -944,7 +982,7 @@ int main() {
   try {
     CheckQ4KDraftHead();
     CheckQ4KSketch();
-    CheckQ4KSketchRows();
+    CheckSketchRows();
     CheckRemapDraftIds();
     CheckPenaltyArgmax(257);
     CheckPenaltyArgmax(248320);

@@ -1,4 +1,5 @@
 #include <gufo/ext/experimental/hip_utils.hpp>
+#include <gufo/ext/host.hpp>
 #include <utility>
 
 #include "src/families/qwen/qwen4exp_engine/rocm/executor.hpp"
@@ -448,7 +449,8 @@ std::vector<std::uint32_t> Executor::LayerHookBoundaries(
   return after;
 }
 
-bool Executor::RunLayerHook(Session& session, std::string* error_msg) const {
+bool Executor::RunLayerHook(Session& session, std::string* error_msg,
+                            PromptHead* head) const {
   // The host may read pinned buffers this pass still copies from (the PLE
   // rows), and `between` rewrites them: finish the queued layers first.
   if (!Check(hipStreamSynchronize(stream_), "layer hook sync", error_msg))
@@ -537,6 +539,12 @@ bool Executor::RunLayerHook(Session& session, std::string* error_msg) const {
     // outside any pass; prefill routes would also grow arenas a graph
     // capture forbids.
     PrefillPhase decode_phase(false);
+    hook_batch_rows_ = 0;
+    prompt_head_ = head;
+    struct Clear {
+      PromptHead*& pending;
+      ~Clear() { pending = nullptr; }
+    } clear{prompt_head_};
     hook();
   }
   hook_ = std::move(hook);
@@ -653,6 +661,8 @@ bool Executor::ForwardBody(Session& session, std::uint32_t n,
                            bool embeddings_ready) const {
   UseYarn(session);
   const Config& c = config();
+  if (prefill_phase)
+    hook_batch_rows_ = 0;
   if (first_layer == 0) {
     if (!Check(hipMemcpyAsync(session.control_, control_host_,
                               sizeof(Session::Control), hipMemcpyHostToDevice,
@@ -877,6 +887,36 @@ bool Executor::ForwardBody(Session& session, std::uint32_t n,
                  hipMemcpyDeviceToDevice, stream_),
              "hidden keep", error_msg)) {
     return false;
+  }
+  // Never run a prompt through the decode trunk: prompt residuals and
+  // routed projections have different precision. Only the narrow head has
+  // identical arithmetic. Offer it when the preceding yield used a batch
+  // with space for the entire tail, including any cache checkpoints.
+  if (prefill_phase && hook_ && FitsMixedHead(hook_batch_rows_, head_rows) &&
+      n > kHookParkedRows && n_logits == 1 && download_logits &&
+      session.mtp_enabled_ && !session.lora_ && !dflash2() &&
+      model_->tp_world_size() == 1 && (checkpoints.empty() || batched_heads) &&
+      std::ranges::all_of(checkpoints, [](const auto* cp) {
+        return cp->tokens > kHookParkedRows;
+      })) {
+    PromptHead joint;
+    joint.residuals.push_back(s_.res + std::size_t{n - 1} * c.HcDim());
+    for (const auto* cp : checkpoints)
+      joint.residuals.push_back(s_.res +
+                                std::size_t{cp->tokens - 1} * c.HcDim());
+    if (!RunLayerHook(session, error_msg, &joint))
+      return false;
+    if (joint.decoded) {
+      std::copy_n(joint.logits.data(), c.vocab_size, logits_host_);
+      for (std::size_t i = 0; i < checkpoints.size(); ++i)
+        std::copy_n(joint.logits.data() + (i + 1) * c.vocab_size, c.vocab_size,
+                    checkpoints[i]->logits.data());
+      server::Logger::Info(
+          "scheduler",
+          "event=mixed_head prompt_rows=" + std::to_string(head_rows) +
+              " decode_rows=" + std::to_string(joint.decoded));
+      return true;
+    }
   }
   if (n_logits > 0) {
     PrefillPhase head_phase(false);

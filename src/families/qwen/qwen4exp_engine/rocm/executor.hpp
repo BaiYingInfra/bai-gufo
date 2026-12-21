@@ -931,8 +931,8 @@ private:
   /// any batch width.
   bool HeadQ6K(const float* x, float* out, std::uint32_t n_tokens,
                std::string* error_msg) const;
-  /// The Q8_0 output head via its two-bit sketch + exact Q8_0 rescore (1..8
-  /// rows per launch) for decode and speculative verification.
+  /// Two-bit Q8_0 sketch and exact rescore. A mixed pass can project
+  /// seven decoders, a prompt tail and a checkpoint in one launch pair.
   bool HeadQ8Sketch(const float* x, float* out, std::uint32_t n_tokens,
                     std::string* error_msg) const;
   /// The shared expert's out = (up . x + du) * silu(gate . x + dg), with
@@ -1832,7 +1832,18 @@ private:
   mutable bool ple_cold_{false};
   /// The next chunk's n-gram prefetch waits for this pass's first yield.
   mutable bool prefetch_deferred_{false};
-  bool RunLayerHook(Session& session, std::string* error_msg) const;
+  // A prompt may lend its final residual rows to one synchronous decode
+  // batch. They lie above the scratch a nested decode is allowed to use.
+  struct PromptHead {
+    std::vector<const float*> residuals;
+    std::vector<float> logits;
+    std::uint32_t decoded{0};
+  };
+  bool FitsMixedHead(std::uint32_t decode, std::size_t prompt) const;
+  mutable PromptHead* prompt_head_{nullptr};
+  mutable std::uint32_t hook_batch_rows_{0};
+  bool RunLayerHook(Session& session, std::string* error_msg,
+                    PromptHead* head = nullptr) const;
   void* hc_fused_state_{nullptr};   ///< HcMixQ8Fused's counters (zeroed)
   void* gdn_fused_state_{nullptr};  ///< GatedDeltaNet's fused-pass counters
   void* gdn_batch_fused_state_{nullptr};  ///< the same, per batched request

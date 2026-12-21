@@ -201,17 +201,20 @@ bool Executor::HeadQ8Sketch(const float* x, float* out, std::uint32_t n_tokens,
     }
     return 14.0F;
   }();
-  constexpr std::uint32_t kRows = 8;
+  // Wider decode verifications retain their original 8-row tiling.
+  const std::uint32_t kRows =
+      n_tokens == QWEN4EXP_Q8_SKETCH_ROWS ? n_tokens : kVecBatch;
   for (std::uint32_t r0 = 0; r0 < n_tokens; r0 += kRows) {
     const std::uint32_t rows = std::min(kRows, n_tokens - r0);
     const float* src = x + static_cast<std::size_t>(r0) * w.cols;
-    Q8Input q;
-    if (!Quantize(src, rows, w.cols, &q, error_msg))
+    Q8Input q{};
+    if (rows <= kVecBatch && !Quantize(src, rows, w.cols, &q, error_msg))
       return false;
     const void* input = q.data;
     if (input == nullptr) {
-      void* slot = s_.x_q8[q8_slot_];
-      q8_slot_ ^= 1u;
+      // The ordinary activation slots hold only eight rows. The head
+      // workspace is sized for the wider Q6_K projection.
+      void* slot = s_.head_q8;
       if (qwen4exp_mmq_quantize_q8_1(src, slot, static_cast<int>(rows),
                                      static_cast<int>(w.cols), stream_) != 0) {
         AssignError(error_msg, "activation quantization failed");
