@@ -90,6 +90,15 @@ struct PrefillWork {
   /// Layer groups the pass is split into, with a decode round between
   /// groups (BetweenGroups). One runs it unsplit.
   std::size_t layer_groups{1};
+  /// Limit the greedy batch owed at the end of a busy layered pass.
+  bool limit_greedy_decode{false};
+
+  /// At an intermediate boundary share the wait budget between prefill
+  /// and verification. A short group leaves room for a speculative step.
+  [[nodiscard]] bool LimitBetweenGroups(
+      PrefillRate::Milliseconds elapsed) const {
+    return limit_greedy_decode && elapsed >= kTargetDecoderWait / 2;
+  }
 };
 
 /// Decode one round from `decoding`.

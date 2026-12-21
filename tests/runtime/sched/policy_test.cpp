@@ -418,6 +418,36 @@ void RoundsBetweenGroups() {
   assert(batched.BetweenGroups(one)->candidates == 1);
 }
 
+void MixedDecodeBudget() {
+  const Policy policy({.profile = {.pass_tokens = 4096,
+                                   .max_layer_groups = 8,
+                                   .max_yield_decode_width = 8},
+                       .incremental_prefill = true});
+  for (std::size_t residents = 2; residents <= 8; ++residents) {
+    for (std::size_t ready = 1; ready < residents; ++ready) {
+      std::vector<DecodingRequest> decoding(ready, {.started = true});
+      std::vector<PrefillingRequest> prompts(residents - ready,
+                                             {.remaining_tokens = 2048});
+      WorkQueues queues{.prefilling = prompts, .decoding = decoding};
+      assert(!Prefill(policy.Next(queues)).limit_greedy_decode);
+      queues.forming_batch = true;
+      const auto work = Prefill(policy.Next(queues));
+      assert(work.layer_groups == 4 && work.max_tokens == 4096);
+      assert(work.limit_greedy_decode == (residents >= 4));
+      for (int ms = 0; ms <= 500; ++ms)
+        assert(work.LimitBetweenGroups(std::chrono::milliseconds(ms)) ==
+               (residents >= 4 && ms >= 125));
+      PrefillRate fast;
+      fast.Observe(2048, 100);
+      assert(!Prefill(policy.Next(queues, fast)).limit_greedy_decode);
+      prompts.front().remaining_tokens = 32;
+      assert(!Prefill(policy.Next(queues)).limit_greedy_decode);
+      decoding.back().due = true;
+      assert(Decode(policy.Next(queues)).due_only);
+    }
+  }
+}
+
 void InvalidProfiles() {
   // Every runner declares a profile; the default one is empty.
   assert(Throws<std::invalid_argument>(
@@ -454,5 +484,6 @@ int main() {
   ShortestRemainingGoesFirst();
   WaitingPromptsAge();
   RoundsBetweenGroups();
+  MixedDecodeBudget();
   InvalidProfiles();
 }

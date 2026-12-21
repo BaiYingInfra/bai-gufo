@@ -3251,6 +3251,53 @@ void TestLayeredPrefillBatchesDecodersPerRound(std::size_t width) {
   }
 }
 
+void TestLayeredPrefillDecodeBudget(bool sampled) {
+  auto control = std::make_shared<FakeControl>();
+  control->scheduling = gufo::ext::TextSchedulingProfile{
+      .pass_tokens = 8, .max_layer_groups = 3, .max_yield_decode_width = 4};
+  control->multi_token_decode = true;
+  control->batched_multi_token_decode = true;
+  control->supports_batched_advance = true;
+  control->preview_first_token = true;
+  control->block_advance_label = 1;
+  auto scheduler = MakeScheduler(control, 4, 2);
+  auto a = scheduler->Submit({1}, 48, 0.0F);
+  control->WaitForAdvance(1);
+  auto b = scheduler->Submit({2}, 48, sampled ? 1.0F : 0.0F);
+  auto c = scheduler->Submit({3}, 48, 0.0F);
+  auto prompt = scheduler->Submit({4, 10, 11, 12, 13, 14, 15}, 48, 0.0F);
+  control->ReleaseAdvance();
+  Expect(a.Wait().tokens == ExpectedTokens(1, 48) &&
+             b.Wait().tokens == ExpectedTokens(2, 48) &&
+             c.Wait().tokens == ExpectedTokens(3, 48) &&
+             prompt.Wait().tokens == ExpectedTokens(4, 48),
+         "mixed budgets preserve decoded tokens including the preview");
+
+  const auto events = control->Events();
+  const auto rounds = AdvancesPerYield(events, 4);
+  Expect(rounds.size() == 2, "two intermediate decode rounds");
+  // The fake advances three times per unrestricted multi-token step.
+  for (const auto& round : rounds)
+    for (TextRunnerToken label : {1, 2, 3})
+      Expect(std::ranges::count(round, label) == 3,
+             "short layer groups leave time for speculative decoding");
+
+  std::vector<TextRunnerToken> after;
+  for (auto i = EventIndex(events, EventKind::kResume, 4, 1); i < events.size();
+       ++i)
+    if (events[i].kind == EventKind::kAdvance)
+      after.push_back(events[i].label);
+  const std::size_t due = sampled ? 12 : 4;
+  Expect(after.size() >= due + 12, "due and ordinary batches both ran");
+  for (TextRunnerToken label : {1, 2, 3, 4}) {
+    Expect(std::ranges::count(std::span(after).first(due), label) ==
+               (sampled ? 3 : 1),
+           "the last group includes the newly ready decoder");
+    Expect(std::ranges::count(std::span(after).subspan(due, 12), label) == 3,
+           "the next ordinary round regains its full speculative budget");
+  }
+}
+
 void TestPromptCancelledInsideYield() {
   auto control = std::make_shared<FakeControl>();
   control->scheduling =
@@ -6315,6 +6362,8 @@ int main() {
   TestDecoderFinishesInsideYield();
   TestLayeredPrefillBatchesDecodersPerRound(1);
   TestLayeredPrefillBatchesDecodersPerRound(2);
+  TestLayeredPrefillDecodeBudget(false);
+  TestLayeredPrefillDecodeBudget(true);
   TestWholePromptRunnerIgnoresLayerGroups();
   TestPromptCancelledInsideYield();
   TestFinishedCaptureRejoinsYields();

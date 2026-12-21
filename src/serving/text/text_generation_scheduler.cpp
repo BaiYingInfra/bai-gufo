@@ -2167,9 +2167,16 @@ struct TextGenerationScheduler::Impl {
     std::vector<std::size_t> max_tokens;
     runner_requests.reserve(prepared.size());
     max_tokens.reserve(prepared.size());
+    // A wide verification would extend both the time to the prompt's first
+    // token and the gap between streamed tokens. Keep the batch and its
+    // snapshot protocol, but spend just one token per row on this turn.
+    const bool single = std::ranges::all_of(prepared, [](const auto& row) {
+      return row.request->limit_greedy_decode &&
+             !row.request->sampling.uses_random_sampling();
+    });
     for (const auto& item : prepared) {
       runner_requests.push_back(&item.request->runner_request);
-      max_tokens.push_back(item.remaining);
+      max_tokens.push_back(single ? 1 : item.remaining);
     }
 
     std::vector<TextDecodeStep> steps;
@@ -2265,9 +2272,11 @@ struct TextGenerationScheduler::Impl {
   }
 
   static void MarkAllDecodersDue(
-      std::deque<std::shared_ptr<ScheduledRequest>>& decoding) {
+      std::deque<std::shared_ptr<ScheduledRequest>>& decoding,
+      bool limit_greedy_decode) {
     for (const auto& request : decoding) {
       request->decode_due = true;
+      request->limit_greedy_decode = limit_greedy_decode;
     }
   }
 
@@ -2339,6 +2348,7 @@ struct TextGenerationScheduler::Impl {
         Clock::now() - start);
     std::size_t attempted = batch_size;
     for (auto& request : batch) {
+      request->limit_greedy_decode = false;
       if (request->decode_waits_for_capture)
         --attempted;
       if (!IsTerminal(request)) {
@@ -2474,9 +2484,9 @@ struct TextGenerationScheduler::Impl {
   /// prefill chunks. Nothing is admitted or prefilled. A decoder whose
   /// capture has finished rejoins the round; a prompt's capture waits until
   /// the pass ends.
-  void RunYieldRound(
-      std::deque<std::shared_ptr<ScheduledRequest>>& decoding,
-      std::deque<std::shared_ptr<ScheduledRequest>>& capturing) noexcept {
+  void RunYieldRound(std::deque<std::shared_ptr<ScheduledRequest>>& decoding,
+                     std::deque<std::shared_ptr<ScheduledRequest>>& capturing,
+                     bool limit_greedy_decode = false) noexcept {
     try {
       ResumeCaptured(capturing, decoding, nullptr);
       if (decoding.empty())
@@ -2497,6 +2507,8 @@ struct TextGenerationScheduler::Impl {
       // Stepped requests move to the back. Blocked captures leave this
       // round and rejoin as due when the next round resumes captures.
       std::size_t remaining = decoding.size();
+      for (auto& request : decoding)
+        request->limit_greedy_decode = limit_greedy_decode;
       if (active_lora_residents) {
         while (remaining && !decoding.empty() && active_lora_residents)
           if (!StepYieldUnit<true>(decoding, capturing, remaining))
@@ -2633,10 +2645,14 @@ struct TextGenerationScheduler::Impl {
         prefilling.begin() + static_cast<std::ptrdiff_t>(prefill.request);
     auto request = std::move(*chosen);
     prefilling.erase(chosen);
-    StepPrefill(request, prefill,
-                prefill.layer_groups > 1
-                    ? PrefillYield([&] { RunYieldRound(decoding, capturing); })
-                    : PrefillYield());
+    PrefillYield yield;
+    if (prefill.layer_groups > 1)
+      yield = [&, start = Clock::now()]() mutable {
+        RunYieldRound(decoding, capturing,
+                      prefill.LimitBetweenGroups(Clock::now() - start));
+        start = Clock::now();
+      };
+    StepPrefill(request, prefill, yield);
     if (!IsTerminal(request)) {
       if (request->runner_request.SnapshotPending()) {
         LeaveRunnable(*request);
@@ -2649,7 +2665,7 @@ struct TextGenerationScheduler::Impl {
       }
     }
     if (prefill.beside_decoders)
-      MarkAllDecodersDue(decoding);
+      MarkAllDecodersDue(decoding, prefill.limit_greedy_decode);
   }
 
   void Run(const std::stop_token& stop_token) noexcept {

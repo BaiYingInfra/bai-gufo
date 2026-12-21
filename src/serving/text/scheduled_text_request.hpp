@@ -146,6 +146,8 @@ struct ScheduledRequest {
   // The scheduler's prefilled token count when it was admitted (aging).
   std::size_t prefill_mark{0};
   bool decode_due{false};
+  // One turn of a layered pass, including its final due round.
+  bool limit_greedy_decode{false};
   bool decode_waits_for_capture{false};
   bool counted_active_lora{false};
   std::optional<TextRunnerToken> preview_token;

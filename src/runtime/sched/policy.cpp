@@ -106,11 +106,17 @@ Work Policy::Next(const WorkQueues& queues, const PrefillRate& rate) const {
       return PrefillWork{.request = next, .beside_decoders = true};
     // The runner keeps its efficient pass width and splits the pass by
     // layers, so decoders wait for one group, not one pass.
-    return PrefillWork{
-        .request = next,
-        .beside_decoders = true,
-        .max_tokens = options_.profile.pass_tokens,
-        .layer_groups = LayerGroups(rate, queues.prefilling[next])};
+    const auto groups = LayerGroups(rate, queues.prefilling[next]);
+    // Count waiting prompts too: during a burst the first few decoders
+    // otherwise spend multiple speculative rounds ahead of every new prompt.
+    const auto residents = queues.prefilling.size() + queues.decoding.size();
+    return PrefillWork{.request = next,
+                       .beside_decoders = true,
+                       .max_tokens = options_.profile.pass_tokens,
+                       .layer_groups = groups,
+                       .limit_greedy_decode = groups > 1 &&
+                                              queues.forming_batch &&
+                                              residents >= 4};
   }
 
   if (!queues.decoding.empty()) {
