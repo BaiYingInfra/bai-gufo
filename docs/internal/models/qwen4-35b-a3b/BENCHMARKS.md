@@ -1,5 +1,24 @@
 # Qwen4 35B-A3B benchmarks
 
+## Mixed Q8 output on Windows, December 21, 2026
+
+Compared with `cd5147b4` using UD-Q8_K_XL and built-in MTP on gfx1151,
+eight sessions at context 16384, greedy sampling, thinking off. Send an
+8241-token prompt, then seven 237-token prompts after 350 ms, each for
+32 tokens. Exclude the first of four waves. In a 4 GiB RAM cache run,
+short-request mean TTFT went from 2.479 s to 1.275 s. With a 1 GiB limit
+and the final scheduler it went from 2.531 s to 1.306 s. The worst short
+gap in the latter pair rose from 583 to 616 ms. Actual cache headroom
+varied between processes. These are local workload observations.
+
+Before allowing a second selection for overdue previews and extending
+admission to clients arriving during the reservation, two alternating
+closed-loop pairs (2064 input, 128 output, 8 warmup and 24 measured
+completions) averaged 2.75 vs 2.35 s TTFT p95, 287 vs 266 ms ITL p99 and
+73.38 vs 76.51 output tok/s. One first-to-second gap reached 774 ms.
+The final run dipped to seven in flight and does not establish a steady
+eight-stream gain. All retained measurements used independent cold inputs.
+
 ## Eight-way Q8 on Windows, December 21, 2026
 
 On the same gfx1151 Windows build setup as December 18, the median

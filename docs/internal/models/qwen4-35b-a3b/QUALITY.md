@@ -1,5 +1,19 @@
 # Qwen4 35B-A3B quality
 
+## Mixed Q8 head on gfx1151, December 21, 2026
+
+The HIP MTP operator test compared all 4133 vocabulary entries at K=2048
+for every width from nine down to one against independent single-row
+projections. All bits matched and every counter cleared. The ninth row
+allows a prompt tail, its checkpoint and seven decoders in one sketch
+and rescore. Prompt and decode trunks keep their own arithmetic.
+
+In the [staggered test](BENCHMARKS.md#mixed-q8-output-on-windows-december-21-2026)
+all 32 responses per process matched by input and output digest, including
+warmup. Both intermediate eight-stream runs and the final screening run
+also matched 32/32 complete greedy streams against the baseline. This
+does not establish sampled equivalence or cache replay correctness.
+
 ## Eight-way Q8 on Windows, December 21, 2026
 
 Across [five pairs](BENCHMARKS.md#eight-way-q8-on-windows-december-21-2026)
