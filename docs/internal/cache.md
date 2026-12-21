@@ -539,7 +539,7 @@ against what it is charged to, and is the smallest of three terms:
 | --- | --- | --- |
 | `host_term_bytes` | MemAvailable less the larger of CMA pages (`CmaFree` and the page cache in the rest of the CMA area, logged as `cma_area_bytes` and `cma_page_cache_bytes`) and the reserve, less outstanding state | Always, except when /proc/meminfo is the cgroup's own view (LXCFS is mounted over it and MemTotal equals a `memory.max` on the path), GTT is not charged to the cgroup and the GTT term counts the state |
 | `cgroup_term_bytes` | Room under the tightest `memory.max` (`memory.current` less reclaimable inactive file pages) less the reserve; less outstanding state too unless GTT is known not to be charged | Under a limit |
-| `gtt_term_bytes` | `mem_info_gtt_total` less `mem_info_gtt_used` (all processes), less the reserve, and less outstanding state unless VRAM is the larger pool (a carve-out holds the state) | Under a limit, when amdgpu reports GTT |
+| `gtt_term_bytes` | `mem_info_gtt_total` less `mem_info_gtt_used` (all processes), less the reserve, and less outstanding state unless VRAM is the larger pool (a carve-out holds the state) | Under a limit, when amdgpu reports GTT, unless /proc/meminfo is the host's and the device heap (the larger of GTT and VRAM) falls short of MemTotal by more than the background floor (`mem::HeapCoversHost`) |
 
 Session state is GTT, unless a VRAM carve-out larger than GTT holds it. Kernels without memcg accounting for GPU memory do not
 charge it to the cgroup: on kernel 7.3.7 a 10 GiB `hipMalloc` succeeds under
@@ -552,9 +552,19 @@ model starts loading is the baseline, and once the process's own GTT
 by 2 GiB, GTT counts as charged if the cgroup's `memory.current` less
 anonymous and file pages grew by at least half as much. The answer is kept for
 the process (`gtt_charged=yes|no`, `unknown` until then). While it is unknown
-or yes, outstanding state comes off the cgroup room too. The GTT term also guards the other direction: a
-container whose limit exceeds what the host has left still sees the GTT that
-other processes hold.
+or yes, outstanding state comes off the cgroup room too. The GTT term also guards the other direction: an
+LXCFS container whose limit exceeds what the host has left still sees the GTT
+that other processes hold. Where the heap covers host memory, the expert cache
+and lent state pages are device pages (`hipMemCreate`), which GTT counts, so
+free GTT bounds them. On a smaller heap they are managed memory and the RAM
+cache is pinned host memory (`hipHostRegister`, `hipHostMalloc`), which GTT
+does not count: on Strix Halo with ROCm 10.1, 4 GiB of each adds 4,096 MiB
+to `mem_info_gtt_used` for `hipMemCreate` and `hipMalloc`, 187 MiB for
+touched `hipMallocManaged` memory and nothing for pinned memory. There, where
+/proc/meminfo is the host's (a systemd scope or a Kubernetes pod), the host
+term already sees the host, and the GTT term does not apply: a 20 GiB GTT
+with 16 GiB used leaves a 150 GiB pod's expert cache its cgroup room, not
+2.5 GB.
 
 `event=ram_admission` itemizes the sample behind the runner's
 `host_ceiling_bytes`: `host_available_bytes`, `cma_free_bytes`, under a limit
@@ -1082,7 +1092,7 @@ in RAM only: nothing it captures is written or staged for the disk tier, so
 they are lost on eviction or restart. It still reads disk checkpoints, and it
 does not stop a later request without the flag from persisting the same
 prefix. `null` keeps the default, `true`. Responses echo the applied value as
-a top-level `cache_persist`; see [the server guide](../server.md).
+a top-level `cache_persist`; see [the server guide](../server/README.md).
 
 `cache_capture: false` on the same endpoints makes a request read-only with
 respect to the cache: it still restores matching RAM or disk checkpoints from its adapter selection when
@@ -1187,6 +1197,43 @@ Reading them:
   checkpoint that stopped advancing.
 - A large `cache_common_prefix_tokens` on a miss means a long prefix agreed and
   could not be resumed from: a mid-history edit, or an evicted checkpoint.
+
+### Cache events (`--cache-events`)
+
+`src/runtime/cache/checkpoint_events.hpp` keeps the listing and event ring
+behind the experimental `GET /cache` and `GET /cache/events` routes
+(`src/serving/api/cache_events_api.cpp`). Off by default: without the option
+no source exists, and each cache pays one null pointer in `Events`.
+
+- **Producers.** RAM: `RetentionPolicy` admissions, removals and touches
+  (`RetentionEvent::admitted` carries the checkpoint during `Emit`). Disk:
+  `DiskCatalog`'s observer (`SetObserver`), called when a publication is
+  tracked (after recovery, `SetObserver` replays every tracked record), when
+  one is evicted, expires, is replaced or turns invalid, and when it is
+  touched. Both run under the cache's serialization; the disk tier is
+  reported per catalog record, including partitions the index has not
+  loaded.
+- **Content id.** `SHA-256("gufo-cache-id-v1" ‖ P ‖ boundary ‖ input ‖
+  purpose)` truncated to 16 bytes, where `P = SHA-256("gufo-cache-prefix-v1" ‖
+  key ‖ partition ‖ tokens)`: the same terms `PrefixIndex::HasDurableCopy`
+  matches across tiers. `CheckpointId` differs between a RAM capture, its
+  disk-only twin and a disk restore recaptured into RAM; the content id
+  does not. The 32-byte key is `cache-events.key` in the disk directory, or
+  random per process without a disk cache.
+- **Parents.** At first store, one pass over the tokens takes the prefix
+  digest at every depth another content of the partition ends; the deepest
+  match whose input identity is empty or equal becomes the parent. Removing
+  a content from every tier hands its children its own parent.
+- **Cost.** Producers run under the cache's serialization. They hash the
+  checkpoint's tokens once (SHA-256: 0.18 ms for a 100K-token store with 32
+  candidate parents on Strix Halo), then take the log's mutex to append; the
+  parent search is O(contents of the partition), and the last-tier removal
+  of a content rewires children in O(contents).
+  Subscribers copy at most 256 events per lock and encode them on their own
+  thread. The ring holds 4096 events; four subscribers at most.
+- **Listing.** A fold of every event up to `sequence`, plus `last_used_at`
+  stamps (RAM: wall clock at admission or touch, kept in the log, not in
+  the retention record; disk: the catalog's persisted stamp).
 
 ## Verifying changes
 

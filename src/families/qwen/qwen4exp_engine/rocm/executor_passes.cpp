@@ -115,7 +115,12 @@ bool Executor::Forward(Session& session, std::span<const std::int32_t> tokens,
                        std::uint32_t n_logits, float* logits, ForwardMode mode,
                        std::string* error_msg,
                        std::span<PrefillCheckpoint* const> checkpoints,
-                       std::span<const std::int32_t> next) const {
+                       std::span<const std::int32_t> next,
+                       std::uint32_t screen_top,
+                       std::span<const std::int32_t> screen_exact) const {
+  // s_.logits holds this pass's rows from here on (ScreenedPass).
+  screened_rows_ = 0;
+  screened_inputs_ = nullptr;
   // Only this call's PLE layer, or its first layer hook, may start the
   // prefetch of `next`.
   struct NextHint {
@@ -238,7 +243,7 @@ bool Executor::Forward(Session& session, std::span<const std::int32_t> tokens,
         session.position_ + static_cast<std::uint32_t>(tokens.size());
     session.continuation_hooks_->BeforeWrite(
         false, session.position_, end, session.blocks_,
-        end > c.indexer_top_k ? end / c.compress_ratio : session.blocks_);
+        c.compress_ratio > 0 ? end / c.compress_ratio : session.blocks_);
   }
   const auto ngram = session.ngram_;
   if (c.ple_layer >= 0) {
@@ -317,10 +322,13 @@ bool Executor::Forward(Session& session, std::span<const std::int32_t> tokens,
   const bool sparse = c.compress_ratio > 0 && start_pos + n > c.indexer_top_k;
   const std::uint32_t complete =
       c.compress_ratio > 0 ? (start_pos + n) / c.compress_ratio : 0;
+  // Every pass pools the blocks it completes, before the budget too, so the
+  // raw ring never holds more than one incomplete block between passes.
   const std::uint32_t pool_grid =
-      sparse && complete > session.blocks_ ? complete - session.blocks_ : 0;
-  // Decode-sized batches replay as graphs; a pooling backlog (the first
-  // batch past the budget) needs the wider eager grid. A target under a
+      complete > session.blocks_ ? complete - session.blocks_ : 0;
+  // Decode-sized batches replay as graphs; a pooling backlog (a session
+  // restored from a snapshot written before eager pooling) needs the wider
+  // eager grid. A target under a
   // request adapter plan runs eagerly, unless the plan only steers and its
   // terms fold into the combines (FusesSteering): those graphs carry key
   // bit 37 and bake the plan's terms.
@@ -330,13 +338,47 @@ bool Executor::Forward(Session& session, std::span<const std::int32_t> tokens,
   const bool graph = (plan == nullptr || fused_steer) && !prefill_phase &&
                      n <= kVecBatch && pool_grid <= graph_pool_grid &&
                      session.position_ >= session.VisionLayout().PrefixLength();
-  const std::uint64_t key = static_cast<std::uint64_t>(n) |
-                            (static_cast<std::uint64_t>(n_logits) << 16) |
-                            (static_cast<std::uint64_t>(speculative) << 32) |
-                            (static_cast<std::uint64_t>(sparse) << 33) |
-                            (std::uint64_t{logits != nullptr} << 34) |
-                            (std::uint64_t{chain} << 36) |
-                            (std::uint64_t{fused_steer} << 37);
+  // A decode-sized head whose rows only feed a top-k selection scores the
+  // head's screen (TargetHead): key bit 38. The width reaches the device in
+  // the control block, so one graph serves every width.
+  const bool screen = screen_top != 0 && screen_top <= kMaxScreenTop &&
+                      screen_scratch_ != nullptr && !prefill_phase &&
+                      checkpoints.empty() && plan == nullptr && n_logits != 0 &&
+                      n_logits <= kScreenRows && !prompt_layer_hook_ &&
+                      !reduce_output_hook_;
+  if (screen && session.screen_inputs_ == nullptr &&
+      !Check(hip::AllocateDevice(
+                 &session.screen_inputs_,
+                 qwen4exp_mmq_q8_1_bytes(static_cast<int>(kScreenRows),
+                                         static_cast<int>(c.hidden_size))),
+             "screened head inputs", error_msg))
+    return false;
+  control_host_->screen_top = screen ? screen_top : 0;
+  if (screen && (!screen_exact.empty() || screen_mask_set_)) {
+    // Stream-ordered before the pass, whose graph reads the device bits.
+    const std::size_t words = (std::size_t{c.vocab_size} + 31) / 32;
+    std::fill_n(screen_mask_host_, words, 0u);
+    for (const auto token : screen_exact) {
+      if (token < 0 || static_cast<std::uint32_t>(token) >= c.vocab_size) {
+        AssignError(error_msg, "token out of range");
+        return false;
+      }
+      screen_mask_host_[token / 32] |= 1u << (token % 32);
+    }
+    if (!Check(hipMemcpyAsync(screen_mask_, screen_mask_host_,
+                              words * sizeof(unsigned), hipMemcpyHostToDevice,
+                              stream_),
+               "screen mask upload", error_msg))
+      return false;
+    screen_mask_set_ = !screen_exact.empty();
+  }
+  const std::uint64_t key =
+      static_cast<std::uint64_t>(n) |
+      (static_cast<std::uint64_t>(n_logits) << 16) |
+      (static_cast<std::uint64_t>(speculative) << 32) |
+      (static_cast<std::uint64_t>(sparse) << 33) |
+      (std::uint64_t{logits != nullptr} << 34) | (std::uint64_t{chain} << 36) |
+      (std::uint64_t{fused_steer} << 37) | (std::uint64_t{screen} << 38);
   if (fused_steer &&
       session.steer_graph_identity_ != plan->SteeringGraphIdentity()) {
     for (auto it = session.graphs_.begin(); it != session.graphs_.end();) {
@@ -385,10 +427,24 @@ bool Executor::Forward(Session& session, std::span<const std::int32_t> tokens,
     if (plan != nullptr)
       submission.emplace(*plan, stream_);
     step_prefetch_ = graph && decode_prefetch_ && !speculative && n == 1;
+    struct ScreenScope {
+      const Executor* executor;
+      ~ScreenScope() {
+        executor->screen_inputs_ = nullptr;
+        executor->screen_top_word_ = nullptr;
+      }
+    } screen_scope{this};
+    screen_inputs_ = screen ? session.screen_inputs_ : nullptr;
+    screen_top_word_ = screen ? &session.control_->screen_top : nullptr;
     if (!Run(session, key, graph, body, error_msg, true,
              plan == nullptr || fused_steer)) {
       return false;
     }
+  }
+  if (screen) {
+    session.screen_pass_ = ++screen_passes_;
+    screened_rows_ = n_logits;
+    screened_inputs_ = session.screen_inputs_;
   }
   if (chain) {
     if (flush) {
@@ -415,7 +471,7 @@ bool Executor::Forward(Session& session, std::span<const std::int32_t> tokens,
   }
 
   session.position_ += n;
-  if (sparse) {
+  if (c.compress_ratio > 0) {
     session.blocks_ = complete;
   }
   if (session.mtp_enabled_ && prefill_phase && n > 1) {
@@ -651,6 +707,48 @@ void Executor::CaptureDflash(
   dflash_last_[wide ? 1 : 0] = f;
 }
 
+bool Executor::TargetHead(std::uint32_t rows, bool packed,
+                          std::string* error) const {
+  auto* logits = packed ? batch_logits_ : s_.logits;
+  const auto& head = model_->output();
+  if (screen_inputs_ != nullptr && !packed) {
+    // The screened head (Forward's screen_top) of the vector route Dense
+    // takes: the same quantized rows, kept for FullHeadRow.
+    Q8Input q;
+    if (rows > kScreenRows || MatrixRows(rows) ||
+        !Quantize(s_.mixed, rows, head.cols, &q, error))
+      return false;
+    if (q.data == nullptr) {
+      AssignError(error, "screened head outside the vector route");
+      return false;
+    }
+    if (!Check(
+            hipMemcpyAsync(screen_inputs_, q.data,
+                           qwen4exp_mmq_q8_1_bytes(static_cast<int>(rows),
+                                                   static_cast<int>(head.cols)),
+                           hipMemcpyDeviceToDevice, stream_),
+            "screened head inputs", error))
+      return false;
+    if (qwen4exp_mmq_q8_0p_screen_head_preq(
+            head.data, q.data, logits, screen_scratch_,
+            static_cast<int>(head.rows), static_cast<int>(rows),
+            static_cast<int>(head.cols), 1, screen_top_word_, screen_mask_,
+            stream_) != 0) {
+      AssignError(error, "screened head failed");
+      return false;
+    }
+    return true;
+  }
+  if (!(packed ? DenseBatch(head, s_.mixed, logits, rows, error)
+               : Dense(head, s_.mixed, logits, rows, error)))
+    return false;
+  // Even wide verification must use the arithmetic of one decode row.
+  if (pass_lora_)
+    pass_lora_->Add(OutputLoraSite(config().num_layers), s_.mixed, logits, rows,
+                    hip::LowRankRegime::SmallRows, stream_);
+  return true;
+}
+
 bool Executor::ForwardBody(Session& session, std::uint32_t n,
                            std::uint32_t n_logits, bool download_logits,
                            bool speculative, bool sparse,
@@ -865,7 +963,7 @@ bool Executor::ForwardBody(Session& session, std::uint32_t n,
     if (!HcMix(model_->hc_head(),
                s_.res + std::size_t{checkpoint->tokens - 1} * c.HcDim(), false,
                s_.mixed, nullptr, 1, error_msg) ||
-        !Dense(model_->output(), s_.mixed, s_.logits, 1, error_msg) ||
+        !TargetHead(1, false, error_msg) ||
         !Check(hipMemcpyAsync(checkpoint->logits.data(), s_.logits,
                               std::size_t{c.vocab_size} * sizeof(float),
                               hipMemcpyDeviceToHost, stream_),
@@ -947,7 +1045,7 @@ bool Executor::ForwardBody(Session& session, std::uint32_t n,
     const auto rows =
         static_cast<std::uint32_t>(batched_heads ? head_rows : n_logits);
     if (!HcMix(head, head_in, false, s_.mixed, nullptr, rows, error_msg) ||
-        !Dense(model_->output(), s_.mixed, s_.logits, rows, error_msg)) {
+        !TargetHead(rows, false, error_msg)) {
       return false;
     }
     for (std::size_t i = 0; batched_heads && i < checkpoints.size(); ++i) {
@@ -1679,14 +1777,12 @@ std::uint64_t Executor::PrefillCheckpointBytes(const Session& session,
   auto h = MakeSnapshotHeader(c, model_->trunk_heads(), session.mtp_enabled_,
                               session);
   h.position = position;
-  h.blocks = c.compress_ratio > 0 && position > c.indexer_top_k
-                 ? position / c.compress_ratio
-                 : session.blocks_;
+  h.blocks =
+      c.compress_ratio > 0 ? position / c.compress_ratio : session.blocks_;
   if (session.mtp_enabled_) {
     h.mtp_position = position - 1;
-    h.mtp_blocks = h.mtp_position > c.indexer_top_k
-                       ? h.mtp_position / c.compress_ratio
-                       : session.mtp_.blocks;
+    h.mtp_blocks = c.compress_ratio > 0 ? h.mtp_position / c.compress_ratio
+                                        : session.mtp_.blocks;
     h.hidden_rows =
         std::min(position - session.position_, options_.max_speculative);
   }
@@ -1721,9 +1817,10 @@ bool Executor::RestoreSnapshot(Session& session,
   const std::uint32_t max_blocks =
       h.compress_ratio == 0 ? 0 : h.position / h.compress_ratio;
   if (h.image_count > h.position || h.position == 0 ||
-      h.position > session.max_context_ || h.blocks > max_blocks ||
+      h.position > session.max_context_ || h.blocks != max_blocks ||
       h.mtp_position > h.position ||
-      h.mtp_blocks > h.mtp_position / h.compress_ratio ||
+      // Every pass pools the blocks it completes (payload version 21).
+      h.mtp_blocks != h.mtp_position / h.compress_ratio ||
       h.mtp_position - h.mtp_blocks * h.compress_ratio >
           session.index_capacity_ ||
       h.hidden_rows > h.position || h.hidden_rows > options_.max_speculative ||
@@ -2010,6 +2107,58 @@ bool Executor::RestoreSnapshot(Session& session,
   return true;
 }
 
+bool Executor::UnscreenRows(std::string* error) const {
+  if (screened_rows_ == 0)
+    return true;
+  // One launch over every row: each row of the vector route is the same at
+  // any width.
+  const auto& head = model_->output();
+  if (qwen4exp_mmq_q8_0p_dense_vec_preq(
+          head.data, screened_inputs_, s_.logits, static_cast<int>(head.rows),
+          static_cast<int>(screened_rows_), static_cast<int>(head.cols),
+          stream_) != 0) {
+    AssignError(error, "Q8_0 GEMV failed");
+    return false;
+  }
+  screened_rows_ = 0;
+  screened_inputs_ = nullptr;
+  return true;
+}
+
+bool Executor::FullHeadRow(const Session& session, std::uint64_t pass,
+                           std::uint32_t row, std::span<float> logits,
+                           std::string* error_msg) const {
+  const auto& head = model_->output();
+  if (pass == 0 || session.screen_pass_ != pass || row >= kScreenRows ||
+      session.screen_inputs_ == nullptr || screen_row_ == nullptr ||
+      logits.size() != head.rows) {
+    AssignError(error_msg, "screened logits are no longer recoverable");
+    return false;
+  }
+  // The session's pass has completed. Cache captures read parked sessions
+  // beside other sessions' passes, which may be recording a graph on the
+  // execution stream: run beside it, one row at a time.
+  const std::lock_guard lock(screen_row_mutex_);
+  const std::size_t stride =
+      qwen4exp_mmq_q8_1_bytes(1, static_cast<int>(head.cols));
+  if (qwen4exp_mmq_q8_0p_dense_vec_preq(
+          head.data,
+          static_cast<const std::uint8_t*>(session.screen_inputs_) +
+              row * stride,
+          screen_row_, static_cast<int>(head.rows), 1,
+          static_cast<int>(head.cols), beside_stream_) != 0) {
+    AssignError(error_msg, "Q8_0 GEMV failed");
+    return false;
+  }
+  const bool copied =
+      Check(hipMemcpyAsync(logits.data(), screen_row_, logits.size_bytes(),
+                           hipMemcpyDeviceToHost, beside_stream_),
+            "full head row download", error_msg);
+  const bool done =
+      Check(hipStreamSynchronize(beside_stream_), "full head row", error_msg);
+  return copied && done;
+}
+
 bool Executor::ReadVerificationRows(std::uint32_t row, std::span<float> logits,
                                     std::string* error_msg) const {
   const auto vocab = config().vocab_size;
@@ -2020,6 +2169,8 @@ bool Executor::ReadVerificationRows(std::uint32_t row, std::span<float> logits,
     AssignError(error_msg, "invalid verification row");
     return false;
   }
+  if (!UnscreenRows(error_msg))
+    return false;
   return Check(hipMemcpyAsync(logits.data(), VerificationLogits() + row * vocab,
                               logits.size_bytes(), hipMemcpyDeviceToHost,
                               stream_),
@@ -2314,8 +2465,8 @@ bool Executor::MtpForward(Session& session,
   if (session.continuation_hooks_)
     session.continuation_hooks_->BeforeWrite(
         true, pos, pos + n, session.mtp_.blocks,
-        pos + n > config().indexer_top_k ? (pos + n) / config().compress_ratio
-                                         : session.mtp_.blocks);
+        config().compress_ratio > 0 ? (pos + n) / config().compress_ratio
+                                    : session.mtp_.blocks);
   session.PreserveSnapshots(session.position_, session.mtp_.position);
   ++session.mutation_epoch_;
   session.mtp_.residual_valid = false;
@@ -2329,7 +2480,7 @@ bool Executor::MtpForward(Session& session,
   const auto& c = config();
   const bool sparse = pos + n > c.indexer_top_k;
   const auto complete = (pos + n) / c.compress_ratio;
-  const auto pool = sparse ? complete - session.mtp_.blocks : 0;
+  const auto pool = complete - session.mtp_.blocks;
   const auto graph_pool = n / c.compress_ratio + 1;
   const bool graph = output.trace == nullptr && hidden_source == nullptr &&
                      n <= kVecBatch && pool <= graph_pool &&
@@ -2366,8 +2517,7 @@ bool Executor::MtpForward(Session& session,
   }
   session.mtp_.position = pos + n;
   session.mtp_.residual_valid = !output.kv_only;
-  if (sparse)
-    session.mtp_.blocks = complete;
+  session.mtp_.blocks = complete;
   return true;
 }
 
@@ -2491,13 +2641,11 @@ bool Executor::MtpBody(Session& session, std::uint32_t n, std::uint32_t pos,
       return false;
     StoreRows(s_.ik, attn.index_k, n, c.indexer_head_dim,
               &session.control_->mtp_position, capacity, stream_);
-    if (pos + n > c.indexer_top_k) {
-      PoolIndexerBlocks(
-          attn.index_k, l.indexer_k_norm.f32(), attn.block_k,
-          &session.control_->mtp_blocks, &session.control_->mtp_position, n,
-          pool_grid, c.compress_ratio, c.indexer_head_dim, c.rotary_dim,
-          c.rope_theta, c.rms_eps, capacity, stream_, attn.rope, yarn_);
-    }
+    PoolIndexerBlocks(
+        attn.index_k, l.indexer_k_norm.f32(), attn.block_k,
+        &session.control_->mtp_blocks, &session.control_->mtp_position, n,
+        pool_grid, c.compress_ratio, c.indexer_head_dim, c.rotary_dim,
+        c.rope_theta, c.rms_eps, capacity, stream_, attn.rope, yarn_);
     return true;
   }
   if (!l.attn_qkv.empty()) {

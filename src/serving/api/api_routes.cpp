@@ -40,6 +40,7 @@
 #include "src/runtime/model/prompt_too_long.hpp"
 #include "src/serving/api/audio_asr_api.hpp"
 #include "src/serving/api/audio_tts_api.hpp"
+#include "src/serving/api/cache_events_api.hpp"
 #include "src/serving/api/embeddings_api.hpp"
 #include "src/serving/api/image_api.hpp"
 #include "src/serving/api/media_api.hpp"
@@ -1278,6 +1279,9 @@ HttpResponse LlamaSlots(const HttpRequest&, TextGenerationBackend& b) {
     slot["n_prompt_tokens_processed"] = session.processed_prompt_tokens;
     slot["prompt_ms"] = session.prefill_ms;
     slot["predicted_ms"] = session.decode_ms;
+    slot["draft_rounds"] = session.draft_rounds;
+    slot["draft_proposed"] = session.draft_tokens;
+    slot["draft_accepted"] = session.draft_accepted_tokens;
     slot["prompt"] = "";
     slot["next_token"] = json::Value::array();
     slot["next_token"].push_back(std::move(next_token));
@@ -1526,6 +1530,9 @@ void HttpServer::register_routes() {
   add("GET", "/props", LlamaProps);
   add("GET", "/slots", LlamaSlots);
   add("GET", "/v1/slots", LlamaSlots);
+  // ---- gufo, experimental (--cache-events) ----
+  if (auto log = cache::CheckpointEventLog::Active())
+    AddCacheEventRoutes(*this, std::move(log));
 
   // ---- sdapi ----
   add("POST", "/sdapi/v1/txt2img", NotImplemented);

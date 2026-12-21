@@ -295,6 +295,7 @@ Session::~Session() {
   TrimRollback(0);
   (void)hipFree(rollback_table_);
   (void)hipFree(ring_allocation_);
+  (void)hipFree(screen_inputs_);
   for (auto& [key, exec] : graphs_) {
     (void)hipGraphExecDestroy(exec);
   }
@@ -445,13 +446,12 @@ std::unique_ptr<PrefillCheckpoint> Executor::MakePrefillCheckpoint(
   view.mtp_enabled_ = source.mtp_enabled_;
   view.attention_ = source.attention_;
   view.linear_.resize(source.linear_.size());
-  view.blocks_ = c.compress_ratio > 0 && view.position_ > c.indexer_top_k
-                     ? view.position_ / c.compress_ratio
-                     : source.blocks_;
+  view.blocks_ =
+      c.compress_ratio > 0 ? view.position_ / c.compress_ratio : source.blocks_;
   view.mtp_ = source.mtp_;
   if (source.mtp_enabled_) {
     view.mtp_.position = view.position_ - 1;
-    view.mtp_.blocks = view.mtp_.position > c.indexer_top_k
+    view.mtp_.blocks = c.compress_ratio > 0
                            ? view.mtp_.position / c.compress_ratio
                            : source.mtp_.blocks;
     if (prefix > 1)
@@ -856,6 +856,11 @@ std::unique_ptr<Executor> Executor::Create(const DeviceModel& model,
       std::max(kVecBatch * score_stride,
                std::min(std::size_t{5 * 1024 * 1024}, 512 * score_stride));
   s.scores = f32(e->select_score_floats_ + kSelectScoreExtraFloats);
+  s.select_deep = nullptr;
+  if (c.compress_ratio != 0 &&
+      e->context_capacity_ / c.compress_ratio >= kSelectDeepMinBlocks)
+    s.select_deep = Alloc<std::uint8_t>(
+        a, SelectDeepScratchBytes(kSelectDeepRows), error_msg);
   s.attn_partials = f32(static_cast<std::size_t>(kVecBatch) * c.num_heads *
                         kAttnSplits * (c.head_dim + 2));
   s.attn_lists = Alloc<std::uint32_t>(
@@ -1011,6 +1016,19 @@ std::unique_ptr<Executor> Executor::Create(const DeviceModel& model,
       e->verification_penalty_capacity_ = rows * kCompactPenaltyLimit;
       e->verification_penalty_host_.reserve(e->verification_penalty_capacity_);
     }
+  }
+  if (model.head_planar()) {
+    // Zeroed once; every screened head leaves the words zero again.
+    e->screen_scratch_ = Alloc<std::uint8_t>(
+        a, qwen4exp_mmq_q8_0p_screen_scratch_bytes(), error_msg);
+    e->screen_row_ = Alloc<float>(a, c.vocab_size, error_msg);
+    const std::size_t words = (std::size_t{c.vocab_size} + 31) / 32;
+    e->screen_mask_ = Alloc<unsigned>(a, words, error_msg);
+    void* host = nullptr;
+    if (!Check(e->host_allocations_.Allocate(&host, words * sizeof(unsigned)),
+               "pinned screen mask", error_msg))
+      return nullptr;
+    e->screen_mask_host_ = static_cast<unsigned*>(host);
   }
   for (void* p : a) {
     if (p == nullptr) {
@@ -1428,8 +1446,9 @@ std::unique_ptr<Session> Executor::CreateSession(core::SessionMode mode,
     return nullptr;
   }
   s->max_context_ = max_context;
-  // Before sparse attention starts, pooling can lag by indexer_top_k
-  // rows. Afterwards only an incomplete block precedes the current batch.
+  // Every pass pools the blocks it completes, so only an incomplete block
+  // precedes the current batch. The ring keeps room for the pre-budget
+  // backlog of snapshots written before that, which restoring pools at once.
   // Completed block keys remain in block_k; their raw rows are dead.
   s->index_capacity_ = IndexerCapacity(c, options_.max_batch, max_context);
   s->linear_.resize(c.num_layers);
@@ -1513,18 +1532,31 @@ bool Executor::AppendDraftRows(Session& session, std::uint32_t first,
   }
   const auto& output = model_->draft_source();
   const std::size_t row_bytes = model_->output_row_bytes();
+  // The tables hold Q8_0 rows: a planar head's rows convert back.
+  const bool planar = &output == &model_->output() && model_->head_planar();
   for (std::size_t i = 0; i < ids.size(); ++i) {
     if (ids[i] < 0 || static_cast<std::uint32_t>(ids[i]) >= output.rows) {
       AssignError(error_msg, "draft table token out of range");
       return false;
     }
+    auto* row = session.mtp_.draft_rows + (first + i) * row_bytes;
+    if (planar) {
+      if (qwen4exp_mmq_q8_0p_row_to_q8_0(
+              output.data, static_cast<int>(output.rows),
+              static_cast<int>(output.cols), ids[i], row, stream_) != 0) {
+        AssignError(error_msg, "draft table row failed");
+        return false;
+      }
+    } else if (!Check(hipMemcpyAsync(
+                          row,
+                          static_cast<const std::uint8_t*>(output.data) +
+                              static_cast<std::size_t>(ids[i]) * row_bytes,
+                          row_bytes, hipMemcpyDeviceToDevice, stream_),
+                      "draft table row", error_msg)) {
+      return false;
+    }
     // The ID goes by value, so no host buffer has to outlive the call.
-    if (!Check(hipMemcpyAsync(session.mtp_.draft_rows + (first + i) * row_bytes,
-                              static_cast<const std::uint8_t*>(output.data) +
-                                  static_cast<std::size_t>(ids[i]) * row_bytes,
-                              row_bytes, hipMemcpyDeviceToDevice, stream_),
-               "draft table row", error_msg) ||
-        !Check(hipMemsetD32Async(reinterpret_cast<hipDeviceptr_t>(
+    if (!Check(hipMemsetD32Async(reinterpret_cast<hipDeviceptr_t>(
                                      session.mtp_.draft_ids + first + i),
                                  ids[i], 1, stream_),
                "draft table id", error_msg))
@@ -1941,10 +1973,10 @@ Executor::SessionStateLayout Executor::DeclareSessionState(
   const std::size_t index_bytes =
       std::size_t{IndexerCapacity(c, options_.max_batch, max_context)} *
       c.indexer_head_dim * sizeof(float);
-  // Before sparse attention starts, pooling can lag by indexer_top_k rows
-  // (the raw ring, index_k). Afterwards only an incomplete block precedes
-  // the current batch; completed block keys stay in block_k, one row per
-  // compressed block.
+  // Every pass pools the blocks it completes, so only an incomplete block
+  // precedes the current batch in the raw ring (index_k); completed block
+  // keys stay in block_k, one row per compressed block. The ring keeps room
+  // for an older snapshot's pre-budget backlog (Executor::PoolBacklog).
   const gufo::mem::RegionShape pooled{
       .row_bytes = c.indexer_head_dim * sizeof(__half),
       .rows = std::size_t{max_context} / c.compress_ratio + 1};

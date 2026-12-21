@@ -667,7 +667,7 @@ extern "C" int qwen4exp_mmq_q4_K_sketch_counters(void) {
 extern "C" int qwen4exp_mmq_q8_0_sketch_vec_preq(
     const void* codes, const void* scales, const float* row_scales,
     const void* W, const void* X_q8, float* out_f32, uint32_t* counters, int M,
-    int N, int K, float margin, hipStream_t stream) {
+    int N, int K, float margin, bool planar, hipStream_t stream) {
   if (!codes || !scales || !row_scales || !W || !X_q8 || !out_f32 ||
       !counters || M <= 0 || N <= 0 || N > QWEN4EXP_Q8_SKETCH_ROWS ||
       K <= 0 || K % QK8_0 != 0 || K > 3072) {
@@ -680,7 +680,7 @@ extern "C" int qwen4exp_mmq_q8_0_sketch_vec_preq(
   mul_mat_vec_q8_sketch_dispatch(codes, scales, row_scales, W,
                                  static_cast<const block_q8_1*>(X_q8), out_f32,
                                  counters, K, M, N, input_stride, margin,
-                                 stream);
+                                 planar, stream);
   return hipGetLastError() == hipSuccess ? 0 : -3;
 }
 

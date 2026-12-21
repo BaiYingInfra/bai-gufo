@@ -22,6 +22,11 @@ void mul_mat_vec_q8_dispatch(const void* weights, const void* gate,
                             const block_q8_1* input, float* output,
                             int k, int rows, int tokens, int input_stride,
                             hipStream_t stream);
+// mul_mat_vec_q8_dispatch's ungated matrix-shape routes over a planar Q8_0
+// head (q8_planar.hpp): the same logits bit for bit.
+void mul_mat_vec_q8p_dispatch(const void* weights, const block_q8_1* input,
+                              float* output, int k, int rows, int tokens,
+                              int input_stride, hipStream_t stream);
 // Q4_K dense rows for 1..8 tokens (the MTP draft head).
 // The Q4_K draft head through its two-bit sketch: sketch logits for every
 // row, then mul_mat_vec_q4k_dense<1>'s logit for each row within `margin`
@@ -56,7 +61,7 @@ void mul_mat_vec_q8_sketch_dispatch(const void* codes, const void* scales,
                                     const block_q8_1* input, float* output,
                                     uint32_t* counters, int k, int rows,
                                     int tokens, int input_stride, float margin,
-                                    hipStream_t stream);
+                                    bool planar, hipStream_t stream);
 
 void mul_mat_vec_q4k_dense_dispatch(const void* weights,
                                     const block_q8_1* input, float* output,

@@ -411,12 +411,13 @@ ContinuationAdapter::PrefillCheckpointPositions(const cache::Slot& slot,
       mode_ == core::SessionMode::kSpeculative && model_->HasMtp()
           ? boundary - 1
           : 0;
+  // Every pass pools the blocks it completes (Executor::Forward).
   return layout_.Positions(
       boundary, draft,
-      boundary > config.indexer_top_k ? boundary / config.compress_ratio
-                                      : native.blocks_,
-      draft > config.indexer_top_k ? draft / config.compress_ratio
-                                   : native.mtp_.blocks);
+      config.compress_ratio > 0 ? boundary / config.compress_ratio
+                                : native.blocks_,
+      config.compress_ratio > 0 ? draft / config.compress_ratio
+                                : native.mtp_.blocks);
 }
 const ContinuationComponent& ContinuationAdapter::Component(
     cache::ComponentId id) const {
@@ -595,6 +596,7 @@ std::vector<cache::RestoredRows> ContinuationAdapter::BeginSharedRestore(
   state.session->tokens_.resize(target);
   state.session->ForgetDraftVocab();
   state.session->logits_.resize(model_->VocabSize());
+  state.session->logits_screened_ = 0;
   return taken;
 }
 
@@ -640,6 +642,15 @@ ContinuationAdapter::Region ContinuationAdapter::PrivateRegion(
   const auto bytes = component.descriptor.state_bytes;
   switch (component.part) {
     case ContinuationPart::kLogits:
+      // A load writes full logits; a capture keeps full ones (a greedy step
+      // may have screened the frontier's, Session::CompleteLogits).
+      if (!state.checkpoint) {
+        if (loading) {
+          session.logits_screened_ = 0;
+        } else if (std::string error; !session.CompleteLogits(&error)) {
+          throw std::runtime_error("qwen4exp logits capture failed: " + error);
+        }
+      }
       add(state.checkpoint ? const_cast<float*>(state.checkpoint->logits.data())
                            : session.logits_.data(),
           bytes, true);
