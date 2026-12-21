@@ -10,14 +10,14 @@
 namespace gufo::models::qwen4exp {
 
 // MoeBatch shares Q8_0 gate/up weights across two eight-row chunks. Keep
-// four greedy MTP chains in one such launch, including their anchors.
+// four to eight greedy chains in one such launch, including their anchors.
 // Limit the search before Choose so its probes and timing feedback use the
 // actual budget. A lookup can still replace the neural draft with a copy.
 inline void LimitQ8BatchDrafts(const Geometry& geometry,
                                std::span<const rocm::DeviceLayer> layers,
                                std::span<MtpBatchController::Row> rows) {
-  if (rows.size() != 4 || geometry != kQwen4_35B_A3BGeometry ||
-      layers.size() != geometry.layers)
+  if (rows.size() < 4 || rows.size() > 8 ||
+      geometry != kQwen4_35B_A3BGeometry || layers.size() != geometry.layers)
     return;
   for (const auto& layer : layers) {
     const auto& gate = layer.ffn_gate_exps;
@@ -29,9 +29,11 @@ inline void LimitQ8BatchDrafts(const Geometry& geometry,
         gate.experts != geometry.experts || up.experts != gate.experts)
       return;
   }
-  constexpr unsigned kDrafts = 16 / 4 - 1;
+  constexpr unsigned kVerificationRows = 16;
+  const auto drafts =
+      kVerificationRows / static_cast<unsigned>(rows.size()) - 1;
   for (auto& row : rows)
-    row.budget = std::min(row.budget, kDrafts);
+    row.budget = std::min(row.budget, drafts);
 }
 
 }  // namespace gufo::models::qwen4exp

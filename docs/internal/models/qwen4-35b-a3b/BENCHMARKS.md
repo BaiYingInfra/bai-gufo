@@ -1,5 +1,31 @@
 # Qwen4 35B-A3B benchmarks
 
+## Eight-way Q8 on Windows, December 21, 2026
+
+On the same gfx1151 Windows build setup as December 18, the median
+eight-stream decode rate rose from 128.90 to 137.56 tok/s. Each greedy
+batch of four to eight now budgets at most 16 neural verification rows,
+including one anchor per stream. Prompt copies can still widen the batch.
+
+Compare against `f5924359` with UD-Q8_K_XL, built-in MTP, eight sessions,
+16,384 context tokens per session and a 4 GiB RAM cache. Start a fresh
+server for each leg, alternating the first leg in each pair. Prime each
+session with 2,064 tokens and one output token, then append three turns
+of 128 output tokens each. Average turns two and three per process.
+Divide 1,024 tokens by the span from first SSE text to last stream end.
+
+| Pair | Baseline (tok/s) | Candidate (tok/s) |
+| --- | ---: | ---: |
+| 1 | 125.83 | 137.11 |
+| 2 | 129.53 | 138.69 |
+| 3 | 126.88 | 137.56 |
+| 4 | 131.94 | 136.62 |
+| 5 | 128.90 | 138.90 |
+
+The common window covered at least 68% of each measured span. Its median
+rate rose from 149.19 to 161.79 tok/s. See the
+[output checks](QUALITY.md#eight-way-q8-on-windows-december-21-2026).
+
 ## Four-way Q8 on Windows, December 18, 2026
 
 Ryzen AI Max+ 395, gfx1151, Windows release preset, ROCm 10.2 nightly

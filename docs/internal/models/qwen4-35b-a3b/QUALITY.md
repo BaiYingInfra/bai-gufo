@@ -1,5 +1,16 @@
 # Qwen4 35B-A3B quality
 
+## Eight-way Q8 on Windows, December 21, 2026
+
+Across [five pairs](BENCHMARKS.md#eight-way-q8-on-windows-december-21-2026)
+all 340 greedy requests matched the screening baseline by input digest,
+response text SHA-256, generated length, stop reason and cached token
+count. An additional pair covering five, six and seven streams matched
+on all 74 requests per leg, including one early stop at 76 tokens.
+These checks cover short continuations, without comparing full logits.
+The policy test also drives changes in occupancy and probes wider drafts
+under high acceptance.
+
 ## Four-way Q8 on Windows, December 18, 2026
 
 Across 11 process starts, all 46 requests per start matched the first

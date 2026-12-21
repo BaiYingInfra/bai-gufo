@@ -38,24 +38,47 @@ void CheckQ8BatchBudget() {
     layer.ffn_up_exps = gate;
   }
   auto check = [&](const auto& geometry, bool enabled) {
-    for (unsigned width = 1; width <= 8; ++width) {
+    // The planner supports up to eight rows. Out-of-range spans and the
+    // unplanned tail of a partial batch must be left alone.
+    constexpr std::array<unsigned, 10> limits{7, 7, 7, 7, 3, 2, 1, 1, 1, 7};
+    for (unsigned width = 0; width < limits.size(); ++width) {
       for (unsigned limit = 0; limit <= 7; ++limit) {
-        std::array<qfn::MtpBatchController::Row, 8> rows{};
+        std::array<qfn::MtpBatchController::Row, 9> rows{};
         for (unsigned i = 0; i < rows.size(); ++i)
           rows[i].budget = (limit + i) % 8;
         const auto before = rows;
         qfn::LimitQ8BatchDrafts(geometry, layers, std::span(rows).first(width));
         for (unsigned i = 0; i < rows.size(); ++i) {
-          const auto want = enabled && width == 4 && i < width
-                                ? std::min(3U, before[i].budget)
+          const auto want = enabled && i < width
+                                ? std::min(limits[width], before[i].budget)
                                 : before[i].budget;
-          Require(rows[i].budget == want, "wrong four-way Q8 draft budget");
+          Require(rows[i].budget == want, "wrong Q8 batch draft budget");
         }
       }
     }
   };
   check(shape, true);
   check(qfn::kFlashNextGeometry, false);
+  // Drive the controller through its wider probes, plain decode controls
+  // and changes of occupancy with highly profitable proposals.
+  qfn::MtpLengthController acceptance(kCosts, 7);
+  for (unsigned i = 0; i < 12; ++i)
+    acceptance.Observe(7, 7);
+  qfn::MtpBatchController policy(kCosts);
+  for (unsigned width : {8U, 5U, 6U, 4U, 7U, 8U}) {
+    std::array<qfn::MtpBatchController::Row, 8> rows{};
+    rows.fill({&acceptance, 7});
+    auto batch = std::span(rows).first(width);
+    qfn::LimitQ8BatchDrafts(shape, layers, batch);
+    bool drafted = false;
+    for (unsigned cycle = 0; cycle < 64; ++cycle) {
+      const auto drafts = policy.Choose(batch, 2048);
+      Require(width * (drafts + 1) <= 16, "Q8 probe exceeded one group");
+      drafted |= drafts != 0;
+      policy.Observe(width, 2048, drafts, 50.0F);
+    }
+    Require(drafted, "Q8 budget disabled profitable speculation");
+  }
   auto& last = layers.back().ffn_up_exps;
   last.format_state = &layers;
   check(shape, false);
