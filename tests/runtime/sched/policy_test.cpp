@@ -1,5 +1,6 @@
 #include "src/runtime/sched/policy.hpp"
 
+#include <algorithm>
 #include <cassert>
 #include <cmath>
 #include <stdexcept>
@@ -50,8 +51,7 @@ void LonePromptKeepsFullPasses() {
 }
 
 void FreeSessionBoundsLonePasses() {
-  // While another session could admit an arrival, a lone prompt keeps the
-  // profile's pass width, so the arrival waits for one such pass (#470).
+  // Until calibrated, let arrivals interrupt at the first unit (#470).
   const Policy policy({.profile = TextSchedulingProfile{.pass_tokens = 4096,
                                                         .max_layer_groups = 8},
                        .incremental_prefill = true});
@@ -59,7 +59,7 @@ void FreeSessionBoundsLonePasses() {
   auto work =
       Prefill(policy.Next({.prefilling = prefilling, .admission_open = true}));
   assert(!work.beside_decoders && !work.peer_waiting &&
-         work.max_tokens == 4096u && work.layer_groups == 1);
+         work.max_tokens == kPrefillUnitTokens && work.layer_groups == 1);
   // Every session taken: nobody can join, so the runner's widest pass.
   work = Prefill(policy.Next({.prefilling = prefilling}));
   assert(!work.max_tokens);
@@ -76,6 +76,35 @@ void FreeSessionBoundsLonePasses() {
   work =
       Prefill(whole.Next({.prefilling = prefilling, .admission_open = true}));
   assert(!work.max_tokens);
+}
+
+void LongPassTracksAdmissionBudget() {
+  const Policy policy({.profile = {.pass_tokens = 4096, .max_layer_groups = 8},
+                       .incremental_prefill = true});
+  std::vector<PrefillingRequest> prompts{{.remaining_tokens = 12000}};
+  std::vector<DecodingRequest> decoding;
+  for (int ms = 1; ms <= 1000; ++ms) {
+    PrefillRate rate;
+    rate.Observe(512, ms);
+    const auto units = std::clamp(250 / ms, 1, 8);
+    for (std::size_t peers = 0; peers < 8; ++peers) {
+      decoding.resize(peers, {.started = true});
+      const auto pass = Prefill(policy.Next(
+          {.prefilling = prompts, .decoding = decoding, .admission_open = true},
+          rate));
+      assert(pass.max_tokens == static_cast<std::size_t>(units) * 512);
+      assert(pass.layer_groups == 1);
+    }
+  }
+  // Preserve the partially consumed context and let a small arrival
+  // outrank it at the next boundary. Due decoders go before either.
+  prompts[0] = {.remaining_tokens = 11000, .position = 1000, .arrival = 1};
+  prompts.push_back({.remaining_tokens = 80, .arrival = 2});
+  assert(Prefill(policy.Next({.prefilling = prompts, .decoding = decoding}))
+             .request == 1);
+  decoding[0].due = true;
+  assert(Decode(policy.Next({.prefilling = prompts, .decoding = decoding}))
+             .due_only);
 }
 
 void WaitingPeersBoundPrefill() {
@@ -418,6 +447,16 @@ void RoundsBetweenGroups() {
   assert(batched.BetweenGroups(one)->candidates == 1);
 }
 
+void DelayedPreviewBudget() {
+  for (std::size_t remaining = 0; remaining <= 128; ++remaining)
+    for (int ms = 0; ms <= 500; ++ms) {
+      const auto wait = std::chrono::milliseconds(ms);
+      assert(DecodeBudget(remaining, false, wait) == remaining);
+      assert(DecodeBudget(remaining, true, wait) ==
+             std::min<std::size_t>(remaining, ms >= 250 ? 2 : 1));
+    }
+}
+
 void MixedDecodeBudget() {
   const Policy policy({.profile = {.pass_tokens = 4096,
                                    .max_layer_groups = 8,
@@ -472,6 +511,7 @@ int main() {
   Preconditions();
   LonePromptKeepsFullPasses();
   FreeSessionBoundsLonePasses();
+  LongPassTracksAdmissionBudget();
   WaitingPeersBoundPrefill();
   DecodersBoundPrefillUntilDue();
   DecodersWithoutPrefill();
@@ -484,6 +524,7 @@ int main() {
   ShortestRemainingGoesFirst();
   WaitingPromptsAge();
   RoundsBetweenGroups();
+  DelayedPreviewBudget();
   MixedDecodeBudget();
   InvalidProfiles();
 }

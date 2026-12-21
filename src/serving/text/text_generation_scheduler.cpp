@@ -31,6 +31,7 @@
 #include "src/runtime/sched/policy.hpp"
 #include "src/serving/text/decode_round.hpp"
 #include "src/serving/text/generation_metrics.hpp"
+#include "src/serving/text/prefill_admission.hpp"
 #include "src/serving/text/scheduled_text_request.hpp"
 
 namespace gufo::server {
@@ -44,10 +45,8 @@ using detail::PromptBudget;
 using detail::ScheduledRequest;
 using detail::SessionTable;
 
-struct PendingClient {
-  std::string client_id;
-  std::deque<std::shared_ptr<ScheduledRequest>> requests;
-};
+using detail::PendingClient;
+using RequestQueue = std::deque<std::shared_ptr<ScheduledRequest>>;
 
 void LogPublicationWait(const std::shared_ptr<ScheduledRequest>& request,
                         std::string_view stage, std::string_view release = {}) {
@@ -632,13 +631,19 @@ struct TextGenerationScheduler::Impl {
         sessions->requests.begin(), sessions->requests.end(), nullptr));
   }
 
-  [[nodiscard]] std::shared_ptr<ScheduledRequest> PopQueued() {
+  [[nodiscard]] std::shared_ptr<ScheduledRequest> PopQueued(
+      bool reserve_short) {
     const std::lock_guard<std::mutex> lock(queue_mutex);
     if (queued_clients.empty()) {
       return {};
     }
-    auto client = std::move(queued_clients.front());
-    queued_clients.pop_front();
+    const auto next =
+        detail::NextClient(queued_clients, reserve_short, policy.options());
+    if (next == queued_clients.end())
+      return {};
+    auto client = std::move(*next);
+    queued_clients.erase(next);
+    client.turn = PendingClient::Turn::kReady;
     auto request = std::move(client.requests.front());
     client.requests.pop_front();
     // Admission reserves a session before potentially slow cache preparation.
@@ -674,6 +679,8 @@ struct TextGenerationScheduler::Impl {
       if (queued == client->requests.end()) {
         continue;
       }
+      if (queued == client->requests.begin())
+        client->turn = PendingClient::Turn::kReady;
       client->requests.erase(queued);
       SetQueuedCountLocked(queued_count - 1);
       if (client->requests.empty()) {
@@ -1047,9 +1054,7 @@ struct TextGenerationScheduler::Impl {
   /// lockstep. Prefill runs one request at a time, so waiting costs nothing.
   [[nodiscard]] bool WaitForSharedPrefix(
       const std::shared_ptr<ScheduledRequest>& request,
-      std::span<const std::deque<std::shared_ptr<ScheduledRequest>>* const>
-          residents,
-      std::size_t waiting) {
+      std::span<const RequestQueue* const> residents, std::size_t waiting) {
     if (std::exchange(request->prefix_considered, true) ||
         !request->cache_prompt ||
         // Parked requests hold no runner lease; bound their reservations like
@@ -1152,8 +1157,7 @@ struct TextGenerationScheduler::Impl {
 
   /// Drops stopped parked requests and releases settled ones in arrival
   /// order. Released requests are admitted before newer queued ones.
-  void UpdateWaiting(std::deque<std::shared_ptr<ScheduledRequest>>& waiting,
-                     bool busy) {
+  void UpdateWaiting(RequestQueue& waiting, bool busy) {
     for (auto it = waiting.begin(); it != waiting.end();) {
       const auto& request = *it;
       if (CompleteIfStopped(request)) {
@@ -1233,7 +1237,7 @@ struct TextGenerationScheduler::Impl {
   }
 
   [[nodiscard]] static std::shared_ptr<ScheduledRequest> PopReleased(
-      std::deque<std::shared_ptr<ScheduledRequest>>& waiting) {
+      RequestQueue& waiting) {
     const auto released =
         std::ranges::find_if(waiting, [](const auto& request) {
           return request->prefix_leader == nullptr &&
@@ -1297,8 +1301,7 @@ struct TextGenerationScheduler::Impl {
   /// wait as requests wait for a session, until their deadline: state frees
   /// as running requests end, and a waiter fits once nothing else runs
   /// (Submit refuses one that never would).
-  void UpdateMemoryWaiters(
-      std::deque<std::shared_ptr<ScheduledRequest>>& waiting) {
+  void UpdateMemoryWaiters(RequestQueue& waiting) {
     for (auto it = waiting.begin(); it != waiting.end();) {
       const auto request = *it;
       if (!request->memory_waiting || IsTerminal(request)) {
@@ -1323,9 +1326,7 @@ struct TextGenerationScheduler::Impl {
   /// Keeps each decoding request's claim ahead of its position. A request
   /// whose claim cannot grow, even after reclaiming idle sessions' state,
   /// pauses in `paused` until state frees; paused requests resume first.
-  void ExtendDecodeState(
-      std::deque<std::shared_ptr<ScheduledRequest>>& decoding,
-      std::deque<std::shared_ptr<ScheduledRequest>>& paused) {
+  void ExtendDecodeState(RequestQueue& decoding, RequestQueue& paused) {
     const std::size_t context = runner_pool->runner().Descriptor().max_context;
     const auto extend = [&](const std::shared_ptr<ScheduledRequest>& request) {
       const auto account = request->runner_request.state_account();
@@ -1376,7 +1377,7 @@ struct TextGenerationScheduler::Impl {
 
   /// When every running request is paused for state, none can free any:
   /// stop the most recently admitted one, retryably, so the others continue.
-  void PreemptForState(std::deque<std::shared_ptr<ScheduledRequest>>& paused) {
+  void PreemptForState(RequestQueue& paused) {
     const auto youngest = std::ranges::max_element(
         paused, {}, [](const auto& request) { return request->id; });
     auto request = std::move(*youngest);
@@ -1391,25 +1392,31 @@ struct TextGenerationScheduler::Impl {
                         "requests")));
   }
 
-  void Admit(std::deque<std::shared_ptr<ScheduledRequest>>& prefilling,
-             std::deque<std::shared_ptr<ScheduledRequest>>& decoding,
-             std::deque<std::shared_ptr<ScheduledRequest>>& capturing,
-             std::deque<std::shared_ptr<ScheduledRequest>>& waiting,
-             std::size_t paused, const std::stop_token& stop_token) {
+  void Admit(RequestQueue& prefilling, RequestQueue& decoding,
+             RequestQueue& capturing, RequestQueue& waiting, std::size_t paused,
+             const std::stop_token& stop_token) {
     UpdateWaiting(waiting, !prefilling.empty() || !decoding.empty() ||
                                !capturing.empty());
     const bool shared_state = runner_pool->shared_state();
     if (shared_state)
       UpdateMemoryWaiters(waiting);
-    const std::array<const std::deque<std::shared_ptr<ScheduledRequest>>*, 2>
-        residents{&prefilling, &capturing};
+    const std::array<const RequestQueue*, 2> residents{&prefilling, &capturing};
     // Captures and decoders paused for shared state keep both their runner
     // leases and their sessions until they resume or stop.
     const auto resident_count = [&] {
       return prefilling.size() + decoding.size() + capturing.size() + paused;
     };
+    const auto start = Clock::now();
+    bool admitted = false;
     while (!stop_token.stop_requested() &&
            resident_count() < runner_pool->capacity()) {
+      if (admitted && !decoding.empty() &&
+          Clock::now() - start + DecodeRoundEstimate(decoding.size()) >=
+              sched::kTargetDecoderWait) {
+        for (auto& decoder : decoding)
+          decoder->decode_due = true;
+        return;
+      }
       auto request = PopReleased(waiting);
       if (request == nullptr) {
         // Parked followers already reserve a visible admission session. They
@@ -1417,7 +1424,10 @@ struct TextGenerationScheduler::Impl {
         // reservations.
         if (resident_count() + waiting.size() >= runner_pool->capacity())
           return;
-        request = PopQueued();
+        const bool last =
+            resident_count() + waiting.size() + 1 == runner_pool->capacity();
+        request = PopQueued(
+            last && detail::ReserveShortSlot(prefilling, policy.options()));
       }
       if (request == nullptr) {
         return;
@@ -1576,6 +1586,7 @@ struct TextGenerationScheduler::Impl {
                                        Clock::now() - request->request_start)
                                        .count();
         metrics.queue_seconds.Observe(request->result.queue_ms / 1e3);
+        admitted = true;
         request->result.resident_requests_at_admission = resident_count() + 1;
         EnterRunnable(*request);
         PublishAdmission(request);
@@ -2169,14 +2180,18 @@ struct TextGenerationScheduler::Impl {
     max_tokens.reserve(prepared.size());
     // A wide verification would extend both the time to the prompt's first
     // token and the gap between streamed tokens. Keep the batch and its
-    // snapshot protocol, but spend just one token per row on this turn.
+    // snapshot protocol. A delayed preview can use one extra selection.
     const bool single = std::ranges::all_of(prepared, [](const auto& row) {
       return row.request->limit_greedy_decode &&
              !row.request->sampling.uses_random_sampling();
     });
     for (const auto& item : prepared) {
       runner_requests.push_back(&item.request->runner_request);
-      max_tokens.push_back(single ? 1 : item.remaining);
+      const auto& row = *item.request;
+      const auto wait = row.preview_token && row.previous_token
+                            ? item.decode_start - *row.previous_token
+                            : Clock::duration::zero();
+      max_tokens.push_back(sched::DecodeBudget(item.remaining, single, wait));
     }
 
     std::vector<TextDecodeStep> steps;
@@ -2271,9 +2286,8 @@ struct TextGenerationScheduler::Impl {
     }
   }
 
-  static void MarkAllDecodersDue(
-      std::deque<std::shared_ptr<ScheduledRequest>>& decoding,
-      bool limit_greedy_decode) {
+  static void MarkAllDecodersDue(RequestQueue& decoding,
+                                 bool limit_greedy_decode) {
     for (const auto& request : decoding) {
       request->decode_due = true;
       request->limit_greedy_decode = limit_greedy_decode;
@@ -2281,8 +2295,7 @@ struct TextGenerationScheduler::Impl {
   }
 
   [[nodiscard]] static std::shared_ptr<ScheduledRequest> PopDecoder(
-      std::deque<std::shared_ptr<ScheduledRequest>>& decoding,
-      bool require_due) {
+      RequestQueue& decoding, bool require_due) {
     const std::size_t candidates = decoding.size();
     for (std::size_t index = 0; index < candidates; ++index) {
       auto request = std::move(decoding.front());
@@ -2299,9 +2312,8 @@ struct TextGenerationScheduler::Impl {
 
   /// One decode work unit: a batch from the front of `decoding`, in turn.
   template<bool Grouped>
-  void RunDecodeUnit(const sched::DecodeWork& decode,
-                     std::deque<std::shared_ptr<ScheduledRequest>>& decoding,
-                     std::deque<std::shared_ptr<ScheduledRequest>>& capturing,
+  void RunDecodeUnit(const sched::DecodeWork& decode, RequestQueue& decoding,
+                     RequestQueue& capturing,
                      std::size_t* yield_remaining = nullptr) {
     std::vector<std::shared_ptr<ScheduledRequest>> batch;
     if constexpr (Grouped) {
@@ -2369,10 +2381,8 @@ struct TextGenerationScheduler::Impl {
 
   /// Moves requests whose capture has finished back to their queue. Without
   /// `prefilling` (inside a pass), a prompt's capture stays in `capturing`.
-  void ResumeCaptured(
-      std::deque<std::shared_ptr<ScheduledRequest>>& capturing,
-      std::deque<std::shared_ptr<ScheduledRequest>>& decoding,
-      std::deque<std::shared_ptr<ScheduledRequest>>* prefilling) {
+  void ResumeCaptured(RequestQueue& capturing, RequestQueue& decoding,
+                      RequestQueue* prefilling) {
     for (std::size_t count = capturing.size(); count != 0; --count) {
       auto request = std::move(capturing.front());
       capturing.pop_front();
@@ -2411,10 +2421,8 @@ struct TextGenerationScheduler::Impl {
   /// it returns; rethrows what it threw. Only an admission's restore copies
   /// and its wait for disk writes come here: they touch no executor stream
   /// (cache::RestoreCopyRunner, ComponentTextCache::Acquire).
-  void RunBesideDecoders(
-      const std::function<void()>& work,
-      std::deque<std::shared_ptr<ScheduledRequest>>& decoding,
-      std::deque<std::shared_ptr<ScheduledRequest>>& capturing) {
+  void RunBesideDecoders(const std::function<void()>& work,
+                         RequestQueue& decoding, RequestQueue& capturing) {
     std::mutex mutex;
     std::condition_variable finished;
     bool done = false;
@@ -2454,8 +2462,7 @@ struct TextGenerationScheduler::Impl {
   }
 
   template<bool Grouped>
-  bool StepYieldUnit(std::deque<std::shared_ptr<ScheduledRequest>>& decoding,
-                     std::deque<std::shared_ptr<ScheduledRequest>>& capturing,
+  bool StepYieldUnit(RequestQueue& decoding, RequestQueue& capturing,
                      std::size_t& remaining) {
     if constexpr (Grouped) {
       detail::RetireStoppedDecoders(
@@ -2484,8 +2491,7 @@ struct TextGenerationScheduler::Impl {
   /// prefill chunks. Nothing is admitted or prefilled. A decoder whose
   /// capture has finished rejoins the round; a prompt's capture waits until
   /// the pass ends.
-  void RunYieldRound(std::deque<std::shared_ptr<ScheduledRequest>>& decoding,
-                     std::deque<std::shared_ptr<ScheduledRequest>>& capturing,
+  void RunYieldRound(RequestQueue& decoding, RequestQueue& capturing,
                      bool limit_greedy_decode = false) noexcept {
     try {
       ResumeCaptured(capturing, decoding, nullptr);
@@ -2523,10 +2529,8 @@ struct TextGenerationScheduler::Impl {
     }
   }
 
-  void CancelRemaining(
-      std::deque<std::shared_ptr<ScheduledRequest>>& prefilling,
-      std::deque<std::shared_ptr<ScheduledRequest>>& decoding,
-      std::deque<std::shared_ptr<ScheduledRequest>>& waiting) noexcept {
+  void CancelRemaining(RequestQueue& prefilling, RequestQueue& decoding,
+                       RequestQueue& waiting) noexcept {
     std::vector<std::shared_ptr<ScheduledRequest>> remaining_queued;
     {
       const std::lock_guard<std::mutex> lock(queue_mutex);
@@ -2557,10 +2561,8 @@ struct TextGenerationScheduler::Impl {
 
   // `next` is the prefilling row the policy picks (Policy::NextPrefill).
   template<bool Grouped>
-  bool PrepareDecodeBatch(
-      const std::deque<std::shared_ptr<ScheduledRequest>>& prefilling,
-      const std::deque<std::shared_ptr<ScheduledRequest>>& decoding,
-      std::size_t next) {
+  bool PrepareDecodeBatch(const RequestQueue& prefilling,
+                          const RequestQueue& decoding, std::size_t next) {
     const auto residents = prefilling.size() + decoding.size();
     if (!multi_token_decode || residents < 2 || prefilling.empty())
       return false;
@@ -2602,11 +2604,8 @@ struct TextGenerationScheduler::Impl {
   }
 
   template<bool Grouped>
-  void StepReadyQueues(
-      std::deque<std::shared_ptr<ScheduledRequest>>& prefilling,
-      std::deque<std::shared_ptr<ScheduledRequest>>& decoding,
-      std::deque<std::shared_ptr<ScheduledRequest>>& capturing,
-      std::size_t reserved) {
+  void StepReadyQueues(RequestQueue& prefilling, RequestQueue& decoding,
+                       RequestQueue& capturing, std::size_t reserved) {
     progress.fetch_add(1, std::memory_order_relaxed);
     prefilling_view.clear();
     for (const auto& request : prefilling)
@@ -2669,14 +2668,14 @@ struct TextGenerationScheduler::Impl {
   }
 
   void Run(const std::stop_token& stop_token) noexcept {
-    std::deque<std::shared_ptr<ScheduledRequest>> prefilling;
-    std::deque<std::shared_ptr<ScheduledRequest>> decoding;
-    std::deque<std::shared_ptr<ScheduledRequest>> capturing;
+    RequestQueue prefilling;
+    RequestQueue decoding;
+    RequestQueue capturing;
     // Cold requests waiting for a resident prefill of their shared prefix,
     // and requests waiting for shared session state (#715).
-    std::deque<std::shared_ptr<ScheduledRequest>> waiting;
+    RequestQueue waiting;
     // Decoding requests whose shared state cannot grow yet (#715).
-    std::deque<std::shared_ptr<ScheduledRequest>> paused;
+    RequestQueue paused;
     const bool shared_state = runner_pool->shared_state();
     while (!stop_token.stop_requested()) {
       if (device_lost.load(std::memory_order_acquire))

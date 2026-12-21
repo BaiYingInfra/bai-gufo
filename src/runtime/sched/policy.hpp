@@ -16,9 +16,9 @@ namespace gufo::sched {
 /// The policy's prompt granularity. A prompt within it runs unsplit beside
 /// decoders, a layered pass gets at most one group per unit of its tokens
 /// (arXiv 2510.08055, section 4.4), and a long prompt alone stops after each
-/// unit while a short peer or a capture waits. While a session is free, a
-/// lone prompt keeps the profile's pass width, so an arrival waits at most
-/// one such pass.
+/// unit while a short peer or a capture waits. With an open session, the
+/// measured cost of a unit bounds how much a multi-pass prompt may run
+/// before admission and shortest-remaining selection run again.
 inline constexpr std::size_t kPrefillUnitTokens = 512;
 
 /// Longest a decoder should wait for one layer group of a prompt pass. The
@@ -59,6 +59,16 @@ struct DecodingRequest {
   /// Has produced at least one token.
   bool started{false};
 };
+
+/// The first selection after a preview only verifies a token the client
+/// already saw. After a full wait, allow one more selection, still within
+/// the request's remaining budget. Ordinary turns keep their draft budget.
+inline std::size_t DecodeBudget(std::size_t remaining, bool limited,
+                                PrefillRate::Milliseconds preview_wait) {
+  if (!limited || remaining <= 1)
+    return remaining;
+  return preview_wait >= kTargetDecoderWait ? 2 : 1;
+}
 
 /// The scheduler's resident requests at one work-unit decision, each queue
 /// in its service order.
@@ -143,6 +153,9 @@ public:
       std::span<const PrefillingRequest> prefilling) const;
 
 private:
+  [[nodiscard]] std::size_t PassBudget(const WorkQueues& queues,
+                                       const PrefillingRequest& request,
+                                       const PrefillRate& rate) const;
   [[nodiscard]] std::size_t LayerGroups(const PrefillRate& rate,
                                         const PrefillingRequest& request) const;
   [[nodiscard]] bool Short(const PrefillingRequest& request) const noexcept {

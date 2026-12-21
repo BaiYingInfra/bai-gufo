@@ -2178,6 +2178,68 @@ void TestLongPrefillAgesPastShorterArrivals() {
          "a long prompt ages past a stream of shorter ones");
 }
 
+void TestLongAdmissionLeavesOneTurnForShortClient() {
+  // A short client may arrive before the reservation or while the
+  // resident is processing its next chunk.
+  for (const int arrival : {0, 1, 2}) {
+    std::binary_semaphore entered(0), release(0);
+    auto control = std::make_shared<FakeControl>();
+    if (arrival == 2)
+      control->before_prefill = [&, count = 0](TextRunnerToken label) mutable {
+        if (label == 1 && ++count == 2) {
+          entered.release();
+          Expect(release.try_acquire_for(kTestTimeout),
+                 "reserved chunk released");
+        }
+      };
+    control->scheduling = gufo::ext::TextSchedulingProfile{
+        .pass_tokens = 4, .max_layer_groups = 2};
+    control->block_prefill_label = 1;
+    auto scheduler = MakeScheduler(control, 2, 2);
+    auto first = scheduler->Submit(
+        {1, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20}, 2, 0.0F);
+    control->WaitForPrefill(1);
+    auto long_peer = scheduler->Submit({2, 20, 21, 22, 23}, 1, 0.0F, {}, false,
+                                       ClientMetadata("long"));
+    if (arrival != 0) {
+      if (arrival == 2) {
+        control->ReleasePrefill();
+        Expect(entered.try_acquire_for(kTestTimeout),
+               "the long peer yielded a turn");
+      }
+      auto short_peer =
+          scheduler->Submit({3}, 1, 0.0F, {}, false, ClientMetadata("short"));
+      auto later =
+          scheduler->Submit({4}, 1, 0.0F, {}, false, ClientMetadata("later"));
+      if (arrival == 2)
+        release.release();
+      else
+        control->ReleasePrefill();
+      Expect(short_peer.Wait().tokens == ExpectedTokens(3, 1) &&
+                 later.Wait().tokens == ExpectedTokens(4, 1),
+             "short clients complete independently");
+    } else {
+      control->ReleasePrefill();
+    }
+    Expect(first.Wait().tokens == ExpectedTokens(1, 2) &&
+               long_peer.Wait().tokens == ExpectedTokens(2, 1),
+           "both long prompts resume without losing their trajectories");
+    const auto events = control->Events();
+    const auto peer = EventIndex(events, EventKind::kPrefill, 2);
+    const auto resumed = EventIndex(events, EventKind::kPrefill, 1, 1);
+    if (arrival != 0) {
+      Expect(EventIndex(events, EventKind::kAdvance, 3) <
+                     EventIndex(events, EventKind::kPrefill, 1, arrival) &&
+                 peer < EventIndex(events, EventKind::kPrefill, 4),
+             "one short client can pass the oldest queued long client once");
+    } else {
+      Expect(resumed < peer &&
+                 peer < EventIndex(events, EventKind::kPrefill, 1, 2),
+             "an empty reservation expires after one scheduling turn");
+    }
+  }
+}
+
 void TestShortArrivalBehindWaitingPrefill() {
   auto control = std::make_shared<FakeControl>();
   control->prefill_capacity = 4;
@@ -2468,8 +2530,8 @@ void TestLayeredPrefillTimeExcludesYieldRounds() {
 }
 
 void TestLayeredPrefillAloneRunsUnsplit() {
-  // With one session nobody can join: one pass. With a spare session, passes
-  // of the profile's width, so an arrival waits for one. Neither yields.
+  // With a spare session the first two units offer a preemption point
+  // before the final pass. Neither configuration yields between layers.
   for (const auto capacity : {1U, 2U}) {
     auto control = std::make_shared<FakeControl>();
     control->scheduling = gufo::ext::TextSchedulingProfile{
@@ -2478,7 +2540,7 @@ void TestLayeredPrefillAloneRunsUnsplit() {
     const auto result =
         scheduler->Submit({2, 20, 21, 22, 23, 24, 25}, 2, 0.0F).Wait();
     Expect(result.tokens == ExpectedTokens(2, 2) &&
-               result.prefill_chunks == capacity &&
+               result.prefill_chunks == (capacity == 1 ? 1U : 3U) &&
                result.max_prefill_layer_groups == 1,
            "a lone prompt keeps unsplit passes");
     for (const auto& event : control->Events())
@@ -6344,6 +6406,7 @@ int main() {
   TestArrivalDoesNotWaitForAnotherLongChunk();
   TestEqualLongPrefillsGoInArrivalOrder();
   TestLongPrefillAgesPastShorterArrivals();
+  TestLongAdmissionLeavesOneTurnForShortClient();
   TestShortArrivalBehindWaitingPrefill();
   for (const bool multi_token : {false, true}) {
     for (const bool batched : {false, true}) {

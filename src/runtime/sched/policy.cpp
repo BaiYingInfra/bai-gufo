@@ -19,6 +19,26 @@ Policy::Policy(PolicyOptions options) : options_(options) {
     throw std::invalid_argument("invalid text scheduling profile");
 }
 
+std::size_t Policy::PassBudget(const WorkQueues& queues,
+                               const PrefillingRequest& request,
+                               const PrefillRate& rate) const {
+  const auto width = options_.profile.pass_tokens;
+  const auto unit = options_.unit_tokens;
+  if (!queues.admission_open || width <= unit ||
+      request.remaining_tokens <= width)
+    return width;
+  // A layer yield can only advance existing decoders. To admit a new
+  // prompt, return to the host at a resumable token boundary. Start with
+  // one unit, then fit as many whole units as the measured cost permits.
+  const auto cost = rate.Estimate(unit);
+  if (!cost || *cost >= kTargetDecoderWait)
+    return unit;
+  const double units = PrefillRate::Milliseconds(kTargetDecoderWait) / *cost;
+  if (units >= static_cast<double>(width) / static_cast<double>(unit))
+    return width;
+  return static_cast<std::size_t>(units) * unit;
+}
+
 std::size_t Policy::LayerGroups(const PrefillRate& rate,
                                 const PrefillingRequest& request) const {
   const auto& profile = options_.profile;
@@ -104,15 +124,16 @@ Work Policy::Next(const WorkQueues& queues, const PrefillRate& rate) const {
     // A runner that cannot stop a prompt mid-way runs all of it.
     if (!options_.incremental_prefill)
       return PrefillWork{.request = next, .beside_decoders = true};
-    // The runner keeps its efficient pass width and splits the pass by
-    // layers, so decoders wait for one group, not one pass.
-    const auto groups = LayerGroups(rate, queues.prefilling[next]);
+    auto pass = queues.prefilling[next];
+    const auto budget = PassBudget(queues, pass, rate);
+    pass.remaining_tokens = std::min(pass.remaining_tokens, budget);
+    const auto groups = LayerGroups(rate, pass);
     // Count waiting prompts too: during a burst the first few decoders
     // otherwise spend multiple speculative rounds ahead of every new prompt.
     const auto residents = queues.prefilling.size() + queues.decoding.size();
     return PrefillWork{.request = next,
                        .beside_decoders = true,
-                       .max_tokens = options_.profile.pass_tokens,
+                       .max_tokens = budget,
                        .layer_groups = groups,
                        .limit_greedy_decode = groups > 1 &&
                                               queues.forming_batch &&
@@ -126,10 +147,8 @@ Work Policy::Next(const WorkQueues& queues, const PrefillRate& rate) const {
   }
 
   // Bound work for short waiting prefills and captures as well as decoders.
-  // A long prefill alone keeps the profile's pass width while a free session
-  // could admit an arrival, which then waits for one such pass, not a wider
-  // one the runner takes when nobody can join (#470). Otherwise it retains
-  // the runner's own widest pass.
+  // With every session taken and no waiting short work, the runner
+  // can still use its widest pass (#470).
   bool peer_waiting = queues.capturing;
   for (std::size_t peer = 0; peer < queues.prefilling.size(); ++peer)
     peer_waiting |= peer != next && Short(queues.prefilling[peer]);
@@ -137,7 +156,7 @@ Work Policy::Next(const WorkQueues& queues, const PrefillRate& rate) const {
   if (options_.incremental_prefill && peer_waiting)
     max_tokens = options_.unit_tokens;
   else if (options_.incremental_prefill && queues.admission_open)
-    max_tokens = options_.profile.pass_tokens;
+    max_tokens = PassBudget(queues, queues.prefilling[next], rate);
   return PrefillWork{
       .request = next, .peer_waiting = peer_waiting, .max_tokens = max_tokens};
 }
