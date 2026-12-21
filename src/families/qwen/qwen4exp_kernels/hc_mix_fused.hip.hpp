@@ -135,7 +135,13 @@ __device__ inline float BlockSum(float v, float* shared) {
   __syncthreads();
   float total = 0.0f;
   for (int w = 0; w < static_cast<int>(blockDim.x / warpSize); ++w) {
+    // Match the separate HC mixer's BlockSum on the Windows 395 build.
+    // A different reduction order makes greedy output depend on batching.
+#if defined(_WIN32) && defined(__gfx1151__) && __clang_major__ == 24
+    total += shared[w];
+#else
     total = Materialize(total + shared[w]);
+#endif
   }
   return total;
 }
