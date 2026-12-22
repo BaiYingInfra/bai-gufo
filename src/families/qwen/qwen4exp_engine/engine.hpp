@@ -226,6 +226,8 @@ public:
   /// Caps wide copy verification (Executor::LimitCopyRows); call before any
   /// session is created.
   void LimitCopyRows(std::uint32_t rows) noexcept;
+  /// Caps the pinned logit rows (Executor::LimitFrontierRows), likewise.
+  void LimitFrontierRows(std::uint32_t rows) noexcept;
   [[nodiscard]] std::uint32_t MaxCopyRows() const noexcept;
   /// Splits the following prefill passes into at most `groups` layer groups
   /// and calls `yield` between them, where other sessions may decode. One
@@ -249,6 +251,11 @@ private:
   std::unique_ptr<ModelWeights> weights_;
   std::unique_ptr<MtpWeights> mtp_weights_;
   std::unique_ptr<Dflash2> dflash_;
+  /// Opens the DFlash2 drafter at `path` over the trunk's embedding and head
+  /// rows (dflash2_attach.cpp). Needs the device model and weight source;
+  /// `planar_head`: output() becomes planar (MakeHeadPlanar) after it.
+  [[nodiscard]] bool OpenDflash2(const std::string& path, bool planar_head,
+                                 std::string* error_msg);
   std::unique_ptr<tokenization::QwenTokenizer> tokenizer_;
   std::int32_t think_end_token_{-1};
   // Per token: bit 0 line break, bit 1 blank (filled on first use).
@@ -594,13 +601,21 @@ private:
   std::shared_ptr<Model> model_;
   std::unique_ptr<rocm::Session> session_;
   std::vector<std::int32_t> tokens_;
-  /// The frontier's logits. A decode step may leave them screened
+  // The storage lives with the session. The view selects a retained row of
+  // the native pinned frontier, or this fallback row when not pinned.
+  std::vector<float> host_logits_;
+  std::span<float> logits_;
+  // The unpenalized winner belongs to this row, not to the sampler.
+  // Replacing the row, including on restore, invalidates it.
+  std::optional<std::int32_t> frontier_argmax_;
+  [[nodiscard]] float* MutableLogits() noexcept;
+
+  /// A decode step may leave the frontier's logits screened
   /// (rocm::Executor::Forward's screen_top): logits_screened_ names that
   /// pass, logits_screened_row_ its row, logits_screened_top_ the widest
   /// selection they serve and logits_screened_exact_ the penalized tokens
   /// they hold, and CompleteLogits() makes them full, also for
-  /// const readers. Every other writer resets logits_screened_ to 0.
-  mutable std::vector<float> logits_;
+  /// const readers. MutableLogits() resets logits_screened_ to 0.
   mutable std::uint64_t logits_screened_{0};
   std::uint32_t logits_screened_row_{0};
   std::uint32_t logits_screened_top_{0};

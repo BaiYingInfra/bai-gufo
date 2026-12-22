@@ -149,10 +149,13 @@ edits; a skip caused by a missing model or device is not a quality pass.
 
 ## Adding code
 
-**A test.** Declare the executable and `add_test` in the root
-`CMakeLists.txt` (or the model's `tests/models/<model>` subdirectory), and give
-it labels — `cpu` for host-only checks, plus model, subsystem and cost labels
-such as `slow` or `external-model`. Add cheap host contracts to `gufo_pr_targets`
+**A test.** Register it with `gufo_add_test`
+([cmake/GufoTests.cmake](../../cmake/GufoTests.cmake)) in the `CMakeLists.txt`
+of its directory, `tests/<layer>/<component>/` (the root `CMakeLists.txt` adds
+that directory), or in the model's `src/models/<model>/tests/`, and give
+it labels: `cpu` if it is built without HIP, otherwise `hip` (configure fails
+on a test with neither or both), plus model, subsystem and cost labels such as
+`slow` or `external-model`. Labels use hyphens, not underscores. Add cheap host contracts to `gufo_pr_targets`
 in [cmake/Checks.cmake](../../cmake/Checks.cmake) only when they belong in every PR;
 model oracles stay out of the hosted set.
 
@@ -160,7 +163,9 @@ model oracles stay out of the hosted set.
 `src/models/<model>` with `extension.json`, `extension.cmake` and a
 `library.json` ([target ownership](target-ownership.md)), keep kernels under
 `kernels/` and the CPU reference behind `EXCLUDE_FROM_ALL`, and add tests under
-`tests/models/<model>`. Set `docs` in the manifest, run
+`src/models/<model>/tests/`: in `extension.cmake` when they need only the
+extension API, else in a `tests/CMakeLists.txt` that the root `CMakeLists.txt`
+adds. Set `docs` in the manifest, run
 `python3 tools/ci/generate-infrastructure.py --write` to update the model index
 and generated CI, then write the public page `docs/models/<model>.md` and
 `BENCHMARKS.md`, `QUALITY.md` and `EXPERIMENTS.md` under

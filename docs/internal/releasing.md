@@ -113,7 +113,9 @@ Toolboxes' `publish_release.yml` handles the dispatch:
   community maintainer, from a recipe on Codeberg. Toolboxes keeps a copy in
   `aur/gufo`; `arch-package.yml` builds it against every release pull request
   in a clean Arch Linux container, with namcap, through Toolboxes'
-  `aur_build.yml`, and the release waits for it. After publication, Toolboxes
+  `aur_build.yml`, and the release waits for it; a nightly build on `main` as
+  the predicted next version warms its compiler cache
+  ([ci.md](ci.md)). After publication, Toolboxes
   opens a pull request on the maintainer's Codeberg repository that bumps the
   version, checksum and `.SRCINFO`; the maintainer merges it and pushes to the
   AUR. Toolboxes' `aur/README.md` describes the recipe copy, its sync with
@@ -165,6 +167,9 @@ Paths reachable only through the no-promise headers under
 label or record and don't advance the revision; a path a versioned header also
 reaches keeps the rule. All `SURFACE` paths still feed the extension build ID,
 so a module rebuilds when any of them changes.
+A fix inside `cmake/GufoExtension.cmake` or `cmake/GufoExtensionDiscovery.cmake`
+that changes no contract takes the `ext-api-not-affected` label instead, with
+the reason in the PR body; it adds no record and keeps the revision.
 Records are never edited, renamed or removed. In-tree extensions are fixed in
 the same pull request.
 

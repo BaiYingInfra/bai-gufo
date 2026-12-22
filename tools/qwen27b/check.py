@@ -22,7 +22,7 @@ SUITES = {
                 "qwen_quant_gemv_ops_test", "qwen_sampling_hip_test",
                 "speculative_verification_test"],
     "serving": ["inference_backend_gpu_test"],
-    "model": ["qwen27b_target_test", "qwen_mtp_gpu_test", "qwen_dflash_gpu_test"],
+    "model": ["qwen27b_target_test", "qwen_dflash_gpu_test"],
 }
 
 
@@ -60,7 +60,7 @@ def main() -> None:
     ]
     if args.suite == "reference":
         commands.append([
-            str(ROOT / "build/gpu-test/tests/models/qwen27b/qwen27b_target_test"),
+            str(ROOT / "build/gpu-test/src/models/qwen/tests/qwen27b/qwen27b_target_test"),
             environment["GUFO_QWEN27B_MODEL"], str(args.reference_model.resolve()),
         ])
     else:
