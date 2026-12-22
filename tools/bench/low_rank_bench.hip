@@ -33,7 +33,7 @@
 #include "src/runtime/lora/low_rank.hip"
 
 namespace {
-namespace lora = gufo::hip;
+namespace lora = bainova::hip;
 
 // FP32 accumulation measures 1e-7 typically and up to 6e-6 where a one-row,
 // rank-1 update nearly cancels; a wrong factor or layout is far above this.

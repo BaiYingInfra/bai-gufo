@@ -1,5 +1,5 @@
-#ifndef GUFO_CORE_SPECULATIVE_DRAFT_BACKEND_HPP_
-#define GUFO_CORE_SPECULATIVE_DRAFT_BACKEND_HPP_
+#ifndef BAINOVA_CORE_SPECULATIVE_DRAFT_BACKEND_HPP_
+#define BAINOVA_CORE_SPECULATIVE_DRAFT_BACKEND_HPP_
 
 #include <algorithm>
 #include <cstddef>
@@ -13,7 +13,7 @@
 
 #include "src/runtime/sampling/sampling.hpp"
 
-namespace gufo::speculative {
+namespace bainova::speculative {
 
 /// Represents a speculative draft proposal block
 struct DraftProposal {
@@ -255,6 +255,6 @@ private:
   std::vector<sampling::TokenId> candidate_pool_;
 };
 
-}  // namespace gufo::speculative
+}  // namespace bainova::speculative
 
-#endif  // GUFO_CORE_SPECULATIVE_DRAFT_BACKEND_HPP_
+#endif  // BAINOVA_CORE_SPECULATIVE_DRAFT_BACKEND_HPP_

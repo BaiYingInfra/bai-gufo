@@ -23,14 +23,14 @@
 #include <utility>
 #include <vector>
 
-#include <gufo/ext/experimental/rocblas_gemm.hpp>
+#include <bainova/ext/experimental/rocblas_gemm.hpp>
 #include "src/models/minimax_h3/runtime.hpp"
 #include "src/models/minimax_h3/video_vae_encoder.hpp"
 #include "src/models/minimax_h3/video_vae_encoder_ops.hip.hpp"
 
 #if defined(ENGINE_ENABLE_HIP)
 
-namespace gufo::minimax_h3 {
+namespace bainova::minimax_h3 {
 namespace {
 
 namespace enc_ops = video_vae_encoder_ops;
@@ -517,7 +517,7 @@ struct VideoVaeEncoder::Impl {
         static_cast<rocblas_int>(conv.columns), &alpha, conv.weight.As<float>(),
         rocblas_datatype_f32_r, static_cast<rocblas_int>(conv.columns), input,
         rocblas_datatype_f32_r, static_cast<rocblas_int>(conv.columns), &beta,
-        gufo::hip::BetaZeroGemmC(output, conv.out_channels, batch),
+        bainova::hip::BetaZeroGemmC(output, conv.out_channels, batch),
         rocblas_datatype_f32_r, static_cast<rocblas_int>(conv.out_channels),
         output,
         rocblas_datatype_f32_r, static_cast<rocblas_int>(conv.out_channels),
@@ -915,6 +915,6 @@ std::uint64_t VideoVaeEncoder::weight_bytes() const noexcept {
   return impl_ == nullptr ? 0 : impl_->weight_bytes;
 }
 
-}  // namespace gufo::minimax_h3
+}  // namespace bainova::minimax_h3
 
 #endif  // ENGINE_ENABLE_HIP

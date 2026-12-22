@@ -7,14 +7,14 @@
 pub mod crc;
 mod manifest;
 
-use gufo_ffi::guard_or;
+use bainova_ffi::guard_or;
 use std::ffi::{c_int, c_void};
 
 use manifest::{Component, Failure, Header, Payload, Sink, Stopped};
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum GufoCacheStatus {
+pub enum BainovaCacheStatus {
     Complete = 0,
     Rejected = 1,
     NoMemory = 2,
@@ -22,7 +22,7 @@ pub enum GufoCacheStatus {
     Internal = 4,
 }
 
-impl From<Failure> for GufoCacheStatus {
+impl From<Failure> for BainovaCacheStatus {
     fn from(failure: Failure) -> Self {
         match failure {
             Failure::Rejected => Self::Rejected,
@@ -32,15 +32,15 @@ impl From<Failure> for GufoCacheStatus {
     }
 }
 
-fn status(result: Result<(), Failure>) -> GufoCacheStatus {
-    result.map_or_else(Into::into, |()| GufoCacheStatus::Complete)
+fn status(result: Result<(), Failure>) -> BainovaCacheStatus {
+    result.map_or_else(Into::into, |()| BainovaCacheStatus::Complete)
 }
 
-pub type GufoCachePayload = Payload;
+pub type BainovaCachePayload = Payload;
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
-pub struct GufoCacheComponent {
+pub struct BainovaCacheComponent {
     pub id: u32,
     pub layout_version: u32,
     pub kind: u8,
@@ -50,17 +50,17 @@ pub struct GufoCacheComponent {
     pub window_rows: u64,
     pub position_id: u32,
     pub valid_rows: u64,
-    pub chunks: *const GufoCachePayload,
+    pub chunks: *const BainovaCachePayload,
     pub chunk_count: usize,
     pub has_tail: c_int,
-    pub tail: GufoCachePayload,
+    pub tail: BainovaCachePayload,
     pub has_private_state: c_int,
-    pub private_state: GufoCachePayload,
+    pub private_state: BainovaCachePayload,
 }
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
-pub struct GufoCacheManifest {
+pub struct BainovaCacheManifest {
     pub checkpoint: u64,
     pub lineage: u64,
     pub compatibility: [u8; 32],
@@ -70,13 +70,13 @@ pub struct GufoCacheManifest {
     pub input_len: usize,
     pub tokens: *const u32,
     pub token_count: usize,
-    pub components: *const GufoCacheComponent,
+    pub components: *const BainovaCacheComponent,
     pub component_count: usize,
 }
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct GufoCacheManifestPlan {
+pub struct BainovaCacheManifestPlan {
     pub input_bytes: usize,
     pub tokens: usize,
     pub components: usize,
@@ -84,34 +84,34 @@ pub struct GufoCacheManifestPlan {
     pub references: usize,
 }
 
-pub type GufoCacheBeginFn =
-    unsafe extern "C" fn(context: *mut c_void, manifest: *const GufoCacheManifest) -> c_int;
-pub type GufoCacheTokensFn =
+pub type BainovaCacheBeginFn =
+    unsafe extern "C" fn(context: *mut c_void, manifest: *const BainovaCacheManifest) -> c_int;
+pub type BainovaCacheTokensFn =
     unsafe extern "C" fn(context: *mut c_void, tokens: *const u32, count: usize) -> c_int;
-pub type GufoCacheComponentFn =
-    unsafe extern "C" fn(context: *mut c_void, component: *const GufoCacheComponent) -> c_int;
-pub type GufoCachePayloadsFn = unsafe extern "C" fn(
+pub type BainovaCacheComponentFn =
+    unsafe extern "C" fn(context: *mut c_void, component: *const BainovaCacheComponent) -> c_int;
+pub type BainovaCachePayloadsFn = unsafe extern "C" fn(
     context: *mut c_void,
-    payloads: *const GufoCachePayload,
+    payloads: *const BainovaCachePayload,
     count: usize,
 ) -> c_int;
-pub type GufoCacheBufferFn = unsafe extern "C" fn(context: *mut c_void, len: usize) -> *mut u8;
+pub type BainovaCacheBufferFn = unsafe extern "C" fn(context: *mut c_void, len: usize) -> *mut u8;
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
-pub struct GufoCacheManifestSink {
+pub struct BainovaCacheManifestSink {
     pub context: *mut c_void,
-    pub begin: Option<GufoCacheBeginFn>,
-    pub tokens: Option<GufoCacheTokensFn>,
-    pub component: Option<GufoCacheComponentFn>,
-    pub chunks: Option<GufoCachePayloadsFn>,
+    pub begin: Option<BainovaCacheBeginFn>,
+    pub tokens: Option<BainovaCacheTokensFn>,
+    pub component: Option<BainovaCacheComponentFn>,
+    pub chunks: Option<BainovaCachePayloadsFn>,
 }
 
-fn optional(present: c_int, payload: GufoCachePayload) -> Option<Payload> {
+fn optional(present: c_int, payload: BainovaCachePayload) -> Option<Payload> {
     (present != 0).then_some(payload)
 }
 
-fn present(payload: &Option<Payload>) -> (c_int, GufoCachePayload) {
+fn present(payload: &Option<Payload>) -> (c_int, BainovaCachePayload) {
     (payload.is_some().into(), payload.unwrap_or_default())
 }
 
@@ -126,10 +126,10 @@ fn stopped(result: c_int) -> Result<(), Stopped> {
 /// the decoding returns.
 struct Callbacks {
     context: *mut c_void,
-    begin: GufoCacheBeginFn,
-    tokens: GufoCacheTokensFn,
-    component: GufoCacheComponentFn,
-    chunks: GufoCachePayloadsFn,
+    begin: BainovaCacheBeginFn,
+    tokens: BainovaCacheTokensFn,
+    component: BainovaCacheComponentFn,
+    chunks: BainovaCachePayloadsFn,
 }
 
 impl Sink for Callbacks {
@@ -141,7 +141,7 @@ impl Sink for Callbacks {
         tokens: usize,
         components: usize,
     ) -> Result<(), Stopped> {
-        let manifest = GufoCacheManifest {
+        let manifest = BainovaCacheManifest {
             checkpoint: header.checkpoint,
             lineage: header.lineage,
             compatibility: header.compatibility,
@@ -170,7 +170,7 @@ impl Sink for Callbacks {
     fn component(&mut self, c: &Component<usize>) -> Result<(), Stopped> {
         let (has_tail, tail) = present(&c.tail);
         let (has_private_state, private_state) = present(&c.private_state);
-        let component = GufoCacheComponent {
+        let component = BainovaCacheComponent {
             id: c.id,
             layout_version: c.layout_version,
             kind: c.kind,
@@ -208,19 +208,19 @@ impl Sink for Callbacks {
 /// call, or `len` is 0; `checksum` points to a writable value.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_cache_checksum(
+pub unsafe extern "C" fn bainova_cache_checksum(
     data: *const u8,
     len: usize,
     seed: u64,
     checksum: *mut u64,
-) -> GufoCacheStatus {
-    guard_or(GufoCacheStatus::Internal, || {
+) -> BainovaCacheStatus {
+    guard_or(BainovaCacheStatus::Internal, || {
         // SAFETY: the caller guarantees `len` readable bytes.
-        let bytes = unsafe { gufo_ffi::input(data, len) }?;
+        let bytes = unsafe { bainova_ffi::input(data, len) }?;
         // SAFETY: the caller guarantees a writable value or passes null.
         let checksum = unsafe { checksum.as_mut() }?;
         *checksum = crc::checksum(bytes, seed);
-        Some(GufoCacheStatus::Complete)
+        Some(BainovaCacheStatus::Complete)
     })
 }
 
@@ -231,26 +231,26 @@ pub unsafe extern "C" fn gufo_cache_checksum(
 /// call, or `len` is 0; `plan` points to a writable value.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_cache_manifest_plan(
+pub unsafe extern "C" fn bainova_cache_manifest_plan(
     data: *const u8,
     len: usize,
-    plan: *mut GufoCacheManifestPlan,
-) -> GufoCacheStatus {
-    guard_or(GufoCacheStatus::Internal, || {
+    plan: *mut BainovaCacheManifestPlan,
+) -> BainovaCacheStatus {
+    guard_or(BainovaCacheStatus::Internal, || {
         // SAFETY: the caller guarantees `len` readable bytes.
-        let bytes = unsafe { gufo_ffi::input(data, len) }?;
+        let bytes = unsafe { bainova_ffi::input(data, len) }?;
         // SAFETY: the caller guarantees a writable value or passes null.
         let out = unsafe { plan.as_mut() }?;
         Some(match manifest::plan(bytes) {
             Ok(p) => {
-                *out = GufoCacheManifestPlan {
+                *out = BainovaCacheManifestPlan {
                     input_bytes: p.input_bytes,
                     tokens: p.tokens,
                     components: p.components,
                     chunks: p.chunks,
                     references: p.references,
                 };
-                GufoCacheStatus::Complete
+                BainovaCacheStatus::Complete
             }
             Err(failure) => failure.into(),
         })
@@ -265,14 +265,14 @@ pub unsafe extern "C" fn gufo_cache_manifest_plan(
 /// may be called with its context until this returns.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_cache_manifest_decode(
+pub unsafe extern "C" fn bainova_cache_manifest_decode(
     data: *const u8,
     len: usize,
-    sink: *const GufoCacheManifestSink,
-) -> GufoCacheStatus {
-    guard_or(GufoCacheStatus::Internal, || {
+    sink: *const BainovaCacheManifestSink,
+) -> BainovaCacheStatus {
+    guard_or(BainovaCacheStatus::Internal, || {
         // SAFETY: the caller guarantees `len` readable bytes.
-        let bytes = unsafe { gufo_ffi::input(data, len) }?;
+        let bytes = unsafe { bainova_ffi::input(data, len) }?;
         // SAFETY: the caller guarantees a readable sink or passes null.
         let sink = unsafe { sink.as_ref() }?;
         let (Some(begin), Some(tokens), Some(component), Some(chunks)) =
@@ -287,7 +287,7 @@ pub unsafe extern "C" fn gufo_cache_manifest_decode(
     })
 }
 
-/// The fields of a `GufoCacheManifest`, borrowed for validating or encoding
+/// The fields of a `BainovaCacheManifest`, borrowed for validating or encoding
 /// (or both) without another copy.
 struct ManifestFields<'m> {
     header: Header,
@@ -305,30 +305,30 @@ struct ManifestFields<'m> {
 /// their chunks point to as many readable values as their counts, or have a
 /// count of 0, all unchanged during the call.
 #[allow(unsafe_code)]
-unsafe fn borrow_manifest(m: &GufoCacheManifest) -> Result<ManifestFields<'_>, GufoCacheStatus> {
+unsafe fn borrow_manifest(m: &BainovaCacheManifest) -> Result<ManifestFields<'_>, BainovaCacheStatus> {
     // Rejected before the components are borrowed, so no slice outlives
     // what the caller allocated.
     if m.component_count > manifest::MAX_COMPONENTS {
-        return Err(GufoCacheStatus::Rejected);
+        return Err(BainovaCacheStatus::Rejected);
     }
     // SAFETY: the caller guarantees the counts of readable values.
     let (Some(input), Some(tokens), Some(components)) = (unsafe {
         (
-            gufo_ffi::input(m.input, m.input_len),
-            gufo_ffi::input(m.tokens, m.token_count),
-            gufo_ffi::input(m.components, m.component_count),
+            bainova_ffi::input(m.input, m.input_len),
+            bainova_ffi::input(m.tokens, m.token_count),
+            bainova_ffi::input(m.components, m.component_count),
         )
     }) else {
-        return Err(GufoCacheStatus::Internal);
+        return Err(BainovaCacheStatus::Internal);
     };
     let mut views = Vec::new();
     if views.try_reserve_exact(components.len()).is_err() {
-        return Err(GufoCacheStatus::NoMemory);
+        return Err(BainovaCacheStatus::NoMemory);
     }
     for c in components {
         // SAFETY: the caller guarantees `chunk_count` readable chunks.
-        let Some(chunks) = (unsafe { gufo_ffi::input(c.chunks, c.chunk_count) }) else {
-            return Err(GufoCacheStatus::Internal);
+        let Some(chunks) = (unsafe { bainova_ffi::input(c.chunks, c.chunk_count) }) else {
+            return Err(BainovaCacheStatus::Internal);
         };
         views.push(Component {
             id: c.id,
@@ -369,12 +369,12 @@ unsafe fn borrow_manifest(m: &GufoCacheManifest) -> Result<ManifestFields<'_>, G
 /// that alias nothing else here.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_cache_manifest_encode(
-    manifest: *const GufoCacheManifest,
-    buffer: Option<GufoCacheBufferFn>,
+pub unsafe extern "C" fn bainova_cache_manifest_encode(
+    manifest: *const BainovaCacheManifest,
+    buffer: Option<BainovaCacheBufferFn>,
     context: *mut c_void,
-) -> GufoCacheStatus {
-    guard_or(GufoCacheStatus::Internal, || {
+) -> BainovaCacheStatus {
+    guard_or(BainovaCacheStatus::Internal, || {
         // SAFETY: the caller guarantees a readable manifest or passes null.
         let m = unsafe { manifest.as_ref() }?;
         let buffer = buffer?;
@@ -393,7 +393,7 @@ pub unsafe extern "C" fn gufo_cache_manifest_encode(
                 // exclusively writable bytes that live until the encoding returns.
                 let data = unsafe { buffer(context, len) };
                 // SAFETY: as above; null stops the encoding.
-                match unsafe { gufo_ffi::output(data, len) } {
+                match unsafe { bainova_ffi::output(data, len) } {
                     Some(bytes) if !data.is_null() => Ok(bytes),
                     _ => Err(Stopped),
                 }
@@ -407,7 +407,7 @@ pub unsafe extern "C" fn gufo_cache_manifest_encode(
 /// bytes. A publisher that resolves payload checksums during a write
 /// rejects an invalid manifest here, reserves and budgets by the reported
 /// length, and encodes the same fields exactly once;
-/// `gufo_cache_manifest_encode` performs the same checks and writes those
+/// `bainova_cache_manifest_encode` performs the same checks and writes those
 /// bytes. `*encoded_bytes` keeps its value unless the call completes.
 ///
 /// # Safety
@@ -417,11 +417,11 @@ pub unsafe extern "C" fn gufo_cache_manifest_encode(
 /// writable value.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_cache_manifest_validate(
-    manifest: *const GufoCacheManifest,
+pub unsafe extern "C" fn bainova_cache_manifest_validate(
+    manifest: *const BainovaCacheManifest,
     encoded_bytes: *mut usize,
-) -> GufoCacheStatus {
-    guard_or(GufoCacheStatus::Internal, || {
+) -> BainovaCacheStatus {
+    guard_or(BainovaCacheStatus::Internal, || {
         // SAFETY: the caller guarantees a readable manifest or passes null.
         let m = unsafe { manifest.as_ref() }?;
         // SAFETY: the caller guarantees a writable value or passes null.
@@ -440,7 +440,7 @@ pub unsafe extern "C" fn gufo_cache_manifest_validate(
             ) {
                 Ok(total) => {
                     *out = total;
-                    GufoCacheStatus::Complete
+                    BainovaCacheStatus::Complete
                 }
                 Err(failure) => failure.into(),
             },
@@ -456,7 +456,7 @@ mod tests {
     #[derive(Default)]
     struct Seen {
         tokens: Vec<u32>,
-        components: Vec<GufoCacheComponent>,
+        components: Vec<BainovaCacheComponent>,
         chunks: Vec<Payload>,
         input: Vec<u8>,
         checkpoint: u64,
@@ -469,7 +469,7 @@ mod tests {
         unsafe { &mut *context.cast::<Seen>() }
     }
 
-    unsafe extern "C" fn begin(context: *mut c_void, m: *const GufoCacheManifest) -> c_int {
+    unsafe extern "C" fn begin(context: *mut c_void, m: *const BainovaCacheManifest) -> c_int {
         let seen = seen(context);
         // SAFETY: the codec passes a live manifest whose input is readable.
         let m = unsafe { &*m };
@@ -487,7 +487,7 @@ mod tests {
         0
     }
 
-    unsafe extern "C" fn component(context: *mut c_void, c: *const GufoCacheComponent) -> c_int {
+    unsafe extern "C" fn component(context: *mut c_void, c: *const BainovaCacheComponent) -> c_int {
         // SAFETY: the codec passes a live component.
         seen(context).components.push(unsafe { *c });
         0
@@ -519,7 +519,7 @@ mod tests {
         let token_list: Vec<u32> = (0..40).collect();
         let none = payload(0, 0);
         let components = [
-            GufoCacheComponent {
+            BainovaCacheComponent {
                 id: 1,
                 layout_version: 1,
                 kind: manifest::APPEND_ROWS,
@@ -536,7 +536,7 @@ mod tests {
                 has_private_state: 0,
                 private_state: none,
             },
-            GufoCacheComponent {
+            BainovaCacheComponent {
                 id: 2,
                 layout_version: 1,
                 kind: manifest::PRIVATE_STATE,
@@ -555,7 +555,7 @@ mod tests {
             },
         ];
         let input = b"identity";
-        let m = GufoCacheManifest {
+        let m = BainovaCacheManifest {
             checkpoint: 5,
             lineage: 6,
             compatibility: [7; 32],
@@ -571,36 +571,36 @@ mod tests {
         let mut seen = Seen::default();
         let context: *mut c_void = std::ptr::from_mut(&mut seen).cast();
         // SAFETY: every pointer above lives throughout.
-        let encoded = unsafe { gufo_cache_manifest_encode(&m, Some(buffer), context) };
-        assert_eq!(encoded, GufoCacheStatus::Complete);
+        let encoded = unsafe { bainova_cache_manifest_encode(&m, Some(buffer), context) };
+        assert_eq!(encoded, BainovaCacheStatus::Complete);
         let mut total = 0;
         // SAFETY: all the borrowed fields above and the output are live.
-        let validated = unsafe { gufo_cache_manifest_validate(&m, &mut total) };
-        assert_eq!(validated, GufoCacheStatus::Complete);
+        let validated = unsafe { bainova_cache_manifest_validate(&m, &mut total) };
+        assert_eq!(validated, BainovaCacheStatus::Complete);
         assert_eq!(total, seen.out.len());
         let bytes = std::mem::take(&mut seen.out);
-        let sink = GufoCacheManifestSink {
+        let sink = BainovaCacheManifestSink {
             context,
             begin: Some(begin),
             tokens: Some(tokens),
             component: Some(component),
             chunks: Some(chunks),
         };
-        let mut plan = GufoCacheManifestPlan::default();
+        let mut plan = BainovaCacheManifestPlan::default();
         // SAFETY: `bytes`, `sink`, `plan` and `seen` live throughout.
         unsafe {
             assert_eq!(
-                gufo_cache_manifest_plan(bytes.as_ptr(), bytes.len(), &mut plan),
-                GufoCacheStatus::Complete
+                bainova_cache_manifest_plan(bytes.as_ptr(), bytes.len(), &mut plan),
+                BainovaCacheStatus::Complete
             );
             assert_eq!(
-                gufo_cache_manifest_decode(bytes.as_ptr(), bytes.len(), &sink),
-                GufoCacheStatus::Complete
+                bainova_cache_manifest_decode(bytes.as_ptr(), bytes.len(), &sink),
+                BainovaCacheStatus::Complete
             );
         }
         assert_eq!(
             plan,
-            GufoCacheManifestPlan {
+            BainovaCacheManifestPlan {
                 input_bytes: 8,
                 tokens: 40,
                 components: 2,
@@ -623,26 +623,26 @@ mod tests {
         // SAFETY: as above.
         unsafe {
             assert_eq!(
-                gufo_cache_manifest_decode(bytes.as_ptr(), bytes.len(), &sink),
-                GufoCacheStatus::Stopped
+                bainova_cache_manifest_decode(bytes.as_ptr(), bytes.len(), &sink),
+                BainovaCacheStatus::Stopped
             );
             assert_eq!(
-                gufo_cache_manifest_encode(&m, Some(buffer), context),
-                GufoCacheStatus::Stopped
+                bainova_cache_manifest_encode(&m, Some(buffer), context),
+                BainovaCacheStatus::Stopped
             );
             assert_eq!(
-                gufo_cache_manifest_decode(bytes.as_ptr(), bytes.len() - 1, &sink),
-                GufoCacheStatus::Rejected
+                bainova_cache_manifest_decode(bytes.as_ptr(), bytes.len() - 1, &sink),
+                BainovaCacheStatus::Rejected
             );
         }
         let mut wide = m;
         wide.component_count = manifest::MAX_COMPONENTS + 1;
         // SAFETY: the count is rejected before the components are read.
-        let encoded = unsafe { gufo_cache_manifest_encode(&wide, Some(buffer), context) };
-        assert_eq!(encoded, GufoCacheStatus::Rejected);
+        let encoded = unsafe { bainova_cache_manifest_encode(&wide, Some(buffer), context) };
+        assert_eq!(encoded, BainovaCacheStatus::Rejected);
         // SAFETY: the same invalid component count is rejected before use.
-        let rejected = unsafe { gufo_cache_manifest_validate(&wide, &mut total) };
-        assert_eq!(rejected, GufoCacheStatus::Rejected);
+        let rejected = unsafe { bainova_cache_manifest_validate(&wide, &mut total) };
+        assert_eq!(rejected, BainovaCacheStatus::Rejected);
         assert_eq!(total, bytes.len());
     }
 
@@ -655,28 +655,28 @@ mod tests {
         // reading, or with a zero length.
         unsafe {
             assert_eq!(
-                gufo_cache_checksum(b"123456789".as_ptr(), 9, 0, &mut checksum),
-                GufoCacheStatus::Complete
+                bainova_cache_checksum(b"123456789".as_ptr(), 9, 0, &mut checksum),
+                BainovaCacheStatus::Complete
             );
             assert_eq!(checksum, 0x6c40_df5f_0b49_7347);
             assert_eq!(
-                gufo_cache_checksum(std::ptr::null(), 0, 3, &mut checksum),
-                GufoCacheStatus::Complete
+                bainova_cache_checksum(std::ptr::null(), 0, 3, &mut checksum),
+                BainovaCacheStatus::Complete
             );
             assert_eq!(checksum, 3);
             assert_eq!(
-                gufo_cache_checksum(std::ptr::null(), 1, 0, &mut checksum),
-                GufoCacheStatus::Internal
+                bainova_cache_checksum(std::ptr::null(), 1, 0, &mut checksum),
+                BainovaCacheStatus::Internal
             );
             assert_eq!(
-                gufo_cache_checksum(b"1".as_ptr(), 1, 0, std::ptr::null_mut()),
-                GufoCacheStatus::Internal
+                bainova_cache_checksum(b"1".as_ptr(), 1, 0, std::ptr::null_mut()),
+                BainovaCacheStatus::Internal
             );
             assert_eq!(
-                gufo_cache_manifest_plan(b"1".as_ptr(), 1, std::ptr::null_mut()),
-                GufoCacheStatus::Internal
+                bainova_cache_manifest_plan(b"1".as_ptr(), 1, std::ptr::null_mut()),
+                BainovaCacheStatus::Internal
             );
-            let empty = GufoCacheManifest {
+            let empty = BainovaCacheManifest {
                 checkpoint: 0,
                 lineage: 0,
                 compatibility: [0; 32],
@@ -691,18 +691,18 @@ mod tests {
             };
             let mut total = 0;
             assert_eq!(
-                gufo_cache_manifest_validate(std::ptr::null(), &mut total),
-                GufoCacheStatus::Internal
+                bainova_cache_manifest_validate(std::ptr::null(), &mut total),
+                BainovaCacheStatus::Internal
             );
             assert_eq!(
-                gufo_cache_manifest_validate(&empty, std::ptr::null_mut()),
-                GufoCacheStatus::Internal
+                bainova_cache_manifest_validate(&empty, std::ptr::null_mut()),
+                BainovaCacheStatus::Internal
             );
             assert_eq!(
-                gufo_cache_manifest_decode(b"1".as_ptr(), 1, std::ptr::null()),
-                GufoCacheStatus::Internal
+                bainova_cache_manifest_decode(b"1".as_ptr(), 1, std::ptr::null()),
+                BainovaCacheStatus::Internal
             );
-            let sink = GufoCacheManifestSink {
+            let sink = BainovaCacheManifestSink {
                 context,
                 begin: Some(begin),
                 tokens: None,
@@ -710,12 +710,12 @@ mod tests {
                 chunks: Some(chunks),
             };
             assert_eq!(
-                gufo_cache_manifest_decode(b"1".as_ptr(), 1, &sink),
-                GufoCacheStatus::Internal
+                bainova_cache_manifest_decode(b"1".as_ptr(), 1, &sink),
+                BainovaCacheStatus::Internal
             );
             assert_eq!(
-                gufo_cache_manifest_encode(std::ptr::null(), Some(buffer), context),
-                GufoCacheStatus::Internal
+                bainova_cache_manifest_encode(std::ptr::null(), Some(buffer), context),
+                BainovaCacheStatus::Internal
             );
         }
     }

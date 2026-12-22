@@ -1,5 +1,5 @@
-#ifndef GUFO_MODELS_QWEN_HIP_OPS_HPP_
-#define GUFO_MODELS_QWEN_HIP_OPS_HPP_
+#ifndef BAINOVA_MODELS_QWEN_HIP_OPS_HPP_
+#define BAINOVA_MODELS_QWEN_HIP_OPS_HPP_
 
 // Compatibility umbrella. New call sites should include the narrow operation
 // family they use.
@@ -10,4 +10,4 @@
 #include "src/families/qwen/kernels/ops/swiglu.hpp"
 #include "src/families/qwen/kernels/ops/token.hpp"
 
-#endif  // GUFO_MODELS_QWEN_HIP_OPS_HPP_
+#endif  // BAINOVA_MODELS_QWEN_HIP_OPS_HPP_

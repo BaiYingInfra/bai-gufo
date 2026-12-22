@@ -8,7 +8,7 @@
 #include <cstdint>
 #include <functional>
 
-namespace gufo::npu::host {
+namespace bainova::npu::host {
 
 /// Whether ParallelFor(n, grain, ...) runs on the calling thread: one chunk,
 /// or a nested call.
@@ -142,4 +142,4 @@ void SoftmaxRowBf16(std::uint16_t* x, std::size_t n, std::size_t lo,
 [[nodiscard]] float Dot(const float* a, const float* b, std::size_t n);
 void Axpy(float a, const float* x, float* y, std::size_t n);
 
-}  // namespace gufo::npu::host
+}  // namespace bainova::npu::host

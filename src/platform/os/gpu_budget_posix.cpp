@@ -1,6 +1,6 @@
 #include "src/platform/os/gpu_budget.hpp"
 
-namespace gufo::platform {
+namespace bainova::platform {
 
 // Linux reports no per-process video-memory budget; callers keep the
 // runtime's own figures.
@@ -9,4 +9,4 @@ std::optional<GpuLocalBudget> QueryGpuLocalBudget(
   return std::nullopt;
 }
 
-}  // namespace gufo::platform
+}  // namespace bainova::platform

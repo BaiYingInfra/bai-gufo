@@ -1,6 +1,6 @@
 """Phase plan of the Qwen3 prefill xclbin (qwen3pre.py), shared with the host.
 
-Ported from LFM3's prefill (lfm3-gufo-extension npu/iron/prefill).
+Ported from LFM3's prefill (lfm3-bainova-extension npu/iron/prefill).
 Buffers (bf16 elements unless noted):
   a: token records, M x REC: [xn | x | o | pad], RoPE tables at 4096 of the qkv rows
   b: GEMM weights, bfp16ebs8 blocks (9 bytes per 8 values), in phase order
@@ -93,7 +93,7 @@ class Plan:
             yield ph
 
     def write(self, path):
-        """The layout gufo::npu::Qwen3Prefill reads (qwen3pre_<M>_plan.txt):
+        """The layout bainova::npu::Qwen3Prefill reads (qwen3pre_<M>_plan.txt):
         key-value lines, then one line per GEMM (layer, name, pass, K, N, B
         offset in bfp16 blocks), per A block (C offset, layer, name) and per
         K/V piece (layer, pass, C offset). Offsets are bf16 elements unless

@@ -1,5 +1,5 @@
-#ifndef GUFO_CORE_METRICS_HPP_
-#define GUFO_CORE_METRICS_HPP_
+#ifndef BAINOVA_CORE_METRICS_HPP_
+#define BAINOVA_CORE_METRICS_HPP_
 
 #include <cstdint>
 #include <initializer_list>
@@ -8,11 +8,11 @@
 #include <string>
 #include <string_view>
 
-struct GufoMetricsCell;
-struct GufoMetricsFamily;
-struct GufoMetricsRegistry;
+struct BainovaMetricsCell;
+struct BainovaMetricsFamily;
+struct BainovaMetricsRegistry;
 
-namespace gufo::core::metrics {
+namespace bainova::core::metrics {
 
 struct Label {
   std::string_view name;
@@ -29,14 +29,14 @@ enum class Kind {
   kHistogram,
 };
 
-const GufoMetricsFamily* AddFamily(const GufoMetricsRegistry* registry,
+const BainovaMetricsFamily* AddFamily(const BainovaMetricsRegistry* registry,
                                    Kind kind, std::string_view name,
                                    std::string_view help,
                                    std::span<const double> bounds);
-const GufoMetricsCell* AddSeries(const GufoMetricsFamily* family,
+const BainovaMetricsCell* AddSeries(const BainovaMetricsFamily* family,
                                  std::string_view family_name,
                                  std::span<const Label> labels);
-void SetVisible(const GufoMetricsFamily* family, bool visible) noexcept;
+void SetVisible(const BainovaMetricsFamily* family, bool visible) noexcept;
 }  // namespace detail
 
 class Counter {
@@ -50,8 +50,8 @@ private:
   friend class Family;
   friend class Registry;
   static constexpr detail::Kind kKind = detail::Kind::kCounterU64;
-  explicit Counter(const GufoMetricsCell* cell) : cell_(cell) {}
-  const GufoMetricsCell* cell_ = nullptr;
+  explicit Counter(const BainovaMetricsCell* cell) : cell_(cell) {}
+  const BainovaMetricsCell* cell_ = nullptr;
 };
 
 class FloatCounter {
@@ -64,8 +64,8 @@ private:
   friend class Family;
   friend class Registry;
   static constexpr detail::Kind kKind = detail::Kind::kCounterF64;
-  explicit FloatCounter(const GufoMetricsCell* cell) : cell_(cell) {}
-  const GufoMetricsCell* cell_ = nullptr;
+  explicit FloatCounter(const BainovaMetricsCell* cell) : cell_(cell) {}
+  const BainovaMetricsCell* cell_ = nullptr;
 };
 
 class MaxCounter {
@@ -78,8 +78,8 @@ private:
   friend class Family;
   friend class Registry;
   static constexpr detail::Kind kKind = detail::Kind::kCounterU64;
-  explicit MaxCounter(const GufoMetricsCell* cell) : cell_(cell) {}
-  const GufoMetricsCell* cell_ = nullptr;
+  explicit MaxCounter(const BainovaMetricsCell* cell) : cell_(cell) {}
+  const BainovaMetricsCell* cell_ = nullptr;
 };
 
 class UintGauge {
@@ -92,8 +92,8 @@ private:
   friend class Family;
   friend class Registry;
   static constexpr detail::Kind kKind = detail::Kind::kGaugeU64;
-  explicit UintGauge(const GufoMetricsCell* cell) : cell_(cell) {}
-  const GufoMetricsCell* cell_ = nullptr;
+  explicit UintGauge(const BainovaMetricsCell* cell) : cell_(cell) {}
+  const BainovaMetricsCell* cell_ = nullptr;
 };
 
 class Gauge {
@@ -107,8 +107,8 @@ private:
   friend class Family;
   friend class Registry;
   static constexpr detail::Kind kKind = detail::Kind::kGaugeF64;
-  explicit Gauge(const GufoMetricsCell* cell) : cell_(cell) {}
-  const GufoMetricsCell* cell_ = nullptr;
+  explicit Gauge(const BainovaMetricsCell* cell) : cell_(cell) {}
+  const BainovaMetricsCell* cell_ = nullptr;
 };
 
 class IntGauge {
@@ -122,8 +122,8 @@ private:
   friend class Family;
   friend class Registry;
   static constexpr detail::Kind kKind = detail::Kind::kGaugeI64;
-  explicit IntGauge(const GufoMetricsCell* cell) : cell_(cell) {}
-  const GufoMetricsCell* cell_ = nullptr;
+  explicit IntGauge(const BainovaMetricsCell* cell) : cell_(cell) {}
+  const BainovaMetricsCell* cell_ = nullptr;
 };
 
 class Histogram {
@@ -136,8 +136,8 @@ private:
   friend class Family;
   friend class Registry;
   static constexpr detail::Kind kKind = detail::Kind::kHistogram;
-  explicit Histogram(const GufoMetricsCell* cell) : cell_(cell) {}
-  const GufoMetricsCell* cell_ = nullptr;
+  explicit Histogram(const BainovaMetricsCell* cell) : cell_(cell) {}
+  const BainovaMetricsCell* cell_ = nullptr;
 };
 
 class Visibility {
@@ -149,8 +149,8 @@ public:
 private:
   template<class>
   friend class Family;
-  explicit Visibility(const GufoMetricsFamily* family) : family_(family) {}
-  const GufoMetricsFamily* family_;
+  explicit Visibility(const BainovaMetricsFamily* family) : family_(family) {}
+  const BainovaMetricsFamily* family_;
 };
 
 template<class Metric>
@@ -162,9 +162,9 @@ public:
 
 private:
   friend class Registry;
-  Family(const GufoMetricsFamily* family, std::string_view name)
+  Family(const BainovaMetricsFamily* family, std::string_view name)
       : family_(family), name_(name) {}
-  const GufoMetricsFamily* family_;
+  const BainovaMetricsFamily* family_;
   std::string name_;
 };
 
@@ -193,9 +193,9 @@ public:
 
 private:
   struct Free {
-    void operator()(GufoMetricsRegistry* registry) const noexcept;
+    void operator()(BainovaMetricsRegistry* registry) const noexcept;
   };
-  std::unique_ptr<GufoMetricsRegistry, Free> handle_;
+  std::unique_ptr<BainovaMetricsRegistry, Free> handle_;
 };
 
 template<class Metric>
@@ -204,6 +204,6 @@ Metric Family<Metric>::Add(std::initializer_list<Label> labels) const {
       detail::AddSeries(family_, name_, {labels.begin(), labels.size()}));
 }
 
-}  // namespace gufo::core::metrics
+}  // namespace bainova::core::metrics
 
-#endif  // GUFO_CORE_METRICS_HPP_
+#endif  // BAINOVA_CORE_METRICS_HPP_

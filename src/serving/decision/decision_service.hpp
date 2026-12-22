@@ -1,5 +1,5 @@
-#ifndef GUFO_SERVER_DECISION_SERVICE_HPP_
-#define GUFO_SERVER_DECISION_SERVICE_HPP_
+#ifndef BAINOVA_SERVER_DECISION_SERVICE_HPP_
+#define BAINOVA_SERVER_DECISION_SERVICE_HPP_
 #include <algorithm>
 #include <functional>
 #include <memory>
@@ -7,9 +7,9 @@
 #include <string_view>
 #include <vector>
 
-#include "gufo/ext/decision.hpp"
+#include "bainova/ext/decision.hpp"
 #include "src/formats/json/cpp/json.hpp"
-namespace gufo::server {
+namespace bainova::server {
 struct DecisionService {
   std::string model_id;
   /// Additional IDs accepted from requests; `model_id` stays primary in
@@ -31,5 +31,5 @@ inline bool ServesModel(const DecisionService& service, std::string_view name) {
          std::find(service.model_aliases.begin(), service.model_aliases.end(),
                    name) != service.model_aliases.end();
 }
-}  // namespace gufo::server
+}  // namespace bainova::server
 #endif

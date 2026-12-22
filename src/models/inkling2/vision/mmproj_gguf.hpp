@@ -8,11 +8,11 @@
 #include <string>
 #include <vector>
 
-namespace gufo::core {
+namespace bainova::core {
 class GgufReader;
 }
 
-namespace gufo::models::inkling2::vision {
+namespace bainova::models::inkling2::vision {
 
 struct MmprojTensor {
   std::string name;
@@ -50,4 +50,4 @@ private:
   std::map<std::string, MmprojTensor, std::less<>> tensors_;
 };
 
-}  // namespace gufo::models::inkling2::vision
+}  // namespace bainova::models::inkling2::vision

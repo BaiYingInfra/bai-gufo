@@ -9,7 +9,7 @@
 
 #include "src/platform/os/os_info.hpp"
 
-namespace gufo::mem {
+namespace bainova::mem {
 
 namespace {
 
@@ -166,4 +166,4 @@ bool HeapCoversHost(std::uint64_t heap_total_bytes,
              host_total_bytes;
 }
 
-}  // namespace gufo::mem
+}  // namespace bainova::mem

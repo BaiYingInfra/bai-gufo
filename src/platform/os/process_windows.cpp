@@ -25,7 +25,7 @@
 #include <utility>
 #include <vector>
 
-namespace gufo::platform {
+namespace bainova::platform {
 namespace {
 
 constexpr std::size_t kIoChunkBytes = 4U << 20U;
@@ -319,24 +319,24 @@ bool WriteAll(HANDLE pipe, const std::uint8_t* data, std::size_t bytes,
 }  // namespace
 
 const char* FfmpegProgram() {
-  const char* override_val = std::getenv("GUFO_FFMPEG");
+  const char* override_val = std::getenv("BAINOVA_FFMPEG");
   return override_val != nullptr && *override_val != '\0'
              ? override_val
-             : GUFO_FFMPEG_EXECUTABLE;
+             : BAINOVA_FFMPEG_EXECUTABLE;
 }
 
 const char* FfprobeProgram() {
-  const char* override_val = std::getenv("GUFO_FFPROBE");
+  const char* override_val = std::getenv("BAINOVA_FFPROBE");
   return override_val != nullptr && *override_val != '\0'
              ? override_val
-             : GUFO_FFPROBE_EXECUTABLE;
+             : BAINOVA_FFPROBE_EXECUTABLE;
 }
 
 std::filesystem::path PartialMediaPath(
     const std::filesystem::path& destination) {
   static std::atomic<std::uint64_t> sequence{0};
   const std::string name =
-      destination.filename().string() + ".gufo-partial-" +
+      destination.filename().string() + ".bainova-partial-" +
       std::to_string(static_cast<std::uint64_t>(GetCurrentProcessId())) + "-" +
       std::to_string(sequence.fetch_add(1, std::memory_order_relaxed)) + ".mp4";
   return destination.parent_path() / name;
@@ -457,7 +457,7 @@ bool RunMediaMux(const std::filesystem::path& destination,
 
   static std::atomic<std::uint64_t> pipe_sequence{0};
   const std::wstring base_pipe_name =
-      L"\\\\.\\pipe\\gufo-minimax-h3-" +
+      L"\\\\.\\pipe\\bainova-minimax-h3-" +
       std::to_wstring(static_cast<std::uint64_t>(GetCurrentProcessId())) +
       L"-" +
       std::to_wstring(pipe_sequence.fetch_add(1, std::memory_order_relaxed));
@@ -641,4 +641,4 @@ bool RunMediaMux(const std::filesystem::path& destination,
   return true;
 }
 
-}  // namespace gufo::platform
+}  // namespace bainova::platform

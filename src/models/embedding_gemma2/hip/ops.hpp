@@ -1,5 +1,5 @@
-#ifndef GUFO_MODELS_EMBEDDING_GEMMA2_HIP_OPS_HPP_
-#define GUFO_MODELS_EMBEDDING_GEMMA2_HIP_OPS_HPP_
+#ifndef BAINOVA_MODELS_EMBEDDING_GEMMA2_HIP_OPS_HPP_
+#define BAINOVA_MODELS_EMBEDDING_GEMMA2_HIP_OPS_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -7,7 +7,7 @@
 #if defined(ENGINE_ENABLE_HIP)
 #include <hip/hip_runtime.h>
 
-namespace gufo::models::embedding_gemma2::hip {
+namespace bainova::models::embedding_gemma2::hip {
 
 // Activations stay float32 between operations. Each GEMM consumes BF16
 // activations and the checkpoint's BF16 weights and produces float32.
@@ -106,7 +106,7 @@ void LaunchPleResidual(const float* update, const void* weight_bf16,
     float* output, std::size_t sequences, std::size_t width,
     hipStream_t stream);
 
-}  // namespace gufo::models::embedding_gemma2::hip
+}  // namespace bainova::models::embedding_gemma2::hip
 #endif
 
-#endif  // GUFO_MODELS_EMBEDDING_GEMMA2_HIP_OPS_HPP_
+#endif  // BAINOVA_MODELS_EMBEDDING_GEMMA2_HIP_OPS_HPP_

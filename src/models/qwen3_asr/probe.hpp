@@ -6,7 +6,7 @@
 
 #include "src/ext/asr.hpp"
 
-namespace gufo::models::qwen3_asr {
+namespace bainova::models::qwen3_asr {
 
 [[nodiscard]] bool ProbeQwen3Asr(std::string_view model_root);
 [[nodiscard]] bool ResolveQwen3AsrArtifacts(std::string_view model_root,
@@ -18,4 +18,4 @@ namespace gufo::models::qwen3_asr {
     std::string* error = nullptr);
 #endif
 
-}  // namespace gufo::models::qwen3_asr
+}  // namespace bainova::models::qwen3_asr

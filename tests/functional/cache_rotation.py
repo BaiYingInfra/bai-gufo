@@ -15,7 +15,7 @@ def host_available_bytes(meminfo):
 
 
 def host_available_memory():
-    """Available host RAM in bytes, from the figure Gufo sizes its cache with."""
+    """Available host RAM in bytes, from the figure Bainova sizes its cache with."""
     if os.name != "nt":
         return host_available_bytes(Path("/proc/meminfo").read_text())
     # Windows: GlobalMemoryStatusEx's ullAvailPhys, as src/platform/os/os_info.cpp reads it.
@@ -67,7 +67,7 @@ def check_cache_rotation(client, model, checks, chat_result):
         print(f"CHECK {label}", file=sys.stderr, flush=True)
         usage = result["usage"]
         total, reused, prefilled = (usage["prompt_tokens"], usage["cached_tokens"],
-                                    usage["gufo"]["prefill_tokens"])
+                                    usage["bainova"]["prefill_tokens"])
         assert all(type(n) is int and n >= 0 for n in (total, reused, prefilled)), usage
         assert reused + prefilled == total, usage
         if cold:

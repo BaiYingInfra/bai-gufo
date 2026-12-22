@@ -7,7 +7,7 @@
 
 #include "src/runtime/hip/managed_alloc.hpp"
 
-namespace gufo::mem {
+namespace bainova::mem {
 
 namespace {
 
@@ -79,4 +79,4 @@ SessionState::~SessionState() {
   account_.reset();
 }
 
-}  // namespace gufo::mem
+}  // namespace bainova::mem

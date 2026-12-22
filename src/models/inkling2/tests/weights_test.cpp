@@ -9,7 +9,7 @@
 #include <chrono>
 #include <cstdio>
 #include <cstring>
-#include <gufo/ext/gguf_reader.hpp>
+#include <bainova/ext/gguf_reader.hpp>
 #include <map>
 #include <memory>
 #include <optional>
@@ -20,7 +20,7 @@
 
 namespace {
 
-using namespace gufo::models::inkling2;
+using namespace bainova::models::inkling2;
 
 int g_failures = 0;
 
@@ -37,7 +37,7 @@ int g_failures = 0;
 
 struct Loaded {
   std::string path;
-  std::unique_ptr<gufo::core::GgufReader> reader;
+  std::unique_ptr<bainova::core::GgufReader> reader;
   std::optional<Inkling2Weights> weights;
 };
 
@@ -150,7 +150,7 @@ int main(int argc, char** argv) {
     f.path = argv[i];
     std::string error;
     const auto start = std::chrono::steady_clock::now();
-    f.reader = gufo::core::GgufReader::OpenFile(
+    f.reader = bainova::core::GgufReader::OpenFile(
         f.path, &error, {.allow_unsized_tensors = true});
     if (!f.reader) {
       std::fprintf(stderr, "%s: cannot open: %s\n", f.path.c_str(),

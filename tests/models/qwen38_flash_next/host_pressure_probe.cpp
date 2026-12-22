@@ -26,8 +26,8 @@
 #include "src/serving/text/text_model_runner.hpp"
 #include "tests/models/qwen38_flash_next/flash_next_options.hpp"
 
-namespace qfn = gufo::models::qwen4exp;
-namespace server = gufo::server;
+namespace qfn = bainova::models::qwen4exp;
+namespace server = bainova::server;
 namespace {
 using Clock = std::chrono::steady_clock;
 constexpr std::uint64_t kMiB = std::uint64_t{1} << 20;
@@ -60,7 +60,7 @@ struct Outcome {
 Outcome Run(server::TextRunnerPool& pool,
             const std::vector<server::TextRunnerToken>& prompt) {
   const auto start = Clock::now();
-  auto request = pool.Acquire(prompt, gufo::sampling::SamplingConfig{});
+  auto request = pool.Acquire(prompt, bainova::sampling::SamplingConfig{});
   Outcome outcome{.cached = request.cached_prompt_tokens()};
   while (!request.prefill_complete())
     (void)request.Prefill(prompt.size());
@@ -90,7 +90,7 @@ int main(int argc, char** argv) {
     server::TextRunnerPool pool(qfn::CreateQwen4expTextRunner(model, 65536), 2);
     std::atomic<std::uint64_t> shortfall{0};
     pool.SetHostSampler([&] {
-      auto sample = gufo::ext::SampleHostMemory();
+      auto sample = bainova::ext::SampleHostMemory();
       // The reserve becomes CmaFree, `missing` above what is available.
       if (const auto missing = shortfall.load())
         sample.cma_free = sample.available + missing;

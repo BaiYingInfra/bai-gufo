@@ -1,5 +1,5 @@
-#ifndef GUFO_SERVER_AUDIO_BUFFER_HPP_
-#define GUFO_SERVER_AUDIO_BUFFER_HPP_
+#ifndef BAINOVA_SERVER_AUDIO_BUFFER_HPP_
+#define BAINOVA_SERVER_AUDIO_BUFFER_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -9,7 +9,7 @@
 #include <string_view>
 #include <vector>
 
-namespace gufo::server {
+namespace bainova::server {
 
 struct AudioBuffer {
   std::uint32_t sample_rate{0};
@@ -40,6 +40,6 @@ struct AudioBuffer {
 
 [[nodiscard]] std::vector<float> ResampleMono16k(const AudioBuffer& audio);
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 
-#endif  // GUFO_SERVER_AUDIO_BUFFER_HPP_
+#endif  // BAINOVA_SERVER_AUDIO_BUFFER_HPP_

@@ -4,10 +4,10 @@
 //! the parser builds fits and the next one fails.
 #![allow(unsafe_code)]
 
-use gufo_ffi::testing::{OneBigBlock, armed};
-use gufo_speech_request::{
-    GufoSpeechConditioning, GufoSpeechDecode, GufoSpeechHost, GufoSpeechOptions, GufoSpeechStrings,
-    GufoSpeechText, gufo_speech_decode,
+use bainova_ffi::testing::{OneBigBlock, armed};
+use bainova_speech_request::{
+    BainovaSpeechConditioning, BainovaSpeechDecode, BainovaSpeechHost, BainovaSpeechOptions, BainovaSpeechStrings,
+    BainovaSpeechText, bainova_speech_decode,
 };
 use std::ffi::{c_int, c_void};
 
@@ -29,7 +29,7 @@ unsafe extern "C" fn audio(
 ) -> c_int {
     0
 }
-unsafe extern "C" fn accept(_: *mut c_void, _: *const GufoSpeechStrings) -> c_int {
+unsafe extern "C" fn accept(_: *mut c_void, _: *const BainovaSpeechStrings) -> c_int {
     0
 }
 unsafe extern "C" fn reject(
@@ -54,8 +54,8 @@ unsafe extern "C" fn reject(
     }
 }
 
-fn decode(body: &[u8]) -> (GufoSpeechDecode, String) {
-    let host = GufoSpeechHost {
+fn decode(body: &[u8]) -> (BainovaSpeechDecode, String) {
+    let host = BainovaSpeechHost {
         serves_model: Some(serves),
         preset: Some(no_preset),
         reference_audio: Some(audio),
@@ -63,8 +63,8 @@ fn decode(body: &[u8]) -> (GufoSpeechDecode, String) {
         reject: Some(reject),
     };
     let voice = b"v";
-    let voices = [GufoSpeechText { data: voice.as_ptr(), len: voice.len() }];
-    let conditioning = GufoSpeechConditioning {
+    let voices = [BainovaSpeechText { data: voice.as_ptr(), len: voice.len() }];
+    let conditioning = BainovaSpeechConditioning {
         voices: voices.as_ptr(),
         voice_count: voices.len(),
         default_voice: voices[0],
@@ -74,19 +74,19 @@ fn decode(body: &[u8]) -> (GufoSpeechDecode, String) {
         reference_audio: 0,
         instructions: 1,
     };
-    let mut options = GufoSpeechOptions {
+    let mut options = BainovaSpeechOptions {
         max_new_tokens: 3000,
         temperature: 1.0,
         top_p: 1.0,
         predictor_temperature: 1.0,
         predictor_top_p: 1.0,
         repetition_penalty: 1.0,
-        ..GufoSpeechOptions::default()
+        ..BainovaSpeechOptions::default()
     };
     let mut rejection = String::new();
     // SAFETY: every pointer is valid for the call.
     let status = armed(|| unsafe {
-        gufo_speech_decode(
+        bainova_speech_decode(
             body.as_ptr(),
             body.len(),
             &conditioning,
@@ -107,9 +107,9 @@ fn large_bodies_fail_without_aborting() {
     let body = format!(r#"{{"input":"{big}","instructions":"{big}"}}"#);
     assert_eq!(
         decode(body.as_bytes()),
-        (GufoSpeechDecode::Rejected, "400 parse_error request body must be valid JSON".into())
+        (BainovaSpeechDecode::Rejected, "400 parse_error request body must be valid JSON".into())
     );
     // One large string parses; everything after the parse borrows it.
     let body = format!(r#"{{"model":"m","input":"hi","instructions":"{big}"}}"#);
-    assert_eq!(decode(body.as_bytes()), (GufoSpeechDecode::Accepted, String::new()));
+    assert_eq!(decode(body.as_bytes()), (BainovaSpeechDecode::Accepted, String::new()));
 }

@@ -4,7 +4,7 @@
   "packages": {
     ".": {
       "release-type": "simple",
-      "package-name": "gufo",
+      "package-name": "bainova",
       "include-component-in-tag": false,
       "include-v-in-tag": true,
       "include-commit-authors": true,

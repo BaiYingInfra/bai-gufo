@@ -1,4 +1,4 @@
-//! The reviewed extension registry (https://github.com/gufo-org/gufo-extension):
+//! The reviewed extension registry (https://github.com/bainova-org/bainova-extension):
 //! one index.json listing extensions and their reviewed releases
 //! (registry.cpp `IndexLocation`, `FetchIndex`, `Resolve`, `List`).
 
@@ -8,12 +8,12 @@ use crate::fields::{array, get_str, member_size, member_str, object_member};
 use crate::fs;
 use crate::host::Host;
 use crate::version;
-use gufo_json::Value;
+use bainova_json::Value;
 
 const OFFICIAL_INDEX: &str =
-    "https://raw.githubusercontent.com/gufo-org/gufo-extension/main/index.json";
+    "https://raw.githubusercontent.com/bainova-org/bainova-extension/main/index.json";
 
-/// A release this gufo can build.
+/// A release this bainova can build.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Release {
     pub name: String,
@@ -26,18 +26,18 @@ pub struct Release {
     pub digest: String,
 }
 
-/// One registry extension as `gufo extension list` shows it.
+/// One registry extension as `bainova extension list` shows it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Listing {
     pub name: String,
     pub description: String,
-    /// The newest release this gufo supports, else why none qualifies.
+    /// The newest release this bainova supports, else why none qualifies.
     pub release: std::result::Result<Release, String>,
 }
 
-/// $GUFO_EXTENSION_REGISTRY (a URL or a local file), else the official index.
+/// $BAINOVA_EXTENSION_REGISTRY (a URL or a local file), else the official index.
 pub fn location() -> Vec<u8> {
-    match fs::env("GUFO_EXTENSION_REGISTRY") {
+    match fs::env("BAINOVA_EXTENSION_REGISTRY") {
         Some(location) => location.as_encoded_bytes().to_vec(),
         None => OFFICIAL_INDEX.as_bytes().to_vec(),
     }
@@ -63,7 +63,7 @@ fn extensions(index: &Value) -> &[(String, Value)] {
     object_member(index, "extensions").map_or(&[], |extensions| extensions.members())
 }
 
-/// The newest release of `name` (or exactly `version`) this gufo can build:
+/// The newest release of `name` (or exactly `version`) this bainova can build:
 /// listed for this platform, with its api_version within the host's series
 /// and revision. Otherwise why the releases were ruled out.
 pub fn resolve(

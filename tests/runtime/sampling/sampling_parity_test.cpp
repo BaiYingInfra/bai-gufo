@@ -35,8 +35,8 @@
 
 namespace {
 
-namespace live = gufo::sampling;
-namespace ref = gufo::sampling::reference;
+namespace live = bainova::sampling;
+namespace ref = bainova::sampling::reference;
 using live::ConstraintVocabulary;
 using live::JsonConstraint;
 using live::LogitCandidate;

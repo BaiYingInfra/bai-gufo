@@ -5,15 +5,15 @@
 #include <cstddef>
 #include <cstring>
 #include <fstream>
-#include <gufo/ext/mapped_prefetch.hpp>
-#include <gufo/ext/platform/mapped_file.hpp>
-#include <gufo/ext/safetensors.hpp>
+#include <bainova/ext/mapped_prefetch.hpp>
+#include <bainova/ext/platform/mapped_file.hpp>
+#include <bainova/ext/safetensors.hpp>
 #include <limits>
 #include <set>
 #include <span>
 #include <stdexcept>
 
-namespace gufo::models::qwen_image_21 {
+namespace bainova::models::qwen_image_21 {
 namespace {
 
 std::size_t Integer(const json::Value& value) {
@@ -350,4 +350,4 @@ bool Weights::Contains(std::string_view name) const {
   return weights_.contains(name);
 }
 
-}  // namespace gufo::models::qwen_image_21
+}  // namespace bainova::models::qwen_image_21

@@ -1,6 +1,6 @@
 Transcribe a recording with native HIP speech recognition.
 
-Usage: gufo transcribe [OPTIONS] [AUDIO] [OPTIONS] [AUDIO]...
+Usage: bainova transcribe [OPTIONS] [AUDIO] [OPTIONS] [AUDIO]...
 
 Arguments:
   [AUDIO]...  The WAV file to transcribe, when --audio is not given

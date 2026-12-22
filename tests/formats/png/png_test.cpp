@@ -18,9 +18,9 @@
 
 #include "src/formats/image/image.hpp"
 namespace {
-using gufo::core::DecodeImage;
-using gufo::core::DecodeImageRgba;
-using gufo::core::EncodePngRgba;
+using bainova::core::DecodeImage;
+using bainova::core::DecodeImageRgba;
+using bainova::core::EncodePngRgba;
 using Bytes = std::vector<std::uint8_t>;
 struct Chunk {
   std::string type;

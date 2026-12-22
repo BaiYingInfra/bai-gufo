@@ -17,7 +17,7 @@
 
 namespace {
 
-namespace h3 = gufo::minimax_h3;
+namespace h3 = bainova::minimax_h3;
 
 int failures = 0;
 
@@ -120,9 +120,9 @@ void TestPresentation(const h3::Tokenizer& tokenizer) {
 }  // namespace
 
 int main() {
-  const char* root = std::getenv("GUFO_H3_MODEL_ROOT");
+  const char* root = std::getenv("BAINOVA_H3_MODEL_ROOT");
   if (root == nullptr) {
-    std::cout << "SKIP: GUFO_H3_MODEL_ROOT unset\n";
+    std::cout << "SKIP: BAINOVA_H3_MODEL_ROOT unset\n";
     return 77;
   }
   const std::filesystem::path path =

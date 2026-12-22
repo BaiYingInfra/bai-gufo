@@ -1,12 +1,12 @@
 #include "src/formats/audio_decode/cpp/audio.hpp"
 
-#include <gufo/audio_decode.h>
+#include <bainova/audio_decode.h>
 
 #include <string>
 
 #include "src/platform/ffi/cpp/rust_callback.hpp"
 
-namespace gufo::core {
+namespace bainova::core {
 namespace {
 
 const char* Describe(AudioStatus status) {
@@ -62,7 +62,7 @@ int Stop(void* opaque) noexcept {
   });
 }
 
-int Append(void* opaque, const GufoAudioInfo* info, const float* samples,
+int Append(void* opaque, const BainovaAudioInfo* info, const float* samples,
            std::size_t len) noexcept {
   auto& context = *static_cast<Context*>(opaque);
   return context.failure.Guard(1, [&] {
@@ -88,30 +88,30 @@ int Append(void* opaque, const GufoAudioInfo* info, const float* samples,
   });
 }
 
-AudioStatus FromRust(GufoAudioStatus status) {
+AudioStatus FromRust(BainovaAudioStatus status) {
   switch (status) {
-    case GUFO_AUDIO_UNRECOGNIZED:
+    case BAINOVA_AUDIO_UNRECOGNIZED:
       return AudioStatus::kUnrecognized;
-    case GUFO_AUDIO_MALFORMED_HEADER:
+    case BAINOVA_AUDIO_MALFORMED_HEADER:
       return AudioStatus::kMalformedHeader;
-    case GUFO_AUDIO_UNSUPPORTED_CODEC:
+    case BAINOVA_AUDIO_UNSUPPORTED_CODEC:
       return AudioStatus::kUnsupportedCodec;
-    case GUFO_AUDIO_UNSUPPORTED_LAYOUT:
+    case BAINOVA_AUDIO_UNSUPPORTED_LAYOUT:
       return AudioStatus::kUnsupportedLayout;
-    case GUFO_AUDIO_OUT_OF_BOUNDS:
+    case BAINOVA_AUDIO_OUT_OF_BOUNDS:
       return AudioStatus::kOutOfBounds;
-    case GUFO_AUDIO_NO_AUDIO:
+    case BAINOVA_AUDIO_NO_AUDIO:
       return AudioStatus::kNoAudio;
-    case GUFO_AUDIO_TOO_LONG:
+    case BAINOVA_AUDIO_TOO_LONG:
       return AudioStatus::kTooLong;
-    case GUFO_AUDIO_TRUNCATED:
+    case BAINOVA_AUDIO_TRUNCATED:
       return AudioStatus::kTruncated;
-    case GUFO_AUDIO_NON_FINITE:
+    case BAINOVA_AUDIO_NON_FINITE:
       return AudioStatus::kNonFinite;
-    case GUFO_AUDIO_STOPPED:
+    case BAINOVA_AUDIO_STOPPED:
       return AudioStatus::kStopped;
-    case GUFO_AUDIO_OK:
-    case GUFO_AUDIO_INTERNAL:
+    case BAINOVA_AUDIO_OK:
+    case BAINOVA_AUDIO_INTERNAL:
       break;
   }
   throw std::logic_error("Rust audio decoder failed internally");
@@ -125,10 +125,10 @@ AudioError::AudioError(AudioStatus status)
 DecodedAudio DecodeAudio(std::span<const std::byte> bytes,
                          const AudioLimits& limits,
                          const std::function<bool()>& should_stop) {
-  const GufoAudioLimits rust_limits{
+  const BainovaAudioLimits rust_limits{
       .formats = limits.formats == AudioFormats::kAll
-                     ? GUFO_AUDIO_FORMATS_ALL
-                     : GUFO_AUDIO_FORMATS_PCM_WAV,
+                     ? BAINOVA_AUDIO_FORMATS_ALL
+                     : BAINOVA_AUDIO_FORMATS_PCM_WAV,
       .max_channels = limits.max_channels,
       .min_sample_rate = limits.min_sample_rate,
       .max_sample_rate = limits.max_sample_rate,
@@ -137,11 +137,11 @@ DecodedAudio DecodeAudio(std::span<const std::byte> bytes,
   };
   DecodedAudio output;
   Context context{&should_stop, &output, limits.downmix_mono, {}};
-  const GufoAudioStatus status =
-      gufo_audio_decode(reinterpret_cast<const std::uint8_t*>(bytes.data()),
+  const BainovaAudioStatus status =
+      bainova_audio_decode(reinterpret_cast<const std::uint8_t*>(bytes.data()),
                         bytes.size(), &rust_limits, Stop, Append, &context);
   context.failure.Rethrow();
-  if (status != GUFO_AUDIO_OK) {
+  if (status != BAINOVA_AUDIO_OK) {
     throw AudioError(FromRust(status));
   }
   return output;
@@ -163,17 +163,17 @@ std::vector<float> Resample(std::span<const float> samples,
   DecodedAudio output;
   const std::function<bool()> never;
   Context context{&never, &output, false, {}};
-  const GufoAudioStatus status = gufo_audio_resample(
+  const BainovaAudioStatus status = bainova_audio_resample(
       samples.data(), samples.size(), from_rate, to_rate, Append, &context);
   context.failure.Rethrow();
-  if (status == GUFO_AUDIO_OUT_OF_BOUNDS) {
+  if (status == BAINOVA_AUDIO_OUT_OF_BOUNDS) {
     throw std::invalid_argument(
         "Resample: a rate is 0 or more than 64 times the other");
   }
-  if (status != GUFO_AUDIO_OK) {
+  if (status != BAINOVA_AUDIO_OK) {
     throw std::logic_error("Rust resampler failed internally");
   }
   return std::move(output.samples);
 }
 
-}  // namespace gufo::core
+}  // namespace bainova::core

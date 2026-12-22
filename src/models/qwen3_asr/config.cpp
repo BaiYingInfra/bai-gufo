@@ -2,12 +2,12 @@
 
 #include <filesystem>
 #include <fstream>
-#include <gufo/ext/json.hpp>
+#include <bainova/ext/json.hpp>
 #include <sstream>
 #include <string>
 #include <string_view>
 
-namespace gufo::models::qwen3_asr {
+namespace bainova::models::qwen3_asr {
 namespace {
 
 const json::Value* FindPath(const json::Value& root,
@@ -185,4 +185,4 @@ bool IsSupportedModelConfig(const ModelConfig& config) {
          config.audio_end_token_id == 151670 && config.audio_token_id == 151676;
 }
 
-}  // namespace gufo::models::qwen3_asr
+}  // namespace bainova::models::qwen3_asr

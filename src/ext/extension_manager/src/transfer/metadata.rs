@@ -8,7 +8,7 @@ use crate::fields::member_str;
 use crate::fs;
 use crate::host::Metadata;
 use crate::index::Release;
-use gufo_json::{Object, Value};
+use bainova_json::{Object, Value};
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -185,7 +185,7 @@ pub fn fetch(release: &Release, cache: &Path) -> Result<ReleaseMetadata> {
         }
         return Ok(Ok((manifest, lock)));
     }
-    let name = format!("gufo-registry-{}-{}", &release.revision[..12], random());
+    let name = format!("bainova-registry-{}-{}", &release.revision[..12], random());
     let scratch = Scratch(temp_directory().join(name));
     let (manifest, lock) = match read(release, &scratch.0) {
         Ok(read) => read,

@@ -1,5 +1,5 @@
-#ifndef GUFO_SERVER_EMBEDDING_SERVICE_HPP_
-#define GUFO_SERVER_EMBEDDING_SERVICE_HPP_
+#ifndef BAINOVA_SERVER_EMBEDDING_SERVICE_HPP_
+#define BAINOVA_SERVER_EMBEDDING_SERVICE_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -10,9 +10,9 @@
 #include <string>
 #include <vector>
 
-#include "gufo/ext/embeddings.hpp"
+#include "bainova/ext/embeddings.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
 class EmbeddingRequestScope;
 
@@ -133,6 +133,6 @@ private:
   std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 
-#endif  // GUFO_SERVER_EMBEDDING_SERVICE_HPP_
+#endif  // BAINOVA_SERVER_EMBEDDING_SERVICE_HPP_

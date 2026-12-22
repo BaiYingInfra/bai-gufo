@@ -4,10 +4,10 @@
 //! null counts as absent.
 
 use crate::{
-    GufoImageOptions, Host, Loras, Outcome, Source, bad_request, loras, named, parse_json, size,
+    BainovaImageOptions, Host, Loras, Outcome, Source, bad_request, loras, named, parse_json, size,
 };
-use gufo_json::Value;
-use gufo_json::access::{non_null, number};
+use bainova_json::Value;
+use bainova_json::access::{non_null, number};
 
 /// The OpenAI route's `n` cap; stable-diffusion.cpp has none.
 const MAX_BATCH_SIZE: i64 = 10;
@@ -46,7 +46,7 @@ pub fn decode(
     body: &[u8],
     img2img: bool,
     loras: &Loras<'_>,
-    options: &mut GufoImageOptions,
+    options: &mut BainovaImageOptions,
     host: &mut impl Host,
 ) -> Outcome<()> {
     if body.is_empty() {

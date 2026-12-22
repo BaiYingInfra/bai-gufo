@@ -1,10 +1,10 @@
-#ifndef GUFO_MODELS_QWEN3_ASR_LIVE_TEXT_HPP_
-#define GUFO_MODELS_QWEN3_ASR_LIVE_TEXT_HPP_
+#ifndef BAINOVA_MODELS_QWEN3_ASR_LIVE_TEXT_HPP_
+#define BAINOVA_MODELS_QWEN3_ASR_LIVE_TEXT_HPP_
 
 #include <string>
 #include <string_view>
 
-namespace gufo::models::qwen3_asr {
+namespace bainova::models::qwen3_asr {
 
 /// Returns the longest UTF-8-aligned stable prefix shared by two consecutive
 /// live hypotheses (LocalAgreement-2), stopping before the word that touches
@@ -19,6 +19,6 @@ namespace gufo::models::qwen3_asr {
 [[nodiscard]] std::string LiveFinalSuffix(std::string_view emitted,
                                           std::string_view final_text);
 
-}  // namespace gufo::models::qwen3_asr
+}  // namespace bainova::models::qwen3_asr
 
-#endif  // GUFO_MODELS_QWEN3_ASR_LIVE_TEXT_HPP_
+#endif  // BAINOVA_MODELS_QWEN3_ASR_LIVE_TEXT_HPP_

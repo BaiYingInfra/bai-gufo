@@ -1,5 +1,5 @@
-#ifndef GUFO_CORE_HIP_ADMISSION_MEMORY_HPP_
-#define GUFO_CORE_HIP_ADMISSION_MEMORY_HPP_
+#ifndef BAINOVA_CORE_HIP_ADMISSION_MEMORY_HPP_
+#define BAINOVA_CORE_HIP_ADMISSION_MEMORY_HPP_
 
 #include <algorithm>
 #include <bit>
@@ -10,7 +10,7 @@
 #include "src/platform/os/gpu_budget.hpp"
 #include "src/runtime/hip/arch.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 
 /// The DXGI node index of the adapter behind a HIP device, from the device's
 /// luidDeviceNodeMask. One set bit names the node. TheRock 10.0.0 leaves the
@@ -64,6 +64,6 @@ namespace gufo::hip {
 inline constexpr std::uint64_t kAdmissionHostMarginBytes =
     (std::uint64_t{11} << 30) / 2;
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 
-#endif  // GUFO_CORE_HIP_ADMISSION_MEMORY_HPP_
+#endif  // BAINOVA_CORE_HIP_ADMISSION_MEMORY_HPP_

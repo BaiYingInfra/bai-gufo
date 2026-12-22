@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "minimax_h3",
-  "target": "gufo_minimax_h3",
+  "target": "bainova_minimax_h3",
   "kind": "static",
   "purpose": "MiniMax H3 generation adapter: prompt encoding, DiT and denoiser, audio and video VAEs, tokenizer, sampling and the ffmpeg media plumbing. The ROCm sources join this target when ENGINE_ENABLE_HIP is ON.",
   "consumers": [],

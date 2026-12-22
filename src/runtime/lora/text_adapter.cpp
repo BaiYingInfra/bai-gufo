@@ -12,7 +12,7 @@
 #include "src/formats/gguf/cpp/gguf_identity.hpp"
 #include "src/runtime/lora/adapter.hpp"
 
-namespace gufo::lora {
+namespace bainova::lora {
 namespace {
 // GGUF declarations repeat the same projection in each block. List it once,
 // in declaration order, alongside any unprefixed site such as token_embd.
@@ -254,4 +254,4 @@ TextAdapter ReadTextAdapter(
 } catch (const std::invalid_argument& e) {
   throw std::invalid_argument(path.string() + ": " + e.what());
 }
-}  // namespace gufo::lora
+}  // namespace bainova::lora

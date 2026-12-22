@@ -1,5 +1,5 @@
-#ifndef GUFO_SERVING_MEDIA_MEDIA_SERVICE_HPP_
-#define GUFO_SERVING_MEDIA_MEDIA_SERVICE_HPP_
+#ifndef BAINOVA_SERVING_MEDIA_MEDIA_SERVICE_HPP_
+#define BAINOVA_SERVING_MEDIA_MEDIA_SERVICE_HPP_
 
 // The service behind the experimental media routes: one loaded runner of
 // `audio_generation`, `frame_postprocess` or `object_generation`, its job
@@ -23,7 +23,7 @@
 #include "src/serving/media/media_jobs.hpp"
 #include "src/serving/media/media_video.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
 enum class MediaCapability : std::uint8_t {
   kAudioGeneration,
@@ -183,6 +183,6 @@ struct VideoInterpolateJob {
 [[nodiscard]] std::string EncodeMediaWav(
     const ext::experimental::MediaAudio& audio, bool float32 = false);
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 
-#endif  // GUFO_SERVING_MEDIA_MEDIA_SERVICE_HPP_
+#endif  // BAINOVA_SERVING_MEDIA_MEDIA_SERVICE_HPP_

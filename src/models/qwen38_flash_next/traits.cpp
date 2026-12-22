@@ -2,7 +2,7 @@
 
 #include <string_view>
 
-namespace gufo::models::qwen38_flash_next {
+namespace bainova::models::qwen38_flash_next {
 namespace {
 
 // gfx1151, pinned Flash-Next Q4 target/Q8 MTP, 2026-09-20. Milliseconds per
@@ -127,4 +127,4 @@ const qwen4exp::ModelTraits& Traits() noexcept {
   return traits;
 }
 
-}  // namespace gufo::models::qwen38_flash_next
+}  // namespace bainova::models::qwen38_flash_next

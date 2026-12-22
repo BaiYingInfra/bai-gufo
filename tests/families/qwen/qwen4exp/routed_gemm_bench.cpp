@@ -28,7 +28,7 @@
 
 namespace {
 
-namespace q = gufo::models::qwen4exp::rocm;
+namespace q = bainova::models::qwen4exp::rocm;
 
 constexpr std::uint32_t kExperts = 512;
 constexpr std::uint32_t kUsed = 10;

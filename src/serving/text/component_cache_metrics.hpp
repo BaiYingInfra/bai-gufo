@@ -1,5 +1,5 @@
-#ifndef GUFO_SERVER_COMPONENT_CACHE_METRICS_HPP_
-#define GUFO_SERVER_COMPONENT_CACHE_METRICS_HPP_
+#ifndef BAINOVA_SERVER_COMPONENT_CACHE_METRICS_HPP_
+#define BAINOVA_SERVER_COMPONENT_CACHE_METRICS_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -12,7 +12,7 @@
 #include "src/runtime/cache/slot.hpp"
 #include "src/runtime/cache/streaming.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 struct ComponentCacheMetrics {
   std::string reuse{"none"};
   std::uint32_t selection_reason{};
@@ -106,5 +106,5 @@ inline json::Value ComponentCacheJson(const ComponentCacheMetrics& value) {
   }
   return result;
 }
-}  // namespace gufo::server
+}  // namespace bainova::server
 #endif

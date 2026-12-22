@@ -7,9 +7,9 @@
 #include <utility>
 
 #include "audio_processor.hpp"
-#include "gufo/ext/audio.hpp"
+#include "bainova/ext/audio.hpp"
 
-namespace gufo::models::embedding_gemma2 {
+namespace bainova::models::embedding_gemma2 {
 namespace {
 constexpr core::AudioLimits kLimits{
     .formats = core::AudioFormats::kAll,
@@ -79,4 +79,4 @@ std::vector<float> DecodeAudio(std::span<const std::uint8_t> bytes,
                 audio.sample_rate);
   return output;
 }
-}  // namespace gufo::models::embedding_gemma2
+}  // namespace bainova::models::embedding_gemma2

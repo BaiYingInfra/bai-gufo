@@ -1,6 +1,6 @@
 """EmbeddingGemma 2 end-to-end checks over HTTP with the OpenAI SDK.
 
-Runs against an already running `gufo serve embedding` and replays the probe
+Runs against an already running `bainova serve embedding` and replays the probe
 texts of tests/fixtures/embedding_gemma2/embedding_golden.json, which hold
 sentence-transformers float32 reference vectors:
 

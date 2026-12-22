@@ -3,11 +3,11 @@
 #include <cstdint>
 #include <exception>
 #include <functional>
-#include <gufo/ext/embeddings.hpp>
-#include <gufo/ext/generated/embedding_gemma2_constants.hpp>
-#include <gufo/ext/image.hpp>
-#include <gufo/ext/platform/library.hpp>
-#include <gufo/ext/registry.hpp>
+#include <bainova/ext/embeddings.hpp>
+#include <bainova/ext/generated/embedding_gemma2_constants.hpp>
+#include <bainova/ext/image.hpp>
+#include <bainova/ext/platform/library.hpp>
+#include <bainova/ext/registry.hpp>
 #include <memory>
 #include <optional>
 #include <span>
@@ -28,7 +28,7 @@
 #include "tokenizer.hpp"
 #include "video_processor.hpp"
 
-namespace gufo::models::embedding_gemma2 {
+namespace bainova::models::embedding_gemma2 {
 namespace {
 
 bool TruncateKeepingImages(std::vector<std::uint32_t>* tokens,
@@ -443,13 +443,13 @@ std::unique_ptr<ext::EmbeddingRunner> CreateEmbeddingGemma2RunnerWithOptions(
 }
 #endif
 
-}  // namespace gufo::models::embedding_gemma2
+}  // namespace bainova::models::embedding_gemma2
 
-void embedding_gemma2_provider_register(gufo::ext::Registry& registry) {
-  registry.AddProvider(gufo::ext::generated::extension_embedding_gemma2::
+void embedding_gemma2_provider_register(bainova::ext::Registry& registry) {
+  registry.AddProvider(bainova::ext::generated::extension_embedding_gemma2::
                            kProvider_embeddinggemma_2);
 #if defined(ENGINE_ENABLE_HIP)
-  using namespace gufo::models::embedding_gemma2;
+  using namespace bainova::models::embedding_gemma2;
   registry.AddEmbeddingProvider({
       .id = "embeddinggemma-2",
       .probe = &ProbeEmbeddingGemma2,

@@ -17,7 +17,7 @@
 
 #include "src/models/embedding_gemma2/hip/ops.hpp"
 
-namespace hip = gufo::models::embedding_gemma2::hip;
+namespace hip = bainova::models::embedding_gemma2::hip;
 
 namespace {
 

@@ -1,8 +1,8 @@
 #include <exception>
 #include <filesystem>
 #include <fstream>
-#include <gufo/ext/json.hpp>
-#include <gufo/ext/registry.hpp>
+#include <bainova/ext/json.hpp>
+#include <bainova/ext/registry.hpp>
 #include <iterator>
 #include <string>
 #include <string_view>
@@ -10,7 +10,7 @@
 #include "config.hpp"
 #include "probe.hpp"
 
-namespace gufo::models::embedding_gemma2 {
+namespace bainova::models::embedding_gemma2 {
 
 bool ProbeEmbeddingGemma2(std::string_view model_root) {
   const auto config = LoadModelConfigFromPath(std::string(model_root));
@@ -39,8 +39,8 @@ bool ResolveEmbeddingGemma2Artifacts(
   const std::string text((std::istreambuf_iterator<char>(input)),
                          std::istreambuf_iterator<char>());
   try {
-    const gufo::json::Value root = gufo::json::parse(text);
-    const gufo::json::Value* table =
+    const bainova::json::Value root = bainova::json::parse(text);
+    const bainova::json::Value* table =
         root.is_object() ? root.find("prompts") : nullptr;
     if (table == nullptr || table->is_null()) {
       return true;
@@ -71,10 +71,10 @@ bool ResolveEmbeddingGemma2Artifacts(
   return true;
 }
 
-}  // namespace gufo::models::embedding_gemma2
+}  // namespace bainova::models::embedding_gemma2
 
-void embedding_gemma2_register(gufo::ext::Registry& registry) {
-  using namespace gufo::models::embedding_gemma2;
+void embedding_gemma2_register(bainova::ext::Registry& registry) {
+  using namespace bainova::models::embedding_gemma2;
   registry.AddEmbeddingProvider({
       .id = "embeddinggemma-2",
       .probe = &ProbeEmbeddingGemma2,

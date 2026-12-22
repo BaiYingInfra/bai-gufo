@@ -1,4 +1,4 @@
-#include <gufo/ext/families/qwen/qwen4exp_mmq/qwen4exp_mmq.h>
+#include <bainova/ext/families/qwen/qwen4exp_mmq/qwen4exp_mmq.h>
 #include <hip/hip_fp16.h>
 #include <hip/hip_runtime.h>
 
@@ -15,7 +15,7 @@
 #include "src/families/qwen/qwen4exp_engine/rocm/kernels.hpp"
 #include "tests/families/qwen/qwen4exp/qwen4exp_test_ops.hpp"
 
-namespace q = gufo::models::qwen4exp::rocm;
+namespace q = bainova::models::qwen4exp::rocm;
 namespace {
 
 constexpr std::uint32_t kTokens = 19;

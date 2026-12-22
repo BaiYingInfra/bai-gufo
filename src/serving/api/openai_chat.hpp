@@ -1,10 +1,10 @@
-#ifndef GUFO_SERVER_OPENAI_CHAT_HPP_
-#define GUFO_SERVER_OPENAI_CHAT_HPP_
+#ifndef BAINOVA_SERVER_OPENAI_CHAT_HPP_
+#define BAINOVA_SERVER_OPENAI_CHAT_HPP_
 
 #include "src/formats/image/image.hpp"
 #include "src/serving/api/api_routes.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
 /// Shared pre-stream generation error, including admission byte details.
 HttpResponse TextGenerationErrorResponse(const TextGenerationError& error);
@@ -67,6 +67,6 @@ HttpResponse CreateAnthropicMessage(const HttpRequest& request,
                                     const sampling::SamplingConfig& sampling,
                                     bool stream, std::string_view model = {});
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 
-#endif  // GUFO_SERVER_OPENAI_CHAT_HPP_
+#endif  // BAINOVA_SERVER_OPENAI_CHAT_HPP_

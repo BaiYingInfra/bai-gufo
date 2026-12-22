@@ -1,6 +1,6 @@
 #include "src/runtime/sampling/sampling.hpp"
 
-#include <gufo/logit_sampler.h>
+#include <bainova/logit_sampler.h>
 
 #include <algorithm>
 #include <cmath>
@@ -15,37 +15,37 @@
 #include "src/platform/ffi/cpp/rust_callback.hpp"
 
 // The numeric work runs in the Rust crate in logit_sampler/ (see
-// include/gufo/logit_sampler.h); this file keeps the request state: history,
+// include/bainova/logit_sampler.h); this file keeps the request state: history,
 // penalty counts, the grammar, the reasoning budget and the RNG state.
 
-namespace gufo::sampling {
+namespace bainova::sampling {
 namespace {
 
 // The C structs mirror the C++ value types, so spans cross as they are.
-static_assert(sizeof(TokenPenalty) == sizeof(GufoSamplingPenalty) &&
+static_assert(sizeof(TokenPenalty) == sizeof(BainovaSamplingPenalty) &&
               offsetof(TokenPenalty, token) ==
-                  offsetof(GufoSamplingPenalty, token) &&
+                  offsetof(BainovaSamplingPenalty, token) &&
               offsetof(TokenPenalty, generated_count) ==
-                  offsetof(GufoSamplingPenalty, generated_count) &&
+                  offsetof(BainovaSamplingPenalty, generated_count) &&
               offsetof(TokenPenalty, repeated) ==
-                  offsetof(GufoSamplingPenalty, repeated));
-static_assert(sizeof(Probability) == sizeof(GufoSamplingProbability) &&
+                  offsetof(BainovaSamplingPenalty, repeated));
+static_assert(sizeof(Probability) == sizeof(BainovaSamplingProbability) &&
               offsetof(Probability, token) ==
-                  offsetof(GufoSamplingProbability, token) &&
+                  offsetof(BainovaSamplingProbability, token) &&
               offsetof(Probability, value) ==
-                  offsetof(GufoSamplingProbability, value));
-static_assert(sizeof(TokenLogprob) == sizeof(GufoSamplingLogprob) &&
+                  offsetof(BainovaSamplingProbability, value));
+static_assert(sizeof(TokenLogprob) == sizeof(BainovaSamplingLogprob) &&
               offsetof(TokenLogprob, token) ==
-                  offsetof(GufoSamplingLogprob, token) &&
+                  offsetof(BainovaSamplingLogprob, token) &&
               offsetof(TokenLogprob, logprob) ==
-                  offsetof(GufoSamplingLogprob, logprob));
-static_assert(sizeof(LogitCandidate) == sizeof(GufoSamplingCandidate) &&
+                  offsetof(BainovaSamplingLogprob, logprob));
+static_assert(sizeof(LogitCandidate) == sizeof(BainovaSamplingCandidate) &&
               offsetof(LogitCandidate, token) ==
-                  offsetof(GufoSamplingCandidate, token) &&
+                  offsetof(BainovaSamplingCandidate, token) &&
               offsetof(LogitCandidate, value) ==
-                  offsetof(GufoSamplingCandidate, value));
+                  offsetof(BainovaSamplingCandidate, value));
 
-[[nodiscard]] GufoSamplingConfig RowConfig(const SamplingConfig& config) {
+[[nodiscard]] BainovaSamplingConfig RowConfig(const SamplingConfig& config) {
   return {
       .temperature = config.temperature,
       .top_k = config.top_k,
@@ -58,60 +58,60 @@ static_assert(sizeof(LogitCandidate) == sizeof(GufoSamplingCandidate) &&
   };
 }
 
-[[nodiscard]] const GufoSamplingPenalty* Penalties(
+[[nodiscard]] const BainovaSamplingPenalty* Penalties(
     std::span<const TokenPenalty> penalties) {
-  return reinterpret_cast<const GufoSamplingPenalty*>(penalties.data());
+  return reinterpret_cast<const BainovaSamplingPenalty*>(penalties.data());
 }
 
-[[nodiscard]] const GufoSamplingProbability* Entries(
+[[nodiscard]] const BainovaSamplingProbability* Entries(
     std::span<const Probability> entries) {
-  return reinterpret_cast<const GufoSamplingProbability*>(entries.data());
+  return reinterpret_cast<const BainovaSamplingProbability*>(entries.data());
 }
 
-[[nodiscard]] GufoSamplingProbability* Entries(std::span<Probability> entries) {
-  return reinterpret_cast<GufoSamplingProbability*>(entries.data());
+[[nodiscard]] BainovaSamplingProbability* Entries(std::span<Probability> entries) {
+  return reinterpret_cast<BainovaSamplingProbability*>(entries.data());
 }
 
 /// Throws the public API's exception type and message for each failure.
-void Check(GufoSamplingStatus status) {
+void Check(BainovaSamplingStatus status) {
   switch (status) {
-    case GUFO_SAMPLING_OK:
+    case BAINOVA_SAMPLING_OK:
       return;
-    case GUFO_SAMPLING_NO_FINITE_LOGITS:
+    case BAINOVA_SAMPLING_NO_FINITE_LOGITS:
       throw std::runtime_error("logit distribution contains no finite values");
-    case GUFO_SAMPLING_NON_FINITE_PENALTY:
+    case BAINOVA_SAMPLING_NON_FINITE_PENALTY:
       throw std::runtime_error(
           "sampling penalties produced a non-finite logit");
-    case GUFO_SAMPLING_SOFTMAX_FAILED:
+    case BAINOVA_SAMPLING_SOFTMAX_FAILED:
       throw std::runtime_error("logit softmax normalization failed");
-    case GUFO_SAMPLING_EMPTY_DISTRIBUTION:
+    case BAINOVA_SAMPLING_EMPTY_DISTRIBUTION:
       throw std::logic_error("sampling distribution is empty");
-    case GUFO_SAMPLING_FILTERS_REMOVED_EVERY:
+    case BAINOVA_SAMPLING_FILTERS_REMOVED_EVERY:
       throw std::runtime_error("sampling filters removed every token");
-    case GUFO_SAMPLING_EMPTY_INPUT:
+    case BAINOVA_SAMPLING_EMPTY_INPUT:
       throw std::invalid_argument("sampling distribution cannot be empty");
-    case GUFO_SAMPLING_MALFORMED:
+    case BAINOVA_SAMPLING_MALFORMED:
       throw std::invalid_argument("sampling distribution is malformed");
-    case GUFO_SAMPLING_NO_PROBABILITY:
+    case BAINOVA_SAMPLING_NO_PROBABILITY:
       throw std::invalid_argument("sampling distribution has no probability");
-    case GUFO_SAMPLING_SPARSE_MALFORMED:
+    case BAINOVA_SAMPLING_SPARSE_MALFORMED:
       throw std::invalid_argument("sparse probability row is malformed");
-    case GUFO_SAMPLING_SPARSE_INVALID:
+    case BAINOVA_SAMPLING_SPARSE_INVALID:
       throw std::invalid_argument(
           "sparse probability row contains an invalid value");
-    case GUFO_SAMPLING_TARGET_NON_FINITE:
+    case BAINOVA_SAMPLING_TARGET_NON_FINITE:
       throw std::runtime_error("non-finite target logits");
-    case GUFO_SAMPLING_TARGET_NO_FINITE:
+    case BAINOVA_SAMPLING_TARGET_NO_FINITE:
       throw std::runtime_error("target logits contain no finite values");
-    case GUFO_SAMPLING_LOGPROB_SELECTION:
+    case BAINOVA_SAMPLING_LOGPROB_SELECTION:
       throw std::invalid_argument("invalid logprob selection");
-    case GUFO_SAMPLING_COMPACT_TOKEN:
+    case BAINOVA_SAMPLING_COMPACT_TOKEN:
       throw std::invalid_argument("invalid compact token ID");
-    case GUFO_SAMPLING_OUT_OF_MEMORY:
+    case BAINOVA_SAMPLING_OUT_OF_MEMORY:
       throw std::bad_alloc();
-    case GUFO_SAMPLING_MISSING_RNG:
+    case BAINOVA_SAMPLING_MISSING_RNG:
       throw std::invalid_argument("sampling requires RNG state");
-    case GUFO_SAMPLING_INTERNAL:
+    case BAINOVA_SAMPLING_INTERNAL:
       break;
   }
   throw std::logic_error("token sampler internal failure");
@@ -124,11 +124,11 @@ struct EntrySink {
   EntrySink(const EntrySink&) = delete;
   EntrySink& operator=(const EntrySink&) = delete;
 
-  [[nodiscard]] const GufoSamplingOutput* get() const { return &output; }
+  [[nodiscard]] const BainovaSamplingOutput* get() const { return &output; }
 
   /// Rethrows a grammar query's failure (`query`), then an append failure,
   /// then the call's status.
-  void Finish(GufoSamplingStatus status,
+  void Finish(BainovaSamplingStatus status,
               const core::ffi::CallbackFailure* query = nullptr) const {
     if (query != nullptr)
       query->Rethrow();
@@ -136,7 +136,7 @@ struct EntrySink {
     Check(status);
   }
 
-  static bool Append(void* context, const GufoSamplingProbability* entries,
+  static bool Append(void* context, const BainovaSamplingProbability* entries,
                      std::size_t len) noexcept {
     return core::ffi::Call<EntrySink>(context, false, [&](EntrySink& sink) {
       const auto* first = reinterpret_cast<const Probability*>(entries);
@@ -147,7 +147,7 @@ struct EntrySink {
 
   std::vector<Probability>* entries;
   core::ffi::CallbackFailure failure;
-  GufoSamplingOutput output{.context = this, .append = Append};
+  BainovaSamplingOutput output{.context = this, .append = Append};
 };
 
 /// The grammar queried token by token; after `lazy_limit` queries (0 for
@@ -181,7 +181,7 @@ struct GrammarQuery {
 };
 
 /// `mask` when there is one, else the grammar through `query`.
-[[nodiscard]] GufoSamplingAllowed Allowed(const std::vector<std::uint8_t>* mask,
+[[nodiscard]] BainovaSamplingAllowed Allowed(const std::vector<std::uint8_t>* mask,
                                           GrammarQuery* query) {
   if (mask != nullptr)
     return {.mask = mask->data(),
@@ -226,10 +226,10 @@ std::optional<TokenLogprobs> CollectLogprobs(
     throw std::invalid_argument("invalid logprob selection");
   if (logits.size() > std::numeric_limits<TokenId>::max())
     throw std::invalid_argument("invalid sampling vocabulary size");
-  GufoSamplingLogprob chosen{};
-  GufoSamplingLogprob top[20]{};
+  BainovaSamplingLogprob chosen{};
+  BainovaSamplingLogprob top[20]{};
   std::size_t top_len = 0;
-  Check(gufo_sampling_logprobs(logits.data(), logits.size(), selected, *count,
+  Check(bainova_sampling_logprobs(logits.data(), logits.size(), selected, *count,
                                &chosen, top, &top_len));
   TokenLogprobs result{.selected = {chosen.token, chosen.logprob}, .top = {}};
   result.top.reserve(top_len);
@@ -309,7 +309,7 @@ bool SamplerState::CanSelectArgmax(TokenId token,
 SamplingDistribution::SamplingDistribution(std::vector<Probability> entries)
     : entries_(std::move(entries)) {
   std::size_t kept = 0;
-  Check(gufo_sampling_normalize(Entries(std::span(entries_)), entries_.size(),
+  Check(bainova_sampling_normalize(Entries(std::span(entries_)), entries_.size(),
                                 &kept));
   entries_.resize(kept);
 }
@@ -318,7 +318,7 @@ SamplingDistribution::SamplingDistribution(std::vector<Probability> entries,
                                            double total)
     : entries_(std::move(entries)) {
   std::size_t kept = 0;
-  Check(gufo_sampling_normalize_total(Entries(std::span(entries_)),
+  Check(bainova_sampling_normalize_total(Entries(std::span(entries_)),
                                       entries_.size(), total, &kept));
   entries_.resize(kept);
 }
@@ -349,7 +349,7 @@ double SamplingDistribution::probability(TokenId token) const noexcept {
 
 TokenId SamplingDistribution::Sample(std::uint64_t* rng_state) const {
   TokenId token = 0;
-  Check(gufo_sampling_sample(Entries(std::span(entries_)), entries_.size(),
+  Check(bainova_sampling_sample(Entries(std::span(entries_)), entries_.size(),
                              rng_state, &token));
   return token;
 }
@@ -359,7 +359,7 @@ TokenId SamplingDistribution::SampleResidual(
     std::span<const float> candidate_probabilities,
     std::uint64_t* rng_state) const {
   TokenId token = 0;
-  Check(gufo_sampling_sample_residual(
+  Check(bainova_sampling_sample_residual(
       Entries(std::span(entries_)), entries_.size(), candidate_ids.data(),
       candidate_ids.size(), candidate_probabilities.data(),
       candidate_probabilities.size(), rng_state, &token));
@@ -380,7 +380,7 @@ static SamplingDistribution DistributionWithPenalties(
   const auto row_config = RowConfig(config);
   std::vector<Probability> entries;
   EntrySink sink(&entries);
-  sink.Finish(gufo_sampling_build_distribution(
+  sink.Finish(bainova_sampling_build_distribution(
       &row_config, logits.data(), logits.size(), Penalties(penalties),
       penalties.size(), sink.get()));
   return SamplingDistribution(std::move(entries));
@@ -650,7 +650,7 @@ std::vector<float> SamplerState::ConstrainedLogits(
   if (logits.size() > std::numeric_limits<TokenId>::max())
     throw std::invalid_argument("invalid sampling vocabulary size");
   std::vector<float> masked(logits.begin(), logits.end());
-  Check(gufo_sampling_mask_logits(masked.data(), masked.size(), ids.data(),
+  Check(bainova_sampling_mask_logits(masked.data(), masked.size(), ids.data(),
                                   ids.size(), mask->data(), mask->size()));
   return masked;
 }
@@ -843,7 +843,7 @@ SamplingDistribution SamplerState::Distribution(
   const auto row_config = RowConfig(config_);
   SamplingDistribution distribution;
   EntrySink sink(&distribution.entries_);
-  sink.Finish(gufo_sampling_selected_distribution(
+  sink.Finish(bainova_sampling_selected_distribution(
       &row_config, logits.data(), logits.size(), Penalties(penalty_counts_),
       penalty_counts_.size(), sink.get()));
   return distribution;
@@ -857,9 +857,9 @@ SamplingDistribution SamplerState::DistributionFromCandidates(
   const auto row_config = RowConfig(config_);
   SamplingDistribution distribution;
   EntrySink sink(&distribution.entries_);
-  sink.Finish(gufo_sampling_candidate_distribution(
+  sink.Finish(bainova_sampling_candidate_distribution(
       &row_config,
-      reinterpret_cast<const GufoSamplingCandidate*>(logits.data()),
+      reinterpret_cast<const BainovaSamplingCandidate*>(logits.data()),
       logits.size(), Penalties(penalty_counts_), penalty_counts_.size(),
       sink.get()));
   return distribution;
@@ -886,9 +886,9 @@ std::optional<SamplingDistribution> SamplerState::TryDistributionFromCandidates(
   SamplingDistribution distribution;
   EntrySink sink(&distribution.entries_);
   bool proven = false;
-  const auto status = gufo_sampling_constrained_candidate_distribution(
+  const auto status = bainova_sampling_constrained_candidate_distribution(
       &row_config,
-      reinterpret_cast<const GufoSamplingCandidate*>(logits.data()),
+      reinterpret_cast<const BainovaSamplingCandidate*>(logits.data()),
       logits.size(), unpenalized_count, config_.constraint->vocabulary->size(),
       Penalties(penalty_counts_), penalty_counts_.size(), &allowed, &proven,
       sink.get());
@@ -915,7 +915,7 @@ SamplingDistribution SamplerState::DistributionConstrainedTopK(
   const auto row_config = RowConfig(config_);
   SamplingDistribution distribution;
   EntrySink sink(&distribution.entries_);
-  const auto status = gufo_sampling_constrained_top_k(
+  const auto status = bainova_sampling_constrained_top_k(
       &row_config, logits.data(), logits.size(), Penalties(penalty_counts_),
       penalty_counts_.size(), &allowed, sink.get());
   sink.Finish(status, &query.failure);
@@ -1003,7 +1003,7 @@ TokenId SamplerState::Sample(std::span<const float> logits) {
   if (config_.top_k == 0 && config_.top_p == 1 && !needs_floor) {
     const auto row_config = RowConfig(config_);
     TokenId token = 0;
-    Check(gufo_sampling_sample_row(
+    Check(bainova_sampling_sample_row(
         &row_config, logits.data(), logits.size(), Penalties(penalty_counts_),
         penalty_counts_.size(), &rng_state_, &token));
     return token;
@@ -1020,7 +1020,7 @@ TokenId SamplerState::SampleResidual(
 }
 
 double SamplerState::Uniform() {
-  return gufo::sampling::Uniform(&rng_state_);
+  return bainova::sampling::Uniform(&rng_state_);
 }
 
 void SamplerState::TrimHistory() {
@@ -1057,7 +1057,7 @@ void SamplerState::RebuildPenaltyCounts() {
 TokenId SamplerState::SampleGreedy(std::span<const float> logits) const {
   const auto row_config = RowConfig(config_);
   TokenId token = 0;
-  Check(gufo_sampling_greedy(&row_config, logits.data(), logits.size(),
+  Check(bainova_sampling_greedy(&row_config, logits.data(), logits.size(),
                              Penalties(penalty_counts_), penalty_counts_.size(),
                              nullptr, 0, &token));
   return token;
@@ -1073,7 +1073,7 @@ TokenId SamplerState::SampleConstrainedGreedy(
   // vocabulary of masked logits nor a cloned sampler/history.
   const auto row_config = RowConfig(config_);
   TokenId token = 0;
-  Check(gufo_sampling_greedy(&row_config, logits.data(), logits.size(),
+  Check(bainova_sampling_greedy(&row_config, logits.data(), logits.size(),
                              Penalties(penalty_counts_), penalty_counts_.size(),
                              mask->data(), mask->size(), &token));
   return token;
@@ -1086,7 +1086,7 @@ SamplingDistribution SamplerState::LinearDistribution(
   weights.reserve(logits.size());
   double total = 0;
   EntrySink sink(&weights);
-  sink.Finish(gufo_sampling_linear_weights(
+  sink.Finish(bainova_sampling_linear_weights(
       &row_config, logits.data(), logits.size(), Penalties(penalty_counts_),
       penalty_counts_.size(), sink.get(), &total));
   return SamplingDistribution(std::move(weights), total);
@@ -1096,14 +1096,14 @@ std::uint64_t NextRandom(std::uint64_t* state) {
   if (state == nullptr) {
     throw std::invalid_argument("sampling requires RNG state");
   }
-  return gufo_sampling_next_random(state);
+  return bainova_sampling_next_random(state);
 }
 
 double Uniform(std::uint64_t* state) {
   if (state == nullptr) {
     throw std::invalid_argument("sampling requires RNG state");
   }
-  return gufo_sampling_uniform(state);
+  return bainova_sampling_uniform(state);
 }
 
 TokenId SampleLogits(std::span<const float> logits, float temperature,
@@ -1145,4 +1145,4 @@ TokenId SampleResidual(std::span<const float> target_logits, float temperature,
       .SampleResidual(candidate_ids, candidate_probabilities, rng_state);
 }
 
-}  // namespace gufo::sampling
+}  // namespace bainova::sampling

@@ -1,5 +1,5 @@
-#ifndef GUFO_TESTS_CLI_FAKE_CACHE_RESOURCES_HPP_
-#define GUFO_TESTS_CLI_FAKE_CACHE_RESOURCES_HPP_
+#ifndef BAINOVA_TESTS_CLI_FAKE_CACHE_RESOURCES_HPP_
+#define BAINOVA_TESTS_CLI_FAKE_CACHE_RESOURCES_HPP_
 
 #include <cstring>
 #include <memory>
@@ -11,7 +11,7 @@
 #include "src/serving/text/text_model_runner.hpp"
 #include "tests/runtime/cache/fake_adapter.hpp"
 
-namespace gufo::server::testing {
+namespace bainova::server::testing {
 
 struct FakeCacheOptions {
   std::size_t private_blocks{128};
@@ -142,6 +142,6 @@ inline std::unique_ptr<ComponentCacheResources> MakeFakeCacheResources(
   return resources;
 }
 
-}  // namespace gufo::server::testing
+}  // namespace bainova::server::testing
 
 #endif

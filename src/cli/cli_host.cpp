@@ -10,10 +10,10 @@
 #include "src/cli/provider_options.hpp"
 #include "src/ext/image.hpp"
 
-namespace gufo::cli {
+namespace bainova::cli {
 namespace {
 
-std::vector<std::size_t> Sizes(const GufoCliSizes& sizes) {
+std::vector<std::size_t> Sizes(const BainovaCliSizes& sizes) {
   if (sizes.count == 0)
     return {};
   const std::span values(sizes.values, sizes.count);
@@ -22,20 +22,20 @@ std::vector<std::size_t> Sizes(const GufoCliSizes& sizes) {
 
 }  // namespace
 
-GufoCliRegistry* OpenRegistry() noexcept {
-  auto* registry = new GufoCliRegistry;
+BainovaCliRegistry* OpenRegistry() noexcept {
+  auto* registry = new BainovaCliRegistry;
   ext::RegisterBuiltExtensions(registry->registry);
   FlushOutput();
   return registry;
 }
 
-void CloseRegistry(GufoCliRegistry* registry) noexcept {
+void CloseRegistry(BainovaCliRegistry* registry) noexcept {
   delete registry;
   FlushOutput();
 }
 
-void ListProviderOptions(GufoCliRegistry* registry, GufoCliBytes command,
-                         void* context, GufoCliProviderOptionFn add) noexcept {
+void ListProviderOptions(BainovaCliRegistry* registry, BainovaCliBytes command,
+                         void* context, BainovaCliProviderOptionFn add) noexcept {
   const std::string name(View(command));
   // The capability each command's ProviderOptions named.
   using ext::Capability;
@@ -62,10 +62,10 @@ void ListProviderOptions(GufoCliRegistry* registry, GufoCliBytes command,
   const ProviderOptions declared(registry->registry, name, capability);
   for (const auto& option : declared.Describe()) {
     const auto bytes = [](const std::string& text) {
-      return GufoCliBytes{reinterpret_cast<const std::uint8_t*>(text.data()),
+      return BainovaCliBytes{reinterpret_cast<const std::uint8_t*>(text.data()),
                           text.size()};
     };
-    const GufoCliProviderOption described{
+    const BainovaCliProviderOption described{
         .name = bytes(option.name),
         .boolean = option.boolean,
         .value_hint = bytes(option.value_hint),
@@ -75,7 +75,7 @@ void ListProviderOptions(GufoCliRegistry* registry, GufoCliBytes command,
   }
 }
 
-bool ParseFloat(GufoCliBytes text, float* value) noexcept {
+bool ParseFloat(BainovaCliBytes text, float* value) noexcept {
   try {
     const std::string native = Native(text);
     std::size_t end = 0;
@@ -89,7 +89,7 @@ bool ParseFloat(GufoCliBytes text, float* value) noexcept {
   }
 }
 
-bool ParseFloatChars(GufoCliBytes text, float* value) noexcept {
+bool ParseFloatChars(BainovaCliBytes text, float* value) noexcept {
   try {
     const std::string native = Native(text);
     float parsed = 0;
@@ -111,21 +111,21 @@ void FlushOutput() {
   std::fflush(stderr);
 }
 
-std::string_view View(GufoCliBytes bytes) {
+std::string_view View(BainovaCliBytes bytes) {
   return {reinterpret_cast<const char*>(bytes.data), bytes.len};
 }
 
-std::filesystem::path PathOf(GufoCliBytes bytes) {
+std::filesystem::path PathOf(BainovaCliBytes bytes) {
   const auto text = View(bytes);
   return std::filesystem::path(std::u8string(
       reinterpret_cast<const char8_t*>(text.data()), text.size()));
 }
 
-std::string Native(GufoCliBytes bytes) {
+std::string Native(BainovaCliBytes bytes) {
   return PathOf(bytes).string();
 }
 
-std::vector<std::string> Strings(const GufoCliBytes* items, std::size_t count) {
+std::vector<std::string> Strings(const BainovaCliBytes* items, std::size_t count) {
   std::vector<std::string> strings;
   if (count == 0)
     return strings;
@@ -135,22 +135,22 @@ std::vector<std::string> Strings(const GufoCliBytes* items, std::size_t count) {
   return strings;
 }
 
-void Set(const GufoCliFloat& option, float* target) {
+void Set(const BainovaCliFloat& option, float* target) {
   if (option.set)
     *target = option.value;
 }
 
-void Set(const GufoCliString& option, std::string* target) {
+void Set(const BainovaCliString& option, std::string* target) {
   if (option.set)
     *target = Native(option.value);
 }
 
-void Set(const GufoCliString& option, std::filesystem::path* target) {
+void Set(const BainovaCliString& option, std::filesystem::path* target) {
   if (option.set)
     *target = PathOf(option.value);
 }
 
-ext::TextLoraOptions TextLoraOf(const GufoCliLora& options) {
+ext::TextLoraOptions TextLoraOf(const BainovaCliLora& options) {
   ext::TextLoraOptions result;
   result.init_without_apply = options.init_without_apply;
   for (std::size_t i = 0; i < options.count; ++i)
@@ -159,7 +159,7 @@ ext::TextLoraOptions TextLoraOf(const GufoCliLora& options) {
   return result;
 }
 
-void SetSampling(const GufoCliSampling& options,
+void SetSampling(const BainovaCliSampling& options,
                  sampling::SamplingConfig* config,
                  sampling::SamplingOverrides* supplied) {
   Set(options.temperature, &config->temperature);
@@ -191,7 +191,7 @@ namespace {
 // The draft options both commands share; the deprecated values are kept as
 // the C++ parser stored them.
 template<typename Line, typename Options>
-void SetDraft(const GufoCliDraft& draft, Line* line, Options* options) {
+void SetDraft(const BainovaCliDraft& draft, Line* line, Options* options) {
   line->speculative_given = draft.speculative.set;
   Set(draft.speculative, &options->speculative_backend);
   options->mtp_model_path = Native(draft.mtp_model);
@@ -207,7 +207,7 @@ void SetDraft(const GufoCliDraft& draft, Line* line, Options* options) {
 
 }  // namespace
 
-TextCommandLine TextCommandLineOf(const GufoCliTextRequest& request) {
+TextCommandLine TextCommandLineOf(const BainovaCliTextRequest& request) {
   TextCommandLine line;
   auto& options = line.options;
   options.model_path = Native(request.model);
@@ -236,7 +236,7 @@ TextCommandLine TextCommandLineOf(const GufoCliTextRequest& request) {
   return line;
 }
 
-BenchCommandLine BenchCommandLineOf(const GufoCliBenchRequest& request) {
+BenchCommandLine BenchCommandLineOf(const BainovaCliBenchRequest& request) {
   BenchCommandLine line;
   auto& options = line.options;
   options.model_path = Native(request.model);
@@ -263,4 +263,4 @@ BenchCommandLine BenchCommandLineOf(const GufoCliBenchRequest& request) {
   return line;
 }
 
-}  // namespace gufo::cli
+}  // namespace bainova::cli

@@ -1,12 +1,12 @@
-#ifndef GUFO_SERVER_MULTIPART_HPP_
-#define GUFO_SERVER_MULTIPART_HPP_
+#ifndef BAINOVA_SERVER_MULTIPART_HPP_
+#define BAINOVA_SERVER_MULTIPART_HPP_
 
 #include <cstddef>
 #include <functional>
 #include <string>
 #include <string_view>
 
-namespace gufo::server {
+namespace bainova::server {
 
 struct MultipartField {
   std::string_view name;
@@ -49,6 +49,6 @@ MultipartResult ParseMultipart(
     MultipartLimits limits,
     const std::function<bool(const MultipartField&)>& on_field);
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 
-#endif  // GUFO_SERVER_MULTIPART_HPP_
+#endif  // BAINOVA_SERVER_MULTIPART_HPP_

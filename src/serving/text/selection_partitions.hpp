@@ -8,7 +8,7 @@
 #include "src/runtime/cache/ledger.hpp"
 #include "src/runtime/cache/prefix_index.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
 // The prompt-cache partitions of adapter selections (RequestLora::Selection).
 // A selection's compatibility digest is the first half of the model's
@@ -57,4 +57,4 @@ private:
   cache::ResourceCharge metadata_;
   std::vector<std::shared_ptr<const Partition>> registered_;
 };
-}  // namespace gufo::server
+}  // namespace bainova::server

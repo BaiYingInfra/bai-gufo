@@ -19,9 +19,9 @@
 #include <utility>
 #include <vector>
 
-#include "gufo/ext/experimental/cpu_topology.hpp"
+#include "bainova/ext/experimental/cpu_topology.hpp"
 
-namespace gufo::models::qwen3_tts::npu {
+namespace bainova::models::qwen3_tts::npu {
 namespace {
 
 constexpr int kBlock = 64;  // weights and inputs per scale
@@ -374,7 +374,7 @@ struct CpuPredictor::Impl {
 
   void Start() {
     std::vector<std::vector<int>> groups =
-        gufo::platform::LastLevelCacheGroups();
+        bainova::platform::LastLevelCacheGroups();
     // Pin only when every group has a CPU for each thread placed in it: two
     // spinning threads on one CPU wait a time slice at every barrier.
     for (std::size_t g = 0; g < groups.size(); ++g) {
@@ -390,7 +390,7 @@ struct CpuPredictor::Impl {
       team.emplace_back([this, t, groups] {
         // Half of the threads on each CCD: each has its own path to memory.
         if (!groups.empty())
-          gufo::platform::PinCurrentThread(
+          bainova::platform::PinCurrentThread(
               groups[std::size_t(t) * groups.size() / threads]);
         std::uint64_t seen = 0, done = 0;
         for (;;) {
@@ -435,7 +435,7 @@ bool CpuPredictor::Supported() {
          __builtin_cpu_supports("avx512dq") &&
          __builtin_cpu_supports("avx512vl") &&
          __builtin_cpu_supports("avx512vnni") &&
-         gufo::platform::AllowedCpus().size() >= std::size_t(kThreads);
+         bainova::platform::AllowedCpus().size() >= std::size_t(kThreads);
 }
 
 CpuPredictor::CpuPredictor(int layers, int heads, int vocabulary, float eps,
@@ -531,13 +531,13 @@ void CpuPredictor::Run(const float* x, int rows, int position, int head,
   m.Step(0);
 }
 
-}  // namespace gufo::models::qwen3_tts::npu
+}  // namespace bainova::models::qwen3_tts::npu
 
 #else
 
 #include <stdexcept>
 
-namespace gufo::models::qwen3_tts::npu {
+namespace bainova::models::qwen3_tts::npu {
 
 struct CpuPredictor::Impl {};
 bool CpuPredictor::Supported() {
@@ -553,6 +553,6 @@ void CpuPredictor::SetFinalNorm(const float*) {}
 void CpuPredictor::Frame(const std::function<void()>&) {}
 void CpuPredictor::Run(const float*, int, int, int, float*) {}
 
-}  // namespace gufo::models::qwen3_tts::npu
+}  // namespace bainova::models::qwen3_tts::npu
 
 #endif

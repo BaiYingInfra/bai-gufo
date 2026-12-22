@@ -6,7 +6,7 @@
 
 #include "src/ext/tts.hpp"
 
-namespace gufo::models::qwen3_tts {
+namespace bainova::models::qwen3_tts {
 
 [[nodiscard]] bool ProbeQwen3Tts(std::string_view model_root);
 [[nodiscard]] bool ResolveQwen3TtsArtifacts(std::string_view model_root,
@@ -18,4 +18,4 @@ namespace gufo::models::qwen3_tts {
     std::string* error = nullptr);
 #endif
 
-}  // namespace gufo::models::qwen3_tts
+}  // namespace bainova::models::qwen3_tts

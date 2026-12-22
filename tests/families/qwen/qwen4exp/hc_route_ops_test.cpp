@@ -37,7 +37,7 @@
 #include "src/families/qwen/qwen4exp_engine/rocm/device_model.hpp"
 #include "src/families/qwen/qwen4exp_engine/rocm/kernels.hpp"
 
-namespace q = gufo::models::qwen4exp::rocm;
+namespace q = bainova::models::qwen4exp::rocm;
 namespace {
 
 constexpr std::uint32_t kHidden = 2560;
@@ -193,7 +193,7 @@ std::vector<float> InjectRows(std::uint32_t seed, bool bf16) {
   std::vector<float> rows = MakeValues(kStreams * kDim, seed, 0.02F);
   if (!bf16)
     return rows;
-  if (q::HcInjectUploadFor(gufo::core::GgmlType::kBF16) !=
+  if (q::HcInjectUploadFor(bainova::core::GgmlType::kBF16) !=
       q::HcInjectUpload::kWidenBF16)
     throw std::runtime_error("BF16 inject rows are not widened to F32");
   std::vector<std::uint16_t> encoded(rows.size());

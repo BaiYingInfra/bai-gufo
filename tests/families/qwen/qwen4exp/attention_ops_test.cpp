@@ -24,8 +24,8 @@
 #include "src/families/qwen/qwen4exp_model/weights.hpp"
 #include "tests/families/qwen/qwen4exp/qwen4exp_test_ops.hpp"
 
-namespace q = gufo::models::qwen4exp::rocm;
-namespace qfn = gufo::models::qwen4exp;
+namespace q = bainova::models::qwen4exp::rocm;
+namespace qfn = bainova::models::qwen4exp;
 namespace {
 
 // The model's full-attention geometry: 24 query heads (Flash-Next; the WMMA
@@ -431,8 +431,8 @@ void CheckYarnVisionPhase(float factor) {
   HipBuffer<std::int32_t> positions(3);
   CheckHip(hipMemcpy(positions.get(), thw.data(), 12, hipMemcpyHostToDevice),
            "vision positions");
-  const gufo::models::qwen::vision::DeviceRope host_rope{positions.get(), 1, 0};
-  HipBuffer<gufo::models::qwen::vision::DeviceRope> rope(1);
+  const bainova::models::qwen::vision::DeviceRope host_rope{positions.get(), 1, 0};
+  HipBuffer<bainova::models::qwen::vision::DeviceRope> rope(1);
   CheckHip(hipMemcpy(rope.get(), &host_rope, sizeof(host_rope),
                      hipMemcpyHostToDevice),
            "vision rope");

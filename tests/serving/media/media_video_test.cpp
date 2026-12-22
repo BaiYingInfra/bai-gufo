@@ -20,8 +20,8 @@
 
 namespace {
 
-using gufo::server::MediaVideoDecodeOptions;
-using gufo::server::MediaVideoInfo;
+using bainova::server::MediaVideoDecodeOptions;
+using bainova::server::MediaVideoInfo;
 
 int g_checks = 0;
 
@@ -35,21 +35,21 @@ void Check(bool condition, const std::string& message) {
 
 bool Run(const char* program, const std::vector<std::string>& args) {
   std::string output;
-  return gufo::platform::RunCapture(program, args, &output);
+  return bainova::platform::RunCapture(program, args, &output);
 }
 
 }  // namespace
 
 int main() {
-  const char* ffmpeg = gufo::platform::FfmpegProgram();
+  const char* ffmpeg = bainova::platform::FfmpegProgram();
   if (!Run(ffmpeg, {"-version"}) ||
-      !Run(gufo::platform::FfprobeProgram(), {"-version"})) {
+      !Run(bainova::platform::FfprobeProgram(), {"-version"})) {
     std::cout << "media_video_test: ffmpeg or ffprobe not found; skipped\n";
     return 77;
   }
   const auto root =
       std::filesystem::temp_directory_path() /
-      ("gufo-media-video-test-" +
+      ("bainova-media-video-test-" +
        std::to_string(
            std::chrono::steady_clock::now().time_since_epoch().count()));
   std::filesystem::create_directories(root);
@@ -77,7 +77,7 @@ int main() {
                      "-shortest",
                      source.string()}),
         "make the source clip");
-  const auto io = gufo::server::MakeFfmpegVideoIo();
+  const auto io = bainova::server::MakeFfmpegVideoIo();
   std::string error;
 
   MediaVideoInfo info;
@@ -161,12 +161,12 @@ int main() {
             std::abs(round.fps - 20.0) < 1e-6 && round.has_audio,
         "encoded size, rate, frames and copied audio");
 
-  gufo::ext::experimental::MediaAudio tone{
+  bainova::ext::experimental::MediaAudio tone{
       .sample_rate = 16000, .channels = 1, .samples = {}};
   tone.samples.assign(16000, 0.1F);
   const auto wav = root / "tone.wav";
   {
-    const std::string bytes = gufo::server::EncodeMediaWav(tone);
+    const std::string bytes = bainova::server::EncodeMediaWav(tone);
     std::FILE* file = std::fopen(wav.string().c_str(), "wb");
     Check(file != nullptr, "open wav");
     std::fwrite(bytes.data(), 1, bytes.size(), file);

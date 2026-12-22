@@ -1,5 +1,5 @@
-#ifndef GUFO_CORE_HIP_STATE_MEMORY_HPP_
-#define GUFO_CORE_HIP_STATE_MEMORY_HPP_
+#ifndef BAINOVA_CORE_HIP_STATE_MEMORY_HPP_
+#define BAINOVA_CORE_HIP_STATE_MEMORY_HPP_
 
 #include <hip/hip_runtime.h>
 
@@ -7,7 +7,7 @@
 
 #include "src/runtime/mem/ledger.hpp"
 
-namespace gufo::mem {
+namespace bainova::mem {
 
 /// hipMemGetInfo, less the state sessions were promised but have not
 /// mapped yet. Every capacity decision reads free memory through this, so
@@ -21,6 +21,6 @@ namespace gufo::mem {
   return status;
 }
 
-}  // namespace gufo::mem
+}  // namespace bainova::mem
 
-#endif  // GUFO_CORE_HIP_STATE_MEMORY_HPP_
+#endif  // BAINOVA_CORE_HIP_STATE_MEMORY_HPP_

@@ -1,6 +1,6 @@
 @echo off
 rem Loads the MSVC x64 environment (with Visual Studio's CMake and Ninja) for
-rem gufo Windows builds, then runs the given command. vswhere finds any
+rem bainova Windows builds, then runs the given command. vswhere finds any
 rem edition and version that has the C++ x64 tools.
 set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
 if not exist "%VSWHERE%" (echo vswhere.exe not found; install Visual Studio with the C++ x64 tools & exit /b 1)

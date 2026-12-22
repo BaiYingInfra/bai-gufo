@@ -1,16 +1,16 @@
 // OpenAI request bodies for a package's chat program, and the canonical
-// tool-call markup Gufo's parsers read.
-#ifndef GUFO_LOOM_CHAT_HPP_
-#define GUFO_LOOM_CHAT_HPP_
+// tool-call markup Bainova's parsers read.
+#ifndef BAINOVA_LOOM_CHAT_HPP_
+#define BAINOVA_LOOM_CHAT_HPP_
 
 #include <cstdint>
-#include <gufo/ext/json.hpp>
-#include <gufo/ext/text.hpp>
+#include <bainova/ext/json.hpp>
+#include <bainova/ext/text.hpp>
 #include <span>
 #include <string>
 #include <string_view>
 
-namespace gufo::loom {
+namespace bainova::loom {
 
 const char* RoleName(ext::ChatRole role);
 json::Value ParseOr(const std::string& text, json::Value fallback);
@@ -26,6 +26,6 @@ std::string SamplingBody(const std::string& model,
                          bool logits = false);
 std::string ToolMarkup(std::string_view calls_json);
 
-}  // namespace gufo::loom
+}  // namespace bainova::loom
 
-#endif  // GUFO_LOOM_CHAT_HPP_
+#endif  // BAINOVA_LOOM_CHAT_HPP_

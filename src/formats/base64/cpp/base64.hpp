@@ -1,5 +1,5 @@
-#ifndef GUFO_CORE_BASE64_HPP_
-#define GUFO_CORE_BASE64_HPP_
+#ifndef BAINOVA_CORE_BASE64_HPP_
+#define BAINOVA_CORE_BASE64_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -8,7 +8,7 @@
 #include <string>
 #include <string_view>
 
-namespace gufo::core {
+namespace bainova::core {
 
 // Standard base64 (RFC 4648, section 4): the alphabet A-Z a-z 0-9 + / with
 // "=" padding, encoded and decoded in Rust.
@@ -74,6 +74,6 @@ template<typename Bytes>
   return status;
 }
 
-}  // namespace gufo::core
+}  // namespace bainova::core
 
-#endif  // GUFO_CORE_BASE64_HPP_
+#endif  // BAINOVA_CORE_BASE64_HPP_

@@ -8,7 +8,7 @@
 
 use std::cell::RefCell;
 
-use crate::types::GufoSamplingProbability;
+use crate::types::BainovaSamplingProbability;
 
 /// Bins of the top-k threshold histogram: the leading 16 bits of a float.
 pub const HISTOGRAM_BINS: usize = 1 << 16;
@@ -20,7 +20,7 @@ struct Spare {
     block_max: Vec<f64>,
     scalar_block: Vec<bool>,
     maxima: Vec<f64>,
-    candidates: Vec<GufoSamplingProbability>,
+    candidates: Vec<BainovaSamplingProbability>,
     histogram: Option<Histogram>,
 }
 
@@ -53,7 +53,7 @@ macro_rules! buffer {
 buffer!(take_block_max, give_block_max, block_max, Vec<f64>);
 buffer!(take_scalar_block, give_scalar_block, scalar_block, Vec<bool>);
 buffer!(take_maxima, give_maxima, maxima, Vec<f64>);
-buffer!(take_candidates, give_candidates, candidates, Vec<GufoSamplingProbability>);
+buffer!(take_candidates, give_candidates, candidates, Vec<BainovaSamplingProbability>);
 
 /// The histogram of an earlier row, not cleared, if there is one.
 pub fn take_histogram() -> Option<Histogram> {

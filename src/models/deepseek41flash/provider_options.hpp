@@ -1,14 +1,14 @@
-#ifndef GUFO_MODELS_DEEPSEEK_V41_FLASH_PROVIDER_OPTIONS_HPP_
-#define GUFO_MODELS_DEEPSEEK_V41_FLASH_PROVIDER_OPTIONS_HPP_
+#ifndef BAINOVA_MODELS_DEEPSEEK_V41_FLASH_PROVIDER_OPTIONS_HPP_
+#define BAINOVA_MODELS_DEEPSEEK_V41_FLASH_PROVIDER_OPTIONS_HPP_
 
 #include <cstdint>
-#include <gufo/ext/options.hpp>
+#include <bainova/ext/options.hpp>
 #include <stdexcept>
 #include <string>
 
 #include "engine.hpp"
 
-namespace gufo::models::deepseek_v41_flash {
+namespace bainova::models::deepseek_v41_flash {
 
 /// Applies the options `extension.json` declares to `options`; an option that
 /// was not given keeps the default. Throws std::invalid_argument for values
@@ -28,6 +28,6 @@ inline void ApplyProviderOptions(const ext::ParsedOptions& given,
   }
 }
 
-}  // namespace gufo::models::deepseek_v41_flash
+}  // namespace bainova::models::deepseek_v41_flash
 
-#endif  // GUFO_MODELS_DEEPSEEK_V41_FLASH_PROVIDER_OPTIONS_HPP_
+#endif  // BAINOVA_MODELS_DEEPSEEK_V41_FLASH_PROVIDER_OPTIONS_HPP_

@@ -32,13 +32,13 @@ def check(root):
             if dependency in crates:
                 visit(dependency)
 
-    visit('gufo-rust')
+    visit('bainova-rust')
     if linked != set(crates):
-        errors.append(f'crates not linked through gufo-rust: {set(crates) - linked}')
-    direct = {name.replace('-', '_') for name in manifests['gufo-rust']['dependencies'] if name in crates}
+        errors.append(f'crates not linked through bainova-rust: {set(crates) - linked}')
+    direct = {name.replace('-', '_') for name in manifests['bainova-rust']['dependencies'] if name in crates}
     externs = set(re.findall(r'^extern crate (\w+);', (root / 'src/platform/ffi/rust_bundle/src/lib.rs').read_text(), re.M))
     if direct != externs:
-        errors.append(f'gufo-rust dependencies and extern crates differ: {direct ^ externs}')
+        errors.append(f'bainova-rust dependencies and extern crates differ: {direct ^ externs}')
     expected = {p + '/include' for p in workspace if (root / p / 'include').is_dir()}
     cmake = (root / 'src/platform/ffi/rust_bundle/CMakeLists.txt').read_text()
     includes = set(re.findall(r'\$\{PROJECT_SOURCE_DIR\}/(src/[^;" ]+/include)', cmake))

@@ -1,8 +1,8 @@
-#ifndef GUFO_MODELS_DEEPSEEK_V41_FLASH_ROCM_RESIDENT_API_H_
-#define GUFO_MODELS_DEEPSEEK_V41_FLASH_ROCM_RESIDENT_API_H_
+#ifndef BAINOVA_MODELS_DEEPSEEK_V41_FLASH_ROCM_RESIDENT_API_H_
+#define BAINOVA_MODELS_DEEPSEEK_V41_FLASH_ROCM_RESIDENT_API_H_
 
 #include <cstdint>
-#include <gufo/ext/platform/mapped_file.hpp>
+#include <bainova/ext/platform/mapped_file.hpp>
 
 /* Device setup and resident weight upload for the V4.1 runtime. Kernels are
  * declared in ds41_v41.h. */
@@ -27,7 +27,7 @@ int ds41_gpu_set_model_map_range(const void* model_map, uint64_t model_size,
                                  uint64_t max_tensor_bytes);
 /* The GGUF shards: each one's file, mapped bytes, and place in the combined
  * layout. Weight ranges are read through the files. */
-int ds41_gpu_set_model_shards(const gufo::platform::PlatformFile* files,
+int ds41_gpu_set_model_shards(const bainova::platform::PlatformFile* files,
                               const uint8_t* const* data,
                               const uint64_t* offsets, const uint64_t* sizes,
                               uint32_t count);
@@ -46,4 +46,4 @@ const void* ds41_gpu_model_ptr(const void* model_map, uint64_t offset,
 }
 #endif
 
-#endif  // GUFO_MODELS_DEEPSEEK_V41_FLASH_ROCM_RESIDENT_API_H_
+#endif  // BAINOVA_MODELS_DEEPSEEK_V41_FLASH_ROCM_RESIDENT_API_H_

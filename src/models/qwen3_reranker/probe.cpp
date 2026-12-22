@@ -3,12 +3,12 @@
 #include <cctype>
 #include <filesystem>
 #include <fstream>
-#include <gufo/ext/json.hpp>
+#include <bainova/ext/json.hpp>
 #include <sstream>
 
 #include "src/models/qwen3_reranker/config.hpp"
 
-namespace gufo::models::qwen3_reranker {
+namespace bainova::models::qwen3_reranker {
 namespace {
 
 namespace fs = std::filesystem;
@@ -90,4 +90,4 @@ bool ResolveQwen3Reranker(std::string_view model_root, std::string* error) {
   return true;
 }
 
-}  // namespace gufo::models::qwen3_reranker
+}  // namespace bainova::models::qwen3_reranker

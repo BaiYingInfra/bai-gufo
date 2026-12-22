@@ -5,7 +5,7 @@
 
 #include "src/runtime/mem/ledger.hpp"
 
-namespace gufo::mem {
+namespace bainova::mem {
 
 std::size_t SegmentStride(const RegionShape& shape) noexcept {
   return shape.segment_stride ? shape.segment_stride
@@ -244,4 +244,4 @@ void StateReservation::Release() noexcept {
   bytes_ = 0;
 }
 
-}  // namespace gufo::mem
+}  // namespace bainova::mem

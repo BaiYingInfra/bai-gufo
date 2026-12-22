@@ -14,23 +14,23 @@ extern "C" {
 #include <cstring>
 #include <filesystem>
 #include <fstream>
-#include <gufo/ext/json.hpp>
-#include <gufo/ext/platform/library.hpp>
+#include <bainova/ext/json.hpp>
+#include <bainova/ext/platform/library.hpp>
 #include <iterator>
 #include <memory>
 #include <stdexcept>
 
 #include "config.hpp"
 
-namespace gufo::models::embedding_gemma2 {
+namespace bainova::models::embedding_gemma2 {
 namespace {
 // Thread-safe first-use loading preserves text/image/audio startup latency.
 // Hold handles before the typed symbols so every function pointer stays valid.
 struct FFmpegApi {
-  platform::Library avformat{GUFO_AVFORMAT_LIBRARY};
-  platform::Library avcodec{GUFO_AVCODEC_LIBRARY};
-  platform::Library avutil{GUFO_AVUTIL_LIBRARY};
-  platform::Library swscale{GUFO_SWSCALE_LIBRARY};
+  platform::Library avformat{BAINOVA_AVFORMAT_LIBRARY};
+  platform::Library avcodec{BAINOVA_AVCODEC_LIBRARY};
+  platform::Library avutil{BAINOVA_AVUTIL_LIBRARY};
+  platform::Library swscale{BAINOVA_SWSCALE_LIBRARY};
   decltype(&::avio_alloc_context) avio_alloc_context{
       reinterpret_cast<decltype(&::avio_alloc_context)>(
           avformat.Symbol("avio_alloc_context"))};
@@ -467,4 +467,4 @@ std::string FrameVideo(const std::vector<VideoFrame>& frames,
   }
   return text;
 }
-}  // namespace gufo::models::embedding_gemma2
+}  // namespace bainova::models::embedding_gemma2

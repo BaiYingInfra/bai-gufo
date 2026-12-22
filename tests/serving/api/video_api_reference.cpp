@@ -23,7 +23,7 @@
 #include "src/formats/json/cpp/json.hpp"
 #include "src/serving/api/multipart.hpp"
 
-namespace gufo::server::video_api_reference {
+namespace bainova::server::video_api_reference {
 namespace {
 
 std::optional<int> ResolveDurationFrames(std::string_view seconds,
@@ -173,16 +173,16 @@ std::optional<json::Value> ParseMultipartBody(
       [&](const MultipartField& field) {
         const std::string field_name(field.name);
         const std::string_view content = field.content;
-        if (field_name == "gufo" && !field.has_filename) {
+        if (field_name == "bainova" && !field.has_filename) {
           try {
             json::Value extension = json::parse(std::string(content));
             if (!extension.is_object()) {
-              *error = "multipart 'gufo' field must contain a JSON object";
+              *error = "multipart 'bainova' field must contain a JSON object";
               return false;
             }
             result[field_name] = std::move(extension);
           } catch (const std::exception&) {
-            *error = "multipart 'gufo' field must contain valid JSON";
+            *error = "multipart 'bainova' field must contain valid JSON";
             return false;
           }
         } else if (field.has_filename && binary_fields != nullptr &&
@@ -350,17 +350,17 @@ HttpResponse CreateVideo(const HttpRequest& request, VideoJobService& service) {
   std::optional<int> frames;
   std::optional<int> selected_frame;
   bool preset_explicit = false;
-  if (const json::Value* extension = body.find("gufo")) {
+  if (const json::Value* extension = body.find("bainova")) {
     if (!extension->is_object() ||
         !HasOnlyMembers(*extension, {"preset", "seed", "frames",
                                      "output_format", "selected_frame"})) {
       return Error(400, "Bad Request",
-                   "'gufo' must contain only supported video options",
+                   "'bainova' must contain only supported video options",
                    "invalid_strix_options");
     }
     if (extension->contains("preset")) {
       if (!extension->find("preset")->is_string()) {
-        return Error(400, "Bad Request", "'gufo.preset' must be a string",
+        return Error(400, "Bad Request", "'bainova.preset' must be a string",
                      "invalid_preset");
       }
       preset = extension->member_str("preset");
@@ -368,7 +368,7 @@ HttpResponse CreateVideo(const HttpRequest& request, VideoJobService& service) {
     }
     if (extension->contains("output_format") &&
         !extension->find("output_format")->is_string()) {
-      return Error(400, "Bad Request", "'gufo.output_format' must be a string",
+      return Error(400, "Bad Request", "'bainova.output_format' must be a string",
                    "invalid_output_format");
     }
     output_format = extension->member_str("output_format", output_format);
@@ -376,7 +376,7 @@ HttpResponse CreateVideo(const HttpRequest& request, VideoJobService& service) {
       const auto parsed = JsonUnsigned(extension->find("seed"));
       if (!parsed.has_value()) {
         return Error(400, "Bad Request",
-                     "'gufo.seed' must be a non-negative exact integer",
+                     "'bainova.seed' must be a non-negative exact integer",
                      "invalid_seed");
       }
       seed = *parsed;
@@ -385,7 +385,7 @@ HttpResponse CreateVideo(const HttpRequest& request, VideoJobService& service) {
       frames = JsonFrame(extension->find("frames"));
       if (!frames.has_value()) {
         return Error(400, "Bad Request",
-                     "'gufo.frames' must be a positive legal frame count",
+                     "'bainova.frames' must be a positive legal frame count",
                      "invalid_frames");
       }
     }
@@ -393,14 +393,14 @@ HttpResponse CreateVideo(const HttpRequest& request, VideoJobService& service) {
       selected_frame = JsonFrame(extension->find("selected_frame"));
       if (!selected_frame.has_value()) {
         return Error(400, "Bad Request",
-                     "'gufo.selected_frame' must be a non-negative integer",
+                     "'bainova.selected_frame' must be a non-negative integer",
                      "invalid_selected_frame");
       }
     }
   }
   if (preset_explicit && !model_preset.empty() && preset != model_preset) {
     return Error(400, "Bad Request",
-                 "model alias and 'gufo.preset' must select the same preset",
+                 "model alias and 'bainova.preset' must select the same preset",
                  "preset_model_mismatch");
   }
 
@@ -427,7 +427,7 @@ HttpResponse CreateVideo(const HttpRequest& request, VideoJobService& service) {
     }
   } else {
     return Error(400, "Bad Request",
-                 "'gufo.output_format' must be 'mp4' or 'ppm'",
+                 "'bainova.output_format' must be 'mp4' or 'ppm'",
                  "invalid_output_format");
   }
   std::string parameter_error;
@@ -436,7 +436,7 @@ HttpResponse CreateVideo(const HttpRequest& request, VideoJobService& service) {
   }
   if (parameters->frames != *duration_frames) {
     return Error(400, "Bad Request",
-                 "'gufo.frames' must match the aligned 'seconds' duration",
+                 "'bainova.frames' must match the aligned 'seconds' duration",
                  "invalid_frames");
   }
 
@@ -739,4 +739,4 @@ HttpResponse HandleVideoApiRequest(const HttpRequest& request,
                "method_not_allowed");
 }
 
-}  // namespace gufo::server::video_api_reference
+}  // namespace bainova::server::video_api_reference

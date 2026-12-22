@@ -1,8 +1,8 @@
-#ifndef GUFO_MODELS_EMBEDDING_GEMMA2_NPU_AUDIO_NPU_HPP_
-#define GUFO_MODELS_EMBEDDING_GEMMA2_NPU_AUDIO_NPU_HPP_
+#ifndef BAINOVA_MODELS_EMBEDDING_GEMMA2_NPU_AUDIO_NPU_HPP_
+#define BAINOVA_MODELS_EMBEDDING_GEMMA2_NPU_AUDIO_NPU_HPP_
 
 // The EmbeddingGemma 2 audio tower (Gemma4 conformer) on the XDNA NPU: the
-// linear layers on gufo::npu::BfpGemm, the subsampling convolutions, norms,
+// linear layers on bainova::npu::BfpGemm, the subsampling convolutions, norms,
 // chunked local attention and the light convolution on the CPU. Arithmetic
 // follows hip/audio_runtime.hip.
 
@@ -11,15 +11,15 @@
 #include <string>
 #include <vector>
 
-#include "gufo/ext/experimental/npu.hpp"
+#include "bainova/ext/experimental/npu.hpp"
 #include "src/models/embedding_gemma2/audio_processor.hpp"
 
-namespace gufo::models::embedding_gemma2::npu {
+namespace bainova::models::embedding_gemma2::npu {
 
 class AudioTower {
 public:
   /// Uploads the tower's weights from `model_dir` into `gemm`'s arena.
-  AudioTower(gufo::npu::BfpGemm& gemm, const std::string& model_dir);
+  AudioTower(bainova::npu::BfpGemm& gemm, const std::string& model_dir);
   ~AudioTower();
   AudioTower(const AudioTower&) = delete;
   AudioTower& operator=(const AudioTower&) = delete;
@@ -35,6 +35,6 @@ private:
   std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace gufo::models::embedding_gemma2::npu
+}  // namespace bainova::models::embedding_gemma2::npu
 
-#endif  // GUFO_MODELS_EMBEDDING_GEMMA2_NPU_AUDIO_NPU_HPP_
+#endif  // BAINOVA_MODELS_EMBEDDING_GEMMA2_NPU_AUDIO_NPU_HPP_

@@ -26,13 +26,13 @@
 #include <utility>
 #include <vector>
 
-#include <gufo/ext/mapped_prefetch.hpp>
-#include <gufo/ext/platform/mapped_file.hpp>
-#include <gufo/ext/experimental/arch.hpp>
+#include <bainova/ext/mapped_prefetch.hpp>
+#include <bainova/ext/platform/mapped_file.hpp>
+#include <bainova/ext/experimental/arch.hpp>
 #include "src/models/minimax_h3/prompt_encoder.hpp"
 #include "src/models/minimax_h3/prompt_encoder_ops.hip.hpp"
 
-namespace gufo::minimax_h3 {
+namespace bainova::minimax_h3 {
 namespace {
 
 using Clock = std::chrono::steady_clock;
@@ -104,7 +104,7 @@ bool ValidateTarget(int* device, std::string* error) {
     SetError(error, HipError("hipGetDeviceProperties", status));
     return false;
   }
-  if (!gufo::hip::IsRdna35(properties.gcnArchName) ||
+  if (!bainova::hip::IsRdna35(properties.gcnArchName) ||
       properties.integrated == 0) {
     SetError(error,
              "MiniMax H3 prompt encoder supports only integrated RDNA 3.5 "
@@ -1400,6 +1400,6 @@ bool EncodePromptMultimodal(const ModelInventory& inventory,
   return ok;
 }
 
-}  // namespace gufo::minimax_h3
+}  // namespace bainova::minimax_h3
 
 #endif

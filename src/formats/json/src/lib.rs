@@ -1,6 +1,6 @@
 //! The JSON parser, a value tree built from its events and a writer that
 //! spells values as C++ `json::Value::dump` does, for Rust callers; and the
-//! C interface of the parser, from whose events `gufo::json::parse`
+//! C interface of the parser, from whose events `bainova::json::parse`
 //! (src/formats/json/cpp/json.cpp) builds its values.
 #![deny(unsafe_code)]
 #![deny(clippy::undocumented_unsafe_blocks)]
@@ -14,14 +14,14 @@ mod write_abi;
 pub use parse::{Event, Failure, MAX_DEPTH, Sink, Stopped, parse};
 pub use value::{Limits, Number, Object, Value, ValueError, parse_value};
 pub use write::{Numbers, Spacing, Style, dump, tojson, write};
-pub use write_abi::{GUFO_JSON_DUMP_AS_PARSED, GUFO_JSON_DUMP_SPACED, gufo_json_dump};
+pub use write_abi::{BAINOVA_JSON_DUMP_AS_PARSED, BAINOVA_JSON_DUMP_SPACED, bainova_json_dump};
 
-use gufo_ffi::guard_or;
+use bainova_ffi::guard_or;
 use std::ffi::{c_int, c_void};
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum GufoJsonParse {
+pub enum BainovaJsonParse {
     Complete = 0,
     Rejected = 1,
     NoMemory = 2,
@@ -31,7 +31,7 @@ pub enum GufoJsonParse {
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum GufoJsonKind {
+pub enum BainovaJsonKind {
     Null = 0,
     False = 1,
     True = 2,
@@ -46,40 +46,40 @@ pub enum GufoJsonKind {
 /// One event, valid during the callback only; `text` is null when `len` is 0.
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
-pub struct GufoJsonEvent {
-    pub kind: GufoJsonKind,
+pub struct BainovaJsonEvent {
+    pub kind: BainovaJsonKind,
     pub number: f64,
     pub text: *const u8,
     pub len: usize,
 }
 
 /// Takes one event; returns nonzero to stop.
-pub type GufoJsonEventFn =
-    unsafe extern "C" fn(context: *mut c_void, event: *const GufoJsonEvent) -> c_int;
-pub type GufoJsonBytesFn = unsafe extern "C" fn(context: *mut c_void, data: *const u8, len: usize);
+pub type BainovaJsonEventFn =
+    unsafe extern "C" fn(context: *mut c_void, event: *const BainovaJsonEvent) -> c_int;
+pub type BainovaJsonBytesFn = unsafe extern "C" fn(context: *mut c_void, data: *const u8, len: usize);
 
 /// The caller's event callback, which it allows to be called with `context`
 /// until the parse returns.
 struct Callback {
     context: *mut c_void,
-    event: GufoJsonEventFn,
+    event: BainovaJsonEventFn,
 }
 
 impl Sink for Callback {
     #[allow(unsafe_code)]
     fn event(&mut self, event: Event<'_>) -> Result<(), Stopped> {
         let (kind, number, text): (_, _, &[u8]) = match event {
-            Event::Null => (GufoJsonKind::Null, 0.0, &[]),
-            Event::Bool(false) => (GufoJsonKind::False, 0.0, &[]),
-            Event::Bool(true) => (GufoJsonKind::True, 0.0, &[]),
-            Event::Number(value, token) => (GufoJsonKind::Number, value, token),
-            Event::String(bytes) => (GufoJsonKind::String, 0.0, bytes),
-            Event::Key(bytes) => (GufoJsonKind::Key, 0.0, bytes),
-            Event::BeginArray => (GufoJsonKind::BeginArray, 0.0, &[]),
-            Event::BeginObject => (GufoJsonKind::BeginObject, 0.0, &[]),
-            Event::End => (GufoJsonKind::End, 0.0, &[]),
+            Event::Null => (BainovaJsonKind::Null, 0.0, &[]),
+            Event::Bool(false) => (BainovaJsonKind::False, 0.0, &[]),
+            Event::Bool(true) => (BainovaJsonKind::True, 0.0, &[]),
+            Event::Number(value, token) => (BainovaJsonKind::Number, value, token),
+            Event::String(bytes) => (BainovaJsonKind::String, 0.0, bytes),
+            Event::Key(bytes) => (BainovaJsonKind::Key, 0.0, bytes),
+            Event::BeginArray => (BainovaJsonKind::BeginArray, 0.0, &[]),
+            Event::BeginObject => (BainovaJsonKind::BeginObject, 0.0, &[]),
+            Event::End => (BainovaJsonKind::End, 0.0, &[]),
         };
-        let event = GufoJsonEvent {
+        let event = BainovaJsonEvent {
             kind,
             number,
             // An empty buffer's pointer may dangle; C++ gets null instead.
@@ -105,29 +105,29 @@ impl Sink for Callback {
 /// returns.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_json_parse(
+pub unsafe extern "C" fn bainova_json_parse(
     data: *const u8,
     len: usize,
-    event: Option<GufoJsonEventFn>,
-    error: Option<GufoJsonBytesFn>,
+    event: Option<BainovaJsonEventFn>,
+    error: Option<BainovaJsonBytesFn>,
     context: *mut c_void,
-) -> GufoJsonParse {
-    guard_or(GufoJsonParse::Internal, || {
+) -> BainovaJsonParse {
+    guard_or(BainovaJsonParse::Internal, || {
         // SAFETY: the caller guarantees `len` readable bytes.
-        let text = unsafe { gufo_ffi::input(data, len) }?;
+        let text = unsafe { bainova_ffi::input(data, len) }?;
         let event = event?;
         Some(match parse::parse(text, &mut Callback { context, event }) {
-            Ok(()) => GufoJsonParse::Complete,
+            Ok(()) => BainovaJsonParse::Complete,
             Err(Failure::Rejected(reason)) => {
                 if let Some(error) = error {
                     // SAFETY: the caller allows calling `error` with
                     // `context`; `reason` is static.
                     unsafe { error(context, reason.as_ptr(), reason.len()) };
                 }
-                GufoJsonParse::Rejected
+                BainovaJsonParse::Rejected
             }
-            Err(Failure::NoMemory) => GufoJsonParse::NoMemory,
-            Err(Failure::Stopped) => GufoJsonParse::Stopped,
+            Err(Failure::NoMemory) => BainovaJsonParse::NoMemory,
+            Err(Failure::Stopped) => BainovaJsonParse::Stopped,
         })
     })
 }
@@ -139,7 +139,7 @@ mod tests {
 
     #[derive(Default)]
     struct Seen {
-        kinds: Vec<GufoJsonKind>,
+        kinds: Vec<BainovaJsonKind>,
         texts: Vec<Vec<u8>>,
         numbers: Vec<f64>,
         null_text: usize,
@@ -152,7 +152,7 @@ mod tests {
         unsafe { &mut *context.cast::<Seen>() }
     }
 
-    unsafe extern "C" fn record(context: *mut c_void, event: *const GufoJsonEvent) -> c_int {
+    unsafe extern "C" fn record(context: *mut c_void, event: *const BainovaJsonEvent) -> c_int {
         let seen = seen(context);
         if seen.stop_at == Some(seen.kinds.len()) {
             return 1;
@@ -177,10 +177,10 @@ mod tests {
         seen(context).error = unsafe { std::slice::from_raw_parts(data, len) }.to_vec();
     }
 
-    fn run(text: &[u8], seen: &mut Seen) -> GufoJsonParse {
+    fn run(text: &[u8], seen: &mut Seen) -> BainovaJsonParse {
         let context = std::ptr::from_mut(seen).cast();
         // SAFETY: `text` and `seen` outlive the call.
-        unsafe { gufo_json_parse(text.as_ptr(), text.len(), Some(record), Some(error), context) }
+        unsafe { bainova_json_parse(text.as_ptr(), text.len(), Some(record), Some(error), context) }
     }
 
     #[test]
@@ -188,9 +188,9 @@ mod tests {
         let mut seen = Seen::default();
         assert_eq!(
             run(br#"{"a":[1.5,"",true,false,null,"\n"]}"#, &mut seen),
-            GufoJsonParse::Complete
+            BainovaJsonParse::Complete
         );
-        use GufoJsonKind::*;
+        use BainovaJsonKind::*;
         assert_eq!(
             seen.kinds,
             [BeginObject, Key, BeginArray, Number, String, True, False, Null, String, End, End]
@@ -204,12 +204,12 @@ mod tests {
     #[test]
     fn rejection_reason_and_stop() {
         let mut seen = Seen::default();
-        assert_eq!(run(b"[1,]", &mut seen), GufoJsonParse::Rejected);
+        assert_eq!(run(b"[1,]", &mut seen), BainovaJsonParse::Rejected);
         assert_eq!(seen.error, b"bad number");
         let mut seen = Seen { stop_at: Some(1), ..Seen::default() };
-        assert_eq!(run(b"[1]", &mut seen), GufoJsonParse::Stopped);
+        assert_eq!(run(b"[1]", &mut seen), BainovaJsonParse::Stopped);
         assert!(seen.error.is_empty());
-        assert_eq!(seen.kinds, [GufoJsonKind::BeginArray]);
+        assert_eq!(seen.kinds, [BainovaJsonKind::BeginArray]);
     }
 
     #[test]
@@ -233,7 +233,7 @@ mod tests {
         }
         text.push(']');
         let mut seen = Seen::default();
-        assert_eq!(run(text.as_bytes(), &mut seen), GufoJsonParse::Complete);
+        assert_eq!(run(text.as_bytes(), &mut seen), BainovaJsonParse::Complete);
         let texts: Vec<String> =
             seen.texts.iter().map(|t| String::from_utf8(t.clone()).unwrap()).collect();
         assert_eq!(texts, expected);
@@ -247,17 +247,17 @@ mod tests {
         // which the function rejects before reading.
         unsafe {
             assert_eq!(
-                gufo_json_parse(std::ptr::null(), 1, Some(record), None, context),
-                GufoJsonParse::Internal
+                bainova_json_parse(std::ptr::null(), 1, Some(record), None, context),
+                BainovaJsonParse::Internal
             );
             assert_eq!(
-                gufo_json_parse(b"1".as_ptr(), 1, None, None, context),
-                GufoJsonParse::Internal
+                bainova_json_parse(b"1".as_ptr(), 1, None, None, context),
+                BainovaJsonParse::Internal
             );
             // An empty text without a pointer is a valid, if empty, input.
             assert_eq!(
-                gufo_json_parse(std::ptr::null(), 0, Some(record), None, context),
-                GufoJsonParse::Rejected
+                bainova_json_parse(std::ptr::null(), 0, Some(record), None, context),
+                BainovaJsonParse::Rejected
             );
         }
     }

@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace gufo::core {
+namespace bainova::core {
 class GgufReader;
 }
 
@@ -32,7 +32,7 @@ struct TokenizerData {
 
 /// Reads the tokenizer metadata of an opened GGUF. False and *error on
 /// failure.
-[[nodiscard]] bool ReadTokenizerData(const gufo::core::GgufReader& reader,
+[[nodiscard]] bool ReadTokenizerData(const bainova::core::GgufReader& reader,
                                      TokenizerData* out, std::string* error);
 
 /// Opens the GGUF at `path` and reads its tokenizer metadata. False and

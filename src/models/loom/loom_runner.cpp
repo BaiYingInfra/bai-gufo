@@ -1,28 +1,28 @@
-// Loom model packages as Gufo text models.
+// Loom model packages as Bainova text models.
 //
 // A fetched Loom package (model.json, its compiled programs and parameters)
-// runs through Gufo's ordinary step contract, TextModelRunner. Gufo's server,
+// runs through Bainova's ordinary step contract, TextModelRunner. Bainova's server,
 // scheduler, component cache, sampler policy and parsers stay in charge; Loom
 // supplies the model's kernels, chat program, tokenizer, output parser and
 // drafter through libloom_text_embed:
 //
-// - Each Gufo session slot is one resident Loom row. Gufo decides which
+// - Each Bainova session slot is one resident Loom row. Bainova decides which
 //   sessions step together; one decode batch is one packed Loom epoch, and a
 //   package with a drafter decodes several verified tokens per step.
-// - Gufo's component cache keeps Loom row checkpoints: a capture pins the
+// - Bainova's component cache keeps Loom row checkpoints: a capture pins the
 //   row's exact state on device (pages shared copy-on-write), a restore puts
 //   it into any row, and evicting the cache entry releases it.
 // - Output is read with the package's own chat program, as loom-serve reads
-//   it, and streamed to Gufo in one canonical markup: reasoning inside
+//   it, and streamed to Bainova in one canonical markup: reasoning inside
 //   <think>...</think>, answers as text, tool calls as <tool_call> JSON
-//   blocks. Gufo's parsers then serve every endpoint for every architecture.
+//   blocks. Bainova's parsers then serve every endpoint for every architecture.
 //
 // Sampling runs on device with the package's sampler (temperature, top-k,
-// top-p, seed). Gufo's grammar constraints, logprobs, min-p and penalties need
+// top-p, seed). Bainova's grammar constraints, logprobs, min-p and penalties need
 // the logit row, which a package that declares "llm.logits" returns when it is
 // loaded with the capability (always, when it declares it): a request that
 // needs them is marked "logits": true for the package, every selection of its
-// row leaves the full row, and the token is chosen here with Gufo's
+// row leaves the full row, and the token is chosen here with Bainova's
 // SamplerState and fed back through the epoch (decode_batch_tokens). Every
 // other request, and every package without the capability, keeps the device
 // path unchanged.
@@ -32,7 +32,7 @@
 #include "loom_dialect.hpp"
 #include "loom_source.hpp"
 
-namespace gufo::loom {
+namespace bainova::loom {
 namespace {
 
 // ---------------------------------------------------------------- state ---
@@ -165,7 +165,7 @@ public:
                      : ("'" + DecodeLocked(close_tokens_) + "'").c_str(),
                  source);
     if (model_->logits().enabled) {
-      // Host sampling applies Gufo's grammars to the model's own tokens, so
+      // Host sampling applies Bainova's grammars to the model's own tokens, so
       // they must be written in the dialect the model speaks, which the
       // package's llm_config.json names. Without it, tool grammars stay off.
       if (model_->chat_config()) {
@@ -257,7 +257,7 @@ public:
   }
 
   // The host cache's metadata: its fixed share, and the token history each
-  // retained checkpoint keeps (Gufo charges about four bytes per token), so
+  // retained checkpoint keeps (Bainova charges about four bytes per token), so
   // long contexts in every session do not exhaust it.
   [[nodiscard]] std::size_t MetadataBytes() const {
     return kHostCacheBytes + kCheckpoints * std::size_t{max_context_} * 8;
@@ -291,7 +291,7 @@ public:
         loom_text_embed_vocabulary_size(model_->embed()));
   }
 
-  // Gufo binds a grammar to every tool request; the package samples on
+  // Bainova binds a grammar to every tool request; the package samples on
   // device, so the grammar is released (see Unconstrain).
   [[nodiscard]] std::shared_ptr<const sampling::ConstraintVocabulary>
   BuildConstraintVocabulary() const override {
@@ -335,7 +335,7 @@ public:
   }
 
   // Renders `request` with the package's chat program; with `next_turn`, also
-  // renders the next turn to find the stable cache prefix. Gufo asks for the
+  // renders the next turn to find the stable cache prefix. Bainova asks for the
   // initial output state right after preparing the same request, so the
   // prompt's reasoning state is remembered by body: each render of a long
   // conversation tokenizes all of it under the model mutex.
@@ -351,7 +351,7 @@ public:
                                               body.size(), tokens.data(),
                                               tokens.size(), &count, &handle);
     if (status != 0 && request.reasoning.effort.has_value()) {
-      // A package without this effort level: Gufo's other runners ignore
+      // A package without this effort level: Bainova's other runners ignore
       // an effort they do not support, so render without it.
       body = ChatBody(model_->info().model_id, request, false);
       status = loom_text_embed_chat_prepare(model_->embed(), body.data(),
@@ -408,7 +408,7 @@ public:
     }
     // The next turn renders this conversation plus the answer and a new user
     // message. Where that rendering departs from this prompt, the assistant
-    // framing begins: Gufo checkpoints before it so the next turn reuses all
+    // framing begins: Bainova checkpoints before it so the next turn reuses all
     // earlier work, whatever the package's template.
     std::size_t stable = 0;
     // Other sessions decode between the two renders: each of a long
@@ -467,7 +467,7 @@ public:
   }
 
   // Reasoning budgets are enforced here, with the package's own close marker
-  // (any tokenizer); Gufo's token-tag budget is not used.
+  // (any tokenizer); Bainova's token-tag budget is not used.
   [[nodiscard]] ReasoningTags ReasoningBudgetTags() const override {
     return {"", "", {}};
   }
@@ -475,7 +475,7 @@ public:
   // counts reasoning from a prompt-opened reasoning block.
   [[nodiscard]] ext::InitialOutputState InitialOutputState(
       const ext::ChatRequest& request) const override {
-    // Gufo also asks with no messages (its defaults at load); some chat
+    // Bainova also asks with no messages (its defaults at load); some chat
     // programs refuse a chat without a user turn, so render a placeholder.
     std::optional<ext::ChatRequest> placeholder;
     if (request.messages.empty()) {
@@ -564,7 +564,7 @@ public:
   [[nodiscard]] std::unique_ptr<ext::ComponentCacheResources>
   CreateComponentCacheResources(cache::ResourceLedger& ledger,
                                 std::size_t) const override {
-    // One ledger block per retainable checkpoint: when Gufo's cache holds
+    // One ledger block per retainable checkpoint: when Bainova's cache holds
     // kCheckpoints entries, a new capture makes it evict one first.
     if (images_)
       return CreateImageCacheResources(ledger);
@@ -596,7 +596,7 @@ public:
           const std::span<std::byte> bytes(payload->bytes);
           return {bytes,
                   [reservation, payload] {
-                    // Gufo reads a payload through its owner: alias the
+                    // Bainova reads a payload through its owner: alias the
                     // bytes, keeping the whole payload (and checkpoint) alive.
                     return cache::Payload::Committed(
                         reservation->Convert(),
@@ -616,14 +616,14 @@ public:
     return resources;
   }
 
-  // Image mode: payloads are host bytes charged to Gufo's ledger.
+  // Image mode: payloads are host bytes charged to Bainova's ledger.
   std::unique_ptr<ext::ComponentCacheResources> CreateImageCacheResources(
       cache::ResourceLedger& ledger) const {
     auto resources = std::make_unique<ext::ComponentCacheResources>();
     resources->adapter = std::make_unique<LoomAdapter>(model_, rows_, images_);
     resources->stream = [] { return std::make_unique<NullStream>(); };
     // The budget is committed up front as ledger blocks (private-state
-    // blocks and page-chunk blocks), as Gufo's cache expects; each capture
+    // blocks and page-chunk blocks), as Bainova's cache expects; each capture
     // claims a free block and allocates its host bytes.
     struct Block {
       cache::ResourceCharge pool;
@@ -746,7 +746,7 @@ public:
                    loom_text_embed_row_position(embed, loom.row()) +
                    (loom.slot->deferred >= 0 ? 1 : 0);
                actual != offset) {
-      // The row cannot be rewound: its state must end exactly where Gufo
+      // The row cannot be rewound: its state must end exactly where Bainova
       // continues the prompt.
       throw std::logic_error("loom row holds " + std::to_string(actual) +
                              " tokens, continued at " + std::to_string(offset));
@@ -885,7 +885,7 @@ public:
     return std::move(steps.front());
   }
 
-  // One packed epoch for every session Gufo batches; drafted when the
+  // One packed epoch for every session Bainova batches; drafted when the
   // package has a drafter. After the epoch each row's next selection is
   // known, so a response that ends here releases its withheld output (tool
   // calls) with its last token. Requests that sample on the host (logits)
@@ -894,7 +894,7 @@ public:
   // batch split into hosted and device epochs reports each one, and a row
   // that ran no epoch (stopped, forced, out of budget) keeps the serial
   // default. The embed API returns no plan of its own, so this is the
-  // cohort Gufo submitted in one successful call, not a device measurement.
+  // cohort Bainova submitted in one successful call, not a device measurement.
   [[nodiscard]] std::vector<ext::TextDecodeStep> DecodeBatch(
       std::span<const ext::TextRunnerDecode> decodes) const override {
     std::vector<ext::TextDecodeStep> steps(decodes.size());
@@ -928,7 +928,7 @@ public:
         if (CloseReasoningLocked(loom, steps[i], remaining))
           continue;
         if (const auto forced = sampler.ForcedToken()) {
-          // Gufo's reasoning budget forces this token in place of the
+          // Bainova's reasoning budget forces this token in place of the
           // row's own selection.
           steps[i].selections.push_back(
               {.token = *forced, .piece = PieceLocked(loom, *forced)});
@@ -1084,7 +1084,7 @@ private:
   }
 
   // Releases the request's grammar once: the package samples on device, so
-  // Gufo's token masks cannot apply; the package's parser reads the output.
+  // Bainova's token masks cannot apply; the package's parser reads the output.
   static void Unconstrain(LoomState& loom, sampling::SamplerState& sampler) {
     if (!loom.unconstrained) {
       sampler = sampler.WithoutConstraint();
@@ -1344,7 +1344,7 @@ private:
     loom.piece = OutputLocked(loom, raw, false);
     // The prompt opened reasoning and the model closed it at once: the
     // output reader consumed the close as framing, so restore it for
-    // Gufo's parser, which reads this response as reasoning until a close.
+    // Bainova's parser, which reads this response as reasoning until a close.
     if (!loom.emitted && !loom.piece.empty()) {
       loom.emitted = true;
       if (loom.reasoning && !loom.piece.starts_with("<think>") &&
@@ -1665,28 +1665,28 @@ std::shared_ptr<ext::TextModelRunner> CreateLoomRunner(
 }
 
 }  // namespace
-}  // namespace gufo::loom
+}  // namespace bainova::loom
 
-void loom_text_provider_register(gufo::ext::Registry& registry) {
+void loom_text_provider_register(bainova::ext::Registry& registry) {
   registry.AddProvider(
-      gufo::ext::generated::extension_loom::kProvider_loom_text);
+      bainova::ext::generated::extension_loom::kProvider_loom_text);
   registry.AddTextProvider({
       .id = "loom-text",
-      .probe = &gufo::loom::ProbeLoomText,
-      .create = &gufo::loom::CreateLoomRunner,
+      .probe = &bainova::loom::ProbeLoomText,
+      .create = &bainova::loom::CreateLoomRunner,
   });
   // Every loom-fun package installs by its repository.
   registry.AddModelSource({
-      .owner = std::string(gufo::loom::source::kOwner),
+      .owner = std::string(bainova::loom::source::kOwner),
       .provider = "loom-text",
       .resolve =
-          [](std::string_view repo, const gufo::ext::ModelSourceHub& hub) {
-            return gufo::loom::source::Resolve(repo, hub,
-                                               gufo::loom::kRuntimeSdk);
+          [](std::string_view repo, const bainova::ext::ModelSourceHub& hub) {
+            return bainova::loom::source::Resolve(repo, hub,
+                                               bainova::loom::kRuntimeSdk);
           },
   });
 }
 
-void loom_register(gufo::ext::Registry& registry) {
+void loom_register(bainova::ext::Registry& registry) {
   (void)registry;
 }

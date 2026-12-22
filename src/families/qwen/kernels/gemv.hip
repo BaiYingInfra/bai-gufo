@@ -13,7 +13,7 @@
 #include "src/families/qwen/hip_common/gemm_route.hpp"
 #include "src/families/qwen/kernels/ops/gemm.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 
 template<std::uint32_t WavesPerBlock>
 __launch_bounds__(WavesPerBlock * 32, 4) __global__
@@ -194,5 +194,5 @@ void LaunchGEMV(const void* A, core::GgmlType a_type, const float* x, float* y,
   }
 }
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 #endif

@@ -1,5 +1,5 @@
-#ifndef GUFO_TESTS_QWEN38_FLASH_NEXT_SPLIT_PLAN_HPP_
-#define GUFO_TESTS_QWEN38_FLASH_NEXT_SPLIT_PLAN_HPP_
+#ifndef BAINOVA_TESTS_QWEN38_FLASH_NEXT_SPLIT_PLAN_HPP_
+#define BAINOVA_TESTS_QWEN38_FLASH_NEXT_SPLIT_PLAN_HPP_
 
 #include <algorithm>
 #include <cstdint>
@@ -9,7 +9,7 @@
 #include "src/families/qwen/qwen4exp_engine/engine.hpp"
 #include "src/families/qwen/qwen4exp_engine/rocm/kernels.hpp"
 
-namespace gufo::test {
+namespace bainova::test {
 
 /// Where a reference session splits a prompt so that each checkpoint it is
 /// compared with ends a pass, and every other pass is the one the checked
@@ -60,6 +60,6 @@ inline std::vector<std::uint32_t> SplitPlan(
   return splits;
 }
 
-}  // namespace gufo::test
+}  // namespace bainova::test
 
-#endif  // GUFO_TESTS_QWEN38_FLASH_NEXT_SPLIT_PLAN_HPP_
+#endif  // BAINOVA_TESTS_QWEN38_FLASH_NEXT_SPLIT_PLAN_HPP_

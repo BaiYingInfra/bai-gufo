@@ -1,8 +1,8 @@
-#ifndef GUFO_SERVING_MEDIA_MEDIA_SERVE_LAUNCH_HPP_
-#define GUFO_SERVING_MEDIA_MEDIA_SERVE_LAUNCH_HPP_
+#ifndef BAINOVA_SERVING_MEDIA_MEDIA_SERVE_LAUNCH_HPP_
+#define BAINOVA_SERVING_MEDIA_MEDIA_SERVE_LAUNCH_HPP_
 
-// `gufo serve audio-generation`, `gufo serve frame-postprocess` and
-// `gufo serve object-generation`: the experimental media modalities, run by
+// `bainova serve audio-generation`, `bainova serve frame-postprocess` and
+// `bainova serve object-generation`: the experimental media modalities, run by
 // `RunServer` (src/serving/launch/serve_launch.hpp).
 #include <cstdint>
 #include <filesystem>
@@ -14,7 +14,7 @@
 #include "src/serving/launch/serve_config.hpp"
 #include "src/serving/media/media_service.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
 struct MediaServeConfig {
   MediaCapability capability = MediaCapability::kAudioGeneration;
@@ -24,7 +24,7 @@ struct MediaServeConfig {
   std::vector<std::string> served_model_names;
 };
 
-/// The `gufo serve` subcommand of a capability, for example
+/// The `bainova serve` subcommand of a capability, for example
 /// "audio-generation".
 [[nodiscard]] std::string_view MediaSubcommand(MediaCapability capability);
 
@@ -36,6 +36,6 @@ class ServeLaunchContext;
 std::optional<ServeResult> LaunchMediaServer(ServeLaunchContext& context,
                                              MediaServeConfig& config);
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 
-#endif  // GUFO_SERVING_MEDIA_MEDIA_SERVE_LAUNCH_HPP_
+#endif  // BAINOVA_SERVING_MEDIA_MEDIA_SERVE_LAUNCH_HPP_

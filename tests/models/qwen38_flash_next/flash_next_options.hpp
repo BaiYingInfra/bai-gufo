@@ -8,10 +8,10 @@ namespace qwen38_flash_next_test {
 
 /// `options` for the shared engine, bound to Flash-Next: its ModelTraits and
 /// operator table.
-inline gufo::models::qwen4exp::ModelOptions FlashNext(
-    gufo::models::qwen4exp::ModelOptions options) {
-  options.traits = &gufo::models::qwen38_flash_next::Traits();
-  options.ops = &gufo::models::qwen38_flash_next::rocm::Ops();
+inline bainova::models::qwen4exp::ModelOptions FlashNext(
+    bainova::models::qwen4exp::ModelOptions options) {
+  options.traits = &bainova::models::qwen38_flash_next::Traits();
+  options.ops = &bainova::models::qwen38_flash_next::rocm::Ops();
   return options;
 }
 

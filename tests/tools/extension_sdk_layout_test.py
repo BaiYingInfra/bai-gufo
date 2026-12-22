@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""The staged extension SDK exposes Gufo's internal headers only as gufo/ext/internal.
+"""The staged extension SDK exposes Bainova's internal headers only as bainova/ext/internal.
 
 Run with the CMake binary directory whose `sdk/` was staged by
-cmake/GufoExtensionSdk.cmake.
+cmake/BainovaExtensionSdk.cmake.
 """
 
 import hashlib
@@ -17,7 +17,7 @@ SRC_INCLUDE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*"src/', re.MULTILINE)
 
 
 def surface():
-    lines = (ROOT / "include/gufo/ext/SURFACE").read_text(encoding="utf-8").splitlines()
+    lines = (ROOT / "include/bainova/ext/SURFACE").read_text(encoding="utf-8").splitlines()
     return [line for line in lines if line and not line.startswith("#")]
 
 
@@ -26,7 +26,7 @@ class ExtensionSdkLayoutTest(unittest.TestCase):
         if BUILD_DIR is None:
             self.skipTest("supply the CMake binary directory that staged sdk/")
         self.sdk = BUILD_DIR / "sdk"
-        self.assertTrue((self.sdk / "include/gufo/ext").is_dir(), f"no staged SDK in {self.sdk}")
+        self.assertTrue((self.sdk / "include/bainova/ext").is_dir(), f"no staged SDK in {self.sdk}")
 
     def test_staged_headers_never_include_src_paths(self):
         offenders = [path.relative_to(self.sdk).as_posix()
@@ -35,14 +35,14 @@ class ExtensionSdkLayoutTest(unittest.TestCase):
                          path.read_text(encoding="utf-8", errors="replace"))]
         self.assertEqual(offenders, [])
 
-    def test_internal_headers_move_under_gufo_ext_internal_with_stubs(self):
+    def test_internal_headers_move_under_bainova_ext_internal_with_stubs(self):
         for header in (entry for entry in surface() if not entry.startswith("include/")):
             with self.subTest(header=header):
-                internal = self.sdk / "include/gufo/ext/internal" / header.removeprefix("src/")
+                internal = self.sdk / "include/bainova/ext/internal" / header.removeprefix("src/")
                 self.assertTrue(internal.is_file(), f"missing {internal}")
                 stub = (self.sdk / "public-include" / header).read_text(encoding="utf-8")
-                self.assertTrue(stub.startswith(f'#error "{header} is internal to Gufo'), stub)
-                self.assertIn("<gufo/ext/", stub)
+                self.assertTrue(stub.startswith(f'#error "{header} is internal to Bainova'), stub)
+                self.assertIn("<bainova/ext/", stub)
 
     def test_public_include_holds_only_stubs(self):
         stubs = {path.relative_to(self.sdk / "public-include").as_posix()

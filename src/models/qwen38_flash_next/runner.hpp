@@ -8,10 +8,10 @@
 #include <memory>
 #include <string>
 
-#include "gufo/ext/text.hpp"
+#include "bainova/ext/text.hpp"
 #include "src/families/qwen/qwen4exp_engine/runner.hpp"
 
-namespace gufo::models::qwen38_flash_next {
+namespace bainova::models::qwen38_flash_next {
 
 #if defined(ENGINE_ENABLE_HIP)
 std::shared_ptr<ext::TextModelRunner> CreateQwenFlashNextTextRunner(
@@ -27,4 +27,4 @@ std::shared_ptr<ext::TextModelRunner> CreateQwenFlashNextTextRunner(
     std::string* error);
 #endif
 
-}  // namespace gufo::models::qwen38_flash_next
+}  // namespace bainova::models::qwen38_flash_next

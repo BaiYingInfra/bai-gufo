@@ -1,5 +1,5 @@
-#ifndef GUFO_MODELS_EMBEDDING_GEMMA2_BATCH_SCHEDULER_HPP_
-#define GUFO_MODELS_EMBEDDING_GEMMA2_BATCH_SCHEDULER_HPP_
+#ifndef BAINOVA_MODELS_EMBEDDING_GEMMA2_BATCH_SCHEDULER_HPP_
+#define BAINOVA_MODELS_EMBEDDING_GEMMA2_BATCH_SCHEDULER_HPP_
 
 #include <condition_variable>
 #include <cstddef>
@@ -14,7 +14,7 @@
 #include "config.hpp"
 #include "image_processor.hpp"
 
-namespace gufo::models::embedding_gemma2 {
+namespace bainova::models::embedding_gemma2 {
 
 struct SequenceImage {
   std::size_t offset{0};
@@ -105,6 +105,6 @@ private:
   bool running_{false};
 };
 
-}  // namespace gufo::models::embedding_gemma2
+}  // namespace bainova::models::embedding_gemma2
 
-#endif  // GUFO_MODELS_EMBEDDING_GEMMA2_BATCH_SCHEDULER_HPP_
+#endif  // BAINOVA_MODELS_EMBEDDING_GEMMA2_BATCH_SCHEDULER_HPP_

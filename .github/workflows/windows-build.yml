@@ -8,7 +8,7 @@ on:
   workflow_call:
     inputs:
       release-tag:
-        description: Exact Gufo release tag to build the release ZIP of
+        description: Exact Bainova release tag to build the release ZIP of
         required: false
         default: ''
         type: string
@@ -73,24 +73,24 @@ jobs:
       SDK_ROOT: C:/TheRock/build
       # Xilinx's Windows XRT SDK: headers and import library for the NPU
       # runtime. XRT 2.21, the version the AMD NPU driver ships; at run time
-      # Gufo uses the driver's xrt_coreutil.dll.
+      # Bainova uses the driver's xrt_coreutil.dll.
       XRT_SDK_URL: https://github.com/Xilinx/XRT/releases/download/2.21.75/xrt_windows_sdk.zip
       XRT_SDK_SHA256: ccc244c2c423588972ade76142cdc01049477aaa39a35be97e782b97eb7c5295
       XRT_ROOT: C:/xrt
       # IRON (mlir-aie + Peano) compiles the in-tree NPU designs that ship in
-      # npu\ beside gufo.exe; pins and hashes in iron-requirements.txt. The
+      # npu\ beside bainova.exe; pins and hashes in iron-requirements.txt. The
       # venv is cached whole at a fixed path: IRON keys its build cache on its
       # tools' paths and mtimes, which a fresh pip install would change.
       IRON_ROOT: C:/iron
       IRON_PYTHON_VERSION: '3.12.10'
-      GUFO_PACKAGING_ROOT: ${{ github.workspace }}
+      BAINOVA_PACKAGING_ROOT: ${{ github.workspace }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           # A release builds its tag, not the calling ref.
-          repository: ${{ inputs.release-tag && 'gufo-org/gufo' || github.repository }}
+          repository: ${{ inputs.release-tag && 'bainova-org/bainova' || github.repository }}
           ref: ${{ inputs.release-tag && format('refs/tags/{0}', inputs.release-tag) || github.ref }}
 
       # The executable stays at the release tag. Packaging tools may be newer
@@ -99,9 +99,9 @@ jobs:
         if: inputs.release-tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: gufo-org/gufo
+          repository: bainova-org/bainova
           ref: main
-          path: build/gufo-packaging
+          path: build/bainova-packaging
           sparse-checkout: |
             tools/windows
             tests/tools
@@ -110,7 +110,7 @@ jobs:
 
       - name: Select release packaging tools
         if: inputs.release-tag
-        run: '"GUFO_PACKAGING_ROOT=$env:GITHUB_WORKSPACE/build/gufo-packaging" >> $env:GITHUB_ENV'
+        run: '"BAINOVA_PACKAGING_ROOT=$env:GITHUB_WORKSPACE/build/bainova-packaging" >> $env:GITHUB_ENV'
 
       - name: Identify release source
         if: inputs.release-tag
@@ -124,15 +124,15 @@ jobs:
           if ("v$version" -cne $env:RELEASE_TAG) { throw 'tag and version.txt disagree' }
           $revision = git rev-parse HEAD
           if ($LASTEXITCODE -ne 0) { throw 'cannot identify release revision' }
-          "GUFO_RELEASE_VERSION=$version" >> $env:GITHUB_ENV
-          "GUFO_REVISION=$revision" >> $env:GITHUB_ENV
+          "BAINOVA_RELEASE_VERSION=$version" >> $env:GITHUB_ENV
+          "BAINOVA_REVISION=$revision" >> $env:GITHUB_ENV
 
       - name: Restore TheRock SDK archive
         id: therock-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}\therock-archive
-          key: gufo-therock-v2-${{ env.SDK_TARBALL }}
+          key: bainova-therock-v2-${{ env.SDK_TARBALL }}
 
       - name: Install the TheRock SDK
         id: sdk
@@ -192,9 +192,9 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}\ccache
-          key: gufo-windows-ccache-v1-${{ env.SDK_TARBALL }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: bainova-windows-ccache-v1-${{ env.SDK_TARBALL }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            gufo-windows-ccache-v1-${{ env.SDK_TARBALL }}-
+            bainova-windows-ccache-v1-${{ env.SDK_TARBALL }}-
 
       - name: Prepare compiler cache
         run: |
@@ -217,10 +217,10 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}\vcpkg-archives
-          key: gufo-vcpkg-v4-${{ runner.os }}-${{ env.SDK_TARBALL }}-${{ hashFiles('vcpkg.json', 'cmake/toolchains/windows-therock.cmake') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: bainova-vcpkg-v4-${{ runner.os }}-${{ env.SDK_TARBALL }}-${{ hashFiles('vcpkg.json', 'cmake/toolchains/windows-therock.cmake') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            gufo-vcpkg-v4-${{ runner.os }}-${{ env.SDK_TARBALL }}-${{ hashFiles('vcpkg.json', 'cmake/toolchains/windows-therock.cmake') }}-
-            gufo-vcpkg-v4-${{ runner.os }}-
+            bainova-vcpkg-v4-${{ runner.os }}-${{ env.SDK_TARBALL }}-${{ hashFiles('vcpkg.json', 'cmake/toolchains/windows-therock.cmake') }}-
+            bainova-vcpkg-v4-${{ runner.os }}-
 
       # Port ABIs also depend on the chain-loaded TheRock toolchain, so the key
       # covers it. A pull request also saves when it built any new archive,
@@ -234,12 +234,12 @@ jobs:
       # vcvars points VCPKG_ROOT at the VS-bundled copy, which is not one.
       - name: Prepare vcpkg
         run: |
-          git clone --quiet https://github.com/microsoft/vcpkg.git C:\vcpkg-gufo
+          git clone --quiet https://github.com/microsoft/vcpkg.git C:\vcpkg-bainova
           if ($LASTEXITCODE -ne 0) { throw 'cannot clone vcpkg' }
-          & C:\vcpkg-gufo\bootstrap-vcpkg.bat -disableMetrics
+          & C:\vcpkg-bainova\bootstrap-vcpkg.bat -disableMetrics
           if ($LASTEXITCODE -ne 0) { throw 'cannot bootstrap vcpkg' }
           New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP\vcpkg-archives" | Out-Null
-          "VCPKG_ROOT=C:\vcpkg-gufo" >> $env:GITHUB_ENV
+          "VCPKG_ROOT=C:\vcpkg-bainova" >> $env:GITHUB_ENV
           "VCPKG_DEFAULT_BINARY_CACHE=$env:RUNNER_TEMP\vcpkg-archives" >> $env:GITHUB_ENV
 
       # Visual Studio's LLVM OpenMP DLL is under debug_nonredist and cannot
@@ -275,8 +275,8 @@ jobs:
           New-Item -ItemType Directory -Force build/windows-release | Out-Null
           Copy-Item $runtime build/windows-release
 
-      # Gufo delay-loads xrt_coreutil.dll and uses the NPU driver's copy
-      # (System32): a copy beside gufo.exe cannot find the driver's device
+      # Bainova delay-loads xrt_coreutil.dll and uses the NPU driver's copy
+      # (System32): a copy beside bainova.exe cannot find the driver's device
       # shim. Nothing from the SDK is staged; check_bundle.py rejects it.
       - name: Install the XRT SDK
         run: |
@@ -295,7 +295,7 @@ jobs:
       - name: Identify the IRON pins
         id: iron
         run: |
-          $pins = (Get-FileHash "$env:GUFO_PACKAGING_ROOT/tools/windows/iron-requirements.txt").Hash.ToLowerInvariant().Substring(0, 16)
+          $pins = (Get-FileHash "$env:BAINOVA_PACKAGING_ROOT/tools/windows/iron-requirements.txt").Hash.ToLowerInvariant().Substring(0, 16)
           "key=$env:IRON_PYTHON_VERSION-$pins" >> $env:GITHUB_OUTPUT
 
       - name: Restore compiled q8gemm
@@ -303,32 +303,32 @@ jobs:
         if: hashFiles('cmake/npu-designs/CMakeLists.txt') != ''
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: C:/gufo-npu/q8gemm
-          key: gufo-npu-output-windows-v1-${{ steps.iron.outputs.key }}-${{ env.XRT_SDK_SHA256 }}-${{ env.SDK_SHA256 }}-q8gemm-${{ hashFiles('cmake/GufoNpuDesigns.cmake', 'cmake/GufoNpuDesignList.cmake', 'cmake/npu-designs/**', 'src/platform/npu/kernels/q8gemm/**') }}
+          path: C:/bainova-npu/q8gemm
+          key: bainova-npu-output-windows-v1-${{ steps.iron.outputs.key }}-${{ env.XRT_SDK_SHA256 }}-${{ env.SDK_SHA256 }}-q8gemm-${{ hashFiles('cmake/BainovaNpuDesigns.cmake', 'cmake/BainovaNpuDesignList.cmake', 'cmake/npu-designs/**', 'src/platform/npu/kernels/q8gemm/**') }}
 
       - name: Restore compiled qwen3dec
         id: npu-qwen3dec
         if: hashFiles('cmake/npu-designs/CMakeLists.txt') != ''
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: C:/gufo-npu/qwen3dec
-          key: gufo-npu-output-windows-v1-${{ steps.iron.outputs.key }}-${{ env.XRT_SDK_SHA256 }}-${{ env.SDK_SHA256 }}-qwen3dec-${{ hashFiles('cmake/GufoNpuDesigns.cmake', 'cmake/GufoNpuDesignList.cmake', 'cmake/npu-designs/**', 'src/families/qwen/npu/kernels/qwen3dec/**') }}
+          path: C:/bainova-npu/qwen3dec
+          key: bainova-npu-output-windows-v1-${{ steps.iron.outputs.key }}-${{ env.XRT_SDK_SHA256 }}-${{ env.SDK_SHA256 }}-qwen3dec-${{ hashFiles('cmake/BainovaNpuDesigns.cmake', 'cmake/BainovaNpuDesignList.cmake', 'cmake/npu-designs/**', 'src/families/qwen/npu/kernels/qwen3dec/**') }}
 
       - name: Restore compiled qwen3pre
         id: npu-qwen3pre
         if: hashFiles('cmake/npu-designs/CMakeLists.txt') != ''
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: C:/gufo-npu/qwen3pre
-          key: gufo-npu-output-windows-v1-${{ steps.iron.outputs.key }}-${{ env.XRT_SDK_SHA256 }}-${{ env.SDK_SHA256 }}-qwen3pre-${{ hashFiles('cmake/GufoNpuDesigns.cmake', 'cmake/GufoNpuDesignList.cmake', 'cmake/npu-designs/**', 'src/families/qwen/npu/kernels/qwen3pre/**') }}
+          path: C:/bainova-npu/qwen3pre
+          key: bainova-npu-output-windows-v1-${{ steps.iron.outputs.key }}-${{ env.XRT_SDK_SHA256 }}-${{ env.SDK_SHA256 }}-qwen3pre-${{ hashFiles('cmake/BainovaNpuDesigns.cmake', 'cmake/BainovaNpuDesignList.cmake', 'cmake/npu-designs/**', 'src/families/qwen/npu/kernels/qwen3pre/**') }}
 
       - name: Restore compiled bfpgemm
         id: npu-bfpgemm
         if: hashFiles('cmake/npu-designs/CMakeLists.txt') != ''
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: C:/gufo-npu/bfpgemm
-          key: gufo-npu-output-windows-v1-${{ steps.iron.outputs.key }}-${{ env.XRT_SDK_SHA256 }}-${{ env.SDK_SHA256 }}-bfpgemm-${{ hashFiles('cmake/GufoNpuDesigns.cmake', 'cmake/GufoNpuDesignList.cmake', 'cmake/npu-designs/**', 'src/platform/npu/kernels/bfpgemm/**') }}
+          path: C:/bainova-npu/bfpgemm
+          key: bainova-npu-output-windows-v1-${{ steps.iron.outputs.key }}-${{ env.XRT_SDK_SHA256 }}-${{ env.SDK_SHA256 }}-bfpgemm-${{ hashFiles('cmake/BainovaNpuDesigns.cmake', 'cmake/BainovaNpuDesignList.cmake', 'cmake/npu-designs/**', 'src/platform/npu/kernels/bfpgemm/**') }}
 
       - name: Set up Python for IRON
         id: iron-python
@@ -344,7 +344,7 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ env.IRON_ROOT }}
-          key: gufo-iron-windows-v1-${{ steps.iron.outputs.key }}
+          key: bainova-iron-windows-v1-${{ steps.iron.outputs.key }}
 
       - name: Install IRON
         if: steps.iron-python.outcome == 'success' && steps.iron-cache.outputs.cache-hit != 'true'
@@ -353,7 +353,7 @@ jobs:
         run: |
           & $env:IRON_BASE_PYTHON -m venv $env:IRON_ROOT
           if ($LASTEXITCODE -ne 0) { throw 'cannot create the IRON venv' }
-          & "$env:IRON_ROOT/Scripts/python.exe" -m pip install --no-input --disable-pip-version-check -r "$env:GUFO_PACKAGING_ROOT/tools/windows/iron-requirements.txt"
+          & "$env:IRON_ROOT/Scripts/python.exe" -m pip install --no-input --disable-pip-version-check -r "$env:BAINOVA_PACKAGING_ROOT/tools/windows/iron-requirements.txt"
           if ($LASTEXITCODE -ne 0) { throw 'cannot install IRON' }
 
       - name: Save IRON
@@ -361,100 +361,100 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ env.IRON_ROOT }}
-          key: gufo-iron-windows-v1-${{ steps.iron.outputs.key }}
+          key: bainova-iron-windows-v1-${{ steps.iron.outputs.key }}
 
       - name: Restore NPU design cache
         if: steps.iron-python.outcome == 'success'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}\npu-cache
-          key: gufo-npu-windows-v1-${{ steps.iron.outputs.key }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: bainova-npu-windows-v1-${{ steps.iron.outputs.key }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            gufo-npu-windows-v1-${{ steps.iron.outputs.key }}-
+            bainova-npu-windows-v1-${{ steps.iron.outputs.key }}-
 
       - name: Compile q8gemm on cache miss
         if: hashFiles('cmake/npu-designs/CMakeLists.txt') != '' && steps.npu-q8gemm.outputs.cache-hit != 'true'
         run: |
           cmake -S cmake/npu-designs -B build/npu-q8gemm -G Ninja `
-            -DGUFO_NPU_DESIGN=q8gemm "-DGUFO_IRON_PYTHON=$env:IRON_ROOT/Scripts/python.exe" `
-            "-DXRT_DIR=$env:XRT_DIR" "-DGUFO_NPU_CACHE_HOME=$env:RUNNER_TEMP/npu-cache"
+            -DBAINOVA_NPU_DESIGN=q8gemm "-DBAINOVA_IRON_PYTHON=$env:IRON_ROOT/Scripts/python.exe" `
+            "-DXRT_DIR=$env:XRT_DIR" "-DBAINOVA_NPU_CACHE_HOME=$env:RUNNER_TEMP/npu-cache"
           if ($LASTEXITCODE -ne 0) { throw 'q8gemm configure failed' }
           cmake --build build/npu-q8gemm --target npu_design_q8gemm --parallel 2
           if ($LASTEXITCODE -ne 0) { throw 'q8gemm compilation failed' }
-          New-Item -ItemType Directory -Force C:/gufo-npu | Out-Null
+          New-Item -ItemType Directory -Force C:/bainova-npu | Out-Null
           cmake --install build/npu-q8gemm --prefix build/npu-installed-q8gemm
           if ($LASTEXITCODE -ne 0) { throw 'q8gemm installation failed' }
-          Copy-Item build/npu-installed-q8gemm/bin/npu/q8gemm C:/gufo-npu/q8gemm -Recurse
+          Copy-Item build/npu-installed-q8gemm/bin/npu/q8gemm C:/bainova-npu/q8gemm -Recurse
 
       - name: Save compiled q8gemm
         if: hashFiles('cmake/npu-designs/CMakeLists.txt') != '' && steps.npu-q8gemm.outputs.cache-hit != 'true' && env.SAVE_CACHES == 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: C:/gufo-npu/q8gemm
-          key: gufo-npu-output-windows-v1-${{ steps.iron.outputs.key }}-${{ env.XRT_SDK_SHA256 }}-${{ env.SDK_SHA256 }}-q8gemm-${{ hashFiles('cmake/GufoNpuDesigns.cmake', 'cmake/GufoNpuDesignList.cmake', 'cmake/npu-designs/**', 'src/platform/npu/kernels/q8gemm/**') }}
+          path: C:/bainova-npu/q8gemm
+          key: bainova-npu-output-windows-v1-${{ steps.iron.outputs.key }}-${{ env.XRT_SDK_SHA256 }}-${{ env.SDK_SHA256 }}-q8gemm-${{ hashFiles('cmake/BainovaNpuDesigns.cmake', 'cmake/BainovaNpuDesignList.cmake', 'cmake/npu-designs/**', 'src/platform/npu/kernels/q8gemm/**') }}
 
       - name: Compile qwen3dec on cache miss
         if: hashFiles('cmake/npu-designs/CMakeLists.txt') != '' && steps.npu-qwen3dec.outputs.cache-hit != 'true'
         run: |
           cmake -S cmake/npu-designs -B build/npu-qwen3dec -G Ninja `
-            -DGUFO_NPU_DESIGN=qwen3dec "-DGUFO_IRON_PYTHON=$env:IRON_ROOT/Scripts/python.exe" `
-            "-DXRT_DIR=$env:XRT_DIR" "-DGUFO_NPU_CACHE_HOME=$env:RUNNER_TEMP/npu-cache"
+            -DBAINOVA_NPU_DESIGN=qwen3dec "-DBAINOVA_IRON_PYTHON=$env:IRON_ROOT/Scripts/python.exe" `
+            "-DXRT_DIR=$env:XRT_DIR" "-DBAINOVA_NPU_CACHE_HOME=$env:RUNNER_TEMP/npu-cache"
           if ($LASTEXITCODE -ne 0) { throw 'qwen3dec configure failed' }
           cmake --build build/npu-qwen3dec --target npu_design_qwen3dec --parallel 2
           if ($LASTEXITCODE -ne 0) { throw 'qwen3dec compilation failed' }
-          New-Item -ItemType Directory -Force C:/gufo-npu | Out-Null
+          New-Item -ItemType Directory -Force C:/bainova-npu | Out-Null
           cmake --install build/npu-qwen3dec --prefix build/npu-installed-qwen3dec
           if ($LASTEXITCODE -ne 0) { throw 'qwen3dec installation failed' }
-          Copy-Item build/npu-installed-qwen3dec/bin/npu/qwen3dec C:/gufo-npu/qwen3dec -Recurse
+          Copy-Item build/npu-installed-qwen3dec/bin/npu/qwen3dec C:/bainova-npu/qwen3dec -Recurse
 
       - name: Save compiled qwen3dec
         if: hashFiles('cmake/npu-designs/CMakeLists.txt') != '' && steps.npu-qwen3dec.outputs.cache-hit != 'true' && env.SAVE_CACHES == 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: C:/gufo-npu/qwen3dec
-          key: gufo-npu-output-windows-v1-${{ steps.iron.outputs.key }}-${{ env.XRT_SDK_SHA256 }}-${{ env.SDK_SHA256 }}-qwen3dec-${{ hashFiles('cmake/GufoNpuDesigns.cmake', 'cmake/GufoNpuDesignList.cmake', 'cmake/npu-designs/**', 'src/families/qwen/npu/kernels/qwen3dec/**') }}
+          path: C:/bainova-npu/qwen3dec
+          key: bainova-npu-output-windows-v1-${{ steps.iron.outputs.key }}-${{ env.XRT_SDK_SHA256 }}-${{ env.SDK_SHA256 }}-qwen3dec-${{ hashFiles('cmake/BainovaNpuDesigns.cmake', 'cmake/BainovaNpuDesignList.cmake', 'cmake/npu-designs/**', 'src/families/qwen/npu/kernels/qwen3dec/**') }}
 
       - name: Compile qwen3pre on cache miss
         if: hashFiles('cmake/npu-designs/CMakeLists.txt') != '' && steps.npu-qwen3pre.outputs.cache-hit != 'true'
         run: |
           cmake -S cmake/npu-designs -B build/npu-qwen3pre -G Ninja `
-            -DGUFO_NPU_DESIGN=qwen3pre "-DGUFO_IRON_PYTHON=$env:IRON_ROOT/Scripts/python.exe" `
-            "-DXRT_DIR=$env:XRT_DIR" "-DGUFO_NPU_CACHE_HOME=$env:RUNNER_TEMP/npu-cache"
+            -DBAINOVA_NPU_DESIGN=qwen3pre "-DBAINOVA_IRON_PYTHON=$env:IRON_ROOT/Scripts/python.exe" `
+            "-DXRT_DIR=$env:XRT_DIR" "-DBAINOVA_NPU_CACHE_HOME=$env:RUNNER_TEMP/npu-cache"
           if ($LASTEXITCODE -ne 0) { throw 'qwen3pre configure failed' }
           cmake --build build/npu-qwen3pre --target npu_design_qwen3pre --parallel 2
           if ($LASTEXITCODE -ne 0) { throw 'qwen3pre compilation failed' }
-          New-Item -ItemType Directory -Force C:/gufo-npu | Out-Null
+          New-Item -ItemType Directory -Force C:/bainova-npu | Out-Null
           cmake --install build/npu-qwen3pre --prefix build/npu-installed-qwen3pre
           if ($LASTEXITCODE -ne 0) { throw 'qwen3pre installation failed' }
-          Copy-Item build/npu-installed-qwen3pre/bin/npu/qwen3pre C:/gufo-npu/qwen3pre -Recurse
+          Copy-Item build/npu-installed-qwen3pre/bin/npu/qwen3pre C:/bainova-npu/qwen3pre -Recurse
 
       - name: Save compiled qwen3pre
         if: hashFiles('cmake/npu-designs/CMakeLists.txt') != '' && steps.npu-qwen3pre.outputs.cache-hit != 'true' && env.SAVE_CACHES == 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: C:/gufo-npu/qwen3pre
-          key: gufo-npu-output-windows-v1-${{ steps.iron.outputs.key }}-${{ env.XRT_SDK_SHA256 }}-${{ env.SDK_SHA256 }}-qwen3pre-${{ hashFiles('cmake/GufoNpuDesigns.cmake', 'cmake/GufoNpuDesignList.cmake', 'cmake/npu-designs/**', 'src/families/qwen/npu/kernels/qwen3pre/**') }}
+          path: C:/bainova-npu/qwen3pre
+          key: bainova-npu-output-windows-v1-${{ steps.iron.outputs.key }}-${{ env.XRT_SDK_SHA256 }}-${{ env.SDK_SHA256 }}-qwen3pre-${{ hashFiles('cmake/BainovaNpuDesigns.cmake', 'cmake/BainovaNpuDesignList.cmake', 'cmake/npu-designs/**', 'src/families/qwen/npu/kernels/qwen3pre/**') }}
 
       - name: Compile bfpgemm on cache miss
         if: hashFiles('cmake/npu-designs/CMakeLists.txt') != '' && steps.npu-bfpgemm.outputs.cache-hit != 'true'
         run: |
           cmake -S cmake/npu-designs -B build/npu-bfpgemm -G Ninja `
-            -DGUFO_NPU_DESIGN=bfpgemm "-DGUFO_IRON_PYTHON=$env:IRON_ROOT/Scripts/python.exe" `
-            "-DXRT_DIR=$env:XRT_DIR" "-DGUFO_NPU_CACHE_HOME=$env:RUNNER_TEMP/npu-cache"
+            -DBAINOVA_NPU_DESIGN=bfpgemm "-DBAINOVA_IRON_PYTHON=$env:IRON_ROOT/Scripts/python.exe" `
+            "-DXRT_DIR=$env:XRT_DIR" "-DBAINOVA_NPU_CACHE_HOME=$env:RUNNER_TEMP/npu-cache"
           if ($LASTEXITCODE -ne 0) { throw 'bfpgemm configure failed' }
           cmake --build build/npu-bfpgemm --target npu_design_bfpgemm --parallel 2
           if ($LASTEXITCODE -ne 0) { throw 'bfpgemm compilation failed' }
-          New-Item -ItemType Directory -Force C:/gufo-npu | Out-Null
+          New-Item -ItemType Directory -Force C:/bainova-npu | Out-Null
           cmake --install build/npu-bfpgemm --prefix build/npu-installed-bfpgemm
           if ($LASTEXITCODE -ne 0) { throw 'bfpgemm installation failed' }
-          Copy-Item build/npu-installed-bfpgemm/bin/npu/bfpgemm C:/gufo-npu/bfpgemm -Recurse
+          Copy-Item build/npu-installed-bfpgemm/bin/npu/bfpgemm C:/bainova-npu/bfpgemm -Recurse
 
       - name: Save compiled bfpgemm
         if: hashFiles('cmake/npu-designs/CMakeLists.txt') != '' && steps.npu-bfpgemm.outputs.cache-hit != 'true' && env.SAVE_CACHES == 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: C:/gufo-npu/bfpgemm
-          key: gufo-npu-output-windows-v1-${{ steps.iron.outputs.key }}-${{ env.XRT_SDK_SHA256 }}-${{ env.SDK_SHA256 }}-bfpgemm-${{ hashFiles('cmake/GufoNpuDesigns.cmake', 'cmake/GufoNpuDesignList.cmake', 'cmake/npu-designs/**', 'src/platform/npu/kernels/bfpgemm/**') }}
+          path: C:/bainova-npu/bfpgemm
+          key: bainova-npu-output-windows-v1-${{ steps.iron.outputs.key }}-${{ env.XRT_SDK_SHA256 }}-${{ env.SDK_SHA256 }}-bfpgemm-${{ hashFiles('cmake/BainovaNpuDesigns.cmake', 'cmake/BainovaNpuDesignList.cmake', 'cmake/npu-designs/**', 'src/platform/npu/kernels/bfpgemm/**') }}
 
       - name: Check out external extension
         if: ${{ inputs.extension-repo != '' }}
@@ -474,14 +474,14 @@ jobs:
         if: hashFiles('src/models/loom/runtime.cmake') != ''
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: C:/gufo-loom-runtime
-          key: gufo-loom-runtime-windows-v1-${{ env.SDK_SHA256 }}-${{ hashFiles('src/models/loom/runtime.cmake', 'src/models/loom/embed/**') }}
+          path: C:/bainova-loom-runtime
+          key: bainova-loom-runtime-windows-v1-${{ env.SDK_SHA256 }}-${{ hashFiles('src/models/loom/runtime.cmake', 'src/models/loom/embed/**') }}
 
       - name: Use cached Loom runtime
         if: steps.loom-runtime.outputs.cache-hit == 'true'
         run: |
-          "PKG_CONFIG_PATH=C:/gufo-loom-runtime/lib/pkgconfig" >> $env:GITHUB_ENV
-          "GUFO_LOOM_RUNTIME_CACHED=1" >> $env:GITHUB_ENV
+          "PKG_CONFIG_PATH=C:/bainova-loom-runtime/lib/pkgconfig" >> $env:GITHUB_ENV
+          "BAINOVA_LOOM_RUNTIME_CACHED=1" >> $env:GITHUB_ENV
 
       # Step limits stay below the job's 120 minutes so the cache saves at the
       # end still run after a slow or cold build.
@@ -491,22 +491,22 @@ jobs:
         env:
           EXTERNAL_EXTENSION_REPO: ${{ inputs.extension-repo }}
         run: |
-          $identity = @("-DGUFO_EXTENSIONS_FROM_LOCK=OFF")
-          if ($env:GUFO_RELEASE_VERSION) {
-            $identity = @("-DGUFO_RELEASE_VERSION=$env:GUFO_RELEASE_VERSION", "-DGUFO_REVISION=$env:GUFO_REVISION", "-DGUFO_EXTENSIONS_FROM_LOCK=ON")
+          $identity = @("-DBAINOVA_EXTENSIONS_FROM_LOCK=OFF")
+          if ($env:BAINOVA_RELEASE_VERSION) {
+            $identity = @("-DBAINOVA_RELEASE_VERSION=$env:BAINOVA_RELEASE_VERSION", "-DBAINOVA_REVISION=$env:BAINOVA_REVISION", "-DBAINOVA_EXTENSIONS_FROM_LOCK=ON")
           }
           if ($env:EXTERNAL_EXTENSION_REPO) {
-            $identity += "-DGUFO_EXTENSION_DIRS=$PWD/external-extension"
+            $identity += "-DBAINOVA_EXTENSION_DIRS=$PWD/external-extension"
           }
           if (Test-Path cmake/npu-designs/CMakeLists.txt) {
-            $identity += '-DGUFO_NPU_PREBUILT_DESIGNS=C:/gufo-npu'
+            $identity += '-DBAINOVA_NPU_PREBUILT_DESIGNS=C:/bainova-npu'
           }
           $packageArgs = @('--root', "$PWD")
-          if ($env:GUFO_RELEASE_VERSION) { $packageArgs += '--from-lock' }
+          if ($env:BAINOVA_RELEASE_VERSION) { $packageArgs += '--from-lock' }
           if ($env:EXTERNAL_EXTENSION_REPO) {
             $packageArgs += @('--extension-dir', "$PWD/external-extension")
           }
-          python "$env:GUFO_PACKAGING_ROOT/tools/windows/check_extension_packages.py" @packageArgs
+          python "$env:BAINOVA_PACKAGING_ROOT/tools/windows/check_extension_packages.py" @packageArgs
           if ($LASTEXITCODE -ne 0) { throw 'extension dependencies are missing from the vcpkg manifest' }
           # ccache cannot cache objects that write a shared /Zi PDB: embed
           # the debug info in each object instead (/Z7).
@@ -514,10 +514,10 @@ jobs:
             -DCMAKE_POLICY_DEFAULT_CMP0141=NEW -DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded `
             -DOpenMP_CXX_LIB_NAMES=libomp "-DOpenMP_libomp_LIBRARY=$PWD/build/openmp/runtime/src/libomp.lib" `
             "-DOpenMP_CXX_INCLUDE_DIR=$PWD/build/openmp/runtime/src" "-DXRT_DIR=$env:XRT_DIR" `
-            "-DGUFO_IRON_PYTHON=$env:IRON_ROOT/Scripts/python.exe" -DGUFO_NPU_DESIGNS_REQUIRED=ON `
-            "-DGUFO_NPU_CACHE_HOME=$env:RUNNER_TEMP/npu-cache" @identity
+            "-DBAINOVA_IRON_PYTHON=$env:IRON_ROOT/Scripts/python.exe" -DBAINOVA_NPU_DESIGNS_REQUIRED=ON `
+            "-DBAINOVA_NPU_CACHE_HOME=$env:RUNNER_TEMP/npu-cache" @identity
           if ($LASTEXITCODE -ne 0) { throw 'configure failed' }
-          if ($env:GUFO_LOOM_RUNTIME_CACHED -and -not (Select-String -Quiet -SimpleMatch 'GUFO_LOOM_PC_FOUND:INTERNAL=1' build/windows-release/CMakeCache.txt)) {
+          if ($env:BAINOVA_LOOM_RUNTIME_CACHED -and -not (Select-String -Quiet -SimpleMatch 'BAINOVA_LOOM_PC_FOUND:INTERNAL=1' build/windows-release/CMakeCache.txt)) {
             throw 'configure did not take the cached Loom runtime'
           }
           "$PWD\build\windows-release\vcpkg_installed\x64-windows-release\bin" >> $env:GITHUB_PATH
@@ -529,15 +529,15 @@ jobs:
         id: build
         timeout-minutes: 75
         run: |
-          $targets = @('gufo', 'gufo-server', 'component_text_cache_test', 'qwen4exp_ngram_test', 'gpu_queues_test', 'bandwidth_test', 'allocation_benchmark_test')
+          $targets = @('bainova', 'bainova-server', 'component_text_cache_test', 'qwen4exp_ngram_test', 'gpu_queues_test', 'bandwidth_test', 'allocation_benchmark_test')
           # Release tags from before the in-tree NPU designs have no such target.
-          if (Select-String -Quiet -Pattern 'npu_designs' -Path cmake/GufoNpuDesigns.cmake -ErrorAction SilentlyContinue) {
+          if (Select-String -Quiet -Pattern 'npu_designs' -Path cmake/BainovaNpuDesigns.cmake -ErrorAction SilentlyContinue) {
             # The on-device design checks run in Devlab (devlab-windows.yml).
             $targets += 'npu_designs', 'npu_device_test', 'npu_bfp_device_test', 'npu_qwen3dec_device_test'
           }
           # The bundle carries the video decoder's CPU test; a split build's bundle
           # job runs no check-pr to build it.
-          if (Test-Path build/windows-release/gufo-video-libraries.txt) {
+          if (Test-Path build/windows-release/bainova-video-libraries.txt) {
             $targets += 'embedding_gemma2_video_processor_test'
           }
           cmake --build --preset windows-release --parallel $env:NUMBER_OF_PROCESSORS --target @targets
@@ -554,9 +554,9 @@ jobs:
             "Release without the Loom runtime build; nothing to cache."
             exit 0
           }
-          $version = (Select-String -Path src/models/loom/runtime.cmake -Pattern '^set\(GUFO_LOOM_HRX_VERSION (\S+)\)').Matches[0].Groups[1].Value
-          if (-not $version) { throw 'cannot read GUFO_LOOM_HRX_VERSION' }
-          $root = 'C:/gufo-loom-runtime'
+          $version = (Select-String -Path src/models/loom/runtime.cmake -Pattern '^set\(BAINOVA_LOOM_HRX_VERSION (\S+)\)').Matches[0].Groups[1].Value
+          if (-not $version) { throw 'cannot read BAINOVA_LOOM_HRX_VERSION' }
+          $root = 'C:/bainova-loom-runtime'
           New-Item -ItemType Directory -Force -Path "$root/lib/pkgconfig", "$root/share/licenses/loom-runtime" | Out-Null
           Copy-Item "$built/b/loom_text_embed.dll" "$root/lib"
           Copy-Item "$built/s/LICENSE" "$root/share/licenses/loom-runtime/LICENSE"
@@ -565,7 +565,7 @@ jobs:
             'libdir=${prefix}/lib'
             ''
             'Name: loom-text-embed'
-            'Description: Loom text model layer for Gufo, built from hrx-system'
+            'Description: Loom text model layer for Bainova, built from hrx-system'
             "Version: $version"
             'Libs: -L${libdir} -lloom_text_embed'
           ) | Set-Content "$root/lib/pkgconfig/loom-text-embed.pc" -Encoding ascii
@@ -575,21 +575,21 @@ jobs:
         if: steps.loom-runtime-stage.outputs.staged == 'true' && env.SAVE_CACHES == 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: C:/gufo-loom-runtime
+          path: C:/bainova-loom-runtime
           key: ${{ steps.loom-runtime.outputs.cache-primary-key }}
 
       - name: Run CPU and application checks
         if: inputs.part != 'bundle'
         timeout-minutes: 20
         run: |
-          $gufo = 'build\windows-release\gufo.exe'
-          if (-not (Test-Path $gufo)) { throw "$gufo was not built" }
-          & $gufo --version
-          if ($LASTEXITCODE -ne 0) { throw 'gufo --version failed' }
+          $bainova = 'build\windows-release\bainova.exe'
+          if (-not (Test-Path $bainova)) { throw "$bainova was not built" }
+          & $bainova --version
+          if ($LASTEXITCODE -ne 0) { throw 'bainova --version failed' }
           # The hosted runner has no GPU: only the platform section can pass
           # here; the Devlab job runs the full diagnosis on the device.
-          & $gufo diagnose --section platform
-          if ($LASTEXITCODE -ne 0) { throw 'gufo diagnose --section platform failed' }
+          & $bainova diagnose --section platform
+          if ($LASTEXITCODE -ne 0) { throw 'bainova diagnose --section platform failed' }
           ccache --zero-stats
           cmake --build --preset windows-release --parallel $env:NUMBER_OF_PROCESSORS --target check-pr
           $checkExit = $LASTEXITCODE
@@ -602,7 +602,7 @@ jobs:
           ctest --test-dir build/windows-release --output-on-failure --no-tests=error --timeout 60 -R '^(qwen4exp\.ngram|gpu_queues_test|bandwidth_test|allocation_benchmark_test)$'
           if ($LASTEXITCODE -ne 0) { throw 'diagnostics and ngram tests failed' }
 
-      # Everything gufo.exe loads, so the Devlab runner downloads one artifact
+      # Everything bainova.exe loads, so the Devlab runner downloads one artifact
       # and nothing else: the staged HIP runtime with its rocBLAS/hipBLASLt
       # kernel directories, the vcpkg DLLs, the MSVC CRT and LLVM OpenMP, plus
       # the weight-free GPU tests and the model smoke checks with their
@@ -610,10 +610,10 @@ jobs:
       - name: Package GPU validation bundle
         if: inputs.part != 'checks'
         run: |
-          $dist = "$env:RUNNER_TEMP\windows-gufo"
+          $dist = "$env:RUNNER_TEMP\windows-bainova"
           $build = 'build\windows-release'
           New-Item -ItemType Directory -Force -Path $dist, "$dist\tests\fixtures", "$dist\tests\functional\fixtures" | Out-Null
-          $install = "$env:RUNNER_TEMP/gufo-installed"
+          $install = "$env:RUNNER_TEMP/bainova-installed"
           cmake --install $build --prefix $install
           if ($LASTEXITCODE -ne 0) { throw 'install failed' }
           Copy-Item "$install/bin/*" $dist -Recurse -Force
@@ -621,13 +621,13 @@ jobs:
           # OpenSSL, with its legacy provider module, is for tests only;
           # check_bundle.py proves nothing here needs it.
           $testOnly = 'libcrypto*', 'libssl*', 'legacy.dll'
-          Copy-Item "$build\gufo.exe", "$build\*.dll", "$env:SDK_ROOT\bin\hipInfo.exe" $dist -Exclude $testOnly
+          Copy-Item "$build\bainova.exe", "$build\*.dll", "$env:SDK_ROOT\bin\hipInfo.exe" $dist -Exclude $testOnly
           foreach ($dir in 'rocblas', 'hipblaslt') {
             if (Test-Path "$build\$dir") { Copy-Item "$build\$dir" $dist -Recurse }
           }
           Get-ChildItem "$build\vcpkg_installed\x64-windows-release\bin\*.dll" -Exclude $testOnly |
             Copy-Item -Destination $dist -Force
-          # cmake --install put the NPU designs in bin\npu, now npu\ beside gufo.exe.
+          # cmake --install put the NPU designs in bin\npu, now npu\ beside bainova.exe.
           if (Test-Path "$build/npu-artifacts.txt") {
             python tools/ci/npu_artifacts.py "$dist/npu" --manifest "$build/npu-artifacts.txt"
             if ($LASTEXITCODE -ne 0) { throw 'incomplete NPU bundle' }
@@ -637,20 +637,20 @@ jobs:
             $dispatch = @(Get-ChildItem "$dist/npu/*/*_dispatch.dll")
             if ($dispatch) {
               $version = (Get-Content version.txt -Raw).Trim()
-              python "$env:GUFO_PACKAGING_ROOT/tools/windows/stamp_version.py" --version $version `
-                --description 'Gufo NPU dispatch library' @($dispatch.FullName)
+              python "$env:BAINOVA_PACKAGING_ROOT/tools/windows/stamp_version.py" --version $version `
+                --description 'Bainova NPU dispatch library' @($dispatch.FullName)
               if ($LASTEXITCODE -ne 0) { throw 'cannot stamp the NPU dispatch libraries' }
             }
           }
-          if (Test-Path "$build\gufo-video-libraries.txt") {
-            Copy-Item "$build\gufo-video-libraries.txt" $dist
+          if (Test-Path "$build\bainova-video-libraries.txt") {
+            Copy-Item "$build\bainova-video-libraries.txt" $dist
             $videoTest = Get-ChildItem $build -Recurse -Filter 'embedding_gemma2_video_processor_test.exe' | Select-Object -First 1
             if (-not $videoTest) { throw 'video decoder CPU test was not built' }
             Copy-Item $videoTest.FullName $dist
           }
-          Copy-Item "$env:GUFO_PACKAGING_ROOT/licenses/llvm-openmp.txt" "$dist/llvm-openmp-LICENSE.txt"
+          Copy-Item "$env:BAINOVA_PACKAGING_ROOT/licenses/llvm-openmp.txt" "$dist/llvm-openmp-LICENSE.txt"
           Copy-Item "$env:XRT_ROOT/xrt_sdk/xrt/license/LICENSE" "$dist/xrt-LICENSE.txt"
-          "XRT 2.21 Windows SDK headers, source: $env:XRT_SDK_URL (sha256 $env:XRT_SDK_SHA256); Apache-2.0. Gufo is linked against its headers and import library; xrt_coreutil.dll comes from the AMD NPU driver." |
+          "XRT 2.21 Windows SDK headers, source: $env:XRT_SDK_URL (sha256 $env:XRT_SDK_SHA256); Apache-2.0. Bainova is linked against its headers and import library; xrt_coreutil.dll comes from the AMD NPU driver." |
             Set-Content "$dist/xrt-version.txt" -Encoding ascii
           'LLVM OpenMP 18.1.8, source: https://github.com/llvm/llvm-project/tree/3b5b5c1ec4a3095ab096dd780e84d7ab81f3d7ff/openmp; Apache-2.0 WITH LLVM-exception; built with OPENMP_MSVC_NAME_SCHEME=ON.' |
             Set-Content "$dist/llvm-openmp-version.txt" -Encoding ascii
@@ -684,13 +684,13 @@ jobs:
         run: |
           python -m pip install pefile==2024.8.26
           if ($LASTEXITCODE -ne 0) { throw 'cannot install PE inspection tool' }
-          python -m unittest discover -s "$env:GUFO_PACKAGING_ROOT/tests/tools" -p windows_bundle_test.py
+          python -m unittest discover -s "$env:BAINOVA_PACKAGING_ROOT/tests/tools" -p windows_bundle_test.py
           if ($LASTEXITCODE -ne 0) { throw 'bundle checker tests failed' }
-          python -m unittest discover -s "$env:GUFO_PACKAGING_ROOT/tests/tools" -p stamp_version_test.py
+          python -m unittest discover -s "$env:BAINOVA_PACKAGING_ROOT/tests/tools" -p stamp_version_test.py
           if ($LASTEXITCODE -ne 0) { throw 'version stamp tests failed' }
           $archive = "$env:RUNNER_TEMP/windows-bundle-test.zip"
           $extracted = "$env:RUNNER_TEMP/windows-bundle-test"
-          tar -a -cf $archive -C "$env:RUNNER_TEMP/windows-gufo" .
+          tar -a -cf $archive -C "$env:RUNNER_TEMP/windows-bainova" .
           if ($LASTEXITCODE -ne 0) { throw 'cannot archive test bundle' }
           New-Item -ItemType Directory -Force $extracted | Out-Null
           tar -xf $archive -C $extracted
@@ -699,20 +699,20 @@ jobs:
             python tools/ci/npu_artifacts.py "$extracted/npu" --manifest build/windows-release/npu-artifacts.txt
             if ($LASTEXITCODE -ne 0) { throw 'extracted archive has incomplete NPU designs' }
           }
-          python "$env:GUFO_PACKAGING_ROOT/tools/windows/check_bundle.py" $extracted
+          python "$env:BAINOVA_PACKAGING_ROOT/tools/windows/check_bundle.py" $extracted
           if ($LASTEXITCODE -ne 0) { throw 'bundle has unshipped DLL dependencies' }
           $env:PATH = "$extracted;$env:SystemRoot/System32;$env:SystemRoot"
           Push-Location $extracted
           try {
             foreach ($argument in '--version', '--help') {
-              $output = & ./gufo.exe $argument
-              if ($LASTEXITCODE -ne 0 -or -not $output) { throw "bundled gufo $argument failed" }
+              $output = & ./bainova.exe $argument
+              if ($LASTEXITCODE -ne 0 -or -not $output) { throw "bundled bainova $argument failed" }
             }
             if (Test-Path './embedding_gemma2_video_processor_test.exe') {
               & ./embedding_gemma2_video_processor_test.exe tests/fixtures/embedding_gemma2/video_golden.json
               if ($LASTEXITCODE -ne 0) { throw 'bundled video decoder checks failed' }
             }
-            & ./gufo.exe diagnose --section platform
+            & ./bainova.exe diagnose --section platform
             if ($LASTEXITCODE -ne 0) { throw 'extracted bundle platform diagnosis failed' }
           } finally { Pop-Location }
 
@@ -721,8 +721,8 @@ jobs:
         id: bundle
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: windows-gufo-${{ github.run_attempt }}
-          path: ${{ runner.temp }}\windows-gufo
+          name: windows-bainova-${{ github.run_attempt }}
+          path: ${{ runner.temp }}\windows-bainova
           if-no-files-found: error
           retention-days: 3
 
@@ -732,22 +732,22 @@ jobs:
         env:
           RELEASE_TAG: ${{ inputs.release-tag }}
         run: |
-          $dist = "$env:RUNNER_TEMP\gufo-release"
-          $bundle = "$env:RUNNER_TEMP\windows-gufo"
+          $dist = "$env:RUNNER_TEMP\bainova-release"
+          $bundle = "$env:RUNNER_TEMP\windows-bainova"
           New-Item -ItemType Directory -Force -Path $dist | Out-Null
-          Copy-Item "$bundle\gufo.exe", "$bundle\*.dll", LICENSE, NOTICE, THIRD_PARTY_NOTICES.md $dist
+          Copy-Item "$bundle\bainova.exe", "$bundle\*.dll", LICENSE, NOTICE, THIRD_PARTY_NOTICES.md $dist
           Copy-Item "$bundle/llvm-openmp-LICENSE.txt", "$bundle/llvm-openmp-version.txt" $dist
           Copy-Item "$bundle/xrt-LICENSE.txt", "$bundle/xrt-version.txt" $dist
           if (Test-Path "$bundle/share") { Copy-Item "$bundle/share" $dist -Recurse }
-          if (Test-Path "$bundle/gufo-video-libraries.txt") {
-            Copy-Item "$bundle/gufo-video-libraries.txt" $dist
+          if (Test-Path "$bundle/bainova-video-libraries.txt") {
+            Copy-Item "$bundle/bainova-video-libraries.txt" $dist
           }
           Copy-Item licenses "$dist\third-party" -Recurse
           Copy-Item src\models\deepseek41flash\LICENSE.ds4 "$dist\third-party"
           foreach ($dir in 'rocblas', 'hipblaslt', 'npu') {
             if (Test-Path "$bundle\$dir") { Copy-Item "$bundle\$dir" $dist -Recurse }
           }
-          $archive = "$env:RUNNER_TEMP\gufo-$env:RELEASE_TAG-windows-x86_64.zip"
+          $archive = "$env:RUNNER_TEMP\bainova-$env:RELEASE_TAG-windows-x86_64.zip"
           # Windows' libarchive tar supports ZIP64 for the HIP runtime. Pack
           # the top-level items by name, not '.': Explorer's ZIP folder lists
           # nothing when entry names carry the resulting './' prefix.
@@ -756,7 +756,7 @@ jobs:
           python -c "import sys, zipfile; sys.exit(any(n.startswith('./') for n in zipfile.ZipFile(sys.argv[1]).namelist()))" $archive
           if ($LASTEXITCODE -ne 0) { throw 'release ZIP names entries ./-prefixed, hiding them from Windows Explorer' }
           # Validate the exact release ZIP, not only its staging directory.
-          $extracted = "$env:RUNNER_TEMP/gufo-release-verify"
+          $extracted = "$env:RUNNER_TEMP/bainova-release-verify"
           New-Item -ItemType Directory -Force $extracted | Out-Null
           tar -xf $archive -C $extracted
           if ($LASTEXITCODE -ne 0) { throw 'cannot extract Windows release' }
@@ -764,7 +764,7 @@ jobs:
             python tools/ci/npu_artifacts.py "$extracted/npu" --manifest build/windows-release/npu-artifacts.txt
             if ($LASTEXITCODE -ne 0) { throw 'extracted archive has incomplete NPU designs' }
           }
-          python "$env:GUFO_PACKAGING_ROOT/tools/windows/check_bundle.py" $extracted
+          python "$env:BAINOVA_PACKAGING_ROOT/tools/windows/check_bundle.py" $extracted
           if ($LASTEXITCODE -ne 0) { throw 'release ZIP has unshipped DLL dependencies' }
           # Use an external CPU harness beside the extracted release DLLs.
           # Tests and fixtures stay out of the published ZIP.
@@ -774,21 +774,21 @@ jobs:
           $env:PATH = "$extracted;$env:SystemRoot/System32;$env:SystemRoot"
           Push-Location $extracted
           try {
-            $expected = "gufo version $env:GUFO_RELEASE_VERSION ($env:GUFO_REVISION)"
-            $actual = & ./gufo.exe --version
+            $expected = "bainova version $env:BAINOVA_RELEASE_VERSION ($env:BAINOVA_REVISION)"
+            $actual = & ./bainova.exe --version
             # Historical tags predate extension selection; repackaging them
             # still checks their immutable version/revision first line.
             $hasExtensionLock = Test-Path "$env:GITHUB_WORKSPACE/extensions.lock"
             if ($LASTEXITCODE -ne 0 -or @($actual)[0] -cne $expected -or ($hasExtensionLock -and -not ($actual -contains "Extension selection: lock"))) {
               throw "release reports '$actual', expected '$expected'"
             }
-            $help = & ./gufo.exe --help
+            $help = & ./bainova.exe --help
             if ($LASTEXITCODE -ne 0 -or -not $help) { throw 'release help failed' }
             if (Test-Path './embedding_gemma2_video_processor_test.exe') {
               & ./embedding_gemma2_video_processor_test.exe "$bundle/tests/fixtures/embedding_gemma2/video_golden.json"
               if ($LASTEXITCODE -ne 0) { throw 'bundled video decoder checks failed' }
             }
-            & ./gufo.exe diagnose --section platform
+            & ./bainova.exe diagnose --section platform
             if ($LASTEXITCODE -ne 0) { throw 'release platform diagnosis failed' }
           } finally { Pop-Location }
           $sha = (Get-FileHash -Algorithm SHA256 $archive).Hash.ToLowerInvariant()
@@ -824,7 +824,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}\therock-archive
-          key: gufo-therock-v2-${{ env.SDK_TARBALL }}
+          key: bainova-therock-v2-${{ env.SDK_TARBALL }}
 
       # An empty result, such as from a failed measurement, saves.
       - name: Measure compiler cache growth
@@ -833,7 +833,7 @@ jobs:
         continue-on-error: true
         run: python tools/ci/cache_growth.py check "$env:RUNNER_TEMP\ccache" "$env:RUNNER_TEMP\cache-growth.json" >> $env:GITHUB_OUTPUT
 
-      # Save both OpenMP and Gufo objects, even if a later stage fails. A fresh
+      # Save both OpenMP and Bainova objects, even if a later stage fails. A fresh
       # key preserves this run's new entries alongside the restored set.
       - name: Save compiler cache
         if: >-
@@ -842,7 +842,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}\ccache
-          key: gufo-windows-ccache-v1-${{ env.SDK_TARBALL }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: bainova-windows-ccache-v1-${{ env.SDK_TARBALL }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       # Saved even when the build fails or times out, so a rerun keeps every
       # design that finished; IRON drops failed compilations itself. A pull
@@ -853,7 +853,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}\npu-cache
-          key: gufo-npu-windows-v1-${{ steps.iron.outputs.key }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: bainova-npu-windows-v1-${{ steps.iron.outputs.key }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       # Any new archive is a port build a rerun would repeat, so the threshold
       # is 1 MiB. An empty result, such as from a failed measurement, saves.
@@ -873,8 +873,8 @@ jobs:
           steps.vcpkg-growth.outputs.save == 'true' ||
           steps.vcpkg-growth.outputs.save != 'false' &&
           !startsWith(steps.vcpkg-cache.outputs.cache-matched-key,
-          format('gufo-vcpkg-v4-{0}-{1}-{2}-', runner.os, env.SDK_TARBALL, hashFiles('vcpkg.json', 'cmake/toolchains/windows-therock.cmake'))))
+          format('bainova-vcpkg-v4-{0}-{1}-{2}-', runner.os, env.SDK_TARBALL, hashFiles('vcpkg.json', 'cmake/toolchains/windows-therock.cmake'))))
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}\vcpkg-archives
-          key: gufo-vcpkg-v4-${{ runner.os }}-${{ env.SDK_TARBALL }}-${{ hashFiles('vcpkg.json', 'cmake/toolchains/windows-therock.cmake') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: bainova-vcpkg-v4-${{ runner.os }}-${{ env.SDK_TARBALL }}-${{ hashFiles('vcpkg.json', 'cmake/toolchains/windows-therock.cmake') }}-${{ github.run_id }}-${{ github.run_attempt }}

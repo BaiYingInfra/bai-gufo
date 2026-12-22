@@ -16,7 +16,7 @@
 #include "src/runtime/mem/ledger.hpp"
 #include "src/runtime/mem/remap_barrier.hpp"
 
-namespace gufo::mem {
+namespace bainova::mem {
 namespace {
 
 class VmmLendableRange final
@@ -314,4 +314,4 @@ std::shared_ptr<LendableRange> CreateVmmLendableRange(std::size_t bytes) {
   return range;
 }
 
-}  // namespace gufo::mem
+}  // namespace bainova::mem

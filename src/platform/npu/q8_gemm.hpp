@@ -18,7 +18,7 @@
 
 #include "src/platform/npu/npu.hpp"
 
-namespace gufo::npu {
+namespace bainova::npu {
 
 class Q8Gemm {
 public:
@@ -66,4 +66,4 @@ private:
   std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace gufo::npu
+}  // namespace bainova::npu

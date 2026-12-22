@@ -1,5 +1,5 @@
-#ifndef GUFO_CORE_SAMPLING_HPP_
-#define GUFO_CORE_SAMPLING_HPP_
+#ifndef BAINOVA_CORE_SAMPLING_HPP_
+#define BAINOVA_CORE_SAMPLING_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -13,7 +13,7 @@
 
 #include "src/runtime/constraint/json_constraint.hpp"
 
-namespace gufo::sampling {
+namespace bainova::sampling {
 
 using TokenId = std::uint32_t;
 
@@ -29,7 +29,7 @@ public:
 /// last token completed its UTF-8 character, `forced` is emitted token by
 /// token. Any token in `ends` closes reasoning early, as does the request's
 /// constraint grammar leaving its reasoning phase. Later tokens are answer
-/// content, including literal reasoning tags, as in Gufo's response framing.
+/// content, including literal reasoning tags, as in Bainova's response framing.
 struct ReasoningBudget {
   std::size_t tokens{0};
   std::vector<TokenId> forced;
@@ -47,7 +47,7 @@ struct ReasoningBudget {
 /// Model-independent controls for selecting a token from a logit row.
 ///
 /// Filters run in this order: penalties, temperature, top-k, top-p, min-p.
-/// The defaults preserve Gufo's existing greedy decoding behavior.
+/// The defaults preserve Bainova's existing greedy decoding behavior.
 struct SamplingConfig {
   /// Observational raw target log probabilities; null disables collection.
   std::optional<std::uint32_t> logprobs;
@@ -298,6 +298,6 @@ private:
     std::span<const TokenId> candidate_ids,
     std::span<const float> candidate_probabilities, std::uint64_t* rng_state);
 
-}  // namespace gufo::sampling
+}  // namespace bainova::sampling
 
-#endif  // GUFO_CORE_SAMPLING_HPP_
+#endif  // BAINOVA_CORE_SAMPLING_HPP_

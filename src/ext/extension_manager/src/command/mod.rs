@@ -1,4 +1,4 @@
-//! `gufo extension <COMMAND>`: the command line, parsed with clap, and the
+//! `bainova extension <COMMAND>`: the command line, parsed with clap, and the
 //! `Error: …` reporting of the steps.
 
 mod install;
@@ -14,19 +14,19 @@ use clap::{Arg, ArgAction, ArgMatches, Command};
 use std::ffi::OsString;
 
 const ABOUT: &str = concat!(
-    "Build extensions as modules for this gufo and manage them. Installed\n",
-    "extensions load in every later gufo command; gufo itself is not ",
+    "Build extensions as modules for this bainova and manage them. Installed\n",
+    "extensions load in every later bainova command; bainova itself is not ",
     "rebuilt.",
 );
 
 const AFTER: &str = concat!(
-    "Installed extensions live in $GUFO_EXTENSIONS_DIR, else\n",
-    "$XDG_DATA_HOME/gufo/extensions. The registry index is\n",
-    "$GUFO_EXTENSION_REGISTRY, else ",
-    "https://github.com/gufo-org/gufo-extension.",
+    "Installed extensions live in $BAINOVA_EXTENSIONS_DIR, else\n",
+    "$XDG_DATA_HOME/bainova/extensions. The registry index is\n",
+    "$BAINOVA_EXTENSION_REGISTRY, else ",
+    "https://github.com/bainova-org/bainova-extension.",
 );
 
-/// The command line of `gufo extension`, parsed with clap.
+/// The command line of `bainova extension`, parsed with clap.
 fn command() -> Command {
     let flag = |name: &'static str, help: &'static str| {
         Arg::new(name).long(name).action(ArgAction::SetTrue).help(help)
@@ -54,7 +54,7 @@ fn command() -> Command {
             Command::new("update")
                 .about(
                     "Move registry installs to their newest reviewed release and build what \
-                     this gufo lacks",
+                     this bainova lacks",
                 )
                 .arg(names("names", "NAME").num_args(0..).action(ArgAction::Append)),
         )

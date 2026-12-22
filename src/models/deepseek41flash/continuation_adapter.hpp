@@ -1,18 +1,18 @@
-#ifndef GUFO_MODELS_DEEPSEEK_V41_FLASH_CONTINUATION_ADAPTER_HPP_
-#define GUFO_MODELS_DEEPSEEK_V41_FLASH_CONTINUATION_ADAPTER_HPP_
+#ifndef BAINOVA_MODELS_DEEPSEEK_V41_FLASH_CONTINUATION_ADAPTER_HPP_
+#define BAINOVA_MODELS_DEEPSEEK_V41_FLASH_CONTINUATION_ADAPTER_HPP_
 
 #include <cstddef>
 #include <cstdint>
 #include <functional>
-#include <gufo/ext/adapter.hpp>
-#include <gufo/ext/transfer_pool.hpp>
+#include <bainova/ext/adapter.hpp>
+#include <bainova/ext/transfer_pool.hpp>
 #include <memory>
 #include <span>
 #include <vector>
 
 #include "engine.hpp"
 
-namespace gufo::models::deepseek_v41_flash {
+namespace bainova::models::deepseek_v41_flash {
 
 // One continuation's state, by component (ID = index + 1).
 enum class ContinuationPart : std::uint8_t {
@@ -122,7 +122,7 @@ private:
       State&, const ContinuationComponent&) const;
   [[nodiscard]] cache::Completion Transfer(
       State&, bool load, cache::Stream&,
-      const std::function<void(gufo::hip::TransferStream&)>&);
+      const std::function<void(bainova::hip::TransferStream&)>&);
   std::shared_ptr<Model> model_;
   std::uint32_t context_;
   bool speculative_;
@@ -130,5 +130,5 @@ private:
   std::vector<cache::ComponentDescriptor> descriptors_;
   cache::Identity identity_;
 };
-}  // namespace gufo::models::deepseek_v41_flash
+}  // namespace bainova::models::deepseek_v41_flash
 #endif

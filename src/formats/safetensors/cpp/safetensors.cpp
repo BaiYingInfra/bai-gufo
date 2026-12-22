@@ -1,6 +1,6 @@
 #include "src/formats/safetensors/cpp/safetensors.hpp"
 
-#include <gufo/safetensors.h>
+#include <bainova/safetensors.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -14,50 +14,50 @@
 
 #include "src/platform/ffi/cpp/rust_callback.hpp"
 
-namespace gufo::safetensors {
+namespace bainova::safetensors {
 namespace {
 
 // The C++ enums mirror the C ones value for value.
 constexpr bool Mirrors() {
-  constexpr std::pair<GufoSafetensorsDtype, Dtype> kTypes[] = {
-      {GUFO_SAFETENSORS_BOOL, Dtype::kBool},
-      {GUFO_SAFETENSORS_F4, Dtype::kF4},
-      {GUFO_SAFETENSORS_F6_E2M3, Dtype::kF6E2M3},
-      {GUFO_SAFETENSORS_F6_E3M2, Dtype::kF6E3M2},
-      {GUFO_SAFETENSORS_U8, Dtype::kU8},
-      {GUFO_SAFETENSORS_I8, Dtype::kI8},
-      {GUFO_SAFETENSORS_F8_E5M2, Dtype::kF8E5M2},
-      {GUFO_SAFETENSORS_F8_E4M3, Dtype::kF8E4M3},
-      {GUFO_SAFETENSORS_F8_E8M0, Dtype::kF8E8M0},
-      {GUFO_SAFETENSORS_I16, Dtype::kI16},
-      {GUFO_SAFETENSORS_U16, Dtype::kU16},
-      {GUFO_SAFETENSORS_F16, Dtype::kF16},
-      {GUFO_SAFETENSORS_BF16, Dtype::kBF16},
-      {GUFO_SAFETENSORS_I32, Dtype::kI32},
-      {GUFO_SAFETENSORS_U32, Dtype::kU32},
-      {GUFO_SAFETENSORS_F32, Dtype::kF32},
-      {GUFO_SAFETENSORS_C64, Dtype::kC64},
-      {GUFO_SAFETENSORS_F64, Dtype::kF64},
-      {GUFO_SAFETENSORS_I64, Dtype::kI64},
-      {GUFO_SAFETENSORS_U64, Dtype::kU64},
-      {GUFO_SAFETENSORS_F8_E4M3FNUZ, Dtype::kF8E4M3Fnuz},
-      {GUFO_SAFETENSORS_F8_E5M2FNUZ, Dtype::kF8E5M2Fnuz},
+  constexpr std::pair<BainovaSafetensorsDtype, Dtype> kTypes[] = {
+      {BAINOVA_SAFETENSORS_BOOL, Dtype::kBool},
+      {BAINOVA_SAFETENSORS_F4, Dtype::kF4},
+      {BAINOVA_SAFETENSORS_F6_E2M3, Dtype::kF6E2M3},
+      {BAINOVA_SAFETENSORS_F6_E3M2, Dtype::kF6E3M2},
+      {BAINOVA_SAFETENSORS_U8, Dtype::kU8},
+      {BAINOVA_SAFETENSORS_I8, Dtype::kI8},
+      {BAINOVA_SAFETENSORS_F8_E5M2, Dtype::kF8E5M2},
+      {BAINOVA_SAFETENSORS_F8_E4M3, Dtype::kF8E4M3},
+      {BAINOVA_SAFETENSORS_F8_E8M0, Dtype::kF8E8M0},
+      {BAINOVA_SAFETENSORS_I16, Dtype::kI16},
+      {BAINOVA_SAFETENSORS_U16, Dtype::kU16},
+      {BAINOVA_SAFETENSORS_F16, Dtype::kF16},
+      {BAINOVA_SAFETENSORS_BF16, Dtype::kBF16},
+      {BAINOVA_SAFETENSORS_I32, Dtype::kI32},
+      {BAINOVA_SAFETENSORS_U32, Dtype::kU32},
+      {BAINOVA_SAFETENSORS_F32, Dtype::kF32},
+      {BAINOVA_SAFETENSORS_C64, Dtype::kC64},
+      {BAINOVA_SAFETENSORS_F64, Dtype::kF64},
+      {BAINOVA_SAFETENSORS_I64, Dtype::kI64},
+      {BAINOVA_SAFETENSORS_U64, Dtype::kU64},
+      {BAINOVA_SAFETENSORS_F8_E4M3FNUZ, Dtype::kF8E4M3Fnuz},
+      {BAINOVA_SAFETENSORS_F8_E5M2FNUZ, Dtype::kF8E5M2Fnuz},
   };
-  constexpr std::pair<GufoSafetensorsReason, Reason> kReasons[] = {
-      {GUFO_SAFETENSORS_FILE, Reason::kFile},
-      {GUFO_SAFETENSORS_LENGTH, Reason::kLength},
-      {GUFO_SAFETENSORS_JSON, Reason::kJson},
-      {GUFO_SAFETENSORS_NOT_OBJECT, Reason::kNotObject},
-      {GUFO_SAFETENSORS_METADATA, Reason::kMetadata},
-      {GUFO_SAFETENSORS_ENTRY, Reason::kEntry},
-      {GUFO_SAFETENSORS_DTYPE, Reason::kDtype},
-      {GUFO_SAFETENSORS_LAYOUT, Reason::kLayout},
-      {GUFO_SAFETENSORS_DIMENSION, Reason::kDimension},
-      {GUFO_SAFETENSORS_EXTENT, Reason::kExtent},
-      {GUFO_SAFETENSORS_OVERLAP, Reason::kOverlap},
-      {GUFO_SAFETENSORS_GAP, Reason::kGap},
-      {GUFO_SAFETENSORS_TRAILING, Reason::kTrailing},
-      {GUFO_SAFETENSORS_EMPTY, Reason::kEmpty},
+  constexpr std::pair<BainovaSafetensorsReason, Reason> kReasons[] = {
+      {BAINOVA_SAFETENSORS_FILE, Reason::kFile},
+      {BAINOVA_SAFETENSORS_LENGTH, Reason::kLength},
+      {BAINOVA_SAFETENSORS_JSON, Reason::kJson},
+      {BAINOVA_SAFETENSORS_NOT_OBJECT, Reason::kNotObject},
+      {BAINOVA_SAFETENSORS_METADATA, Reason::kMetadata},
+      {BAINOVA_SAFETENSORS_ENTRY, Reason::kEntry},
+      {BAINOVA_SAFETENSORS_DTYPE, Reason::kDtype},
+      {BAINOVA_SAFETENSORS_LAYOUT, Reason::kLayout},
+      {BAINOVA_SAFETENSORS_DIMENSION, Reason::kDimension},
+      {BAINOVA_SAFETENSORS_EXTENT, Reason::kExtent},
+      {BAINOVA_SAFETENSORS_OVERLAP, Reason::kOverlap},
+      {BAINOVA_SAFETENSORS_GAP, Reason::kGap},
+      {BAINOVA_SAFETENSORS_TRAILING, Reason::kTrailing},
+      {BAINOVA_SAFETENSORS_EMPTY, Reason::kEmpty},
   };
   for (const auto& [c, cpp] : kTypes)
     if (static_cast<int>(c) != static_cast<int>(cpp))
@@ -79,7 +79,7 @@ std::string Message(Reason reason, const std::string& name,
   return text;
 }
 
-std::string View(GufoSafetensorsSlice slice) {
+std::string View(BainovaSafetensorsSlice slice) {
   return {reinterpret_cast<const char*>(slice.data), slice.len};
 }
 
@@ -96,7 +96,7 @@ struct Context {
 };
 
 // No exception may cross the Rust frames; each is rethrown after the call.
-void Reject(void* opaque, const GufoSafetensorsRejection* rejection) noexcept {
+void Reject(void* opaque, const BainovaSafetensorsRejection* rejection) noexcept {
   auto& context = *static_cast<Context*>(opaque);
   context.failure.Guard([&] {
     context.error.emplace(static_cast<Reason>(rejection->reason),
@@ -104,19 +104,19 @@ void Reject(void* opaque, const GufoSafetensorsRejection* rejection) noexcept {
   });
 }
 
-void Finish(GufoSafetensorsParse status, Context& context) {
+void Finish(BainovaSafetensorsParse status, Context& context) {
   context.failure.Rethrow();
   switch (status) {
-    case GUFO_SAFETENSORS_COMPLETE:
+    case BAINOVA_SAFETENSORS_COMPLETE:
       return;
-    case GUFO_SAFETENSORS_REJECTED:
+    case BAINOVA_SAFETENSORS_REJECTED:
       if (context.error)
         throw *context.error;
       break;
-    case GUFO_SAFETENSORS_NO_MEMORY:
+    case BAINOVA_SAFETENSORS_NO_MEMORY:
       throw std::bad_alloc();
-    case GUFO_SAFETENSORS_STOPPED:
-    case GUFO_SAFETENSORS_INTERNAL:
+    case BAINOVA_SAFETENSORS_STOPPED:
+    case BAINOVA_SAFETENSORS_INTERNAL:
       break;
   }
   throw std::logic_error("safetensors header reader failed");
@@ -127,12 +127,12 @@ void Finish(GufoSafetensorsParse status, Context& context) {
 // The Rust reader holds the one table of names and sizes.
 std::string_view Name(Dtype dtype) noexcept {
   const auto name =
-      gufo_safetensors_dtype_name(static_cast<std::uint32_t>(dtype));
+      bainova_safetensors_dtype_name(static_cast<std::uint32_t>(dtype));
   return {reinterpret_cast<const char*>(name.data), name.len};
 }
 
 unsigned Bits(Dtype dtype) noexcept {
-  return gufo_safetensors_dtype_bits(static_cast<std::uint32_t>(dtype));
+  return bainova_safetensors_dtype_bits(static_cast<std::uint32_t>(dtype));
 }
 
 Error::Error(Reason reason, std::string name, std::string_view message)
@@ -144,7 +144,7 @@ std::uint64_t HeaderLength(std::span<const std::byte> prefix,
                            std::uint64_t file_size) {
   Context context;
   std::uint64_t length = 0;
-  const auto status = gufo_safetensors_header_length(
+  const auto status = bainova_safetensors_header_length(
       Bytes(prefix), prefix.size(), file_size, Reject, &context, &length);
   Finish(status, context);
   return length;
@@ -155,7 +155,7 @@ Header ParseHeader(std::span<const std::byte> header, std::uint64_t file_size) {
   parsed.payload_offset = kLengthBytes + header.size();
   Context context{&parsed, {}, {}};
   const auto metadata = [](void* opaque,
-                           const GufoSafetensorsMetadata* entry) noexcept {
+                           const BainovaSafetensorsMetadata* entry) noexcept {
     auto& context = *static_cast<Context*>(opaque);
     return context.failure.Guard(1, [&] {
       context.header->metadata.emplace_back(View(entry->key),
@@ -164,7 +164,7 @@ Header ParseHeader(std::span<const std::byte> header, std::uint64_t file_size) {
     });
   };
   const auto tensor = [](void* opaque,
-                         const GufoSafetensorsTensor* entry) noexcept {
+                         const BainovaSafetensorsTensor* entry) noexcept {
     auto& context = *static_cast<Context*>(opaque);
     return context.failure.Guard(1, [&] {
       context.header->tensors.push_back(
@@ -177,7 +177,7 @@ Header ParseHeader(std::span<const std::byte> header, std::uint64_t file_size) {
     });
   };
   const auto status =
-      gufo_safetensors_parse_header(Bytes(header), header.size(), file_size,
+      bainova_safetensors_parse_header(Bytes(header), header.size(), file_size,
                                     metadata, tensor, Reject, &context);
   Finish(status, context);
   return parsed;
@@ -188,4 +188,4 @@ Header Parse(std::span<const std::byte> file) {
   return ParseHeader(file.subspan(kLengthBytes, length), file.size());
 }
 
-}  // namespace gufo::safetensors
+}  // namespace bainova::safetensors

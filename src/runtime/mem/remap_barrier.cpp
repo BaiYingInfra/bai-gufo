@@ -11,7 +11,7 @@
 #include <span>
 #include <thread>
 
-namespace gufo::mem {
+namespace bainova::mem {
 namespace {
 
 using Clock = std::chrono::steady_clock;
@@ -373,4 +373,4 @@ bool RemapBarrier::Settle() noexcept {
   return flushed;
 }
 
-}  // namespace gufo::mem
+}  // namespace bainova::mem

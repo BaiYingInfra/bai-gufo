@@ -1,13 +1,13 @@
 #include <filesystem>
-#include <gufo/ext/image.hpp>
-#include <gufo/ext/registry.hpp>
+#include <bainova/ext/image.hpp>
+#include <bainova/ext/registry.hpp>
 #include <string>
 #include <string_view>
 
 #include "probe.hpp"
 #include "weights.hpp"
 
-namespace gufo::models::qwen_image_21 {
+namespace bainova::models::qwen_image_21 {
 
 bool ProbeQwenImage21(std::string_view model_root) {
   try {
@@ -42,10 +42,10 @@ bool ResolveQwenImage21Artifacts(std::string_view model_root,
   }
 }
 
-}  // namespace gufo::models::qwen_image_21
+}  // namespace bainova::models::qwen_image_21
 
-void qwen_image_21_register(gufo::ext::Registry& registry) {
-  using namespace gufo::models::qwen_image_21;
+void qwen_image_21_register(bainova::ext::Registry& registry) {
+  using namespace bainova::models::qwen_image_21;
   registry.AddImageProvider({
       .id = "qwen-image-21",
       .probe = &ProbeQwenImage21,

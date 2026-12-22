@@ -5,8 +5,8 @@
 #include <map>
 #include <stdexcept>
 
-namespace qfn = gufo::models::qwen4exp;
-namespace cache = gufo::cache;
+namespace qfn = bainova::models::qwen4exp;
+namespace cache = bainova::cache;
 
 namespace {
 void Require(bool condition, const char* message) {

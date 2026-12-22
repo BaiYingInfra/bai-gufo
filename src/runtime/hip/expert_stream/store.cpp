@@ -39,19 +39,19 @@
 #include "src/runtime/mem/ledger.hpp"
 #include "src/runtime/mem/remap_barrier.hpp"
 
-namespace gufo::expert_stream {
+namespace bainova::expert_stream {
 namespace {
 
 constexpr uint64_t kGiB = 1ull << 30;
 
-/* Host memory available now, as the rest of Gufo measures it. */
+/* Host memory available now, as the rest of Bainova measures it. */
 uint64_t AvailableMemory() {
-  return gufo::ext::HostAvailableBytes();
+  return bainova::ext::HostAvailableBytes();
 }
 /* Each slot size class grows by its own chunks, so a smaller chunk bounds
  * the capacity a class can strand in a part-used chunk. */
 constexpr uint64_t kChunkBytes = 128ull << 20;
-/* Cache chunks are physical device pages (hipMemCreate), the pages Gufo's
+/* Cache chunks are physical device pages (hipMemCreate), the pages Bainova's
  * PagePool hands out: the host cannot swap them, and copies into them run at
  * device speed (75.6 GB/s from pinned staging, against 23.7 into managed
  * memory; kernel reads are the same). Each size class maps its pages at the
@@ -130,7 +130,7 @@ bool DevicePagesAvailable(int device) {
   }
   if (!granularity || kPageBytes % granularity != 0)
     return false;
-  // As Gufo's PagePool lends: only where the heap covers host memory, so the
+  // As Bainova's PagePool lends: only where the heap covers host memory, so the
   // whole cache fits in one kind of memory.
   size_t heap_free = 0, heap_total = 0;
   const auto host = platform::QueryHostMemory();
@@ -211,7 +211,7 @@ MapResult MapClassPages(int device, ClassRange& range, uint64_t bytes,
 
 /* A routing trace (Policy::trace_path) starts with kTraceMagic and the
  * format version; records follow. */
-constexpr char kTraceMagic[8] = {'G', 'U', 'F', 'O', 'X', 'T', 'R', 'C'};
+constexpr char kTraceMagic[8] = {'N', 'O', 'V', 'A', 'X', 'T', 'R', 'C'};
 constexpr uint32_t kTraceVersion = 2;
 constexpr uint64_t kReadBytes = 32ull << 20;
 constexpr uint64_t kDirectAlign = 4096;
@@ -1043,8 +1043,8 @@ struct Store::Impl {
             std::clamp(2 * settle_backoff, kSettleRetryFirst, kSettleRetryMax);
         settle_retry = std::chrono::steady_clock::now() + settle_backoff;
         settle_failed_at = mem::RemapBarrier::Stamp();
-        gufo::server::Logger::LogFormatted(
-            gufo::server::LogLevel::kWarn, policy.log_tag.c_str(),
+        bainova::server::Logger::LogFormatted(
+            bainova::server::LogLevel::kWarn, policy.log_tag.c_str(),
             "expert cache pages not settled at %.2f GiB: the remap barrier "
             "failed; growth tries again in %lld ms",
             static_cast<double>(stats.cache_bytes) / kGiB,
@@ -1052,8 +1052,8 @@ struct Store::Impl {
         return false;
       }
       if (mapped != MapResult::kMapped) {
-        gufo::server::Logger::LogFormatted(
-            gufo::server::LogLevel::kWarn, policy.log_tag.c_str(),
+        bainova::server::Logger::LogFormatted(
+            bainova::server::LogLevel::kWarn, policy.log_tag.c_str(),
             "the device heap refused expert cache pages at %.2f GiB",
             static_cast<double>(stats.cache_bytes) / kGiB);
         pages_refused = true;
@@ -1067,7 +1067,7 @@ struct Store::Impl {
       range.used += count * slot_bytes;
     } else {
       void* allocation = nullptr;
-      if (gufo::hip::AllocateManaged(
+      if (bainova::hip::AllocateManaged(
               &allocation, count * slot_bytes + read_margin) != hipSuccess)
         return false;
       chunk.base = static_cast<uint8_t*>(allocation);
@@ -1309,7 +1309,7 @@ std::unique_ptr<Store> Store::Create(const Layout& layout,
       valid = valid && platform::FileValid(piece.file) && piece.bytes;
   }
   if (!valid) {
-    gufo::server::Logger::LogFormatted(gufo::server::LogLevel::kError, tag,
+    bainova::server::Logger::LogFormatted(bainova::server::LogLevel::kError, tag,
                                        "invalid streamed expert layout");
     return nullptr;
   }
@@ -1318,8 +1318,8 @@ std::unique_ptr<Store> Store::Create(const Layout& layout,
   for (const Ranked& item : policy.ranking) {
     if (item.layer >= n_layer || item.expert >= layout.experts ||
         ranked[uint64_t{item.layer} * layout.experts + item.expert]++) {
-      gufo::server::Logger::LogFormatted(
-          gufo::server::LogLevel::kError, tag,
+      bainova::server::Logger::LogFormatted(
+          bainova::server::LogLevel::kError, tag,
           "invalid expert ranking (%s): layer %u, expert %u",
           policy.ranking_source.c_str(), item.layer, item.expert);
       return nullptr;
@@ -1443,8 +1443,8 @@ std::unique_ptr<Store> Store::Create(const Layout& layout,
          hipHostMalloc(reinterpret_cast<void**>(&store->split_host),
                        2 * store->split_rows * sizeof(int32_t)) == hipSuccess;
   if (!ok) {
-    gufo::server::Logger::LogFormatted(
-        gufo::server::LogLevel::kError, tag,
+    bainova::server::Logger::LogFormatted(
+        bainova::server::LogLevel::kError, tag,
         "unable to allocate streamed expert staging buffers");
     return nullptr;
   }
@@ -1455,7 +1455,7 @@ std::unique_ptr<Store> Store::Create(const Layout& layout,
   store->device = device;
   store->device_pages = DevicePagesAvailable(device);
   // A cache that lost pages maps new ones at the same addresses, which must
-  // wait for the device's work (RemapBarrier), as Gufo's page pool does.
+  // wait for the device's work (RemapBarrier), as Bainova's page pool does.
   if (store->device_pages)
     mem::InstallRemapBarrierDevice();
   try {
@@ -1474,14 +1474,14 @@ std::unique_ptr<Store> Store::Create(const Layout& layout,
   if (!policy.trace_path.empty()) {
     store->trace = std::fopen(policy.trace_path.c_str(), "wb");
     if (!store->trace)
-      gufo::server::Logger::LogFormatted(gufo::server::LogLevel::kWarn, tag,
+      bainova::server::Logger::LogFormatted(bainova::server::LogLevel::kWarn, tag,
                                          "cannot open expert trace %s",
                                          policy.trace_path.c_str());
     else if (std::fwrite(kTraceMagic, sizeof(kTraceMagic), 1, store->trace) !=
                  1 ||
              std::fwrite(&kTraceVersion, sizeof(kTraceVersion), 1,
                          store->trace) != 1)
-      gufo::server::Logger::LogFormatted(gufo::server::LogLevel::kWarn, tag,
+      bainova::server::Logger::LogFormatted(bainova::server::LogLevel::kWarn, tag,
                                          "cannot write expert trace %s",
                                          policy.trace_path.c_str());
   }
@@ -1492,7 +1492,7 @@ namespace {
 
 /* Tails file header (little endian); the deepseek41 extension's
  * tools/ds41/pack_expert_tails.py writes it. */
-constexpr char kTailMagic[8] = {'G', 'U', 'F', 'O', 'E', 'T', 'L', '1'};
+constexpr char kTailMagic[8] = {'N', 'O', 'V', 'A', 'E', 'T', 'L', '1'};
 constexpr uint32_t kTailVersion = 1;
 constexpr size_t kTailHeader = 8192;
 
@@ -1513,7 +1513,7 @@ bool Store::AttachTails(const char* path) {
   const uint32_t n_layer = store->n_layer;
   const uint32_t n_pieces = store->n_pieces;
   const auto fail = [&](const char* why) {
-    gufo::server::Logger::LogFormatted(gufo::server::LogLevel::kWarn, tag,
+    bainova::server::Logger::LogFormatted(bainova::server::LogLevel::kWarn, tag,
                                        "ignoring expert tails %s: %s", path,
                                        why);
     return false;
@@ -1616,7 +1616,7 @@ bool Store::AttachTails(const char* path) {
     store->owned_files.push_back(reopened);
   }
   store->tail = tail;
-  gufo::server::Logger::LogFormatted(gufo::server::LogLevel::kInfo, tag,
+  bainova::server::Logger::LogFormatted(bainova::server::LogLevel::kInfo, tag,
                                      "expert tails %s: %.2f GiB, %.0f%% of "
                                      "each expert read from the model file",
                                      path, static_cast<double>(end) / kGiB,
@@ -1730,8 +1730,8 @@ static bool seed_cache(Store::Impl* store) {
     const double seconds =
         std::chrono::duration<double>(std::chrono::steady_clock::now() - begin)
             .count();
-    gufo::server::Logger::LogFormatted(
-        gufo::server::LogLevel::kInfo, store->policy.log_tag.c_str(),
+    bainova::server::Logger::LogFormatted(
+        bainova::server::LogLevel::kInfo, store->policy.log_tag.c_str(),
         "expert seed (%s): cached %u of %zu experts (%zu ranked) from %.2f GiB "
         "in %.2f s",
         source, resident, target, std::min(target, ranked_count),
@@ -2122,7 +2122,7 @@ bool prepare(Store::Impl* store, uint32_t layer, const int32_t* routes,
     if (id == -1)
       continue;
     if (id < 0 || id >= static_cast<int32_t>(store->n_expert)) {
-      gufo::server::Logger::LogFormatted(gufo::server::LogLevel::kError, tag,
+      bainova::server::Logger::LogFormatted(bainova::server::LogLevel::kError, tag,
                                          "invalid routed expert %d", id);
       return false;
     }
@@ -2266,7 +2266,7 @@ bool prepare(Store::Impl* store, uint32_t layer, const int32_t* routes,
       void* row = nullptr;
       if (hipMalloc(&row, store->emergency_row_bytes + store->read_margin) !=
           hipSuccess) {
-        gufo::server::Logger::LogFormatted(gufo::server::LogLevel::kError, tag,
+        bainova::server::Logger::LogFormatted(bainova::server::LogLevel::kError, tag,
                                            "unable to stage a missed expert");
         return abandon();
       }
@@ -2369,8 +2369,8 @@ bool prepare(Store::Impl* store, uint32_t layer, const int32_t* routes,
     }
     if (!store->readers->RunPhase(next_window, tasks, overlap, overlap_context,
                                   info)) {
-      gufo::server::Logger::LogFormatted(
-          gufo::server::LogLevel::kError, tag,
+      bainova::server::Logger::LogFormatted(
+          bainova::server::LogLevel::kError, tag,
           "failed to stage experts or run overlapped work");
       return abandon();
     }
@@ -2437,8 +2437,8 @@ bool prepare(Store::Impl* store, uint32_t layer, const int32_t* routes,
     const uint64_t uses = s.uses - old.uses, hits = s.hits - old.hits;
     const uint64_t tokens = s.tokens - old.tokens;
     const uint64_t read = s.bytes_read - old.bytes_read;
-    gufo::server::Logger::LogFormatted(
-        gufo::server::LogLevel::kInfo, tag,
+    bainova::server::Logger::LogFormatted(
+        bainova::server::LogLevel::kInfo, tag,
         "expert cache interval: %.1f%% route hits, %.2f MiB read/token "
         "(%.1f%% prefetched), %.2f ms host wait/token (%.2f routes, %.2f "
         "reads), %.2f GiB allocated, %llu tokens",
@@ -2619,8 +2619,8 @@ void Store::Log() const {
     return;
   const auto& s = store->stats;
   const char* tag = store->policy.log_tag.c_str();
-  gufo::server::Logger::LogFormatted(
-      gufo::server::LogLevel::kInfo, tag,
+  bainova::server::Logger::LogFormatted(
+      bainova::server::LogLevel::kInfo, tag,
       "expert cache total: %.1f%% route hits, %.2f MiB read/token, %.2f ms "
       "host wait/token (%.2f routes, %.2f reads), %.2f GiB allocated, %.2f GiB "
       "prefetched (%.2f GiB "
@@ -2634,8 +2634,8 @@ void Store::Log() const {
       static_cast<double>(s.cache_bytes) / kGiB,
       static_cast<double>(s.prefetch_bytes) / kGiB,
       static_cast<double>(s.prefetch_dropped_bytes) / kGiB);
-  gufo::server::Logger::LogFormatted(
-      gufo::server::LogLevel::kInfo, tag,
+  bainova::server::Logger::LogFormatted(
+      bainova::server::LogLevel::kInfo, tag,
       "expert reads: %llu direct, %llu buffered",
       static_cast<unsigned long long>(store->readers->direct_reads()),
       static_cast<unsigned long long>(store->readers->buffered_reads()));
@@ -2662,4 +2662,4 @@ bool Store::Fit(uint64_t grant_bytes) {
   return ok;
 }
 
-}  // namespace gufo::expert_stream
+}  // namespace bainova::expert_stream

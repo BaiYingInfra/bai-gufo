@@ -18,7 +18,7 @@
 #include "src/platform/os/os_info.hpp"
 #include "src/runtime/logging/logging.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 namespace {
 
 std::mutex& TraceMutex() {
@@ -60,7 +60,7 @@ std::string CurrentTimestamp() {
                           .count() %
                       1000;
   std::tm calendar{};
-  if (!gufo::platform::LocalTime(seconds, &calendar)) {
+  if (!bainova::platform::LocalTime(seconds, &calendar)) {
     return std::to_string(seconds);
   }
   std::array<char, 40> buffer{};
@@ -180,4 +180,4 @@ std::string Trace::CurrentRequest() {
   return current_request;
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server

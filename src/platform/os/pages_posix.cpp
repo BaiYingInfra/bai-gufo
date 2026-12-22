@@ -19,7 +19,7 @@
 
 #include "src/platform/os/pages.hpp"
 
-namespace gufo::platform {
+namespace bainova::platform {
 namespace {
 
 // Ordinary anonymous pages, populated before use. Opting out of THP before
@@ -252,7 +252,7 @@ std::string DescribeResidentPages(void* pointer, std::size_t size) {
 }
 
 SharedTempMapping CreateSharedTempMapping(std::size_t bytes) noexcept {
-  const int fd = memfd_create("gufo-probe", MFD_CLOEXEC);
+  const int fd = memfd_create("bainova-probe", MFD_CLOEXEC);
   if (fd < 0) {
     return {
         .unavailable_reason =
@@ -350,4 +350,4 @@ void UnmapDeviceFileAt(void* address, std::size_t bytes) noexcept {
              MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED | MAP_NORESERVE, -1, 0);
 }
 
-}  // namespace gufo::platform
+}  // namespace bainova::platform

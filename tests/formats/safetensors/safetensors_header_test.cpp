@@ -31,8 +31,8 @@
 
 namespace {
 
-namespace st = gufo::safetensors;
-namespace ref = gufo::safetensors::reference;
+namespace st = bainova::safetensors;
+namespace ref = bainova::safetensors::reference;
 using Bytes = std::vector<std::byte>;
 
 int failures = 0;
@@ -291,17 +291,17 @@ std::uint64_t LengthOf(std::span<const std::byte> file) {
   return length;
 }
 
-gufo::json::Value HeaderOf(std::span<const std::byte> file) {
-  return gufo::json::parse(
+bainova::json::Value HeaderOf(std::span<const std::byte> file) {
+  return bainova::json::parse(
       std::string_view(reinterpret_cast<const char*>(file.data()) + 8,
                        static_cast<std::size_t>(LengthOf(file))));
 }
 
 // A number spelled with digits only that fits 64 bits.
-std::optional<std::uint64_t> Plain(const gufo::json::Value& value) {
+std::optional<std::uint64_t> Plain(const bainova::json::Value& value) {
   if (!value.is_number())
     return std::nullopt;
-  const auto token = value.dump(gufo::json::Value::Numbers::kAsParsed);
+  const auto token = value.dump(bainova::json::Value::Numbers::kAsParsed);
   std::uint64_t parsed = 0;
   const auto* last = token.data() + token.size();
   const auto result = std::from_chars(token.data(), last, parsed);
@@ -311,14 +311,14 @@ std::optional<std::uint64_t> Plain(const gufo::json::Value& value) {
   return parsed;
 }
 
-bool KnownType(const gufo::json::Value* dtype) {
+bool KnownType(const bainova::json::Value* dtype) {
   return dtype && dtype->is_string() && TypeBits("\"" + dtype->str() + "\"");
 }
 
 // The bits of an entry's shape, saturated above 64 bits, unless a dimension
 // is not a plain integer from 0 to 2^31 - 1 or the element count multiplied
 // in order overflows 64 bits, as safetensors 0.8 checks it.
-std::optional<std::uint64_t> ShapeBits(const gufo::json::Value& entry) {
+std::optional<std::uint64_t> ShapeBits(const bainova::json::Value& entry) {
   std::uint64_t bits = TypeBits("\"" + entry.member_str("dtype") + "\"");
   bool empty = false;
   std::optional<std::uint64_t> count = 1;
@@ -1070,7 +1070,7 @@ void Files(int argc, char** argv) {
     std::cout << '\t' << Label(loader) << " us";
   std::cout << '\n';
   for (int index = 1; index < argc; ++index) {
-    gufo::platform::RawMappedFile mapped;
+    bainova::platform::RawMappedFile mapped;
     if (!mapped.Open(argv[index])) {
       Fail(std::string("cannot map ") + argv[index]);
       continue;

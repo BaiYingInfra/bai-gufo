@@ -6,7 +6,7 @@
 #include "src/platform/crypto/sha256.hpp"
 #include "src/runtime/lora/text_adapter.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 namespace {
 void Append32(std::vector<std::uint8_t>& bytes, std::uint32_t word) {
   for (unsigned shift = 0; shift < 32; shift += 8)
@@ -138,7 +138,7 @@ RequestLora::RequestLora(LoraSnapshot selection,
     return;
   auto hash = [&](std::span<const std::uint8_t> original) {
     crypto::Sha256Hasher hasher;
-    constexpr std::string_view tag = "gufo-text-lora-fp32-v1";
+    constexpr std::string_view tag = "bainova-text-lora-fp32-v1";
     hasher.Update(
         {reinterpret_cast<const std::uint8_t*>(tag.data()), tag.size()});
     std::array<std::uint8_t, 8> length{};
@@ -160,4 +160,4 @@ RequestLora::RequestLora(LoraSnapshot selection,
       view->cache_prefixes.push_back({p.token_count, hash(p.identity)});
   inputs_ = std::move(view);
 }
-}  // namespace gufo::server
+}  // namespace bainova::server

@@ -7,7 +7,7 @@
 
 #include "src/families/qwen/config/hadamard_metadata.hpp"
 
-namespace gufo::models::qwen4exp {
+namespace bainova::models::qwen4exp {
 namespace {
 
 using core::GgmlType;
@@ -391,4 +391,4 @@ std::size_t ExpandedQ8_0Tensors(const LayerWeights& layer) noexcept {
   return count;
 }
 
-}  // namespace gufo::models::qwen4exp
+}  // namespace bainova::models::qwen4exp

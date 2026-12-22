@@ -20,12 +20,12 @@
 }:
 
 let
-  # Exact commit of gufo-org/hrx-system's gufo-staging branch. Individual
+  # Exact commit of bainova-org/hrx-system's bainova-staging branch. Individual
   # fixes remain on independent branches for upstream review; see README.md.
   revision = "2ebcaaece8fa731cf2e14e978c9f6242540c3341";
 
   src = fetchFromGitHub {
-    owner = "gufo-org";
+    owner = "bainova-org";
     repo = "hrx-system";
     rev = revision;
     hash = "sha256-da6x7wU4whbgVNSIaUrQsbIl0x529gyMiUQHEkTjJwc=";
@@ -75,7 +75,7 @@ llvm.rocmClangStdenv.mkDerivation {
     # invalidated, naming the HIP call that broke it.
     ../patches/hrx-debug-capture.patch
     # IREE_PROFILE_ALLOW_OPEN_SESSION=1 lets iree-profile read a trace whose
-    # process exited without ending the profiling session, as Gufo does.
+    # process exited without ending the profiling session, as Bainova does.
     ../patches/hrx-profile-open-session.patch
   ];
 
@@ -152,7 +152,7 @@ llvm.rocmClangStdenv.mkDerivation {
   passthru = { inherit deps revision; };
 
   meta = {
-    description = "HRX HIP runtime${lib.optionalString withLoom " and Loom tools"} (experimental Gufo integration)";
+    description = "HRX HIP runtime${lib.optionalString withLoom " and Loom tools"} (experimental Bainova integration)";
     homepage = "https://github.com/ROCm/hrx-system";
     license = with lib.licenses; [
       asl20

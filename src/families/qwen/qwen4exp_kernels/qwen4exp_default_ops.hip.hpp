@@ -1,5 +1,5 @@
-#ifndef GUFO_FAMILIES_QWEN_QWEN4EXP_KERNELS_QWEN4EXP_DEFAULT_OPS_HIP_HPP_
-#define GUFO_FAMILIES_QWEN_QWEN4EXP_KERNELS_QWEN4EXP_DEFAULT_OPS_HIP_HPP_
+#ifndef BAINOVA_FAMILIES_QWEN_QWEN4EXP_KERNELS_QWEN4EXP_DEFAULT_OPS_HIP_HPP_
+#define BAINOVA_FAMILIES_QWEN_QWEN4EXP_KERNELS_QWEN4EXP_DEFAULT_OPS_HIP_HPP_
 
 // The family's default operator table at a model's Geometry. Include it from
 // the one HIP translation unit of a model that defines its Ops(): that unit
@@ -9,7 +9,7 @@
 #include "src/families/qwen/qwen4exp_kernels/qwen4exp_ops.hpp"
 #include "src/families/qwen/qwen4exp_model/config.hpp"
 
-namespace gufo::models::qwen4exp::rocm {
+namespace bainova::models::qwen4exp::rocm {
 
 template<Geometry G>
 constexpr Qwen4expOps DefaultOps() noexcept {
@@ -19,6 +19,6 @@ constexpr Qwen4expOps DefaultOps() noexcept {
   };
 }
 
-}  // namespace gufo::models::qwen4exp::rocm
+}  // namespace bainova::models::qwen4exp::rocm
 
-#endif  // GUFO_FAMILIES_QWEN_QWEN4EXP_KERNELS_QWEN4EXP_DEFAULT_OPS_HIP_HPP_
+#endif  // BAINOVA_FAMILIES_QWEN_QWEN4EXP_KERNELS_QWEN4EXP_DEFAULT_OPS_HIP_HPP_

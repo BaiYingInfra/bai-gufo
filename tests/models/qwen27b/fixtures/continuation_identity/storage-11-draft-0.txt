@@ -1,4 +1,4 @@
-schema=gufo-text-continuation-v2
+schema=bainova-text-continuation-v2
 model_kind=qwen3.8
 artifact_id=gguf-sha256-v1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 tokenizer=embedded-in-artifact

@@ -1,7 +1,7 @@
 #include "src/serving/api/api_routes.hpp"
 
-#include <gufo/http.h>
-#include <gufo/http_server.h>
+#include <bainova/http.h>
+#include <bainova/http_server.h>
 
 #include <algorithm>
 #include <cctype>
@@ -61,7 +61,7 @@
 #include "src/serving/text/stop_sequences.hpp"
 #include "src/serving/vision/video_jobs/cpp/video_jobs.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 namespace {
 
 std::atomic<int> shutdown_signal{0};
@@ -218,12 +218,12 @@ std::vector<std::pair<std::string, std::string>> BuildResponseHeaders(
   return out;
 }
 
-std::vector<GufoHttpHeaderView> ToHeaderViews(
+std::vector<BainovaHttpHeaderView> ToHeaderViews(
     const std::vector<std::pair<std::string, std::string>>& headers) {
-  std::vector<GufoHttpHeaderView> views;
+  std::vector<BainovaHttpHeaderView> views;
   views.reserve(headers.size());
   for (const auto& [name, value] : headers) {
-    views.push_back(GufoHttpHeaderView{
+    views.push_back(BainovaHttpHeaderView{
         .name = {reinterpret_cast<const std::uint8_t*>(name.data()),
                  name.size()},
         .value = {reinterpret_cast<const std::uint8_t*>(value.data()),
@@ -517,7 +517,7 @@ HttpResponse ListModels(
     model["id"] = id;
     model["object"] = "model";
     model["created"] = Now();
-    model["owned_by"] = "gufo";
+    model["owned_by"] = "bainova";
     if (backend->max_context() > 0)
       model["context_length"] =
           static_cast<std::size_t>(backend->max_context());
@@ -615,7 +615,7 @@ HttpResponse ListModels(
       model["id"] = id;
       model["object"] = "model";
       model["created"] = Now();
-      model["owned_by"] = "gufo";
+      model["owned_by"] = "bainova";
       model["capability"] = "rerank";
       data.push_back(std::move(model));
     }
@@ -627,9 +627,9 @@ HttpResponse ListModels(
       model["id"] = id;
       model["object"] = "model";
       model["created"] = Now();
-      model["owned_by"] = "gufo";
+      model["owned_by"] = "bainova";
       model["capability"] = std::string(CapabilityName(media->capability()));
-      model["gufo"] = MediaModelJson(*media);
+      model["bainova"] = MediaModelJson(*media);
       data.push_back(std::move(model));
     }
   }
@@ -641,7 +641,7 @@ HttpResponse ListModels(
     model["id"] = decision_id;
     model["object"] = "model";
     model["created"] = Now();
-    model["owned_by"] = "gufo";
+    model["owned_by"] = "bainova";
     model["capability"] = "decision";
     auto modalities = json::Value::array();
     modalities.push_back("text");
@@ -1344,7 +1344,7 @@ std::function<HttpResponse()> MetricsEndpoint(
 }  // namespace
 
 bool HasToken(std::string_view value, std::string_view token) {
-  const int found = gufo_http_has_token(
+  const int found = bainova_http_has_token(
       reinterpret_cast<const std::uint8_t*>(value.data()), value.size(),
       reinterpret_cast<const std::uint8_t*>(token.data()), token.size());
   if (found < 0)
@@ -1353,34 +1353,34 @@ bool HasToken(std::string_view value, std::string_view token) {
 }
 
 LoadingResponder::LoadingResponder(const std::string& host, int port) {
-  responder_ = gufo_loading_responder_start(
+  responder_ = bainova_loading_responder_start(
       reinterpret_cast<const std::uint8_t*>(host.data()), host.size(), port);
   listening_.store(responder_ != nullptr, std::memory_order_release);
 }
 
 LoadingResponder::~LoadingResponder() {
   stop();
-  gufo_loading_responder_free(responder_);
+  bainova_loading_responder_free(responder_);
   responder_ = nullptr;
 }
 
 void LoadingResponder::stop() {
   if (listening_.exchange(false, std::memory_order_acq_rel) &&
       responder_ != nullptr) {
-    gufo_loading_responder_stop(responder_);
+    bainova_loading_responder_stop(responder_);
   }
 }
 
 void LoadingResponder::SetProgress(double progress, std::string_view message) {
   if (responder_ != nullptr) {
-    gufo_loading_responder_set_progress(
+    bainova_loading_responder_set_progress(
         responder_, progress,
         reinterpret_cast<const std::uint8_t*>(message.data()), message.size());
   }
 }
 
 bool IsListenAddress(const std::string& host) {
-  return gufo_http_is_listen_address(
+  return bainova_http_is_listen_address(
              reinterpret_cast<const std::uint8_t*>(host.data()), host.size()) !=
          0;
 }
@@ -1394,13 +1394,13 @@ std::string HttpRequest::query_param(const std::string& key) const {
     std::string value;
     core::ffi::CallbackFailure failure;
   } found;
-  const GufoHttpBytesFn keep = [](void* opaque, const std::uint8_t* data,
+  const BainovaHttpBytesFn keep = [](void* opaque, const std::uint8_t* data,
                                   std::size_t len) noexcept {
     auto& out = *static_cast<Found*>(opaque);
     out.failure.Guard(
         [&] { out.value.assign(reinterpret_cast<const char*>(data), len); });
   };
-  const int status = gufo_http_query_param(
+  const int status = bainova_http_query_param(
       reinterpret_cast<const std::uint8_t*>(query.data()), query.size(),
       reinterpret_cast<const std::uint8_t*>(key.data()), key.size(), keep,
       &found);
@@ -1443,7 +1443,7 @@ HttpServer::HttpServer(
 
 HttpServer::~HttpServer() {
   stop();
-  gufo_http_server_free(server_);
+  bainova_http_server_free(server_);
   server_ = nullptr;
 }
 
@@ -1524,8 +1524,8 @@ bool HttpServer::start(std::string* error) {
     }
     return false;
   }
-  const auto on_request = [](void* context, const GufoHttpRequestView* view,
-                             GufoHttpResponder* responder) noexcept {
+  const auto on_request = [](void* context, const BainovaHttpRequestView* view,
+                             BainovaHttpResponder* responder) noexcept {
     auto* self = static_cast<HttpServer*>(context);
     if (self != nullptr && view != nullptr && responder != nullptr) {
       try {
@@ -1556,7 +1556,7 @@ bool HttpServer::start(std::string* error) {
     out->assign(reinterpret_cast<const char*>(data), len);
   };
 
-  GufoHttpServerConfig config{};
+  BainovaHttpServerConfig config{};
   config.host = reinterpret_cast<const std::uint8_t*>(host_.data());
   config.host_len = host_.size();
   config.port = port_;
@@ -1599,14 +1599,14 @@ bool HttpServer::start(std::string* error) {
   config.liveness_context = this;
 
   std::string err_msg;
-  server_ = gufo_http_server_start(&config, on_error, &err_msg);
+  server_ = bainova_http_server_start(&config, on_error, &err_msg);
   if (server_ == nullptr) {
     if (error != nullptr) {
       *error = err_msg.empty() ? "failed to start HTTP server" : err_msg;
     }
     return false;
   }
-  port_ = gufo_http_server_port(server_);
+  port_ = bainova_http_server_port(server_);
   return true;
 }
 
@@ -1643,7 +1643,7 @@ void HttpServer::run(bool handle_signals) {
           " max_connections=" + std::to_string(options_.max_connections) +
           " max_body_bytes=" + std::to_string(options_.max_request_body_bytes));
   if (server_ != nullptr) {
-    (void)gufo_http_server_run(server_);
+    (void)bainova_http_server_run(server_);
   }
   if (signal_watcher.joinable()) {
     signal_watcher.request_stop();
@@ -1654,7 +1654,7 @@ void HttpServer::run(bool handle_signals) {
 void HttpServer::stop() {
   const bool was_stopped = stopped_.exchange(true, std::memory_order_acq_rel);
   if (!was_stopped && server_ != nullptr) {
-    gufo_http_server_stop(server_);
+    bainova_http_server_stop(server_);
   }
 }
 
@@ -1892,12 +1892,12 @@ bool HttpServer::device_lost() {
   return true;
 }
 
-void HttpServer::dispatch_request(const GufoHttpRequestView& view,
-                                  GufoHttpResponder* responder) {
+void HttpServer::dispatch_request(const BainovaHttpRequestView& view,
+                                  BainovaHttpResponder* responder) {
   static std::atomic<std::uint64_t> next_request{0};
   const auto start_time = std::chrono::steady_clock::now();
 
-  const auto view_str = [](GufoHttpSliceView slice) {
+  const auto view_str = [](BainovaHttpSliceView slice) {
     return slice.data != nullptr && slice.len > 0
                ? std::string(reinterpret_cast<const char*>(slice.data),
                              slice.len)
@@ -1933,7 +1933,7 @@ void HttpServer::dispatch_request(const GufoHttpRequestView& view,
   const auto send_buffered = [&](const HttpResponse& resp) {
     const auto headers = BuildResponseHeaders(resp);
     const auto header_views = ToHeaderViews(headers);
-    return gufo_http_respond_buffered(
+    return bainova_http_respond_buffered(
                responder, resp.status,
                header_views.empty() ? nullptr : header_views.data(),
                header_views.size(),
@@ -1959,12 +1959,12 @@ void HttpServer::dispatch_request(const GufoHttpRequestView& view,
   try {
     if (view.cancel != nullptr) {
       // Generation may retain a copy of the check after the handler returns.
-      std::shared_ptr<const GufoHttpCancel> cancel(
-          gufo_http_cancel_retain(view.cancel), gufo_http_cancel_release);
+      std::shared_ptr<const BainovaHttpCancel> cancel(
+          bainova_http_cancel_retain(view.cancel), bainova_http_cancel_release);
       if (!cancel)
         throw std::bad_alloc();
       req.is_cancelled = [cancel = std::move(cancel)] {
-        return gufo_http_cancel_is_cancelled(cancel.get()) != 0;
+        return bainova_http_cancel_is_cancelled(cancel.get()) != 0;
       };
     }
 
@@ -2023,7 +2023,7 @@ void HttpServer::dispatch_request(const GufoHttpRequestView& view,
         std::exception_ptr failure;
       } run{&resp.websocket, nullptr};
       const auto ws_trampoline = [](void* ctx,
-                                    GufoWsSession* session) noexcept {
+                                    BainovaWsSession* session) noexcept {
         auto& run = *static_cast<WebSocketRun*>(ctx);
         try {
           WebSocket socket(session);
@@ -2032,7 +2032,7 @@ void HttpServer::dispatch_request(const GufoHttpRequestView& view,
           run.failure = std::current_exception();
         }
       };
-      connected = gufo_http_respond_websocket(
+      connected = bainova_http_respond_websocket(
                       responder, resp.status,
                       header_views.empty() ? nullptr : header_views.data(),
                       header_views.size(), ws_trampoline, &run) != 0;
@@ -2046,8 +2046,8 @@ void HttpServer::dispatch_request(const GufoHttpRequestView& view,
         std::mutex* mutex;
         std::string* stream;
       } hb_ctx{&traced_mutex, &traced_stream};
-      const GufoHttpBytesSink hb_sink =
-          traced ? static_cast<GufoHttpBytesSink>([](void* ctx,
+      const BainovaHttpBytesSink hb_sink =
+          traced ? static_cast<BainovaHttpBytesSink>([](void* ctx,
                                                      const std::uint8_t* data,
                                                      std::size_t len) noexcept {
             auto* h = static_cast<HeartbeatTraceCtx*>(ctx);
@@ -2059,7 +2059,7 @@ void HttpServer::dispatch_request(const GufoHttpRequestView& view,
           })
                  : nullptr;
 
-      GufoHttpStream* stream = gufo_http_respond_stream_begin(
+      BainovaHttpStream* stream = bainova_http_respond_stream_begin(
           responder, resp.status,
           header_views.empty() ? nullptr : header_views.data(),
           header_views.size(), is_sse ? 1 : 0,
@@ -2076,7 +2076,7 @@ void HttpServer::dispatch_request(const GufoHttpRequestView& view,
               return false;
             response_started = true;
             connected =
-                gufo_http_stream_write(
+                bainova_http_stream_write(
                     stream, reinterpret_cast<const std::uint8_t*>(chunk.data()),
                     chunk.size()) != 0;
             if (connected && !chunk.empty() && traced) {
@@ -2088,9 +2088,9 @@ void HttpServer::dispatch_request(const GufoHttpRequestView& view,
           resp.streaming_body(send_body);
         } catch (...) {
           if (!response_started) {
-            gufo_http_stream_abort_deferred(stream, responder);
+            bainova_http_stream_abort_deferred(stream, responder);
           } else {
-            (void)gufo_http_stream_end(stream, 0);
+            (void)bainova_http_stream_end(stream, 0);
           }
           throw;
         }
@@ -2099,7 +2099,7 @@ void HttpServer::dispatch_request(const GufoHttpRequestView& view,
                               resp.stream_log->error_code.empty() ||
                               resp.stream_log->error_event_sent;
         connected =
-            gufo_http_stream_end(stream, complete ? 1 : 0) != 0 && connected;
+            bainova_http_stream_end(stream, complete ? 1 : 0) != 0 && connected;
       }
     } else {
       (void)device_lost();
@@ -2182,4 +2182,4 @@ void HttpServer::dispatch_request(const GufoHttpRequestView& view,
   (void)device_lost();
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server

@@ -1,11 +1,11 @@
-#ifndef GUFO_CORE_HIP_SNAPSHOT_COPY_HPP_
-#define GUFO_CORE_HIP_SNAPSHOT_COPY_HPP_
+#ifndef BAINOVA_CORE_HIP_SNAPSHOT_COPY_HPP_
+#define BAINOVA_CORE_HIP_SNAPSHOT_COPY_HPP_
 
 #include <hip/hip_runtime.h>
 
 #include <cstddef>
 
-namespace gufo::hip {
+namespace bainova::hip {
 class TransferStream;
 
 // Byte-exact, asynchronous snapshot download. Aligned registered host backing
@@ -33,5 +33,5 @@ class TransferStream;
                                               std::size_t bytes,
                                               TransferStream& transfer);
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 #endif

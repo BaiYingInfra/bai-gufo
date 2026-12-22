@@ -2,8 +2,8 @@
 
 // A header's local qualifier macro belongs to the header. Includers that get it
 // in scope can redefine, or be redefined by, anything compiled after them.
-#ifdef GUFO_QWEN_HIP_HOST_DEVICE
-#error "attention_policy.hpp leaks GUFO_QWEN_HIP_HOST_DEVICE to its includers"
+#ifdef BAINOVA_QWEN_HIP_HOST_DEVICE
+#error "attention_policy.hpp leaks BAINOVA_QWEN_HIP_HOST_DEVICE to its includers"
 #endif
 
 #include <cmath>
@@ -29,7 +29,7 @@ void Check(bool condition, std::string_view message) {
 }
 
 void TestDispatchThresholdAndFallbackOrder() {
-  using gufo::hip::detail::DispatchPrefillAttention;
+  using bainova::hip::detail::DispatchPrefillAttention;
   for (const std::size_t length : {1023U, 1024U}) {
     for (const bool supported : {false, true}) {
       std::vector<Attempt> attempts;
@@ -50,7 +50,7 @@ void TestDispatchThresholdAndFallbackOrder() {
 }
 
 void TestAttentionScaleFollowsHeadDim() {
-  using gufo::hip::detail::AttentionScale;
+  using bainova::hip::detail::AttentionScale;
 
   // The accelerated shape has head_dim 256, so the scale equals the 1/16
   // the tiled kernels carried. The value is derived, not written down.
@@ -72,11 +72,11 @@ void TestAttentionScaleFollowsHeadDim() {
 }
 
 void TestAcceleratedShapeTable() {
-  using gufo::hip::detail::AcceleratedAttentionShape;
-  using gufo::hip::detail::AttentionSupportParams;
-  using gufo::hip::detail::IsAcceleratedAttentionShape;
-  using gufo::hip::detail::IsTiledAttentionSupported;
-  using gufo::hip::detail::kAcceleratedAttentionShapes;
+  using bainova::hip::detail::AcceleratedAttentionShape;
+  using bainova::hip::detail::AttentionSupportParams;
+  using bainova::hip::detail::IsAcceleratedAttentionShape;
+  using bainova::hip::detail::IsTiledAttentionSupported;
+  using bainova::hip::detail::kAcceleratedAttentionShapes;
 
   // The table holds exactly one triple, and it is the accelerated geometry.
   Check(kAcceleratedAttentionShapes.size() == 1,
@@ -157,8 +157,8 @@ void TestAcceleratedShapeTable() {
 }
 
 void TestBackendSupportPredicates() {
-  using gufo::hip::detail::AttentionSupportParams;
-  using gufo::hip::detail::IsTiledAttentionSupported;
+  using bainova::hip::detail::AttentionSupportParams;
+  using bainova::hip::detail::IsTiledAttentionSupported;
   const AttentionSupportParams valid{.batch_size = 1024,
                                      .start_pos = 0,
                                      .max_context = 4096,
@@ -201,10 +201,10 @@ void TestBackendSupportPredicates() {
 }
 
 void TestDecodeSplitPolicy() {
-  using gufo::hip::detail::DecodeAttentionScratchElements;
-  using gufo::hip::detail::IsFusedQkNormSupported;
-  using gufo::hip::detail::IsSplitKDecodeAttentionSupported;
-  using gufo::hip::detail::SelectDecodeAttentionSplitCount;
+  using bainova::hip::detail::DecodeAttentionScratchElements;
+  using bainova::hip::detail::IsFusedQkNormSupported;
+  using bainova::hip::detail::IsSplitKDecodeAttentionSupported;
+  using bainova::hip::detail::SelectDecodeAttentionSplitCount;
 
   Check(SelectDecodeAttentionSplitCount(1) == 1,
         "the first decode token uses one online-softmax partition");
@@ -250,11 +250,11 @@ int main() {
   TestAcceleratedShapeTable();
   TestBackendSupportPredicates();
   TestDecodeSplitPolicy();
-  Check(gufo::hip::detail::BatchedAttentionScoresFitLds(16128),
+  Check(bainova::hip::detail::BatchedAttentionScoresFitLds(16128),
         "last score row fits alongside the reduction scratch");
-  Check(!gufo::hip::detail::BatchedAttentionScoresFitLds(16129),
+  Check(!bainova::hip::detail::BatchedAttentionScoresFitLds(16129),
         "score rows cannot consume the reduction scratch reserve");
-  Check(!gufo::hip::detail::BatchedAttentionScoresFitLds(100000),
+  Check(!bainova::hip::detail::BatchedAttentionScoresFitLds(100000),
         "long prefill needs bounded-memory attention");
   if (failures != 0) {
     std::cerr << failures << " Qwen attention policy test(s) failed.\n";

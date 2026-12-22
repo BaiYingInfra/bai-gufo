@@ -10,7 +10,7 @@
 #include "src/runtime/cache/checkpoint.hpp"
 #include "src/runtime/cache/streaming.hpp"
 
-namespace gufo::cache {
+namespace bainova::cache {
 
 // Backing ComponentCacheResources::commit_backing commits before readiness, at
 // most: the budget beyond it commits as captures need it.
@@ -122,4 +122,4 @@ struct ComponentCacheResources {
   // waited ~1 s behind it instead of finishing in ~0.1 s.
   bool restore_beside_decode{false};
 };
-}  // namespace gufo::cache
+}  // namespace bainova::cache

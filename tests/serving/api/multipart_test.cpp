@@ -22,9 +22,9 @@
 
 namespace {
 
-using gufo::server::MultipartField;
-using gufo::server::MultipartLimits;
-using gufo::server::MultipartStatus;
+using bainova::server::MultipartField;
+using bainova::server::MultipartLimits;
+using bainova::server::MultipartStatus;
 
 constexpr std::size_t kNever = std::numeric_limits<std::size_t>::max();
 
@@ -51,7 +51,7 @@ struct Outcome {
 Outcome Parse(std::string_view content_type, std::string_view body,
               MultipartLimits limits, std::size_t stop_at = kNever) {
   Outcome outcome;
-  auto form = gufo::server::ParseMultipart(
+  auto form = bainova::server::ParseMultipart(
       content_type, body, limits, [&](const MultipartField& field) {
         outcome.fields.push_back({.name = std::string(field.name),
                                   .has_filename = field.has_filename,
@@ -106,7 +106,7 @@ void TestClients() {
   const std::vector<Field> expected = CapturedFields();
   std::size_t clients = 0;
   for (const auto& entry :
-       std::filesystem::directory_iterator(GUFO_MULTIPART_FIXTURES)) {
+       std::filesystem::directory_iterator(BAINOVA_MULTIPART_FIXTURES)) {
     if (entry.path().extension() != ".form") {
       continue;
     }
@@ -274,7 +274,7 @@ void TestDifferences() {
 void TestExceptions() {
   bool propagated = false;
   try {
-    gufo::server::ParseMultipart(
+    bainova::server::ParseMultipart(
         "multipart/form-data; boundary=B",
         Form("Content-Disposition: form-data; name=\"a\""), kImage,
         [](const MultipartField&) -> bool {

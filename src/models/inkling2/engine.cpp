@@ -12,10 +12,10 @@
 #include <cstring>
 #include <exception>
 #include <functional>
-#include <gufo/ext/experimental/device_lora.hpp>
-#include <gufo/ext/experimental/state_memory.hpp>
-#include <gufo/ext/experimental/weight_upload.hpp>
-#include <gufo/ext/platform/prefault.hpp>
+#include <bainova/ext/experimental/device_lora.hpp>
+#include <bainova/ext/experimental/state_memory.hpp>
+#include <bainova/ext/experimental/weight_upload.hpp>
+#include <bainova/ext/platform/prefault.hpp>
 #include <limits>
 #include <map>
 #include <set>
@@ -26,7 +26,7 @@
 #include "src/models/inkling2/hip/fast.hpp"
 #include "src/models/inkling2/hip/kernels.hpp"
 
-namespace gufo::models::inkling2 {
+namespace bainova::models::inkling2 {
 namespace {
 constexpr std::size_t AttentionSite(std::size_t block) {
   return block * 2;
@@ -106,7 +106,7 @@ public:
     }
     std::string error;
     auto upload =
-        ::gufo::hip::WeightUpload::Create(reader.GetMappedRegions(), &error);
+        ::bainova::hip::WeightUpload::Create(reader.GetMappedRegions(), &error);
     if (!upload)
       throw std::runtime_error("inkling2: weight upload: " + error);
     bool ok = true;
@@ -165,7 +165,7 @@ struct In {
 }  // namespace
 
 struct Engine::Impl {
-  ::gufo::hip::DeviceLoraModel lora_model;
+  ::bainova::hip::DeviceLoraModel lora_model;
   Engine* eng = nullptr;
   const Inkling2Config* cfg = nullptr;
   const Inkling2Weights* w = nullptr;
@@ -1529,7 +1529,7 @@ struct Engine::Impl {
   template<bool Adapted>
   bool Moe(const LayerWeights& L, const LayerFast& F,
            const std::function<void()>& side,
-           const ::gufo::hip::DeviceLoraPlan* plan, std::size_t site) {
+           const ::bainova::hip::DeviceLoraPlan* plan, std::size_t site) {
     const int E = static_cast<int>(cfg->n_expert),
               K = static_cast<int>(cfg->n_expert_used);
     const int nff = static_cast<int>(cfg->n_ff_expert);
@@ -1646,7 +1646,7 @@ struct Engine::Impl {
 
   template<bool Adapted>
   void DLayer(int ip, int slot_idx, const float* msg, int bucket_ctx,
-              const ::gufo::hip::DeviceLoraPlan* plan) {
+              const ::bainova::hip::DeviceLoraPlan* plan) {
     const LayerWeights& L = w->layers[ip];
     const LayerFast& F = lf[ip];
     const bool swa = !L.is_global;
@@ -2106,7 +2106,7 @@ struct Engine::Impl {
   /// Enqueues the whole decode step on `ds` (captured or run directly).
   template<bool Adapted = false>
   void BuildDecode(int bucket_ctx,
-                   const ::gufo::hip::DeviceLoraPlan* plan = nullptr) {
+                   const ::bainova::hip::DeviceLoraPlan* plan = nullptr) {
     float* cur = d_cur;
     pend.on = false;
     // the visits in order (DLayer prefetches the next one's weights)
@@ -2320,7 +2320,7 @@ struct Engine::Impl {
 
   // The traversal has consumed its token IDs. Reuse those words as the
   // finite-logit sentinels and read them at the step's existing completion.
-  void CheckAdaptedRows(const ::gufo::hip::DeviceLoraPlan& plan, int rows,
+  void CheckAdaptedRows(const ::bainova::hip::DeviceLoraPlan& plan, int rows,
                         std::uint32_t* status) {
     auto* ids = reinterpret_cast<std::uint32_t*>(d_step);
     plan.check_logits(logits_d, ids, rows, cfg->n_vocab_text, ds);
@@ -2378,7 +2378,7 @@ struct Engine::Impl {
     std::uint32_t status[kMaxB];
     if constexpr (Adapted) {
       auto* plan = sess[0]->lora_.get();
-      const ::gufo::hip::DeviceLoraPlan::Submission submission{*plan, ds};
+      const ::bainova::hip::DeviceLoraPlan::Submission submission{*plan, ds};
       BuildDecode<true>(ctx, plan);
       CheckAdaptedRows(*plan, n, status);
     } else {
@@ -2444,7 +2444,7 @@ struct Engine::Impl {
     if constexpr (Adapted)
       for (int b = 0; b < n; ++b)
         if (status[b] == UINT32_MAX)
-          ::gufo::hip::ReportNonfiniteLora(failures ? &failures[b] : nullptr);
+          ::bainova::hip::ReportNonfiniteLora(failures ? &failures[b] : nullptr);
   }
 
   /// One verification step: for each of `ng` distinct sessions, counts[g]
@@ -2517,7 +2517,7 @@ struct Engine::Impl {
     std::uint32_t status[kMaxB];
     if constexpr (Adapted) {
       auto* plan = sess[0]->lora_.get();
-      const ::gufo::hip::DeviceLoraPlan::Submission submission{*plan, ds};
+      const ::bainova::hip::DeviceLoraPlan::Submission submission{*plan, ds};
       BuildDecode<true>(ctx, plan);
       CheckAdaptedRows(*plan, n, status);
     } else {
@@ -2561,7 +2561,7 @@ struct Engine::Impl {
       }
       for (int lane = 0; lane < ng; ++lane)
         if (failed[lane])
-          ::gufo::hip::ReportNonfiniteLora(failures ? &failures[lane]
+          ::bainova::hip::ReportNonfiniteLora(failures ? &failures[lane]
                                                     : nullptr);
     }
     if (argmax != nullptr)
@@ -2781,7 +2781,7 @@ struct Engine::Impl {
       if constexpr (Adapted)
         if (std::ranges::any_of(*host,
                                 [](float v) { return !std::isfinite(v); }))
-          ::gufo::hip::ReportNonfiniteLora(nullptr);
+          ::bainova::hip::ReportNonfiniteLora(nullptr);
     };
     std::vector<float> host;
     if (sink) {
@@ -2848,7 +2848,7 @@ Session::~Session() = default;
 
 bool Session::SameSelection(const Session& other) const {
   return active_lease_ == other.active_lease_ ||
-         ::gufo::hip::DeviceLoraPlan::Compatible(lora_.get(),
+         ::bainova::hip::DeviceLoraPlan::Compatible(lora_.get(),
                                                  other.lora_.get());
 }
 
@@ -2924,12 +2924,12 @@ ext::TextLoraRegistration Engine::RegisterLora(const std::string& path) {
   }
   sites.push_back({"token_embd.weight", kEmbeddingSite,
                    lora::TextLayout::Embedding, c.n_vocab, c.n_embd});
-  return ::gufo::hip::RegisterDeviceLora(
+  return ::bainova::hip::RegisterDeviceLora(
       impl_->lora_model, path,
       reader_->GetMetadataString("general.architecture").value_or(""), sites);
 }
 
-const ::gufo::hip::DeviceLoraModel& Engine::lora_model() const {
+const ::bainova::hip::DeviceLoraModel& Engine::lora_model() const {
   return impl_->lora_model;
 }
 
@@ -2938,7 +2938,7 @@ bool Engine::InstallLora(
     std::shared_ptr<const ext::TextLoraSelection> selection) const {
   if (!selection && !session.lora_)
     return false;
-  const bool changed = ::gufo::hip::DeviceLoraPlan::Install(
+  const bool changed = ::bainova::hip::DeviceLoraPlan::Install(
       session.lora_, session.retired_lora_, impl_->lora_model,
       kEmbeddingSite + 1, std::move(selection));
   // Rows verified under the old selection must not commit under the new one.
@@ -3728,7 +3728,7 @@ void Engine::Forward(Session& s, std::span<const std::int32_t> tokens,
                             ? static_cast<int>(n)
                             : impl_->draft_ranges.front().first;
     if (s.lora_) {
-      const ::gufo::hip::DeviceLoraPlan::Submission submission{*s.lora_,
+      const ::bainova::hip::DeviceLoraPlan::Submission submission{*s.lora_,
                                                                impl_->s};
       impl_->Ubatch<true>(s, tokens.subspan(done, n), static_cast<int>(done),
                           done + n == tokens.size(), sink, yr);
@@ -3764,4 +3764,4 @@ void Engine::Forward(Session& s, std::span<const std::int32_t> tokens,
   Check(hipStreamSynchronize(impl_->s), "forward sync");
 }
 
-}  // namespace gufo::models::inkling2
+}  // namespace bainova::models::inkling2

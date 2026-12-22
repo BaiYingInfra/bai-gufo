@@ -22,7 +22,7 @@ impl Scratch {
     fn new(name: &str) -> Self {
         static NEXT: AtomicUsize = AtomicUsize::new(0);
         let path = std::env::temp_dir().join(format!(
-            "gufo-video-jobs-{name}-{}-{}",
+            "bainova-video-jobs-{name}-{}-{}",
             std::process::id(),
             NEXT.fetch_add(1, Ordering::Relaxed)
         ));
@@ -368,7 +368,7 @@ fn snapshots_round_trip_and_recovery_rejects_what_it_cannot_trust() {
     assert_eq!(
         text,
         format!(
-            "{{\"schema\":\"gufo.video-job.v2\",\"id\":\"{}\",\"status\":\"completed\",\
+            "{{\"schema\":\"bainova.video-job.v2\",\"id\":\"{}\",\"status\":\"completed\",\
              \"progress\":100,\"created_at\":1700000000,\"completed_at\":1700000001,\
              \"expires_at\":1700000100,\"model\":\"minimax-h3\",\"size\":\"512x512\",\
              \"seconds\":\"1\",\"output_format\":\"mp4\",\"error\":null,\"keyframes\":\
@@ -381,10 +381,10 @@ fn snapshots_round_trip_and_recovery_rejects_what_it_cannot_trust() {
     let recover =
         |text: &[u8], directory: &str, now| snapshot::recover(text, directory, now, known).unwrap();
     assert_eq!(recover(text.as_bytes(), &id(1), now), Some(job.clone()));
-    let v1 = text.replace("gufo.video-job.v2", "gufo.video-job.v1");
+    let v1 = text.replace("bainova.video-job.v2", "bainova.video-job.v1");
     assert!(recover(v1.as_bytes(), &id(1), now).is_some());
     for (from, to) in [
-        ("gufo.video-job.v2", "gufo.video-job.v3"),
+        ("bainova.video-job.v2", "bainova.video-job.v3"),
         ("\"status\":\"completed\"", "\"status\":\"failed\""),
         ("\"progress\":100", "\"progress\":99"),
         ("\"progress\":100", "\"progress\":100.5"),
@@ -627,7 +627,7 @@ fn restart_recovers_completed_jobs_only() {
     fixture.host.wait_calls(1);
     fixture.host.release(Outcome::Succeed);
     fixture.finish(&id(1));
-    fs::write(fixture.root.join(id(1)).join("job.json.gufo-partial-1-2"), b"partial").unwrap();
+    fs::write(fixture.root.join(id(1)).join("job.json.bainova-partial-1-2"), b"partial").unwrap();
     let broken = fixture.root.join(id(9));
     fs::create_dir(&broken).unwrap();
     fs::write(broken.join("job.json"), b"not json").unwrap();
@@ -643,7 +643,7 @@ fn restart_recovers_completed_jobs_only() {
         fixture.service().get(id(1).as_bytes()).unwrap()
     );
     assert!(restarted.content(id(1).as_bytes()).is_ok());
-    assert!(!fixture.root.join(id(1)).join("job.json.gufo-partial-1-2").exists());
+    assert!(!fixture.root.join(id(1)).join("job.json.bainova-partial-1-2").exists());
     assert!(!broken.exists());
     assert!(fixture.root.join("not-a-job").exists());
 }

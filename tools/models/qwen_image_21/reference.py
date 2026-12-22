@@ -35,7 +35,7 @@ def main():
     parser.add_argument("--image", type=Path, action="append",
                         help="Ordered input reference; repeat for multi-image editing")
     parser.add_argument("--teacher-force", action="store_true",
-                        help="Replay each official block with Gufo's saved block inputs")
+                        help="Replay each official block with Bainova's saved block inputs")
     parser.add_argument("--skip-decode", action="store_true",
                         help="Compare denoising latents without running the VAE decoder")
     parser.add_argument("--negative-prompt",
@@ -69,7 +69,7 @@ def main():
                              "strength": args.strength if img2img else 1.0}}
     step = [0]
     # Boundary names of the negative (unconditional) pass carry this prefix,
-    # as in Gufo's observer.
+    # as in Bainova's observer.
     branch = [""]
 
     def replace(name, tensor, channel_first=False):

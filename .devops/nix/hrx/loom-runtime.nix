@@ -4,7 +4,7 @@
 # drives AMD GPUs through Loom's own driver (libamdf): no ROCm runtime or
 # device toolchain is involved, and no HIP library is installed.
 #
-# Separate from the HRX staging package in default.nix, which pins a Gufo fork
+# Separate from the HRX staging package in default.nix, which pins a Bainova fork
 # for the HIP runtime experiments; loom-fun packages follow Loom SDK releases.
 # Keep `version` in step with LOOM_TEXT_EMBED_HRX_LOOM and runtime.cmake.
 {
@@ -110,7 +110,7 @@ clangStdenv.mkDerivation {
   passthru = { inherit deps revision; };
 
   meta = {
-    description = "Loom ${version} text model runtime for Gufo's loom extension";
+    description = "Loom ${version} text model runtime for Bainova's loom extension";
     homepage = "https://github.com/ROCm/hrx-system";
     license = with lib.licenses; [
       asl20

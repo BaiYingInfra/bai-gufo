@@ -14,13 +14,13 @@ let
         import ./mk-serve.nix
           {
             inherit lib;
-            gufo = package;
+            bainova = package;
           }
           {
-            model = "/var/lib/gufo/model.gguf";
+            model = "/var/lib/bainova/model.gguf";
             provider = "flash-next-q4";
             speculative = "mtp";
-            mtpModel = "/var/lib/gufo/draft.gguf";
+            mtpModel = "/var/lib/bainova/draft.gguf";
             port = 8080;
           };
       os = import (pkgs.path + "/nixos/lib/eval-config.nix") {
@@ -30,28 +30,28 @@ let
           {
             boot.isContainer = true;
             system.stateVersion = "26.05";
-            systemd.services.gufo = {
+            systemd.services.bainova = {
               wantedBy = [ "multi-user.target" ];
               serviceConfig = {
                 ExecStart = command;
-                User = "gufo";
+                User = "bainova";
                 Restart = "on-failure";
               };
             };
-            users.users.gufo = {
+            users.users.bainova = {
               isSystemUser = true;
-              group = "gufo";
+              group = "bainova";
             };
-            users.groups.gufo = { };
+            users.groups.bainova = { };
           }
         ];
       };
-      unit = os.config.systemd.services.gufo;
+      unit = os.config.systemd.services.bainova;
     in
     unit.serviceConfig.ExecStart == command
-    && lib.hasPrefix "${package}/bin/gufo serve --port 8080 llm" command
-    && lib.hasInfix "--mtp-model /var/lib/gufo/draft.gguf" command
-    && unit.serviceConfig.User == "gufo"
+    && lib.hasPrefix "${package}/bin/bainova serve --port 8080 llm" command
+    && lib.hasInfix "--mtp-model /var/lib/bainova/draft.gguf" command
+    && unit.serviceConfig.User == "bainova"
     && builtins.elem "multi-user.target" unit.wantedBy;
 in
 assert lib.assertMsg (evaluate defaultPackage) "default mkServe NixOS unit evaluation failed";

@@ -1,7 +1,7 @@
 #include "src/formats/image/image.hpp"
 
-#include <gufo/http_client.h>
-#include <gufo/jpeg_decode.h>
+#include <bainova/http_client.h>
+#include <bainova/jpeg_decode.h>
 #include <webp/decode.h>
 
 #include <algorithm>
@@ -18,7 +18,7 @@
 #include "src/formats/image/image_fetch.hpp"
 #include "src/formats/png/cpp/png.hpp"
 
-namespace gufo::core {
+namespace bainova::core {
 namespace {
 
 void ValidateDimensions(std::uint32_t width, std::uint32_t height) {
@@ -29,30 +29,30 @@ void ValidateDimensions(std::uint32_t width, std::uint32_t height) {
   }
 }
 
-void CheckJpeg(GufoJpegStatus status) {
-  if (status == GUFO_JPEG_INVALID)
+void CheckJpeg(BainovaJpegStatus status) {
+  if (status == BAINOVA_JPEG_INVALID)
     throw std::invalid_argument("invalid JPEG image");
-  if (status != GUFO_JPEG_OK)
+  if (status != BAINOVA_JPEG_OK)
     throw std::runtime_error("JPEG decoder failed");
 }
 
 struct JpegDecoderClose {
-  void operator()(GufoJpegDecoder* decoder) const { gufo_jpeg_close(decoder); }
+  void operator()(BainovaJpegDecoder* decoder) const { bainova_jpeg_close(decoder); }
 };
 
 // Returns the image before its EXIF orientation is applied.
 Image DecodeJpeg(std::span<const std::uint8_t> bytes, unsigned& orientation) {
-  GufoJpegDecoder* opened = nullptr;
-  GufoJpegInfo info{};
-  const GufoJpegStatus status =
-      gufo_jpeg_open(bytes.data(), bytes.size(), &opened, &info);
-  const std::unique_ptr<GufoJpegDecoder, JpegDecoderClose> decoder(opened);
+  BainovaJpegDecoder* opened = nullptr;
+  BainovaJpegInfo info{};
+  const BainovaJpegStatus status =
+      bainova_jpeg_open(bytes.data(), bytes.size(), &opened, &info);
+  const std::unique_ptr<BainovaJpegDecoder, JpegDecoderClose> decoder(opened);
   CheckJpeg(status);
   ValidateDimensions(info.width, info.height);
   orientation = info.orientation;
   Image image{info.width, info.height, {}};
   image.pixels.resize(std::size_t{image.width} * image.height * 3);
-  CheckJpeg(gufo_jpeg_decode_rgb8(decoder.get(), image.pixels.data(),
+  CheckJpeg(bainova_jpeg_decode_rgb8(decoder.get(), image.pixels.data(),
                                   image.pixels.size()));
   return image;
 }
@@ -366,18 +366,18 @@ std::vector<std::uint8_t> FetchMediaUrl(std::string_view url,
     ImageReadBudget& budget;
     AddressFilter allow;
   } download{{}, budget, allow};
-  GufoHttpRequest request{};
-  request.method = GUFO_HTTP_GET;
+  BainovaHttpRequest request{};
+  request.method = BAINOVA_HTTP_GET;
   request.url = {reinterpret_cast<const std::uint8_t*>(url.data()), url.size()};
   request.connect_timeout_ms =
       static_cast<std::uint64_t>(std::min<std::int64_t>(5000, remaining_ms));
   request.total_timeout_ms = static_cast<std::uint64_t>(remaining_ms);
   request.max_body_bytes = budget.remaining_bytes;
   // A proxy would hide the destination address from the filter.
-  request.flags = GUFO_HTTP_DIRECT | GUFO_HTTP_HTTPS_ONLY;
+  request.flags = BAINOVA_HTTP_DIRECT | BAINOVA_HTTP_HTTPS_ONLY;
   request.max_redirects = 3;
   // Statuses from 400 fail before any body is delivered.
-  request.head = [](void*, const GufoHttpResponse* response) noexcept {
+  request.head = [](void*, const BainovaHttpResponse* response) noexcept {
     return response->status >= 400 ? 1 : 0;
   };
   request.allow_address = [](void* context, const std::uint8_t* address,
@@ -385,7 +385,7 @@ std::vector<std::uint8_t> FetchMediaUrl(std::string_view url,
     const auto& state = *static_cast<Download*>(context);
     return scope == 0 && state.allow({address, len}) ? 1 : 0;
   };
-  const GufoHttpBodySink sink = [](void* context, const std::uint8_t* data,
+  const BainovaHttpBodySink sink = [](void* context, const std::uint8_t* data,
                                    std::size_t len) noexcept {
     auto& state = *static_cast<Download*>(context);
     if (len > state.budget.remaining_bytes)
@@ -400,15 +400,15 @@ std::vector<std::uint8_t> FetchMediaUrl(std::string_view url,
   };
   std::uint16_t status = 0;
   const char* error = nullptr;
-  const auto code = gufo_http_fetch(&request, sink, &download, &status, &error);
+  const auto code = bainova_http_fetch(&request, sink, &download, &status, &error);
   // A bug in the client, not a refused or unreachable image.
-  if (code == GUFO_HTTP_FAILED && std::string_view(error) == "internal_error")
+  if (code == BAINOVA_HTTP_FAILED && std::string_view(error) == "internal_error")
     throw std::runtime_error("image download failed: internal_error");
-  if (code != GUFO_HTTP_OK || download.bytes.empty()) {
+  if (code != BAINOVA_HTTP_OK || download.bytes.empty()) {
     throw std::invalid_argument(
         "cannot download image within size/time limits");
   }
   return std::move(download.bytes);
 }
 
-}  // namespace gufo::core
+}  // namespace bainova::core

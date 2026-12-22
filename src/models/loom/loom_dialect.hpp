@@ -1,29 +1,29 @@
-// The model's own spelling of tool calls and reasoning, for Gufo's grammars.
+// The model's own spelling of tool calls and reasoning, for Bainova's grammars.
 //
 // A Loom package's chat program reads the model's native output (its tool-call
 // syntax, its reasoning markers) and the runner publishes it as the canonical
-// markup Gufo parses. Grammars constrain the model's tokens, so on the
+// markup Bainova parses. Grammars constrain the model's tokens, so on the
 // host-sampling path they must be written in the native spelling. The package
 // names it in its llm_config.json (chat.call_format, chat.think_open /
 // think_end, ...), which model.json lists so loom-fetch delivers it. This file
-// maps those to Gufo's JsonConstraint::ToolSyntax and to the reasoning markers
+// maps those to Bainova's JsonConstraint::ToolSyntax and to the reasoning markers
 // a grammar uses; a package without tool calls has no syntax, and its tool
 // requests stay unconstrained.
-#ifndef GUFO_LOOM_DIALECT_HPP_
-#define GUFO_LOOM_DIALECT_HPP_
+#ifndef BAINOVA_LOOM_DIALECT_HPP_
+#define BAINOVA_LOOM_DIALECT_HPP_
 
-#include <gufo/ext/json.hpp>
-#include <gufo/ext/text.hpp>
+#include <bainova/ext/json.hpp>
+#include <bainova/ext/text.hpp>
 #include <optional>
 #include <string>
 
-namespace gufo::loom {
+namespace bainova::loom {
 
 struct NativeDialect {
   // The package declared its dialect.
   bool known{false};
   std::string call_format;
-  // The native call syntax; nullopt when Gufo's grammars cannot spell it.
+  // The native call syntax; nullopt when Bainova's grammars cannot spell it.
   std::optional<sampling::JsonConstraint::ToolSyntax> tools;
   // The raw markers around reasoning; an empty open means the package does
   // not reason (no reasoning phase in grammars).
@@ -206,6 +206,6 @@ inline NativeDialect NativeDialectOf(const json::Value& chat) {
   return dialect;
 }
 
-}  // namespace gufo::loom
+}  // namespace bainova::loom
 
-#endif  // GUFO_LOOM_DIALECT_HPP_
+#endif  // BAINOVA_LOOM_DIALECT_HPP_

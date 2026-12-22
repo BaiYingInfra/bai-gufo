@@ -2,7 +2,7 @@
 //! src/cli/extension/host.cpp): HTTPS only, at most 16 MiB.
 
 use crate::error::{Result, fail};
-use gufo_http_client::{Abort, Head, Hooks, Method, Request};
+use bainova_http_client::{Abort, Head, Hooks, Method, Request};
 use std::time::Duration;
 
 const MAXIMUM_INDEX_BYTES: u64 = 16 << 20;
@@ -15,7 +15,7 @@ pub fn get(url: &[u8]) -> Result<Vec<u8>> {
     let failed =
         |reason: &[u8]| fail(&[b"cannot fetch the extension registry ", url, b": ", reason]);
     let Ok(text) = std::str::from_utf8(url) else {
-        return Err(failed(gufo_http_client::Error::InvalidRequest.to_string().as_bytes()));
+        return Err(failed(bainova_http_client::Error::InvalidRequest.to_string().as_bytes()));
     };
     let request = Request {
         method: Method::Get,
@@ -42,12 +42,12 @@ pub fn get(url: &[u8]) -> Result<Vec<u8>> {
         Ok(())
     };
     let hooks = Hooks { head: Some(&mut head), body: &mut sink, allow: None, cancelled: None };
-    match gufo_http_client::fetch(&request, hooks) {
+    match bainova_http_client::fetch(&request, hooks) {
         Ok(_) => Ok(body),
-        Err(gufo_http_client::Error::Aborted) if status >= 400 => {
+        Err(bainova_http_client::Error::Aborted) if status >= 400 => {
             Err(failed(format!("HTTP {status}").as_bytes()))
         }
-        Err(gufo_http_client::Error::Aborted) => Err(failed(b"out of memory")),
+        Err(bainova_http_client::Error::Aborted) => Err(failed(b"out of memory")),
         Err(error) => Err(failed(error.to_string().as_bytes())),
     }
 }

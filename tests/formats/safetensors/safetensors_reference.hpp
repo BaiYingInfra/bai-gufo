@@ -25,7 +25,7 @@
 
 #include "src/formats/json/cpp/json.hpp"
 
-namespace gufo::safetensors::reference {
+namespace bainova::safetensors::reference {
 
 struct Tensor {
   std::string name;
@@ -564,4 +564,4 @@ inline Result Parse(std::span<const std::byte> file) {
 
 }  // namespace minimax
 
-}  // namespace gufo::safetensors::reference
+}  // namespace bainova::safetensors::reference

@@ -2,7 +2,7 @@
 
 // Types shared by the experimental media capabilities: audio_generation,
 // frame_postprocess and object_generation. Reach them through
-// `gufo/ext/experimental/*.hpp`; they carry no compatibility promise.
+// `bainova/ext/experimental/*.hpp`; they carry no compatibility promise.
 
 #include <cstdint>
 #include <functional>
@@ -10,10 +10,10 @@
 #include <string_view>
 #include <vector>
 
-#include "gufo/ext/options.hpp"
+#include "bainova/ext/options.hpp"
 #include "src/ext/image.hpp"
 
-namespace gufo::ext::experimental {
+namespace bainova::ext::experimental {
 
 /// Whether a runner accepts a request field. The host rejects a field the
 /// runner declares unsupported, and a request without a required field, with
@@ -40,7 +40,7 @@ using MediaProgress = std::function<bool(
     std::string_view phase, std::uint64_t completed, std::uint64_t total)>;
 
 /// Per-request options a runner declares beyond the core fields. Clients send
-/// them in the request's `gufo` object; the host rejects an undeclared name
+/// them in the request's `bainova` object; the host rejects an undeclared name
 /// or a value of the wrong type with HTTP 400 and passes the rest, parsed to
 /// the declared type, as `ParsedOptions`. `OptionSpec::commands` is unused.
 using MediaRequestOptions = std::vector<OptionSpec>;
@@ -52,4 +52,4 @@ using MediaRequestOptions = std::vector<OptionSpec>;
                                      std::string_view field,
                                      std::string* error);
 
-}  // namespace gufo::ext::experimental
+}  // namespace bainova::ext::experimental

@@ -1,5 +1,5 @@
-#ifndef GUFO_CORE_PLATFORM_OS_INFO_HPP_
-#define GUFO_CORE_PLATFORM_OS_INFO_HPP_
+#ifndef BAINOVA_CORE_PLATFORM_OS_INFO_HPP_
+#define BAINOVA_CORE_PLATFORM_OS_INFO_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -9,7 +9,7 @@
 #include <span>
 #include <string>
 
-namespace gufo::platform {
+namespace bainova::platform {
 
 /// OS page size in bytes; never zero.
 std::size_t PageSizeBytes();
@@ -38,7 +38,7 @@ struct HostIdentity {
 /// Returns nullopt when the OS cannot describe itself.
 std::optional<HostIdentity> QueryHostIdentity();
 
-/// The OS Gufo was built for: "Linux" or "Windows".
+/// The OS Bainova was built for: "Linux" or "Windows".
 const char* HostOsName() noexcept;
 
 /// The host's processors. Windows reads the processor name from the
@@ -98,6 +98,6 @@ PageFaults ReadPageFaults() noexcept;
 /// Fills `out` with OS-provided cryptographically random bytes.
 bool FillRandomBytes(std::span<std::uint8_t> out) noexcept;
 
-}  // namespace gufo::platform
+}  // namespace bainova::platform
 
-#endif  // GUFO_CORE_PLATFORM_OS_INFO_HPP_
+#endif  // BAINOVA_CORE_PLATFORM_OS_INFO_HPP_

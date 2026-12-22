@@ -11,7 +11,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace gufo::models::qwen4exp::d2 {
+namespace bainova::models::qwen4exp::d2 {
 
 inline constexpr int kHead = 128, kBlock = 8, kTopK = 16, kRank = 256,
                      kFeatures = 5,  // target layers
@@ -288,4 +288,4 @@ void StoreRing(hipStream_t s, const Shape& sh, const _Float16* src,
 /// dst[i] = float(src[i]), i < n.
 void ToFloat(hipStream_t s, const _Float16* src, std::size_t n, float* dst);
 
-}  // namespace gufo::models::qwen4exp::d2
+}  // namespace bainova::models::qwen4exp::d2

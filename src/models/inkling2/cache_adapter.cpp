@@ -4,10 +4,10 @@
 
 #include <algorithm>
 #include <cstring>
-#include <gufo/ext/transfer_pool.hpp>
+#include <bainova/ext/transfer_pool.hpp>
 #include <stdexcept>
 
-namespace gufo::models::inkling2 {
+namespace bainova::models::inkling2 {
 namespace {
 
 using cache::Rows;
@@ -34,7 +34,7 @@ cache::Completion Done(TransferResult r = TransferResult::kSucceeded) {
 // for. A failed submission waits for what it queued before rethrowing.
 template<class F>
 cache::Completion Submit(cache::Stream& stream, F&& submit) {
-  auto* transfer = dynamic_cast<gufo::hip::TransferStream*>(&stream);
+  auto* transfer = dynamic_cast<bainova::hip::TransferStream*>(&stream);
   try {
     submit(transfer);
   } catch (...) {
@@ -45,7 +45,7 @@ cache::Completion Submit(cache::Stream& stream, F&& submit) {
   return transfer != nullptr ? transfer->Complete() : Done();
 }
 
-// Adapted from Gufo (MIT), src/models/qwen/continuation_adapter.cpp (v0.35.0,
+// Adapted from Bainova (MIT), src/models/qwen/continuation_adapter.cpp (v0.35.0,
 // 0260e11): the check that a set of component ranges covers [first, end)
 // without a gap.
 bool Covered(std::vector<std::pair<std::size_t, std::size_t>> ranges,
@@ -575,4 +575,4 @@ bool Inkling2CacheAdapter::Invalidate(cache::Slot& slot) noexcept {
   }
 }
 
-}  // namespace gufo::models::inkling2
+}  // namespace bainova::models::inkling2

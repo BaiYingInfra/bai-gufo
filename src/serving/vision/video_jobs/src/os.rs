@@ -30,7 +30,7 @@ pub fn path(bytes: &[u8]) -> PathBuf {
 /// POSIX, as libstdc++ reports it, rather than EEXIST. A dangling symlink
 /// still fails with EEXIST.
 pub fn create_directories(path: &Path) -> std::io::Result<()> {
-    /// ENOTDIR on every POSIX system Gufo builds for.
+    /// ENOTDIR on every POSIX system Bainova builds for.
     const NOT_A_DIRECTORY: i32 = 20;
     match fs::create_dir_all(path) {
         Err(error)

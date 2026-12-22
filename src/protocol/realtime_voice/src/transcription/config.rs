@@ -1,6 +1,6 @@
 //! `session.update` of a transcription session.
 
-use gufo_json::{Object, Value};
+use bainova_json::{Object, Value};
 
 use super::{Host, Session, Step};
 use crate::session::{

@@ -1,7 +1,7 @@
-#ifndef GUFO_CORE_JSON_SCHEMA_CALL_HPP_
-#define GUFO_CORE_JSON_SCHEMA_CALL_HPP_
+#ifndef BAINOVA_CORE_JSON_SCHEMA_CALL_HPP_
+#define BAINOVA_CORE_JSON_SCHEMA_CALL_HPP_
 
-#include <gufo/json_schema.h>
+#include <bainova/json_schema.h>
 
 #include <array>
 #include <cmath>
@@ -16,9 +16,9 @@
 #include "src/platform/ffi/cpp/rust_callback.hpp"
 #include "src/runtime/constraint/json_schema_lexeme.hpp"
 
-namespace gufo::sampling::detail {
+namespace bainova::sampling::detail {
 
-// One call into the Rust JSON Schema compiler (include/gufo/json_schema.h):
+// One call into the Rust JSON Schema compiler (include/bainova/json_schema.h):
 // the context of its callbacks, and the exceptions its status stands for.
 struct JsonSchemaCall {
   core::ffi::CallbackFailure failure;
@@ -38,19 +38,19 @@ struct JsonSchemaCall {
       call.outputs.emplace_back(reinterpret_cast<const char*>(data), len);
     });
   }
-  void Check(GufoJsonSchemaStatus status) const {
+  void Check(BainovaJsonSchemaStatus status) const {
     failure.Rethrow();
     switch (status) {
-      case GUFO_JSON_SCHEMA_COMPLETE:
+      case BAINOVA_JSON_SCHEMA_COMPLETE:
         return;
-      case GUFO_JSON_SCHEMA_REJECTED:
+      case BAINOVA_JSON_SCHEMA_REJECTED:
         throw std::invalid_argument("JSON Schema: " + reason);
-      case GUFO_JSON_SCHEMA_EMPTY:
+      case BAINOVA_JSON_SCHEMA_EMPTY:
         throw JsonSchemaEmpty("JSON Schema: " + reason);
-      case GUFO_JSON_SCHEMA_NO_MEMORY:
+      case BAINOVA_JSON_SCHEMA_NO_MEMORY:
         throw std::bad_alloc();
-      case GUFO_JSON_SCHEMA_STOPPED:
-      case GUFO_JSON_SCHEMA_INTERNAL:
+      case BAINOVA_JSON_SCHEMA_STOPPED:
+      case BAINOVA_JSON_SCHEMA_INTERNAL:
         break;
     }
     throw std::logic_error("JSON Schema compiler failed");
@@ -73,16 +73,16 @@ public:
   }
   JsonSchemaKeywords(const JsonSchemaKeywords&) = delete;
   JsonSchemaKeywords& operator=(const JsonSchemaKeywords&) = delete;
-  const GufoJsonSchemaValue* data() const { return values_.data(); }
+  const BainovaJsonSchemaValue* data() const { return values_.data(); }
 
 private:
   void Set(std::size_t i, const json::Value* value) {
     auto& out = values_[i];
-    out = {GUFO_JSON_SCHEMA_ABSENT, 0.0, nullptr, 0};
+    out = {BAINOVA_JSON_SCHEMA_ABSENT, 0.0, nullptr, 0};
     if (!value)
       return;
     if (value->is_number()) {
-      out.kind = GUFO_JSON_SCHEMA_NUMBER;
+      out.kind = BAINOVA_JSON_SCHEMA_NUMBER;
       out.number = value->as_double();
       if constexpr (EncodeNumbers) {
         if (std::isfinite(out.number))
@@ -91,16 +91,16 @@ private:
         out.len = numbers_[i].size();
       }
     } else if (value->is_string()) {
-      out.kind = GUFO_JSON_SCHEMA_STRING;
+      out.kind = BAINOVA_JSON_SCHEMA_STRING;
       out.text = reinterpret_cast<const std::uint8_t*>(value->str().data());
       out.len = value->str().size();
     } else {
-      out.kind = GUFO_JSON_SCHEMA_OTHER;
+      out.kind = BAINOVA_JSON_SCHEMA_OTHER;
     }
   }
   std::array<std::string, EncodeNumbers ? N : 0> numbers_;
-  std::array<GufoJsonSchemaValue, N> values_{};
+  std::array<BainovaJsonSchemaValue, N> values_{};
 };
 
-}  // namespace gufo::sampling::detail
+}  // namespace bainova::sampling::detail
 #endif

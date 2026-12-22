@@ -8,7 +8,7 @@
 
 #include "src/serving/text/text_model_runner.hpp"
 
-namespace gufo::test {
+namespace bainova::test {
 namespace {
 
 using server::TextRunnerPool;
@@ -246,4 +246,4 @@ std::vector<std::string> CheckLayeredPrefill(
   return failures;
 }
 
-}  // namespace gufo::test
+}  // namespace bainova::test

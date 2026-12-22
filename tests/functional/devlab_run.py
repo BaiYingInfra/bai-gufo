@@ -135,7 +135,7 @@ def execute(plan, binary, baseline, assets_path, output, report, logs, shard_id=
                 pass
             elif model['category'] == 'loom':
                 # One greedy answer and one forced tool call (host sampling from
-                # the package's logits) through `gufo serve llm`.
+                # the package's logits) through `bainova serve llm`.
                 command = [sys.executable, str(HERE / 'family_smoke.py'), 'loom', '--binary', str(checked),
                            '--model', assets[model['asset']],
                            '--checkpoint', assets[model['checkpoint_asset']],

@@ -18,14 +18,14 @@
 #include <utility>
 #include <vector>
 
-#include <gufo/ext/platform/mapped_file.hpp>
-#include <gufo/ext/experimental/arch.hpp>
+#include <bainova/ext/platform/mapped_file.hpp>
+#include <bainova/ext/experimental/arch.hpp>
 #include "src/models/minimax_h3/attention.hip.hpp"
 #include "src/models/minimax_h3/dense.hip.hpp"
 #include "src/models/minimax_h3/dit.hpp"
 #include "src/models/minimax_h3/dit_ops.hip.hpp"
 
-namespace gufo::minimax_h3 {
+namespace bainova::minimax_h3 {
 namespace {
 
 using Clock = std::chrono::steady_clock;
@@ -87,7 +87,7 @@ bool ValidateTarget(int* device, std::string* error) {
     SetError(error, HipError("hipGetDeviceProperties", status));
     return false;
   }
-  if (!gufo::hip::IsRdna35(properties.gcnArchName) ||
+  if (!bainova::hip::IsRdna35(properties.gcnArchName) ||
       properties.integrated == 0) {
     SetError(error,
              "MiniMax H3 DiT supports only integrated RDNA 3.5 APUs (gfx1151 "
@@ -1585,6 +1585,6 @@ double DitBlockSession::load_ms() const noexcept {
   return impl_ == nullptr ? 0.0 : impl_->load_ms;
 }
 
-}  // namespace gufo::minimax_h3
+}  // namespace bainova::minimax_h3
 
 #endif

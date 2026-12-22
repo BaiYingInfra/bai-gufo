@@ -1,14 +1,14 @@
-#ifndef GUFO_SERVER_RERANK_API_HPP_
-#define GUFO_SERVER_RERANK_API_HPP_
+#ifndef BAINOVA_SERVER_RERANK_API_HPP_
+#define BAINOVA_SERVER_RERANK_API_HPP_
 
 #include <string_view>
 
 #include "src/serving/api/api_routes.hpp"
 #include "src/serving/embed/rerank_service.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
-inline constexpr std::string_view kRerankApiSchema = "gufo.rerank-api.v1";
+inline constexpr std::string_view kRerankApiSchema = "bainova.rerank-api.v1";
 
 [[nodiscard]] bool IsRerankApiPath(std::string_view path) noexcept;
 
@@ -17,6 +17,6 @@ inline constexpr std::string_view kRerankApiSchema = "gufo.rerank-api.v1";
 [[nodiscard]] HttpResponse HandleRerankApiRequest(const HttpRequest& request,
                                                   RerankService& service);
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 
-#endif  // GUFO_SERVER_RERANK_API_HPP_
+#endif  // BAINOVA_SERVER_RERANK_API_HPP_

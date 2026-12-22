@@ -14,7 +14,7 @@
 
 namespace {
 
-using gufo::models::qwen3_tts::npu::CpuPredictor;
+using bainova::models::qwen3_tts::npu::CpuPredictor;
 
 constexpr int kH = CpuPredictor::kHidden, kF = CpuPredictor::kInner,
               kD = CpuPredictor::kHeadDim, kQ = CpuPredictor::kHeads * kD,

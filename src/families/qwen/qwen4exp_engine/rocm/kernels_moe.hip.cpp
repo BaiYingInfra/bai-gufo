@@ -5,7 +5,7 @@
 // rows and the sampling and draft-candidate kernels. They follow the layouts
 // and operator formulas in reference.cpp.
 
-namespace gufo::models::qwen4exp::rocm {
+namespace bainova::models::qwen4exp::rocm {
 
 namespace {
 
@@ -747,19 +747,19 @@ void RouterFusedForType(const void* w, const float* x, float* logits,
                         void* state, hipStream_t stream,
                         std::uint32_t* counts) {
   switch (tokens) {
-#define GUFO_ROUTER_FUSED(n)                                            \
+#define BAINOVA_ROUTER_FUSED(n)                                            \
   case n:                                                               \
     return LaunchRouterFused<type, n>(w, x, logits, m, k, ids, weights, \
                                       n_experts, top_k, state, stream, counts)
-    GUFO_ROUTER_FUSED(1);
-    GUFO_ROUTER_FUSED(2);
-    GUFO_ROUTER_FUSED(3);
-    GUFO_ROUTER_FUSED(4);
-    GUFO_ROUTER_FUSED(5);
-    GUFO_ROUTER_FUSED(6);
-    GUFO_ROUTER_FUSED(7);
-    GUFO_ROUTER_FUSED(8);
-#undef GUFO_ROUTER_FUSED
+    BAINOVA_ROUTER_FUSED(1);
+    BAINOVA_ROUTER_FUSED(2);
+    BAINOVA_ROUTER_FUSED(3);
+    BAINOVA_ROUTER_FUSED(4);
+    BAINOVA_ROUTER_FUSED(5);
+    BAINOVA_ROUTER_FUSED(6);
+    BAINOVA_ROUTER_FUSED(7);
+    BAINOVA_ROUTER_FUSED(8);
+#undef BAINOVA_ROUTER_FUSED
     default:
       throw std::logic_error("fused router requires 1-8 token rows");
   }
@@ -1079,4 +1079,4 @@ void MtpTopCandidates(const float* logits, std::uint32_t* ids,
                                       stream);
 }
 
-}  // namespace gufo::models::qwen4exp::rocm
+}  // namespace bainova::models::qwen4exp::rocm

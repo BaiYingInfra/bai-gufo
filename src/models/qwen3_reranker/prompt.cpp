@@ -1,11 +1,11 @@
 #include "src/models/qwen3_reranker/prompt.hpp"
 
 #include <fstream>
-#include <gufo/ext/families/qwen/control_tokens/control_tokens.hpp>
-#include <gufo/ext/families/qwen/text/tokenizer.hpp>
+#include <bainova/ext/families/qwen/control_tokens/control_tokens.hpp>
+#include <bainova/ext/families/qwen/text/tokenizer.hpp>
 #include <sstream>
 
-namespace gufo::models::qwen3_reranker {
+namespace bainova::models::qwen3_reranker {
 namespace {
 
 using tokenization::ConcatControlText;
@@ -54,7 +54,7 @@ std::string PromptBuilder::Body(std::string_view query,
 }
 
 struct PromptBuilder::Impl {
-  std::unique_ptr<gufo::tokenization::QwenTokenizer> tok;
+  std::unique_ptr<bainova::tokenization::QwenTokenizer> tok;
 };
 
 PromptBuilder::PromptBuilder() : impl_(std::make_unique<Impl>()) {}
@@ -73,7 +73,7 @@ std::unique_ptr<PromptBuilder> PromptBuilder::Load(const std::string& model_dir,
   ss << f.rdbuf();
   const std::string json = ss.str();
   std::string msg;
-  auto tok = gufo::tokenization::QwenTokenizer::CreateFromTokenizerJson(
+  auto tok = bainova::tokenization::QwenTokenizer::CreateFromTokenizerJson(
       json, vocab, &msg);
   if (!tok) {
     if (err)
@@ -97,9 +97,9 @@ std::unique_ptr<PromptBuilder> PromptBuilder::Load(const std::string& model_dir,
 
 namespace {
 std::vector<std::int32_t> EncodeWith(
-    const gufo::tokenization::QwenTokenizer& tok, std::string_view text,
+    const bainova::tokenization::QwenTokenizer& tok, std::string_view text,
     bool control_tokens) {
-  gufo::tokenization::TokenizerOptions o;
+  bainova::tokenization::TokenizerOptions o;
   o.add_bos = false;
   o.add_eos = false;
   o.parse_special_tokens = control_tokens;
@@ -138,4 +138,4 @@ BuiltPrompt PromptBuilder::Build(std::string_view query,
   return out;
 }
 
-}  // namespace gufo::models::qwen3_reranker
+}  // namespace bainova::models::qwen3_reranker

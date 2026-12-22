@@ -1,5 +1,5 @@
-#ifndef GUFO_SERVER_LOGPROBS_HPP_
-#define GUFO_SERVER_LOGPROBS_HPP_
+#ifndef BAINOVA_SERVER_LOGPROBS_HPP_
+#define BAINOVA_SERVER_LOGPROBS_HPP_
 
 #include <algorithm>
 #include <cmath>
@@ -11,7 +11,7 @@
 #include "src/formats/utf8/utf8.hpp"
 #include "src/serving/text/sampling_request.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
 struct DecodedLogprob {
   sampling::TokenId id{0};
@@ -192,5 +192,5 @@ inline json::Value CompletionLogprobs(std::span<const DecodedLogprobs> tokens,
   return result;
 }
 
-}  // namespace gufo::server
-#endif  // GUFO_SERVER_LOGPROBS_HPP_
+}  // namespace bainova::server
+#endif  // BAINOVA_SERVER_LOGPROBS_HPP_

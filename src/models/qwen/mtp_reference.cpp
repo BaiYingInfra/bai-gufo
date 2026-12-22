@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
-#include <gufo/ext/experimental/ggml_dequant.hpp>
+#include <bainova/ext/experimental/ggml_dequant.hpp>
 #include <ranges>
 #include <string>
 #include <string_view>
@@ -12,7 +12,7 @@
 #include "src/families/qwen/config/qwen_config.hpp"
 #include "src/models/qwen/forward.hpp"
 
-namespace gufo::speculative {
+namespace bainova::speculative {
 namespace {
 
 models::QwenTensorRef TensorRef(const core::GgufReader& reader,
@@ -289,4 +289,4 @@ float QwenMtpReference::ComputeLogit(std::uint32_t token_id) const noexcept {
   return result;
 }
 
-}  // namespace gufo::speculative
+}  // namespace bainova::speculative

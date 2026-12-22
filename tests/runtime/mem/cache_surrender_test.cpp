@@ -23,26 +23,26 @@
 
 namespace {
 
-using gufo::cache::ResourceCategory;
-using gufo::mem::kPageBytes;
+using bainova::cache::ResourceCategory;
+using bainova::mem::kPageBytes;
 
 constexpr std::size_t kBlock = 64 << 10;
 constexpr std::size_t kSegment = 8 * kPageBytes;  // 16 MiB
 constexpr std::size_t kSegments = 2;
 
-std::size_t FreeBytes(const gufo::cache::ResourceLedger& ledger) {
+std::size_t FreeBytes(const bainova::cache::ResourceLedger& ledger) {
   return ledger.Snapshot()
       .bytes[static_cast<std::size_t>(ResourceCategory::kBackingFree)];
 }
 
 std::size_t HeapFree() {
   std::size_t free = 0, total = 0;
-  assert(gufo::mem::MemGetInfo(&free, &total) == hipSuccess);
+  assert(bainova::mem::MemGetInfo(&free, &total) == hipSuccess);
   return free;
 }
 
 // The payload's bytes as the CPU and the GPU read them.
-bool Holds(const gufo::hip::BackingBlock& block, std::byte value) {
+bool Holds(const bainova::hip::BackingBlock& block, std::byte value) {
   const auto bytes = block.Bytes();
   for (const auto b : bytes)
     if (b != value)
@@ -63,7 +63,7 @@ bool Holds(const gufo::hip::BackingBlock& block, std::byte value) {
 int main() {
   if (hipSetDevice(0) != hipSuccess)
     return 1;
-  auto pool = gufo::mem::PagePool::ForDevice(0);
+  auto pool = bainova::mem::PagePool::ForDevice(0);
   if (!pool || !pool->exportable()) {
     std::puts("mem_cache_surrender_test: no exportable state pages; skipped");
     return 0;
@@ -72,10 +72,10 @@ int main() {
   pool->Stop();
   const std::size_t capacity = kSegments * kSegment;
   const std::size_t metadata = (1 << 20) + capacity / kBlock * 1024;
-  gufo::cache::ResourceLedger ledger({capacity + metadata + (1 << 20),
+  bainova::cache::ResourceLedger ledger({capacity + metadata + (1 << 20),
                                       capacity + metadata, 1 << 20,
                                       capacity + metadata});
-  auto range = gufo::mem::CreateLendableRange(capacity);
+  auto range = bainova::mem::CreateLendableRange(capacity);
   assert(range);
   // The first segment takes state pages, the second pinned host pages; later
   // state pages only while `host_has_room`.
@@ -83,9 +83,9 @@ int main() {
   bool filled = false;
   bool host_has_room = true;
   bool state_pages_free = true;  // Free 2 MiB blocks above the free floor.
-  std::vector<std::optional<gufo::hip::BackingBlock>> held;
-  auto backing = std::make_unique<gufo::hip::CommittedBackingPool>(
-      ledger, gufo::hip::BackingPoolConfig{
+  std::vector<std::optional<bainova::hip::BackingBlock>> held;
+  auto backing = std::make_unique<bainova::hip::CommittedBackingPool>(
+      ledger, bainova::hip::BackingPoolConfig{
                   capacity + metadata, kBlock, metadata, kSegment,
                   [&](std::size_t) { return host_has_room; }, nullptr, range,
                   [&](std::size_t) {
@@ -144,7 +144,7 @@ int main() {
   // host segment still comes back; the released state pages wait.
   host_has_room = true;
   state_pages_free = false;
-  std::vector<std::optional<gufo::hip::BackingBlock>> again;
+  std::vector<std::optional<bainova::hip::BackingBlock>> again;
   for (std::size_t i = 0; i < kSegment / kPageBytes; ++i) {
     auto block =
         backing->TryAcquire(ResourceCategory::kBackingAssigned, kPageBytes);
@@ -184,11 +184,11 @@ int main() {
 
   // The same with pinned host segments only, as without state pages.
   {
-    gufo::cache::ResourceLedger host_ledger({capacity + metadata + (1 << 20),
+    bainova::cache::ResourceLedger host_ledger({capacity + metadata + (1 << 20),
                                              capacity + metadata, 1 << 20,
                                              capacity + metadata});
-    auto host = std::make_unique<gufo::hip::CommittedBackingPool>(
-        host_ledger, gufo::hip::BackingPoolConfig{
+    auto host = std::make_unique<bainova::hip::CommittedBackingPool>(
+        host_ledger, bainova::hip::BackingPoolConfig{
                          capacity + metadata, kBlock, metadata, kSegment,
                          [](std::size_t) { return true; }, nullptr});
     auto block =
@@ -198,7 +198,7 @@ int main() {
     assert(host->Surrender(capacity) == kSegment);
     // A full pool that gave units back grows ahead again: a restore's
     // prepare_capture brings them back off the serving thread.
-    std::vector<gufo::hip::BackingBlock> all;
+    std::vector<bainova::hip::BackingBlock> all;
     while (auto next =
                host->TryAcquire(ResourceCategory::kBackingAssigned, kPageBytes))
       all.push_back(std::move(*next));

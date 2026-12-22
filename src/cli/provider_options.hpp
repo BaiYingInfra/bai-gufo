@@ -1,5 +1,5 @@
-#ifndef GUFO_CLI_PROVIDER_OPTIONS_HPP_
-#define GUFO_CLI_PROVIDER_OPTIONS_HPP_
+#ifndef BAINOVA_CLI_PROVIDER_OPTIONS_HPP_
+#define BAINOVA_CLI_PROVIDER_OPTIONS_HPP_
 
 #include <map>
 #include <string>
@@ -7,10 +7,10 @@
 #include <utility>
 #include <vector>
 
-#include "gufo/ext/options.hpp"
-#include "gufo/ext/registry.hpp"
+#include "bainova/ext/options.hpp"
+#include "bainova/ext/registry.hpp"
 
-namespace gufo::cli {
+namespace bainova::cli {
 
 /// The options providers declare in their manifests for one command, from
 /// parsing to delivery to the selected provider.
@@ -73,6 +73,6 @@ private:
   ext::ParsedOptions values_;
 };
 
-}  // namespace gufo::cli
+}  // namespace bainova::cli
 
-#endif  // GUFO_CLI_PROVIDER_OPTIONS_HPP_
+#endif  // BAINOVA_CLI_PROVIDER_OPTIONS_HPP_

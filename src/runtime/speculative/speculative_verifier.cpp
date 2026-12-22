@@ -14,7 +14,7 @@
 
 #include "src/runtime/sampling/sampling.hpp"
 
-namespace gufo::speculative {
+namespace bainova::speculative {
 namespace {
 
 constexpr std::array<std::uint8_t, 8> kVerifierPersistentMagic = {
@@ -1401,5 +1401,5 @@ sampling::TokenId SpeculativeVerifier::Prime(
   return first_token;
 }
 
-}  // namespace gufo::speculative
+}  // namespace bainova::speculative
 #endif  // defined(ENGINE_ENABLE_HIP)

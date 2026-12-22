@@ -1,7 +1,7 @@
-#ifndef GUFO_SERVING_EMBED_RERANK_SERVE_LAUNCH_HPP_
-#define GUFO_SERVING_EMBED_RERANK_SERVE_LAUNCH_HPP_
+#ifndef BAINOVA_SERVING_EMBED_RERANK_SERVE_LAUNCH_HPP_
+#define BAINOVA_SERVING_EMBED_RERANK_SERVE_LAUNCH_HPP_
 
-// `gufo serve` for the rerank modality: its configuration and launcher,
+// `bainova serve` for the rerank modality: its configuration and launcher,
 // run by `RunServer` (src/serving/launch/serve_launch.hpp).
 #include <filesystem>
 #include <optional>
@@ -10,9 +10,9 @@
 
 #include "src/serving/launch/serve_config.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
-/// `gufo serve rerank`.
+/// `bainova serve rerank`.
 struct RerankServeConfig {
   std::filesystem::path model;
   std::vector<std::string> served_model_names;
@@ -26,6 +26,6 @@ class ServeLaunchContext;
 std::optional<ServeResult> LaunchRerankServer(ServeLaunchContext& context,
                                               RerankServeConfig& config);
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 
-#endif  // GUFO_SERVING_EMBED_RERANK_SERVE_LAUNCH_HPP_
+#endif  // BAINOVA_SERVING_EMBED_RERANK_SERVE_LAUNCH_HPP_

@@ -1,5 +1,5 @@
-#ifndef GUFO_FAMILIES_QWEN_QWEN4EXP_MODEL_ROPE_SCALING_HPP_
-#define GUFO_FAMILIES_QWEN_QWEN4EXP_MODEL_ROPE_SCALING_HPP_
+#ifndef BAINOVA_FAMILIES_QWEN_QWEN4EXP_MODEL_ROPE_SCALING_HPP_
+#define BAINOVA_FAMILIES_QWEN_QWEN4EXP_MODEL_ROPE_SCALING_HPP_
 
 #include <algorithm>
 #include <cstddef>
@@ -13,7 +13,7 @@
 #define QWEN4EXP_HOST_DEVICE
 #endif
 
-namespace gufo::models::qwen4exp {
+namespace bainova::models::qwen4exp {
 
 /// Static YaRN context extension as in Hugging Face `rope_type: yarn`:
 /// truncated correction range, linear ramp between the beta bounds, and
@@ -130,6 +130,6 @@ QWEN4EXP_HOST_DEVICE inline float YarnPairMultiplier(
   return 1.0F - ramp * (1.0F - yarn.inv_factor);
 }
 
-}  // namespace gufo::models::qwen4exp
+}  // namespace bainova::models::qwen4exp
 
-#endif  // GUFO_FAMILIES_QWEN_QWEN4EXP_MODEL_ROPE_SCALING_HPP_
+#endif  // BAINOVA_FAMILIES_QWEN_QWEN4EXP_MODEL_ROPE_SCALING_HPP_

@@ -3,12 +3,12 @@
 
 use crate::penalty::{Cursor, penalize};
 use crate::types::{
-    Error, GufoSamplingConfig, GufoSamplingPenalty, GufoSamplingProbability, Result,
+    Error, BainovaSamplingConfig, BainovaSamplingPenalty, BainovaSamplingProbability, Result,
     partial_sort_truncate, with_capacity,
 };
 
 /// Softmax weights of candidates sorted best first, normalized by their sum.
-fn softmax_weights(candidates: &[GufoSamplingProbability], temperature: f64) -> Result<Vec<f64>> {
+fn softmax_weights(candidates: &[BainovaSamplingProbability], temperature: f64) -> Result<Vec<f64>> {
     let maximum = candidates.first().ok_or(Error::FiltersRemovedEvery)?.value;
     let mut weights = with_capacity(candidates.len())?;
     let mut sum = 0.0;
@@ -27,8 +27,8 @@ fn softmax_weights(candidates: &[GufoSamplingProbability], temperature: f64) -> 
 }
 
 fn apply_top_k(
-    candidates: &mut Vec<GufoSamplingProbability>,
-    config: &GufoSamplingConfig,
+    candidates: &mut Vec<BainovaSamplingProbability>,
+    config: &BainovaSamplingConfig,
 ) -> Result<()> {
     let keep = if config.top_k <= 0 {
         candidates.len()
@@ -40,8 +40,8 @@ fn apply_top_k(
 }
 
 fn apply_top_p(
-    candidates: &mut Vec<GufoSamplingProbability>,
-    config: &GufoSamplingConfig,
+    candidates: &mut Vec<BainovaSamplingProbability>,
+    config: &BainovaSamplingConfig,
 ) -> Result<()> {
     if config.top_p >= 1.0 || candidates.len() <= 1 {
         return Ok(());
@@ -61,7 +61,7 @@ fn apply_top_p(
     Ok(())
 }
 
-fn apply_min_p(candidates: &mut Vec<GufoSamplingProbability>, config: &GufoSamplingConfig) {
+fn apply_min_p(candidates: &mut Vec<BainovaSamplingProbability>, config: &BainovaSamplingConfig) {
     if config.min_p <= 0.0 || candidates.len() <= 1 {
         return;
     }
@@ -77,13 +77,13 @@ fn apply_min_p(candidates: &mut Vec<GufoSamplingProbability>, config: &GufoSampl
 /// `candidates` (at least `logits.len()`) and returns how many it wrote.
 /// Writing slots directly keeps the count in a register; a `push` per logit
 /// reloads the vector's length around its never-taken growth call.
-fn finite_candidates(logits: &[f32], candidates: &mut Vec<GufoSamplingProbability>) -> usize {
+fn finite_candidates(logits: &[f32], candidates: &mut Vec<BainovaSamplingProbability>) -> usize {
     let spare = &mut candidates.spare_capacity_mut()[..logits.len()];
     let mut count = 0;
     for (index, &logit) in logits.iter().enumerate() {
         if logit.is_finite() {
             spare[count]
-                .write(GufoSamplingProbability { token: index as u32, value: f64::from(logit) });
+                .write(BainovaSamplingProbability { token: index as u32, value: f64::from(logit) });
             count += 1;
         }
     }
@@ -94,9 +94,9 @@ fn finite_candidates(logits: &[f32], candidates: &mut Vec<GufoSamplingProbabilit
 /// public constructor (`draw::normalize`) normalizes them again.
 pub fn build_distribution(
     logits: &[f32],
-    config: &GufoSamplingConfig,
-    penalties: &[GufoSamplingPenalty],
-) -> Result<Vec<GufoSamplingProbability>> {
+    config: &BainovaSamplingConfig,
+    penalties: &[BainovaSamplingPenalty],
+) -> Result<Vec<BainovaSamplingProbability>> {
     let mut candidates = with_capacity(logits.len())?;
     let count = finite_candidates(logits, &mut candidates);
     // SAFETY: `finite_candidates` initialized the first `count` spare slots,
@@ -139,21 +139,21 @@ mod tests {
     #[test]
     fn filters_run_in_order() {
         let logits = [1.0f32, 3.0, f32::NAN, 2.0, 0.0, -50.0];
-        let config = GufoSamplingConfig { temperature: 1.0, ..Default::default() };
+        let config = BainovaSamplingConfig { temperature: 1.0, ..Default::default() };
         let all = build_distribution(&logits, &config, &[]).unwrap();
         assert_eq!(all.iter().map(|e| e.token).collect::<Vec<_>>(), [1, 3, 0, 4, 5]);
-        let config = GufoSamplingConfig { temperature: 1.0, top_k: 2, ..Default::default() };
+        let config = BainovaSamplingConfig { temperature: 1.0, top_k: 2, ..Default::default() };
         assert_eq!(build_distribution(&logits, &config, &[]).unwrap().len(), 2);
-        let config = GufoSamplingConfig { temperature: 1.0, min_p: 0.2, ..Default::default() };
+        let config = BainovaSamplingConfig { temperature: 1.0, min_p: 0.2, ..Default::default() };
         assert_eq!(build_distribution(&logits, &config, &[]).unwrap().len(), 2);
-        let config = GufoSamplingConfig { temperature: 1.0, top_p: 0.6, ..Default::default() };
+        let config = BainovaSamplingConfig { temperature: 1.0, top_p: 0.6, ..Default::default() };
         assert_eq!(build_distribution(&logits, &config, &[]).unwrap().len(), 1);
-        let greedy = GufoSamplingConfig::default();
-        let penalties = [GufoSamplingPenalty { token: 1, generated_count: 0, repeated: 1 }];
-        let config = GufoSamplingConfig { repeat_penalty: 2.0, ..greedy };
+        let greedy = BainovaSamplingConfig::default();
+        let penalties = [BainovaSamplingPenalty { token: 1, generated_count: 0, repeated: 1 }];
+        let config = BainovaSamplingConfig { repeat_penalty: 2.0, ..greedy };
         assert_eq!(
             build_distribution(&logits, &config, &penalties).unwrap(),
-            [GufoSamplingProbability { token: 3, value: 1.0 }]
+            [BainovaSamplingProbability { token: 3, value: 1.0 }]
         );
     }
 }

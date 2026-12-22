@@ -1,6 +1,6 @@
 #include "src/serving/api/audio_tts_api.hpp"
 
-#include <gufo/speech_request.h>
+#include <bainova/speech_request.h>
 
 #include <algorithm>
 #include <chrono>
@@ -22,7 +22,7 @@
 #include "src/serving/audio/audio_buffer.hpp"
 #include "src/serving/audio/audio_stream.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 namespace {
 
 constexpr std::string_view kSpeechPath = "/v1/audio/speech";
@@ -133,11 +133,11 @@ HttpResponse Voices(TtsService& service) {
   };
 }
 
-static_assert(GUFO_SPEECH_MODE_UNSUPPORTED ==
+static_assert(BAINOVA_SPEECH_MODE_UNSUPPORTED ==
               static_cast<int>(ext::TtsConditioningMode::kUnsupported));
-static_assert(GUFO_SPEECH_MODE_OPTIONAL ==
+static_assert(BAINOVA_SPEECH_MODE_OPTIONAL ==
               static_cast<int>(ext::TtsConditioningMode::kOptional));
-static_assert(GUFO_SPEECH_MODE_REQUIRED ==
+static_assert(BAINOVA_SPEECH_MODE_REQUIRED ==
               static_cast<int>(ext::TtsConditioningMode::kRequired));
 
 std::string_view View(const std::uint8_t* data, std::size_t len) {
@@ -145,7 +145,7 @@ std::string_view View(const std::uint8_t* data, std::size_t len) {
                   : std::string_view(reinterpret_cast<const char*>(data), len);
 }
 
-GufoSpeechText Borrow(std::string_view text) {
+BainovaSpeechText Borrow(std::string_view text) {
   return {reinterpret_cast<const std::uint8_t*>(text.data()), text.size()};
 }
 
@@ -162,7 +162,7 @@ struct Decoder {
   core::ffi::CallbackFailure failure;
 };
 
-constexpr GufoSpeechHost kHost{
+constexpr BainovaSpeechHost kHost{
     .serves_model = [](void* context, const std::uint8_t* name,
                        std::size_t len) noexcept -> int {
       return core::ffi::Call<Decoder>(context, -1, [&](Decoder& decoder) {
@@ -184,16 +184,16 @@ constexpr GufoSpeechHost kHost{
         if (DecodeBase64Wav(View(base64, len), &decoder.reference_audio,
                             &decoder.audio_error))
           return 0;
-        const GufoSpeechText message = Borrow(decoder.audio_error);
+        const BainovaSpeechText message = Borrow(decoder.audio_error);
         *error = message.data;
         *error_len = message.len;
         return 1;
       });
     },
     .accept = [](void* context,
-                 const GufoSpeechStrings* strings) noexcept -> int {
+                 const BainovaSpeechStrings* strings) noexcept -> int {
       return core::ffi::Call<Decoder>(context, -1, [&](Decoder& decoder) {
-        const auto text = [](GufoSpeechText value) {
+        const auto text = [](BainovaSpeechText value) {
           return std::string(View(value.data, value.len));
         };
         decoder.text = text(strings->text);
@@ -227,11 +227,11 @@ HttpResponse Speech(const HttpRequest& request, TtsService& service,
   // conditioning and the request defaults go in, the decoded values come out.
   const auto& cond = service.conditioning();
   const std::vector<std::string> voices = service.voices();
-  std::vector<GufoSpeechText> voice_texts;
+  std::vector<BainovaSpeechText> voice_texts;
   voice_texts.reserve(voices.size());
   for (const std::string& voice : voices)
     voice_texts.push_back(Borrow(voice));
-  const GufoSpeechConditioning conditioning{
+  const BainovaSpeechConditioning conditioning{
       .voices = voice_texts.data(),
       .voice_count = voice_texts.size(),
       .default_voice = Borrow(cond.default_voice),
@@ -244,7 +244,7 @@ HttpResponse Speech(const HttpRequest& request, TtsService& service,
   // The request defaults go in; the flags are out only.
   const ext::SynthesisRequest defaults;
   const ext::TtsSamplingOptions& sampling = defaults.sampling;
-  GufoSpeechOptions decoded{};
+  BainovaSpeechOptions decoded{};
   decoded.seed = sampling.seed;
   decoded.max_new_tokens = defaults.max_new_tokens;
   decoded.top_k = sampling.top_k;
@@ -255,13 +255,13 @@ HttpResponse Speech(const HttpRequest& request, TtsService& service,
   decoded.predictor_top_p = sampling.predictor_top_p;
   decoded.repetition_penalty = sampling.repetition_penalty;
   Decoder decoder(service);
-  const auto status = gufo_speech_decode(
+  const auto status = bainova_speech_decode(
       reinterpret_cast<const std::uint8_t*>(request.body.data()),
       request.body.size(), &conditioning, &decoded, &kHost, &decoder);
   decoder.failure.Rethrow();
-  if (status == GUFO_SPEECH_REJECTED && decoder.rejection)
+  if (status == BAINOVA_SPEECH_REJECTED && decoder.rejection)
     return std::move(*decoder.rejection);
-  if (status != GUFO_SPEECH_ACCEPTED)
+  if (status != BAINOVA_SPEECH_ACCEPTED)
     throw std::logic_error("speech decoder failed");
   if (validate_only)
     return {};
@@ -319,7 +319,7 @@ HttpResponse Speech(const HttpRequest& request, TtsService& service,
     response.headers = {
         {"Content-Type", sse ? "text/event-stream" : "audio/pcm"},
         {"Cache-Control", "no-cache"},
-        {"X-Gufo-TTS-Backend", service.backend_name()}};
+        {"X-Bainova-TTS-Backend", service.backend_name()}};
     response.stream_log = log;
     response
         .streaming_body = [&service, synthesis = std::move(synthesis),
@@ -409,9 +409,9 @@ HttpResponse Speech(const HttpRequest& request, TtsService& service,
       .headers =
           {
               {"Content-Type", "audio/wav"},
-              {"X-Gufo-Schema", std::string(kAudioTtsApiSchema)},
-              {"X-Gufo-TTS-Backend", service.backend_name()},
-              {"X-Gufo-Codec-Steps",
+              {"X-Bainova-Schema", std::string(kAudioTtsApiSchema)},
+              {"X-Bainova-TTS-Backend", service.backend_name()},
+              {"X-Bainova-Codec-Steps",
                std::to_string(result.codes.size() /
                               std::max<std::uint32_t>(1, result.code_groups))},
           },
@@ -454,4 +454,4 @@ HttpResponse HandleAudioTtsApiRequest(const HttpRequest& request,
                "method_not_allowed");
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server

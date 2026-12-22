@@ -1,36 +1,36 @@
-# Gufo metrics in GPUStack v2.2.3
+# Bainova metrics in GPUStack v2.2.3
 
-GPUStack workers scrape the Gufo text server, add deployment labels, and
+GPUStack workers scrape the Bainova text server, add deployment labels, and
 expose the mapped series on the worker's `/metrics`. Prometheus can use its
 existing GPUStack scrape jobs. The stock GPUStack Model dashboard reads the
 mapped series through the existing Prometheus datasource.
 
-## Deploy a Gufo text model
+## Deploy a Bainova text model
 
-1. Use an image containing a Gufo build with the metrics in this example.
+1. Use an image containing a Bainova build with the metrics in this example.
    See the [container and source build instructions](../../docs/install.md).
    Pin the image to the tested build. For an isolated worker, preload that
    image and make the model and any required extensions available locally.
 2. In GPUStack, add a named custom inference backend under **Model Service →
    Inference Backends**. Use the following as a starting point for an AMD
    ROCm worker. Substitute your worker-accessible image reference and adjust
-   the entrypoint if your image requires initialization before running Gufo.
+   the entrypoint if your image requires initialization before running Bainova.
 
    ```yaml
-   backend_name: Gufo-custom
+   backend_name: Bainova-custom
    health_check_path: /ready
-   default_entrypoint: gufo
+   default_entrypoint: bainova
    default_run_command: 'serve --host 0.0.0.0 --port {{port}} llm --model "{{model_path}}" --served-model-name "{{model_name}}"'
-   default_version: gufo-metrics
+   default_version: bainova-metrics
    version_configs:
-     gufo-metrics:
-       image_name: registry.example/gufo:tested-build
+     bainova-metrics:
+       image_name: registry.example/bainova:tested-build
        custom_framework: rocm
    ```
 
-   Use a Gufo-supported model with all required files visible in the
+   Use a Bainova-supported model with all required files visible in the
    deployment container. Check the worker can access the GPU devices and
-   that Gufo reaches `/ready` before troubleshooting metrics.
+   that Bainova reaches `/ready` before troubleshooting metrics.
 3. Create a deployment using that backend and wait for an instance to reach
    **Running**. GPUStack v2.2.3 scrapes the first serving port on the worker
    IP, so `/metrics` must respond on the same HTTP listener as inference.
@@ -42,17 +42,17 @@ mapped series through the existing Prometheus datasource.
 
 ### Build a worker image from this checkout
 
-On a Linux x86-64 Nix builder, run the following from the Gufo repository
-after committing the patch. The [upstream image builder](https://github.com/gufo-org/toolboxes/tree/a31046ff3e33cb0ba7309ce4af13ca3939cf2389cf2389)
-accepts the Gufo checkout as its `gufo-engine` input. Set `IMAGE` to a
+On a Linux x86-64 Nix builder, run the following from the Bainova repository
+after committing the patch. The [upstream image builder](https://github.com/bainova-org/toolboxes/tree/a31046ff3e33cb0ba7309ce4af13ca3939cf2389cf2389)
+accepts the Bainova checkout as its `bainova-engine` input. Set `IMAGE` to a
 fresh tag in a registry your GPUStack worker can pull from.
 
 ```bash
 set -euo pipefail
 : "${IMAGE:?Set the destination image, including its tag}"
 nix build --out-link result-gpustack-image \
-  --override-input gufo-engine "git+file://$PWD" \
-  github:gufo-org/toolboxes/a31046ff3e33cb0ba7309ce4af13ca3939cf2389cf2389#gufo-runtime-image
+  --override-input bainova-engine "git+file://$PWD" \
+  github:bainova-org/toolboxes/a31046ff3e33cb0ba7309ce4af13ca3939cf2389cf2389#bainova-runtime-image
 skopeo copy "docker-archive:$PWD/result-gpustack-image" "docker://$IMAGE"
 ```
 
@@ -61,7 +61,7 @@ local-only images can instead import the archive into its container runtime.
 
 ## Install the mapping
 
-Run from the Gufo checkout. Set `GPUSTACK_URL` to the GPUStack application
+Run from the Bainova checkout. Set `GPUSTACK_URL` to the GPUStack application
 base URL and supply an authorized GPUStack API key as `GPUSTACK_API_KEY`.
 The API POST replaces the full mapping, so keep the current response and
 merge it before submitting. If another operator may be modifying the same
@@ -78,13 +78,13 @@ curl --fail --silent --show-error \
   "$metrics_api" > gpustack-metrics.before.json
 
 python3 examples/gpustack/merge_metrics_config.py \
-  --backend Gufo-custom gpustack-metrics.before.json \
-  > gpustack-metrics.gufo.json
+  --backend Bainova-custom gpustack-metrics.before.json \
+  > gpustack-metrics.bainova.json
 
 curl --fail --silent --show-error \
   -H "Authorization: Bearer $GPUSTACK_API_KEY" \
   -H 'Content-Type: application/json' \
-  --data-binary @gpustack-metrics.gufo.json "$metrics_api"
+  --data-binary @gpustack-metrics.bainova.json "$metrics_api"
 ```
 
 Workers can take up to five minutes to refresh the mapping, plus the next
@@ -100,7 +100,7 @@ stock defaults.
 
 ## Verify the scrape path
 
-1. From the worker, check `http://WORKER_IP:MODEL_PORT/metrics` for Gufo
+1. From the worker, check `http://WORKER_IP:MODEL_PORT/metrics` for Bainova
    metrics and send a few successful text requests with multiple generated
    tokens. Use both uncached and repeat prompts to exercise cache metrics.
    To exercise speculative acceptance, use a model and deployment that
@@ -139,7 +139,7 @@ stock defaults.
    increase(gpustack:e2e_request_latency_seconds_count{cluster_name="CLUSTER",model_name="MODEL",model_instance_name="INSTANCE"}[2m])
    ```
 
-A standalone Gufo instance can also be scraped directly for its native
+A standalone Bainova instance can also be scraped directly for its native
 metrics. To populate the stock GPUStack dashboard through this example,
 collect a GPUStack-managed instance through its worker. It supplies the
 model and instance labels the stock dashboard uses.
@@ -163,23 +163,23 @@ python3 examples/gpustack/check_dashboard.py /path/to/gpustack-model.json \
 ```
 
 The **Cache Hit Rate** panel's stock gauge query omits the cluster selector.
-Gufo supplies the cluster-scoped counter ratio used by the other query in
+Bainova supplies the cluster-scoped counter ratio used by the other query in
 that panel. If several clusters reuse the same model and instance names,
 check the gauge results before interpreting the combined display.
 
 ## What the stock panels measure
 
-Gufo's runtime panels describe a text-generation process. The Worker
+Bainova's runtime panels describe a text-generation process. The Worker
 dashboard's hardware and operating system panels come from GPUStack's
 worker exporter. The Model dashboard's desired, running and error
 instance counts and model metadata come from the GPUStack server.
 Gateway traffic and errors come from the gateway's separate metrics.
 
-| Stock Model panel | Gufo observation |
+| Stock Model panel | Bainova observation |
 | --- | --- |
-| Running Requests, Waiting Requests, Request Status | Admitted requests (including preparation) and requests waiting for a session. The swapped-request series has no Gufo equivalent. |
+| Running Requests, Waiting Requests, Request Status | Admitted requests (including preparation) and requests waiting for a session. The swapped-request series has no Bainova equivalent. |
 | Total Requests per Minute | Successful engine completions observed in the end-to-end histogram. For HTTP traffic or errors, use gateway metrics. |
-| Model Token Generation Throughput, Generation Tokens Throughput | Generated tokens reported by Gufo. |
+| Model Token Generation Throughput, Generation Tokens Throughput | Generated tokens reported by Bainova. |
 | Token Throughput, Prompt Tokens Throughput | Logical prompt tokens, including cache hits, and generated tokens. The cached-token series counts reused tokens at completion or cancellation. |
 | End-to-End Request Latency, End-to-End Request Latency Heatmap | Time from HTTP handler handoff to successful scheduler completion, including cache commit. Client delivery and gateway time are outside this measurement. |
 | Time To First Token Latency | HTTP handler handoff to the first generated token. A request must reach a first token to contribute. |
@@ -198,5 +198,5 @@ Gateway traffic and errors come from the gateway's separate metrics.
 
 Without recent traffic, instantaneous gauges can be zero, histogram
 quantiles can be undefined, and some Prometheus range queries may be
-empty. An empty unsupported series is expected. Other Gufo modes, including
+empty. An empty unsupported series is expected. Other Bainova modes, including
 embedding and ASR, expose separate native families outside this mapping.

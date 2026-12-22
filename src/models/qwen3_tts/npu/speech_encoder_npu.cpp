@@ -8,17 +8,17 @@
 #include <utility>
 #include <vector>
 
-#include "gufo/ext/experimental/npu.hpp"
+#include "bainova/ext/experimental/npu.hpp"
 #include "src/models/qwen3_tts/audio.hpp"
 #include "src/models/qwen3_tts/loader.hpp"
 #include "src/models/qwen3_tts/npu/cpu_conv.hpp"
 #include "src/models/qwen3_tts/npu/npu_common.hpp"
 #include "src/models/qwen3_tts/npu/npu_conv.hpp"
 
-namespace gufo::models::qwen3_tts::npu {
+namespace bainova::models::qwen3_tts::npu {
 namespace {
 
-namespace host = gufo::npu::host;
+namespace host = bainova::npu::host;
 
 constexpr std::size_t kSampleRate = 24000;
 constexpr std::size_t kHidden = 512;
@@ -362,4 +362,4 @@ bool SpeechEncoderNpuRuntime::Encode(const AudioBuffer& audio,
   }
 }
 
-}  // namespace gufo::models::qwen3_tts::npu
+}  // namespace bainova::models::qwen3_tts::npu

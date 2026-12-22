@@ -1,7 +1,7 @@
 //! The element types the safetensors format names, and their sizes in bits.
 
 /// A tensor's element type, as in safetensors 0.8. The values are those of
-/// `GufoSafetensorsDtype` in include/gufo/safetensors.h; new types take the
+/// `BainovaSafetensorsDtype` in include/bainova/safetensors.h; new types take the
 /// next values, so existing ones never change.
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

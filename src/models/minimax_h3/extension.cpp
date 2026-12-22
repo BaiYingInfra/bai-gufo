@@ -1,7 +1,7 @@
 #include <cstdlib>
 #include <filesystem>
-#include <gufo/ext/registry.hpp>
-#include <gufo/ext/video.hpp>
+#include <bainova/ext/registry.hpp>
+#include <bainova/ext/video.hpp>
 #include <string>
 #include <string_view>
 
@@ -9,7 +9,7 @@
 #include "src/models/minimax_h3/probe.hpp"
 #include "src/models/minimax_h3/runtime.hpp"
 
-namespace gufo::models::minimax_h3 {
+namespace bainova::models::minimax_h3 {
 
 bool ProbeMinimaxH3(std::string_view model_root) {
   try {
@@ -41,20 +41,20 @@ bool ResolveMinimaxH3Artifacts(std::string_view model_root,
   }
   std::filesystem::path manifest_path(source_manifest);
   if (manifest_path.empty()) {
-    const char* env_manifest = std::getenv("GUFO_H3_SOURCE_MANIFEST");
+    const char* env_manifest = std::getenv("BAINOVA_H3_SOURCE_MANIFEST");
     if (env_manifest != nullptr && *env_manifest != '\0') {
       manifest_path = env_manifest;
     }
-#if defined(GUFO_H3_SOURCE_MANIFEST)
+#if defined(BAINOVA_H3_SOURCE_MANIFEST)
     if (manifest_path.empty()) {
-      manifest_path = GUFO_H3_SOURCE_MANIFEST;
+      manifest_path = BAINOVA_H3_SOURCE_MANIFEST;
     }
 #endif
   }
   std::error_code ec;
   if (!manifest_path.empty() &&
       std::filesystem::is_regular_file(manifest_path, ec)) {
-    return gufo::minimax_h3::ModelInventory::Inspect(model_root, manifest_path,
+    return bainova::minimax_h3::ModelInventory::Inspect(model_root, manifest_path,
                                                      error)
         .has_value();
   }
@@ -63,7 +63,7 @@ bool ResolveMinimaxH3Artifacts(std::string_view model_root,
 
 std::optional<ext::VideoParameters> ResolvePreset(std::string_view name,
                                                   std::string* error) {
-  auto params = gufo::minimax_h3::ResolveGenerationPreset(name, error);
+  auto params = bainova::minimax_h3::ResolveGenerationPreset(name, error);
   if (!params) {
     return std::nullopt;
   }
@@ -86,11 +86,11 @@ std::optional<ext::VideoParameters> ResolvePreset(std::string_view name,
 
 std::optional<int> ResolveDuration(std::string_view seconds,
                                    std::string* error) {
-  return gufo::minimax_h3::ResolveDurationFrames(seconds, error);
+  return bainova::minimax_h3::ResolveDurationFrames(seconds, error);
 }
 
 bool ValidateParameters(const ext::VideoParameters& p, std::string* error) {
-  gufo::minimax_h3::GenerationParameters internal_p{
+  bainova::minimax_h3::GenerationParameters internal_p{
       .preset = p.preset,
       .internal_width = p.internal_width,
       .internal_height = p.internal_height,
@@ -105,12 +105,12 @@ bool ValidateParameters(const ext::VideoParameters& p, std::string* error) {
       .mux = p.mux,
       .selected_frames = p.selected_frames,
   };
-  return gufo::minimax_h3::ValidateGenerationParameters(internal_p, error);
+  return bainova::minimax_h3::ValidateGenerationParameters(internal_p, error);
 }
 
 std::string ParametersJson(const ext::VideoParameters& p, std::uint64_t seed,
                            std::string_view prompt_sha256) {
-  gufo::minimax_h3::GenerationParameters internal_p{
+  bainova::minimax_h3::GenerationParameters internal_p{
       .preset = p.preset,
       .internal_width = p.internal_width,
       .internal_height = p.internal_height,
@@ -125,7 +125,7 @@ std::string ParametersJson(const ext::VideoParameters& p, std::uint64_t seed,
       .mux = p.mux,
       .selected_frames = p.selected_frames,
   };
-  return gufo::minimax_h3::GenerationParametersJson(internal_p, seed,
+  return bainova::minimax_h3::GenerationParametersJson(internal_p, seed,
                                                     prompt_sha256);
 }
 
@@ -136,10 +136,10 @@ std::string TelemetryJson(const ext::VideoTelemetry& telemetry) {
   return "{}";
 }
 
-}  // namespace gufo::models::minimax_h3
+}  // namespace bainova::models::minimax_h3
 
-void minimax_h3_register(gufo::ext::Registry& registry) {
-  using namespace gufo::models::minimax_h3;
+void minimax_h3_register(bainova::ext::Registry& registry) {
+  using namespace bainova::models::minimax_h3;
   registry.AddVideoProvider({
       .id = "minimax-h3",
       .probe = &ProbeMinimaxH3,

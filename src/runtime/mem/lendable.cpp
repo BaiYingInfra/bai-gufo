@@ -2,7 +2,7 @@
 
 #include <atomic>
 
-namespace gufo::mem {
+namespace bainova::mem {
 namespace {
 std::atomic<LendableRangeFactory> factory{nullptr};
 }  // namespace
@@ -16,4 +16,4 @@ std::shared_ptr<LendableRange> CreateLendableRange(std::size_t bytes) {
   return create ? create(bytes) : nullptr;
 }
 
-}  // namespace gufo::mem
+}  // namespace bainova::mem

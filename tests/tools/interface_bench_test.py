@@ -15,13 +15,13 @@ from unittest.mock import Mock
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 
-from gufo import interface_bench
+from bainova import interface_bench
 
 TOKEN_DELAY = 0.035
 USAGE = (
     'data: {"choices":[],"usage":{"prompt_tokens":4,'
     '"completion_tokens":3,"total_tokens":7,'
-    '"prompt_tokens_details":{"cached_tokens":2},"gufo":{'
+    '"prompt_tokens_details":{"cached_tokens":2},"bainova":{'
     '"queue_ms":1.0,"prefill_ms":2.0,"decode_ms":3.0,'
     '"ttft_ms":10.0,"mean_inter_token_ms":4.0,'
     '"max_inter_token_ms":5.0}}}\n\n'
@@ -350,7 +350,7 @@ with running() as server:
     check(server.accepts == 10, f"unexpected connection count: {server.accepts}")
     sampling = server.bodies[-1]
     check(sampling["top_k"] == 0 and sampling["repeat_penalty"] == 1.0,
-          f"Gufo sampling was not pinned: {sampling}")
+          f"Bainova sampling was not pinned: {sampling}")
     check("cache_prompt" not in sampling, "default must not send cache_prompt")
 
     sample = stream_sample(server, cache_prompt=False)
@@ -364,7 +364,7 @@ with running() as server:
     with running(framing="close") as reference:
         stream_sample(reference, endpoint_profile="openai")
         sampling = reference.bodies[-1]
-        check("top_k" not in sampling, f"openai profile sent Gufo fields: {sampling}")
+        check("top_k" not in sampling, f"openai profile sent Bainova fields: {sampling}")
 
 # Servers that announce `Connection: close`, or close without saying so, are
 # reconnected and never reported as reused.

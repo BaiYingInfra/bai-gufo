@@ -2,7 +2,7 @@
 
 use std::fmt::Write;
 
-use gufo_json::{
+use bainova_json::{
     Limits, Number, Numbers, Object, Spacing, Style, Value, dump, parse_value, write as json_write,
 };
 
@@ -111,16 +111,16 @@ pub fn text_generation_error_json(
     let mut root = Object::new();
     push_member(&mut root, "error", Value::Object(detail));
     if required_bytes.is_some() || remaining_bytes.is_some() {
-        let mut gufo = Object::new();
-        push_member(&mut gufo, "code", Value::String(code.to_string()));
+        let mut bainova = Object::new();
+        push_member(&mut bainova, "code", Value::String(code.to_string()));
         if let Some(req) = required_bytes {
-            push_member(&mut gufo, "required_bytes", num_usize(req));
+            push_member(&mut bainova, "required_bytes", num_usize(req));
         }
         if let Some(rem) = remaining_bytes {
-            push_member(&mut gufo, "remaining_bytes", num_usize(rem));
+            push_member(&mut bainova, "remaining_bytes", num_usize(rem));
         }
         let mut usage = Object::new();
-        push_member(&mut usage, "gufo", Value::Object(gufo));
+        push_member(&mut usage, "bainova", Value::Object(bainova));
         push_member(&mut root, "usage", Value::Object(usage));
     }
     dump_json(&Value::Object(root))
@@ -152,7 +152,7 @@ mod tests {
         let tg = text_generation_error_json("oom", "out_of_memory", Some(1024), Some(512));
         assert!(tg.contains(r#""required_bytes":1024"#));
         assert!(tg.contains(r#""remaining_bytes":512"#));
-        assert!(tg.contains(r#""gufo":{"code":"out_of_memory""#));
+        assert!(tg.contains(r#""bainova":{"code":"out_of_memory""#));
 
         assert_eq!(
             input_tokens_json(42),

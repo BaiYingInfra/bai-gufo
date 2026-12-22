@@ -1,10 +1,10 @@
-#ifndef GUFO_SERVING_TEXT_DEVICE_IDENTITY_HPP_
-#define GUFO_SERVING_TEXT_DEVICE_IDENTITY_HPP_
+#ifndef BAINOVA_SERVING_TEXT_DEVICE_IDENTITY_HPP_
+#define BAINOVA_SERVING_TEXT_DEVICE_IDENTITY_HPP_
 
 #include "src/runtime/cache/adapter.hpp"
 #include "src/runtime/cache/identity.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
 // The adapter's compatibility identity as the text cache keys it on the
 // device this process serves on: cache::WithDeviceArch() over the driver's
@@ -13,6 +13,6 @@ namespace gufo::server {
 // once as event=device_identity.
 [[nodiscard]] cache::Identity OnThisDevice(const cache::Adapter& adapter);
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 
 #endif

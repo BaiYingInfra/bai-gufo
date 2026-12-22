@@ -27,19 +27,19 @@
 
 namespace {
 
-using gufo::server::EmbeddingBatch;
-using gufo::server::EmbeddingInput;
-using gufo::server::EmbeddingPart;
-using gufo::server::EmbeddingRequestOptions;
-using gufo::server::EmbeddingService;
-using gufo::server::EmbeddingServiceOptions;
-using gufo::server::EmbeddingStatus;
-using gufo::server::HandleEmbeddingsApiRequest;
-using gufo::server::HttpRequest;
-using gufo::server::HttpResponse;
-using gufo::server::IsEmbeddingsApiPath;
-using gufo::server::LoadSentenceTransformerPrompts;
-using gufo::server::TruncateKeepingImages;
+using bainova::server::EmbeddingBatch;
+using bainova::server::EmbeddingInput;
+using bainova::server::EmbeddingPart;
+using bainova::server::EmbeddingRequestOptions;
+using bainova::server::EmbeddingService;
+using bainova::server::EmbeddingServiceOptions;
+using bainova::server::EmbeddingStatus;
+using bainova::server::HandleEmbeddingsApiRequest;
+using bainova::server::HttpRequest;
+using bainova::server::HttpResponse;
+using bainova::server::IsEmbeddingsApiPath;
+using bainova::server::LoadSentenceTransformerPrompts;
+using bainova::server::TruncateKeepingImages;
 
 constexpr std::size_t kWidth = 768;
 
@@ -168,9 +168,9 @@ HttpResponse SendTo(EmbeddingService& service, std::string path,
       service);
 }
 
-gufo::json::Value Parse(const HttpResponse& response) {
+bainova::json::Value Parse(const HttpResponse& response) {
   try {
-    return gufo::json::parse(response.body);
+    return bainova::json::parse(response.body);
   } catch (const std::exception& error) {
     Fail(std::string("response is not JSON: ") + error.what() + ": " +
          response.body);
@@ -178,8 +178,8 @@ gufo::json::Value Parse(const HttpResponse& response) {
 }
 
 std::string ErrorCode(const HttpResponse& response) {
-  const gufo::json::Value body = Parse(response);
-  const gufo::json::Value* error = body.find("error");
+  const bainova::json::Value body = Parse(response);
+  const bainova::json::Value* error = body.find("error");
   Check(error != nullptr && error->is_object(), "error object present");
   Check(error->contains("message") && error->contains("type"),
         "error carries message and type");
@@ -195,7 +195,7 @@ void ExpectError(const HttpResponse& response, int status,
                                          " expected " + std::string(code));
 }
 
-std::vector<float> FloatsOf(const gufo::json::Value& embedding) {
+std::vector<float> FloatsOf(const bainova::json::Value& embedding) {
   Check(embedding.is_array(), "embedding is an array");
   std::vector<float> values;
   for (const auto& item : embedding.items()) {
@@ -264,18 +264,18 @@ void TestStringInput() {
                                      header.second == "application/json";
                             }),
         "response is JSON");
-  const gufo::json::Value body = Parse(response);
+  const bainova::json::Value body = Parse(response);
   Check(body.member_str("object") == "list", "list object");
   Check(body.member_str("model") == "embeddinggemma-2", "model echoes id");
   Check(body.find("data")->items().size() == 1U, "one embedding");
-  const gufo::json::Value& entry = body.find("data")->items().front();
+  const bainova::json::Value& entry = body.find("data")->items().front();
   Check(entry.member_str("object") == "embedding", "embedding object");
   Check(entry.member_size("index", 99) == 0U, "index zero");
   const std::vector<float> values = FloatsOf(*entry.find("embedding"));
   Check(values == FakeEmbedding("hello world"),
         "floats round-trip exactly through the JSON text");
   Check(std::fabs(Norm(values) - 1.0) < 1e-5, "full vector is unit length");
-  const gufo::json::Value& usage = *body.find("usage");
+  const bainova::json::Value& usage = *body.find("usage");
   Check(usage.member_size("prompt_tokens") == FakeTokens("hello world") &&
             usage.member_size("total_tokens") == FakeTokens("hello world"),
         "usage counts the markers");
@@ -288,17 +288,17 @@ void TestArrayInputAndOrder() {
   auto service = MakeService(&runner);
   const std::vector<std::string> inputs = {"alpha", "b", "gamma gamma",
                                            "δελτα \"quoted\"\n"};
-  gufo::json::Value input = gufo::json::Value::array();
+  bainova::json::Value input = bainova::json::Value::array();
   for (const auto& text : inputs) {
     input.push_back(text);
   }
-  gufo::json::Value request = gufo::json::Value::object();
+  bainova::json::Value request = bainova::json::Value::object();
   request["input"] = std::move(input);  // Omitting `model` is accepted.
   request["user"] = "someone";
   const HttpResponse response = Send(*service, request.dump());
   Check(response.status == 200, "array input succeeds: " + response.body);
   Check(runner.last_texts == inputs, "texts reach the service in order");
-  const gufo::json::Value body = Parse(response);
+  const bainova::json::Value body = Parse(response);
   const auto& data = body.find("data")->items();
   Check(data.size() == inputs.size(), "one embedding per input");
   std::size_t tokens = 0;
@@ -357,12 +357,12 @@ void TestBase64() {
       *service,
       R"({"input":["one","two"],"encoding_format":"base64","dimensions":256})");
   Check(response.status == 200, "base64 succeeds: " + response.body);
-  const gufo::json::Value body = Parse(response);
+  const bainova::json::Value body = Parse(response);
   const auto& data = body.find("data")->items();
   Check(data.size() == 2U, "two embeddings");
   const std::vector<std::string> inputs = {"one", "two"};
   for (std::size_t i = 0; i < data.size(); ++i) {
-    const gufo::json::Value* embedding = data[i].find("embedding");
+    const bainova::json::Value* embedding = data[i].find("embedding");
     Check(embedding != nullptr && embedding->is_string(),
           "base64 embedding is a string");
     const std::vector<std::uint8_t> bytes = DecodeBase64(embedding->str());
@@ -507,7 +507,7 @@ void TestLimitsAndFailures() {
       .default_prompt_name = {},
       .runner =
           [](const std::vector<EmbeddingInput>&,
-             const gufo::server::EmbeddingRequestOptions&,
+             const bainova::server::EmbeddingRequestOptions&,
              EmbeddingBatch* batch, std::string*) {
             batch->embeddings = {FakeEmbedding("only")};
             batch->token_counts = {3};
@@ -520,7 +520,7 @@ void TestLimitsAndFailures() {
 
 void TestTypedInput() {
   std::vector<EmbeddingInput> captured;
-  gufo::server::EmbeddingRequestOptions captured_options;
+  bainova::server::EmbeddingRequestOptions captured_options;
   EmbeddingService service(EmbeddingServiceOptions{
       .model_root = {},
       .validate_model = false,
@@ -528,7 +528,7 @@ void TestTypedInput() {
       .prompts = {},
       .default_prompt_name = {},
       .runner = [&](const std::vector<EmbeddingInput>& inputs,
-                    const gufo::server::EmbeddingRequestOptions& options,
+                    const bainova::server::EmbeddingRequestOptions& options,
                     EmbeddingBatch* batch, std::string*) {
         captured = inputs;
         captured_options = options;
@@ -675,7 +675,7 @@ void TestNativeEmbeddings() {
       .prompts = {},
       .default_prompt_name = {},
       .runner = [&](const std::vector<EmbeddingInput>& inputs,
-                    const gufo::server::EmbeddingRequestOptions&,
+                    const bainova::server::EmbeddingRequestOptions&,
                     EmbeddingBatch* batch, std::string*) {
         ++calls;
         captured = inputs;
@@ -694,7 +694,7 @@ void TestNativeEmbeddings() {
       service, "/embeddings",
       R"({"model":"embeddinggemma-2","content":[{"prompt_string":"a red car"},{"prompt_string":"a dog"}]})");
   Check(text.status == 200, "native text request succeeds: " + text.body);
-  const gufo::json::Value body = Parse(text);
+  const bainova::json::Value body = Parse(text);
   Check(body.is_array() && body.size() == 2,
         "native response is a bare array with one item per input");
   for (std::size_t i = 0; i < 2; ++i) {
@@ -761,8 +761,8 @@ void TestNativeEmbeddings() {
   Check(captured.size() == 1 && captured[0].content[0].value == "x",
         "input takes precedence over content");
   const auto oai = Send(service, R"({"input":"x"})");
-  const gufo::json::Value native_body = Parse(plain);
-  const gufo::json::Value oai_body = Parse(oai);
+  const bainova::json::Value native_body = Parse(plain);
+  const bainova::json::Value oai_body = Parse(oai);
   Check(FloatsOf(native_body.items().front().find("embedding")->items()[0]) ==
             FloatsOf(*oai_body.find("data")->items().front().find("embedding")),
         "both routes return the same vector");
@@ -838,23 +838,23 @@ void TestNativeEmbeddings() {
 
 /// A response's structure: array lengths, member names and float-vector
 /// widths, in the fixture's form.
-gufo::json::Value Skeleton(const gufo::json::Value& value) {
+bainova::json::Value Skeleton(const bainova::json::Value& value) {
   if (value.is_array()) {
     if (!value.items().empty() &&
         std::ranges::all_of(
             value.items(), [](const auto& item) { return item.is_number(); })) {
-      auto floats = gufo::json::Value::object();
+      auto floats = bainova::json::Value::object();
       floats["floats"] = value.size();
       return floats;
     }
-    auto list = gufo::json::Value::object();
+    auto list = bainova::json::Value::object();
     list["list"] = value.size();
     if (!value.items().empty())
       list["item"] = Skeleton(value.items().front());
     return list;
   }
   if (value.is_object()) {
-    auto object = gufo::json::Value::object();
+    auto object = bainova::json::Value::object();
     for (const auto& [name, member] : value.members())
       object[name] = Skeleton(member);
     return object;
@@ -864,16 +864,16 @@ gufo::json::Value Skeleton(const gufo::json::Value& value) {
 
 // #764: replay llama.cpp's captured responses and Frigate's requests.
 void TestNativeReferenceFixture() {
-  std::ifstream input(GUFO_EMBEDDING_GEMMA2_NATIVE_FIXTURE);
+  std::ifstream input(BAINOVA_EMBEDDING_GEMMA2_NATIVE_FIXTURE);
   std::stringstream text;
   text << input.rdbuf();
-  const gufo::json::Value fixture = gufo::json::parse(text.str());
+  const bainova::json::Value fixture = bainova::json::parse(text.str());
   FakeRunner runner;
   auto service = MakeService(&runner);
   const auto& cases = *fixture.find("llama_cpp")->find("cases");
   Check(cases.size() >= 6, "fixture holds the llama.cpp cases");
   for (const auto& item : cases.items()) {
-    gufo::json::Value request = *item.find("request");
+    bainova::json::Value request = *item.find("request");
     // The capture served another model name.
     if (request.contains("model"))
       request["model"] = "embeddinggemma-2";
@@ -1193,7 +1193,7 @@ void TestCancellation() {
       .default_prompt_name = {},
       .runner =
           [&cancelled](const std::vector<EmbeddingInput>& texts,
-                       const gufo::server::EmbeddingRequestOptions&,
+                       const bainova::server::EmbeddingRequestOptions&,
                        EmbeddingBatch* batch, std::string*) {
             cancelled = true;
             batch->embeddings = {FakeEmbedding(texts[0].content[0].value)};
@@ -1220,7 +1220,7 @@ void TestServiceLifecycle() {
       .prompts = {},
       .default_prompt_name = {},
       .runner = [](const std::vector<EmbeddingInput>&,
-                   const gufo::server::EmbeddingRequestOptions&,
+                   const bainova::server::EmbeddingRequestOptions&,
                    EmbeddingBatch*,
                    std::string*) { return EmbeddingStatus::kOk; },
   });
@@ -1234,7 +1234,7 @@ void TestServiceLifecycle() {
       .prompts = {},
       .default_prompt_name = {},
       .runner = [](const std::vector<EmbeddingInput>&,
-                   const gufo::server::EmbeddingRequestOptions&,
+                   const bainova::server::EmbeddingRequestOptions&,
                    EmbeddingBatch*,
                    std::string*) { return EmbeddingStatus::kOk; },
   });
@@ -1270,7 +1270,7 @@ void TestServiceLifecycle() {
       .default_prompt_name = {},
       .runner =
           [&](const std::vector<EmbeddingInput>& texts,
-              const gufo::server::EmbeddingRequestOptions&, EmbeddingBatch* out,
+              const bainova::server::EmbeddingRequestOptions&, EmbeddingBatch* out,
               std::string*) {
             if (active.fetch_add(1) != 0) {
               overlapped.fetch_add(1);

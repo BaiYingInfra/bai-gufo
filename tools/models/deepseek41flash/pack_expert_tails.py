@@ -16,7 +16,7 @@ I/O reads one contiguous record. On btrfs the file is created without
 copy-on-write (which also disables compression), as direct I/O needs.
 
 Layout (little endian):
-  header (8 KiB): magic "GUFOETL1", u32 version, u32 layers, u32 experts,
+  header (8 KiB): magic "NOVAETL1", u32 version, u32 layers, u32 experts,
     u32 head share in millionths, then per shard
     (u32 count, then for each: u64 size), then per layer and projection:
     u64 expert bytes, u64 cut, u64 tail bytes padded, u64 offset of the
@@ -35,7 +35,7 @@ import struct
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from gufo.gguf import parse_gguf  # noqa: E402
+from bainova.gguf import parse_gguf  # noqa: E402
 
 BLOCK_BYTES = {16: 66, 17: 74, 18: 98, 19: 50, 20: 18 * 8, 21: 110, 22: 82, 23: 136, 29: 56,
                10: 84, 11: 110, 12: 144, 13: 176, 14: 210}
@@ -43,7 +43,7 @@ MAX_EXPERT = 384
 N_LAYER = 40
 ALIGN = 4096
 HEADER = 8192
-MAGIC = b"GUFOETL1"
+MAGIC = b"NOVAETL1"
 VERSION = 1
 FS_IOC_GETFLAGS = 0x80086601
 FS_IOC_SETFLAGS = 0x40086602

@@ -1,12 +1,12 @@
-#ifndef GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_ROCM_KERNELS_ROUTED_Q8_HIP_HPP_
-#define GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_ROCM_KERNELS_ROUTED_Q8_HIP_HPP_
+#ifndef BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_ROCM_KERNELS_ROUTED_Q8_HIP_HPP_
+#define BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_ROCM_KERNELS_ROUTED_Q8_HIP_HPP_
 
 // The Q8_0 routed gate/up pair that kernels_gemm.hip.cpp launches
 // (RoutedGatedF16Gemm). Private to that unit, like kernels_common.hip.hpp.
 
 #include "src/families/qwen/qwen4exp_engine/rocm/kernels_common.hip.hpp"
 
-namespace gufo::models::qwen4exp::rocm {
+namespace bainova::models::qwen4exp::rocm {
 namespace {
 
 // The paired gate/up projection for Q8_0 experts (the Q8_0 checkpoint and
@@ -216,6 +216,6 @@ __launch_bounds__(256) __global__ void RoutedPairQ8F16Kernel(
 }
 
 }  // namespace
-}  // namespace gufo::models::qwen4exp::rocm
+}  // namespace bainova::models::qwen4exp::rocm
 
-#endif  // GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_ROCM_KERNELS_ROUTED_Q8_HIP_HPP_
+#endif  // BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_ROCM_KERNELS_ROUTED_Q8_HIP_HPP_

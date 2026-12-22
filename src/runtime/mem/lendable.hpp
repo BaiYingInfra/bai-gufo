@@ -1,5 +1,5 @@
-#ifndef GUFO_MEM_LENDABLE_HPP_
-#define GUFO_MEM_LENDABLE_HPP_
+#ifndef BAINOVA_MEM_LENDABLE_HPP_
+#define BAINOVA_MEM_LENDABLE_HPP_
 
 #include <cstddef>
 #include <functional>
@@ -7,7 +7,7 @@
 #include <span>
 #include <vector>
 
-namespace gufo::mem {
+namespace bainova::mem {
 
 /// A fixed range of whole state pages that RAM-cache payloads live in. The
 /// CPU and the GPU use the same address, and pages are committed as the
@@ -70,6 +70,6 @@ void SetLendableRangeFactory(LendableRangeFactory factory) noexcept;
 [[nodiscard]] std::shared_ptr<LendableRange> CreateLendableRange(
     std::size_t bytes);
 
-}  // namespace gufo::mem
+}  // namespace bainova::mem
 
-#endif  // GUFO_MEM_LENDABLE_HPP_
+#endif  // BAINOVA_MEM_LENDABLE_HPP_

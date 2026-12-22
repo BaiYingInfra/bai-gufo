@@ -1,6 +1,6 @@
 Benchmark prompt processing (pp) and token generation (tg) throughput.
 
-Usage: gufo bench [OPTIONS]
+Usage: bainova bench [OPTIONS]
 
 Model:
   -m, --model <PATH>  Path to GGUF model file (required)

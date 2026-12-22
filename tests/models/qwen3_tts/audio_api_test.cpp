@@ -16,12 +16,12 @@
 
 namespace {
 
-namespace qwen3_tts = gufo::models::qwen3_tts;
-using gufo::server::HandleAudioTtsApiRequest;
-using gufo::server::HttpRequest;
-using gufo::server::HttpResponse;
-using gufo::server::TtsService;
-using gufo::server::TtsServiceOptions;
+namespace qwen3_tts = bainova::models::qwen3_tts;
+using bainova::server::HandleAudioTtsApiRequest;
+using bainova::server::HttpRequest;
+using bainova::server::HttpResponse;
+using bainova::server::TtsService;
+using bainova::server::TtsServiceOptions;
 
 [[noreturn]] void Fail(const std::string& message) {
   std::cerr << "FAIL qwen3_tts_audio_api_test: " << message << '\n';
@@ -81,7 +81,7 @@ TtsService MakeVoiceDesignService(FakeRunner* runner) {
   return TtsService(TtsServiceOptions{
       .model_root = {},
       .validate_model = false,
-      .variant = gufo::ext::TtsVariant::kVoiceDesign,
+      .variant = bainova::ext::TtsVariant::kVoiceDesign,
       .model_id = {},
       .voices = {},
       .runner =
@@ -97,7 +97,7 @@ TtsService MakeBaseService(FakeRunner* runner) {
   return TtsService(TtsServiceOptions{
       .model_root = {},
       .validate_model = false,
-      .variant = gufo::ext::TtsVariant::kBase,
+      .variant = bainova::ext::TtsVariant::kBase,
       .model_id = {},
       .voices = {},
       .runner =
@@ -149,7 +149,7 @@ void TestSpeech() {
         "response is a mono PCM16 WAV");
   Check(HasHeader(response, "Content-Type", "audio/wav"),
         "WAV content type is explicit");
-  Check(HasHeader(response, "X-Gufo-Codec-Steps", "2"),
+  Check(HasHeader(response, "X-Bainova-Codec-Steps", "2"),
         "codec step count is exposed");
   Check(runner.calls == 1 && runner.latest.text == "The boy who lived." &&
             runner.latest.speaker == "vivian" &&
@@ -234,7 +234,7 @@ void TestStreaming() {
     return true;
   });
   Check(
-      pcm == gufo::server::EncodePcm16(std::vector<float>{-1, -.5F, 0, .5F, 1}),
+      pcm == bainova::server::EncodePcm16(std::vector<float>{-1, -.5F, 0, .5F, 1}),
       "PCM chunks retain buffered sample encoding");
   auto sse = Send(
       service, "POST", "/v1/audio/speech",
@@ -265,13 +265,13 @@ void TestStreaming() {
         "unsupported stream formats fail closed");
   }
   std::string decoded;
-  Check(gufo::server::DecodeAudioBase64(gufo::server::EncodeAudioBase64(pcm),
+  Check(bainova::server::DecodeAudioBase64(bainova::server::EncodeAudioBase64(pcm),
                                         pcm.size(), &decoded) &&
             decoded == pcm,
         "audio base64 round trip");
-  Check(!gufo::server::DecodeAudioBase64("AB==", 16, &decoded) &&
-            !gufo::server::DecodeAudioBase64("YQ==AAAA", 16, &decoded) &&
-            !gufo::server::DecodeAudioBase64("AAAA", 2, &decoded),
+  Check(!bainova::server::DecodeAudioBase64("AB==", 16, &decoded) &&
+            !bainova::server::DecodeAudioBase64("YQ==AAAA", 16, &decoded) &&
+            !bainova::server::DecodeAudioBase64("AAAA", 2, &decoded),
         "base64 rejects noncanonical padding and oversized audio");
 }
 
@@ -461,11 +461,11 @@ void TestInvalidWaveform() {
 }
 
 void TestSampleRateAndDuration() {
-  struct CustomRateRunner final : gufo::ext::TtsRunner {
+  struct CustomRateRunner final : bainova::ext::TtsRunner {
     explicit CustomRateRunner(std::uint32_t rate) : rate_(rate) {}
-    bool Synthesize(const gufo::ext::SynthesisRequest& request,
-                    const gufo::ext::CancellationCheck&,
-                    gufo::ext::SynthesisResult* result, std::string*) override {
+    bool Synthesize(const bainova::ext::SynthesisRequest& request,
+                    const bainova::ext::CancellationCheck&,
+                    bainova::ext::SynthesisResult* result, std::string*) override {
       result->sample_rate = rate_;
       result->samples.assign(22050, 0.1F);
       return !request.on_audio || request.on_audio(result->samples);
@@ -476,7 +476,7 @@ void TestSampleRateAndDuration() {
     std::uint32_t rate_;
   };
   static std::uint32_t provider_rate = 44100;
-  gufo::ext::RegisterTtsProvider({
+  bainova::ext::RegisterTtsProvider({
       .id = "test-custom-rate-provider",
       .probe =
           [](std::string_view root) {
@@ -484,7 +484,7 @@ void TestSampleRateAndDuration() {
           },
       .resolve = [](std::string_view, std::string*) { return true; },
       .create = [](const std::string&, std::size_t,
-                   std::string*) -> std::unique_ptr<gufo::ext::TtsRunner> {
+                   std::string*) -> std::unique_ptr<bainova::ext::TtsRunner> {
         return std::make_unique<CustomRateRunner>(provider_rate);
       },
   });
@@ -615,8 +615,8 @@ void TestConditioningCapabilities() {
       "UklGRiwAAABXQVZFZm10IBAAAAABAAEAwF0AAIC7AAACABAAZGF0YQgAAAAAAOgD"
       "GPwAAA==";
 
-  for (const auto variant : {gufo::ext::TtsVariant::kCustomVoice,
-                             gufo::ext::TtsVariant::kVoiceDesign}) {
+  for (const auto variant : {bainova::ext::TtsVariant::kCustomVoice,
+                             bainova::ext::TtsVariant::kVoiceDesign}) {
     FakeRunner runner;
     TtsService rejected(TtsServiceOptions{
         .validate_model = false,
@@ -634,21 +634,21 @@ void TestConditioningCapabilities() {
   }
 
   for (const auto& bad_cond : {
-           gufo::ext::TtsConditioningCapabilities{
+           bainova::ext::TtsConditioningCapabilities{
                .unconditioned = false,
                .require_voice = false,
                .default_voice = {},
-               .reference_audio = gufo::ext::TtsConditioningMode::kUnsupported,
+               .reference_audio = bainova::ext::TtsConditioningMode::kUnsupported,
                .reference_presets = false,
-               .instructions = gufo::ext::TtsConditioningMode::kOptional,
+               .instructions = bainova::ext::TtsConditioningMode::kOptional,
            },
-           gufo::ext::TtsConditioningCapabilities{
+           bainova::ext::TtsConditioningCapabilities{
                .unconditioned = true,
                .require_voice = false,
                .default_voice = "default",
-               .reference_audio = gufo::ext::TtsConditioningMode::kRequired,
+               .reference_audio = bainova::ext::TtsConditioningMode::kRequired,
                .reference_presets = false,
-               .instructions = gufo::ext::TtsConditioningMode::kOptional,
+               .instructions = bainova::ext::TtsConditioningMode::kOptional,
            },
        }) {
     TtsService invalid(TtsServiceOptions{
@@ -664,15 +664,15 @@ void TestConditioningCapabilities() {
   FakeRunner runner;
   TtsService hybrid(TtsServiceOptions{
       .validate_model = false,
-      .variant = gufo::ext::TtsVariant::kBase,
+      .variant = bainova::ext::TtsVariant::kBase,
       .conditioning =
-          gufo::ext::TtsConditioningCapabilities{
+          bainova::ext::TtsConditioningCapabilities{
               .unconditioned = true,
               .require_voice = false,
               .default_voice = "default",
-              .reference_audio = gufo::ext::TtsConditioningMode::kOptional,
+              .reference_audio = bainova::ext::TtsConditioningMode::kOptional,
               .reference_presets = true,
-              .instructions = gufo::ext::TtsConditioningMode::kUnsupported,
+              .instructions = bainova::ext::TtsConditioningMode::kUnsupported,
           },
       .model_id = "fish-drama-3",
       .voices = {"default", "voice-clone"},

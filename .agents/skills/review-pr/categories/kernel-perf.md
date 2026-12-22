@@ -58,7 +58,7 @@ between legs.
   - Prefer bit-for-bit comparison against per-token launches.
 - **Precision.**
   - Use `gpu_probe --dump` for byte-identical logits, `gpu_probe --reference`
-    against the F32 oracle, and `gufo bench --validate-prefill`.
+    against the F32 oracle, and `bainova bench --validate-prefill`.
   - A drift that flips greedy output needs a diagnosis, such as a near-tie
     token and its KL, and a documented decision (#1712).
 - **Timing.**

@@ -1,5 +1,5 @@
-#ifndef GUFO_TESTS_SUPPORT_CONTINUATION_IDENTITY_HPP_
-#define GUFO_TESTS_SUPPORT_CONTINUATION_IDENTITY_HPP_
+#ifndef BAINOVA_TESTS_SUPPORT_CONTINUATION_IDENTITY_HPP_
+#define BAINOVA_TESTS_SUPPORT_CONTINUATION_IDENTITY_HPP_
 
 #include <cstdint>
 #include <filesystem>
@@ -20,7 +20,7 @@ inline void Require(bool condition, const char* message) {
 }
 inline void Golden(std::string name, const std::vector<std::uint8_t>& bytes) {
   const auto path =
-      std::filesystem::path(GUFO_IDENTITY_FIXTURES) / (name + ".txt");
+      std::filesystem::path(BAINOVA_IDENTITY_FIXTURES) / (name + ".txt");
   std::ifstream file(path, std::ios::binary);
   Require(file.is_open(), "missing identity golden");
   const std::vector<std::uint8_t> expected{std::istreambuf_iterator<char>(file),
@@ -53,4 +53,4 @@ int Run(F&& fn) {
   }
 }
 }  // namespace identity_test
-#endif  // GUFO_TESTS_SUPPORT_CONTINUATION_IDENTITY_HPP_
+#endif  // BAINOVA_TESTS_SUPPORT_CONTINUATION_IDENTITY_HPP_

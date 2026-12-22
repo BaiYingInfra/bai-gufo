@@ -1,4 +1,4 @@
-// Component layout of an Inkling 2 Mini session for Gufo's component cache.
+// Component layout of an Inkling 2 Mini session for Bainova's component cache.
 //
 // One session holds, per layer visit (48 of them), a K and a V row stream (f16,
 // 8 heads x 128 = 1024 values = 2 KiB per row), and a short-convolution
@@ -18,17 +18,17 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <gufo/ext/adapter.hpp>
+#include <bainova/ext/adapter.hpp>
 #include <span>
 #include <vector>
 
 #include "src/models/inkling2/config.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 class TransferStream;
 }
 
-namespace gufo::models::inkling2 {
+namespace bainova::models::inkling2 {
 
 class Session;
 class Engine;
@@ -200,4 +200,4 @@ private:
   static Stream RowStream(const Session&, std::uint32_t visit, bool value);
 };
 
-}  // namespace gufo::models::inkling2
+}  // namespace bainova::models::inkling2

@@ -3,7 +3,7 @@
 #include "src/platform/os/page_pin.hpp"
 #include "src/platform/os/pages.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 
 HostAllocations::~HostAllocations() {
   Reset();
@@ -79,4 +79,4 @@ std::size_t HostAllocations::PinnedBytes() const noexcept {
   return bytes;
 }
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip

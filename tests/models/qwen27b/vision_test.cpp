@@ -14,18 +14,18 @@
 #include "src/families/qwen/vision/prompt.hpp"
 #include "src/platform/os/net.hpp"
 
-using gufo::tokenization::kImagePad;
-using gufo::tokenization::kImEnd;
-using gufo::tokenization::kImStart;
-using gufo::tokenization::kVisionEnd;
-using gufo::tokenization::kVisionStart;
+using bainova::tokenization::kImagePad;
+using bainova::tokenization::kImEnd;
+using bainova::tokenization::kImStart;
+using bainova::tokenization::kVisionEnd;
+using bainova::tokenization::kVisionStart;
 
 #if defined(ENGINE_ENABLE_HIP)
 #include "src/families/qwen/vision/encoder.hpp"
 #endif
 
 namespace {
-using namespace gufo::models::qwen::vision;
+using namespace bainova::models::qwen::vision;
 
 void TestPositionLayout() {
   const RopeLayout layout{{{5, 2, 3}, {15, 3, 2}}};
@@ -86,22 +86,22 @@ void TestPositionLayout() {
 }
 
 void TestPreprocessing() {
-  gufo::core::Image input{48, 32, std::vector<std::uint8_t>(48 * 32 * 3, 123)};
-  using Detail = gufo::tokenization::ChatMessage::ImageDetail;
+  bainova::core::Image input{48, 32, std::vector<std::uint8_t>(48 * 32 * 3, 123)};
+  using Detail = bainova::tokenization::ChatMessage::ImageDetail;
   const auto result = ResizeImage(input, Detail::kAuto);
   assert(result.width == 320 && result.height == 224);
   assert(std::all_of(result.pixels.begin(), result.pixels.end(),
                      [](auto value) { return value == 123; }));
   input = {256, 256, std::vector<std::uint8_t>(256 * 256 * 3, 42)};
   assert(ResizeImage(input, Detail::kAuto).pixels == input.pixels);
-  const gufo::core::Image large{2048, 1536,
+  const bainova::core::Image large{2048, 1536,
                                 std::vector<std::uint8_t>(2048 * 1536 * 3, 77)};
   const auto automatic = ResizeImage(large, Detail::kAuto);
   assert(automatic.width == 2048 && automatic.height == 1536);
   const auto low = ResizeImage(large, Detail::kLow);
   assert(low.width == 512 && low.height == 384);
   // Rounding near the bound: 600 x 500 rounds to 608 x 512 under auto.
-  const gufo::core::Image near_bound{
+  const bainova::core::Image near_bound{
       600, 500, std::vector<std::uint8_t>(600 * 500 * 3, 9)};
   const auto near_auto = ResizeImage(near_bound, Detail::kAuto);
   assert(near_auto.width == 608 && near_auto.height == 512);
@@ -109,19 +109,19 @@ void TestPreprocessing() {
   assert(near_low.width == 512 && near_low.height == 416);
   // The longest side reaches exactly 512 for sizes where a floating-point
   // scale would round it down to 480.
-  const gufo::core::Image off_scale{
+  const bainova::core::Image off_scale{
       561, 400, std::vector<std::uint8_t>(561 * 400 * 3, 5)};
   const auto off_scale_low = ResizeImage(off_scale, Detail::kLow);
   assert(off_scale_low.width == 512 && off_scale_low.height == 352);
   // A very wide image keeps both sides within 512 pixels.
-  const gufo::core::Image wide{4000, 1000,
+  const bainova::core::Image wide{4000, 1000,
                                std::vector<std::uint8_t>(4000 * 1000 * 3, 3)};
   const auto wide_auto = ResizeImage(wide, Detail::kAuto);
   assert(wide_auto.width == 4000 && wide_auto.height == 992);
   const auto wide_low = ResizeImage(wide, Detail::kLow);
   assert(wide_low.width == 512 && wide_low.height == 128);
   // For extreme aspect ratios the model minimum overrides the bound.
-  const gufo::core::Image extreme{
+  const bainova::core::Image extreme{
       10000, 1000, std::vector<std::uint8_t>(10000 * 1000 * 3, 1)};
   const auto extreme_low = ResizeImage(extreme, Detail::kLow);
   assert(extreme_low.width == 832 && extreme_low.height == 96);
@@ -130,7 +130,7 @@ void TestPreprocessing() {
   for (const auto [width, height, expected_width, expected_height] :
        {std::array<std::uint32_t, 4>{551, 122, 544, 128},
         std::array<std::uint32_t, 4>{2032, 32, 2048, 32}}) {
-    const gufo::core::Image banner{
+    const bainova::core::Image banner{
         width, height, std::vector<std::uint8_t>(width * height * 3, 2)};
     const auto banner_auto = ResizeImage(banner, Detail::kAuto);
     const auto banner_low = ResizeImage(banner, Detail::kLow);
@@ -139,7 +139,7 @@ void TestPreprocessing() {
     assert(banner_low.width == expected_width &&
            banner_low.height == expected_height);
   }
-  const gufo::core::Image small{320, 240,
+  const bainova::core::Image small{320, 240,
                                 std::vector<std::uint8_t>(320 * 240 * 3, 5)};
   const auto small_auto = ResizeImage(small, Detail::kAuto);
   const auto small_low = ResizeImage(small, Detail::kLow);
@@ -151,8 +151,8 @@ void TestPreprocessing() {
        {"data:image/jpeg;base64,/9gAAQI=", "data:image/jpg;base64,/9gAAQI=",
         "data:IMAGE/JPEG;BASE64,/9gAAQI=",
         "data:image/jpeg;name=photo.jpg;base64,/9gAAQI="})
-    assert(gufo::core::ReadImageUrl(accepted) == payload);
-  assert(gufo::core::ReadImageUrl("data:image/webp;base64,/9gAAQI=") ==
+    assert(bainova::core::ReadImageUrl(accepted) == payload);
+  assert(bainova::core::ReadImageUrl("data:image/webp;base64,/9gAAQI=") ==
          payload);
   for (const auto* invalid :
        {"data:image/png;base64,A===", "data:image/png;base64,AB==",
@@ -161,7 +161,7 @@ void TestPreprocessing() {
         "data:image/png;base64"}) {
     bool rejected = false;
     try {
-      (void)gufo::core::ReadImageUrl(invalid);
+      (void)bainova::core::ReadImageUrl(invalid);
     } catch (const std::invalid_argument&) {
       rejected = true;
     }
@@ -178,7 +178,7 @@ void TestWebpDecoding() {
   assert(size > 0);
   const std::vector<std::uint8_t> bytes(encoded, encoded + size);
   WebPFree(encoded);
-  const auto image = gufo::core::DecodeImage(bytes);
+  const auto image = bainova::core::DecodeImage(bytes);
   assert(image.width == 3 && image.height == 2 && image.pixels == rgb);
 
   // Dropping alpha must retain RGB, not blend it onto a background.
@@ -192,13 +192,13 @@ void TestWebpDecoding() {
   assert(alpha_size > 0);
   const std::vector<std::uint8_t> alpha_bytes(encoded, encoded + alpha_size);
   WebPFree(encoded);
-  assert(gufo::core::DecodeImage(alpha_bytes).pixels == rgb);
+  assert(bainova::core::DecodeImage(alpha_bytes).pixels == rgb);
 
   const auto rejects = [](const std::vector<std::uint8_t>& input,
                           std::string_view message) {
     bool rejected = false;
     try {
-      (void)gufo::core::DecodeImage(input);
+      (void)bainova::core::DecodeImage(input);
     } catch (const std::invalid_argument& error) {
       rejected = std::string_view(error.what()).find(message) !=
                  std::string_view::npos;
@@ -227,26 +227,26 @@ void TestImageTransportLimits() {
     const bool v4 =
         std::string_view(address).find(':') == std::string_view::npos;
     assert(inet_pton(v4 ? AF_INET : AF_INET6, address, bytes.data()) == 1);
-    assert(!gufo::core::IsPublicImageAddress({bytes.data(), v4 ? 4U : 16U}));
+    assert(!bainova::core::IsPublicImageAddress({bytes.data(), v4 ? 4U : 16U}));
   }
   for (const auto* address : {"1.1.1.1", "8.8.8.8", "2001:4860:4860::8888"}) {
     std::array<std::uint8_t, 16> bytes{};
     const bool v4 =
         std::string_view(address).find(':') == std::string_view::npos;
     assert(inet_pton(v4 ? AF_INET : AF_INET6, address, bytes.data()) == 1);
-    assert(gufo::core::IsPublicImageAddress({bytes.data(), v4 ? 4U : 16U}));
+    assert(bainova::core::IsPublicImageAddress({bytes.data(), v4 ? 4U : 16U}));
   }
   const auto rejects = [](std::string_view url,
-                          gufo::core::ImageReadBudget& budget) {
+                          bainova::core::ImageReadBudget& budget) {
     bool failed = false;
     try {
-      (void)gufo::core::ReadImageUrl(url, budget);
+      (void)bainova::core::ReadImageUrl(url, budget);
     } catch (const std::invalid_argument&) {
       failed = true;
     }
     assert(failed);
   };
-  gufo::core::ImageReadBudget budget;
+  bainova::core::ImageReadBudget budget;
   for (const auto* url :
        {"https://127.0.0.1:1/image.png", "https://[::1]:1/image.png",
         "https://2130706433:1/image.png", "https://localhost:1/image.png"})
@@ -254,7 +254,7 @@ void TestImageTransportLimits() {
   budget = {};
   budget.remaining_bytes = 3;
   assert(
-      gufo::core::ReadImageUrl("data:image/png;base64,AQID", budget).size() ==
+      bainova::core::ReadImageUrl("data:image/png;base64,AQID", budget).size() ==
       3);
   rejects("data:image/png;base64,AQID", budget);
   budget = {};
@@ -264,14 +264,14 @@ void TestImageTransportLimits() {
   budget.remaining_bytes = 17 * 3;
   for (unsigned i = 0; i < 17; ++i)
     assert(
-        gufo::core::ReadImageUrl("data:image/png;base64,AQID", budget).size() ==
+        bainova::core::ReadImageUrl("data:image/png;base64,AQID", budget).size() ==
         3);
   assert(budget.remaining_bytes == 0);
   rejects("data:image/png;base64,AQID", budget);
 }
 
 void TestRendering() {
-  using namespace gufo::tokenization;
+  using namespace bainova::tokenization;
   ChatMessage message{ChatRole::kUser, "beforeafter"};
   message.images.push_back(
       {6, std::make_shared<const std::vector<std::uint8_t>>(1, 0)});
@@ -289,7 +289,7 @@ void TestRendering() {
 }
 
 void TestToolReasoningCheckpoint() {
-  using namespace gufo::tokenization;
+  using namespace bainova::tokenization;
   std::vector<std::string> vocab;
   for (int i = 0; i < 256; ++i)
     vocab.emplace_back(1, static_cast<char>(i));
@@ -303,7 +303,7 @@ void TestToolReasoningCheckpoint() {
       QwenTokenizer::CreateFromVocabulary(vocab, {}, specials);
   assert(tokenizer);
   const auto pixels = std::make_shared<
-      const std::vector<std::uint8_t>>(gufo::core::ReadImageUrl(
+      const std::vector<std::uint8_t>>(bainova::core::ReadImageUrl(
       "data:image/png;base64,"
       "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAYklEQVR4nO3PMQ0AIADAMEAD"
       "/jUiAREcDcmqYJtn7/GzpQNeNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWg"
@@ -375,8 +375,8 @@ int main(int argc, char** argv) {
           "usage: qwen27b_vision_test MMPROJ IMAGE OUTPUT_DIR OUTPUT_WIDTH\n"
           "       qwen27b_vision_test --preprocess IMAGE OUTPUT_DIR");
     const auto image =
-        ResizeImage(gufo::core::DecodeImage(gufo::core::ReadImageFile(argv[2])),
-                    gufo::tokenization::ChatMessage::ImageDetail::kAuto);
+        ResizeImage(bainova::core::DecodeImage(bainova::core::ReadImageFile(argv[2])),
+                    bainova::tokenization::ChatMessage::ImageDetail::kAuto);
     const std::filesystem::path directory(argv[3]);
     std::filesystem::create_directories(directory);
     {

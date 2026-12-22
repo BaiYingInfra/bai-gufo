@@ -22,9 +22,9 @@
 #include "src/runtime/sampling/sampling.hpp"
 #include "tests/runtime/constraint/typed_tagged_syntax.hpp"
 
-using gufo::json::parse;
-using namespace gufo::sampling;
-using namespace gufo::sampling::test;
+using bainova::json::parse;
+using namespace bainova::sampling;
+using namespace bainova::sampling::test;
 
 bool Accepts(const JsonConstraint& grammar, std::string_view text) {
   auto state = grammar.Start();
@@ -228,14 +228,14 @@ void TestWideNativeArgumentOrder() {
         assert(!Accepts(*grammar, parameter(0) + parameter(4, "\"1\"")));
       }
       auto optional_schema = schema;
-      optional_schema["required"] = gufo::json::Value::array();
+      optional_schema["required"] = bainova::json::Value::array();
       const auto optional = ToolParameters(optional_schema, false, format);
       assert(Accepts(*optional, ""));
       assert(Accepts(*optional, parameter(count - 1) + parameter(4)));
       assert(!Accepts(*optional, parameter(4) + parameter(4)));
       // Many required fields also remain unordered, without enumerating 2^N
       // grammar rules. Reject a call missing even the final required member.
-      schema["required"] = gufo::json::Value::array();
+      schema["required"] = bainova::json::Value::array();
       std::string reverse;
       for (unsigned i = count; i-- > 0;) {
         schema["required"].push_back("p" + std::to_string(i));
@@ -986,7 +986,7 @@ void TestPrimitiveConstraints() {
   }
 }
 
-bool Rejects(const gufo::json::Value& schema, bool strict,
+bool Rejects(const bainova::json::Value& schema, bool strict,
              bool open_objects = false) {
   try {
     (void)JsonConstraint::Compile(schema, strict, open_objects);
@@ -1636,7 +1636,7 @@ void TestAutomaticTools() {
                 i == 256};
           });
       for (const float temperature : {0.0F, 0.7F, 1.4F}) {
-        gufo::sampling::SamplingConfig config{.temperature = temperature,
+        bainova::sampling::SamplingConfig config{.temperature = temperature,
                                               .top_k = 20,
                                               .top_p = .8F,
                                               .min_p = .05F,
@@ -1789,14 +1789,14 @@ void TestNativeTools() {
     for (unsigned byte = 0; byte < 256; ++byte)
       pieces.push_back("shared-prefix" +
                        std::string(1, static_cast<char>(byte)));
-    const gufo::sampling::ConstraintVocabulary vocabulary(
+    const bainova::sampling::ConstraintVocabulary vocabulary(
         pieces.size(), [&](std::uint32_t i) {
-          return gufo::sampling::ConstraintVocabulary::Piece{pieces[i], i == 6};
+          return bainova::sampling::ConstraintVocabulary::Piece{pieces[i], i == 6};
         });
-    auto binding = std::make_shared<gufo::sampling::TokenConstraint>();
+    auto binding = std::make_shared<bainova::sampling::TokenConstraint>();
     binding->grammar = grammar;
     binding->vocabulary =
-        std::make_shared<gufo::sampling::ConstraintVocabulary>(vocabulary);
+        std::make_shared<bainova::sampling::ConstraintVocabulary>(vocabulary);
     auto state = grammar->Start();
     for (const unsigned char byte : call) {
       const auto mask = vocabulary.Allowed(*grammar, state);
@@ -1845,13 +1845,13 @@ void TestNativeTools() {
                  "<tool_call>\n<function=f>\n<parameter=text>\nanything\n"
                  "</parameter>\n</function>\n</tool_call>"));
   for (const std::string name : {" text", "text ", "\ttext", "text\f"}) {
-    auto unusual = gufo::json::Value::object();
+    auto unusual = bainova::json::Value::object();
     unusual["type"] = "object";
     unusual["properties"][name]["type"] = "string";
-    unusual["required"] = gufo::json::Value::array();
+    unusual["required"] = bainova::json::Value::array();
     unusual["required"].push_back(name);
     unusual["additionalProperties"] = false;
-    auto value = gufo::json::Value::object();
+    auto value = bainova::json::Value::object();
     value[name] = "literal";
     assert(Accepts(*JsonConstraint::Compile(unusual, true), value.dump()));
     // As llama.cpp, the name is written literally in native syntax (the
@@ -2608,7 +2608,7 @@ void TestNativeToolSchemaMatrix() {
   for (const auto& [root_text, open] : roots) {
     for (const auto& property : properties) {
       auto schema = parse(root_text);
-      schema["properties"] = gufo::json::Value::object();
+      schema["properties"] = bainova::json::Value::object();
       schema["properties"]["v"] = parse(property.schema);
       schema["properties"]["other"] = parse(R"({"type":"string"})");
       schema["required"] = parse(R"(["v"])");
@@ -2693,7 +2693,7 @@ void TestNativeToolSchemaMatrix() {
 // is recorded with its reason. tools/llama_parity regenerates the fixture.
 void TestLlamaCppToolGrammarGoldens() {
   using Format = JsonConstraint::ToolFormat;
-  std::ifstream in(GUFO_LLAMA_TOOL_GRAMMAR_GOLDENS);
+  std::ifstream in(BAINOVA_LLAMA_TOOL_GRAMMAR_GOLDENS);
   assert(in && "llama.cpp tool grammar goldens are present");
   const auto fixture =
       parse(std::string(std::istreambuf_iterator<char>(in), {}));
@@ -2708,16 +2708,16 @@ void TestLlamaCppToolGrammarGoldens() {
         true, false, format);
     const bool accepted = Accepts(*grammar, row.member_str("output"));
     const bool llama = row.find("llama_cpp")->as_bool();
-    const bool expected = row.find("gufo")->as_bool();
+    const bool expected = row.find("bainova")->as_bool();
     if (accepted != expected)
       std::cerr << "llama.cpp golden mismatch: " << row.member_str("format")
                 << " " << row.member_str("case") << " "
-                << row.member_str("class") << " gufo=" << accepted
+                << row.member_str("class") << " bainova=" << accepted
                 << " recorded=" << expected << "\n";
     assert(accepted == expected);
     const bool explained = row.contains("difference");
     assert(explained == (accepted != llama));
-    // gufo is never stricter on a valid output, except a const it enforces.
+    // bainova is never stricter on a valid output, except a const it enforces.
     if (llama && row.member_str("class") == "valid" && !accepted)
       assert(row.member_str("difference").find("const") != std::string::npos);
     ++rows;
@@ -3008,7 +3008,7 @@ void TestProviderTaggedSyntax() {
   }
   assert(rejected);
   // Former llama.cpp deepseek.cpp parity rows (one per schema route and
-  // verdict class), with the verdicts gufo recorded for them: the parameter
+  // verdict class), with the verdicts bainova recorded for them: the parameter
   // tags of one `record` call and whether that call is accepted.
   struct Row {
     std::string_view parameters;
@@ -3153,7 +3153,7 @@ void TestQwenFrameNewlineIsNotACloser() {
     auto schema = parse(R"({"type":"object","properties":{},
       "additionalProperties":false})");
     schema["properties"][name] = parse(R"({"type":"string"})");
-    schema["required"] = gufo::json::Value::array();
+    schema["required"] = bainova::json::Value::array();
     schema["required"].push_back(name);
     const auto grammar = JsonConstraint::WithTools(
         nullptr,
@@ -3336,10 +3336,10 @@ void TestObjectMemberOrders() {
   constexpr int n = 4;
   for (unsigned pattern = 0; pattern < (1u << n); ++pattern) {
     std::vector<bool> required(n);
-    auto item = gufo::json::Value::object();
+    auto item = bainova::json::Value::object();
     item["type"] = "object";
-    item["properties"] = gufo::json::Value::object();
-    item["required"] = gufo::json::Value::array();
+    item["properties"] = bainova::json::Value::object();
+    item["required"] = bainova::json::Value::array();
     std::vector<int> schema_order, llama_order;
     for (int i = 0; i < n; ++i) {
       const auto name = "k" + std::to_string(i);
@@ -3355,7 +3355,7 @@ void TestObjectMemberOrders() {
       if (!required[i])
         llama_order.push_back(i);
     auto schema = parse(R"({"type":"object","required":["o"]})");
-    schema["properties"] = gufo::json::Value::object();
+    schema["properties"] = bainova::json::Value::object();
     schema["properties"]["o"] = item;
     for (const auto format :
          {Format::kJson, Format::kQwen, Format::kTypedTagged}) {
@@ -3495,7 +3495,7 @@ void TestProviderCallListAndKeywordSyntax() {
 
 // Every way a schema becomes a grammar: response formats (strict or not,
 // closed or open objects) and tool parameters in each built-in syntax.
-std::vector<std::string> GrammarDigests(const gufo::json::Value& schema) {
+std::vector<std::string> GrammarDigests(const bainova::json::Value& schema) {
   using Format = Dialect;
   const auto digest = [](const std::string& text) {
     std::uint64_t hash = 14695981039346656037ull;
@@ -3534,17 +3534,17 @@ std::vector<std::string> GrammarDigests(const gufo::json::Value& schema) {
 // from it. --write-grammar-digests records them again after an intended
 // grammar change.
 void TestGrammarDigests(bool write) {
-  std::ifstream in(GUFO_JSON_CONSTRAINT_GRAMMARS);
+  std::ifstream in(BAINOVA_JSON_CONSTRAINT_GRAMMARS);
   assert(in && "grammar digests are present");
   const auto fixture =
       parse(std::string(std::istreambuf_iterator<char>(in), {}));
   in.close();
   std::size_t index = 0, grammars = 0, differences = 0;
-  std::vector<gufo::json::Value> rows;
+  std::vector<bainova::json::Value> rows;
   for (const auto& row : fixture.find("schemas")->items()) {
     const auto digests = GrammarDigests(*row.find("schema"));
     if (write) {
-      auto list = gufo::json::Value::array();
+      auto list = bainova::json::Value::array();
       for (const auto& digest : digests)
         list.push_back(digest);
       rows.push_back(row);
@@ -3562,7 +3562,7 @@ void TestGrammarDigests(bool write) {
     ++index;
   }
   if (write) {
-    std::ofstream out(GUFO_JSON_CONSTRAINT_GRAMMARS);
+    std::ofstream out(BAINOVA_JSON_CONSTRAINT_GRAMMARS);
     out << "{\"note\":" << fixture.find("note")->dump() << ",\"schemas\":[\n";
     for (std::size_t i = 0; i < rows.size(); ++i)
       out << (i ? ",\n" : "") << rows[i].dump();
@@ -3623,7 +3623,7 @@ void operator delete[](void* pointer, std::size_t) noexcept {
 void TestRecursiveCombinatorsCompileQuickly() {
   using Format = Dialect;
   constexpr auto kHang = std::chrono::seconds(30);
-  const auto bounded = [&](const gufo::json::Value& schema) {
+  const auto bounded = [&](const bainova::json::Value& schema) {
     const auto start = std::chrono::steady_clock::now();
     const auto base = heap_bytes.load();
     heap_peak = base;
@@ -3842,7 +3842,7 @@ int main(int argc, char** argv) {
   if (argc == 2 && std::string_view(argv[1]) == "--probe") {
     std::string line;
     while (std::getline(std::cin, line)) {
-      auto output = gufo::json::Value::object();
+      auto output = bainova::json::Value::object();
       try {
         const auto input = parse(line);
         const auto* strict = input.find("strict");
@@ -3850,11 +3850,11 @@ int main(int argc, char** argv) {
         const auto grammar = JsonConstraint::Compile(
             *input.find("schema"), !strict || strict->as_bool(),
             open && open->as_bool());
-        output["accepted"] = gufo::json::Value::array();
+        output["accepted"] = bainova::json::Value::array();
         for (const auto& text : input.find("texts")->items())
           output["accepted"].push_back(Accepts(*grammar, text.str()));
         if (const auto* prefixes = input.find("prefixes")) {
-          output["viable"] = gufo::json::Value::array();
+          output["viable"] = bainova::json::Value::array();
           for (const auto& text : prefixes->items()) {
             auto state = grammar->Start();
             for (unsigned char byte : text.str())

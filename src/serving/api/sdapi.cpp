@@ -17,7 +17,7 @@
 #include "src/formats/json/cpp/json.hpp"
 #include "src/serving/api/api_routes.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 namespace {
 
 // Qwen-Image samples the flow-matching schedule with Euler steps; requested
@@ -93,7 +93,7 @@ std::string Info(const ext::ImageRequest& request, bool img2img,
   info["height"] = request.height;
   info["steps"] = steps;
   info["sampler_name"] = kSampler;
-  info["version"] = "gufo";
+  info["version"] = "bainova";
   if (img2img)
     info["denoising_strength"] = request.strength;
   auto infotexts = json::Value::array(), prompts = json::Value::array(),
@@ -113,7 +113,7 @@ std::string Info(const ext::ImageRequest& request, bool img2img,
          << request.height << ", Model: " << model;
     if (img2img)
       text << ", Denoising strength: " << Shortest(request.strength);
-    text << ", Version: gufo";
+    text << ", Version: bainova";
     infotexts.push_back(text.str());
     prompts.push_back(request.prompt);
     negatives.push_back(request.negative_prompt);
@@ -147,7 +147,7 @@ HttpResponse Generate(const HttpRequest& request, ImageService& service,
     // stable-diffusion.cpp's `build_sdapi_img_gen_request` does, with the
     // image service's defaults instead of A1111's processing defaults.
     auto decoded = DecodeImageRequest(
-        img2img ? GUFO_IMAGE_API_IMG2IMG : GUFO_IMAGE_API_TXT2IMG, request,
+        img2img ? BAINOVA_IMAGE_API_IMG2IMG : BAINOVA_IMAGE_API_TXT2IMG, request,
         service);
     if (const auto* rejection = std::get_if<ImageRequestRejection>(&decoded))
       return Error(rejection->status, rejection->message);
@@ -339,4 +339,4 @@ HttpResponse HandleImageLorasRequest(const HttpRequest& request,
   return Reply(200, body);
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server

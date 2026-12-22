@@ -9,7 +9,7 @@
 
 #include "src/runtime/constraint/json_constraint.hpp"
 
-namespace gufo::sampling {
+namespace bainova::sampling {
 namespace {
 constexpr std::uint32_t kTerminal = 1U << 31;
 constexpr std::uint32_t kLexeme = 1U << 30;
@@ -253,4 +253,4 @@ std::vector<std::uint32_t> ConstraintVocabulary::TokenizeForcedPrefix(
   return tokens;
 }
 
-}  // namespace gufo::sampling
+}  // namespace bainova::sampling

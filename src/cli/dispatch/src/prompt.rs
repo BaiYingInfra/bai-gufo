@@ -1,15 +1,15 @@
-//! `gufo prompt` and `gufo chat`: the command line of the C++ commands it
-//! replaces (src/cli/prompt/prompt.cpp at gufo-org/gufo#1587);
+//! `bainova prompt` and `bainova chat`: the command line of the C++ commands it
+//! replaces (src/cli/prompt/prompt.cpp at bainova-org/bainova#1587);
 //! src/cli/prompt checks and runs the parsed values.
 
-use crate::abi::GufoCliBytes;
+use crate::abi::BainovaCliBytes;
 use crate::dispatch::{Host, error, print, usage_error};
-use crate::draft::{Draft, DraftOptions, GufoCliDraft, Wording};
-use crate::lora::{GufoCliLora, Lora, LoraOptions};
+use crate::draft::{Draft, DraftOptions, BainovaCliDraft, Wording};
+use crate::lora::{BainovaCliLora, Lora, LoraOptions};
 use crate::parser::{Kind, Parsed, Parser, Value};
 use crate::provider::{Declared, ProviderOptions};
-use crate::sampling::{GufoCliSampling, Sampling, SamplingOptions};
-use crate::values::{GufoCliString, GufoCliUnsigned, string, texts, unsigned};
+use crate::sampling::{BainovaCliSampling, Sampling, SamplingOptions};
+use crate::values::{BainovaCliString, BainovaCliUnsigned, string, texts, unsigned};
 
 /// Which of the two commands; `chat` has no prompt options.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -31,31 +31,31 @@ impl TextCommand {
 /// The parsed command line (`TextCommandLine`). Options left unset keep the
 /// C++ defaults.
 #[repr(C)]
-pub struct GufoCliTextRequest {
-    pub model: GufoCliBytes,
-    pub max_context: GufoCliUnsigned,
-    pub lora: GufoCliLora,
-    pub mmproj: GufoCliBytes,
-    pub images: *const GufoCliBytes,
+pub struct BainovaCliTextRequest {
+    pub model: BainovaCliBytes,
+    pub max_context: BainovaCliUnsigned,
+    pub lora: BainovaCliLora,
+    pub mmproj: BainovaCliBytes,
+    pub images: *const BainovaCliBytes,
     pub image_count: usize,
     pub add_vision_id: bool,
     /// `--prompt` and the positionals, joined in argument order.
-    pub prompt: GufoCliBytes,
-    pub file: GufoCliBytes,
-    pub system: GufoCliBytes,
-    pub max_tokens: GufoCliUnsigned,
-    pub sampling: GufoCliSampling,
+    pub prompt: BainovaCliBytes,
+    pub file: BainovaCliBytes,
+    pub system: BainovaCliBytes,
+    pub max_tokens: BainovaCliUnsigned,
+    pub sampling: BainovaCliSampling,
     /// `--think`.
-    pub think: GufoCliString,
-    pub reasoning_effort: GufoCliString,
-    pub preserve_thinking: GufoCliString,
+    pub think: BainovaCliString,
+    pub reasoning_effort: BainovaCliString,
+    pub preserve_thinking: BainovaCliString,
     /// `--raw`: no chat template.
     pub raw: bool,
     pub no_display_prompt: bool,
-    pub draft: GufoCliDraft,
+    pub draft: BainovaCliDraft,
     pub verbose: bool,
     pub cpu: bool,
-    pub provider_options: *const GufoCliBytes,
+    pub provider_options: *const BainovaCliBytes,
     pub provider_option_count: usize,
 }
 
@@ -86,12 +86,12 @@ pub(crate) struct Request {
 
 impl Request {
     /// Calls `run` with the C mirror of the request, valid for the call.
-    pub(crate) fn with_ffi<R>(&self, run: impl FnOnce(&GufoCliTextRequest) -> R) -> R {
+    pub(crate) fn with_ffi<R>(&self, run: impl FnOnce(&BainovaCliTextRequest) -> R) -> R {
         let images = texts(&self.images);
         let (lora, _files) = self.lora.ffi();
         let options = texts(&self.provider_options);
-        let bytes = |value: &Vec<u8>| GufoCliBytes::new(value);
-        run(&GufoCliTextRequest {
+        let bytes = |value: &Vec<u8>| BainovaCliBytes::new(value);
+        run(&BainovaCliTextRequest {
             lora,
             model: bytes(&self.model),
             max_context: unsigned(self.max_context),
@@ -153,8 +153,8 @@ struct Options {
 fn options(command: TextCommand, declared: &[Declared]) -> Options {
     let prompt = command == TextCommand::Prompt;
     let mut parser = match command {
-        TextCommand::Prompt => Parser::new(b"gufo prompt", b"Execute one prompt request and exit."),
-        TextCommand::Chat => Parser::new(b"gufo chat", b"Interactive conversation."),
+        TextCommand::Prompt => Parser::new(b"bainova prompt", b"Execute one prompt request and exit."),
+        TextCommand::Chat => Parser::new(b"bainova chat", b"Interactive conversation."),
     };
     let mut add = |short: &[u8], long: &[u8], hint: &[u8], help: &[u8], group: &[u8], kind| {
         parser.add(short, long, hint, help, group, kind)
@@ -423,7 +423,7 @@ fn print_help(host: &impl Host, command: TextCommand) {
     host.close_registry(registry);
 }
 
-/// Runs `gufo prompt` or `gufo chat` with the arguments after its name.
+/// Runs `bainova prompt` or `bainova chat` with the arguments after its name.
 pub(crate) fn run(host: &impl Host, command: TextCommand, args: &[&[u8]]) -> i32 {
     let registry = host.open_registry();
     let declared = host.provider_options(&registry, command.name());

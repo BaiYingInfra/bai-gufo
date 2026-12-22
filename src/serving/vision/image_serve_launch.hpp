@@ -1,7 +1,7 @@
-#ifndef GUFO_SERVING_VISION_IMAGE_SERVE_LAUNCH_HPP_
-#define GUFO_SERVING_VISION_IMAGE_SERVE_LAUNCH_HPP_
+#ifndef BAINOVA_SERVING_VISION_IMAGE_SERVE_LAUNCH_HPP_
+#define BAINOVA_SERVING_VISION_IMAGE_SERVE_LAUNCH_HPP_
 
-// `gufo serve` for the image modality: its configuration and launcher,
+// `bainova serve` for the image modality: its configuration and launcher,
 // run by `RunServer` (src/serving/launch/serve_launch.hpp).
 #include <filesystem>
 #include <optional>
@@ -11,9 +11,9 @@
 #include "src/serving/launch/serve_config.hpp"
 #include "src/serving/vision/image_service.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
-/// `gufo serve image`.
+/// `bainova serve image`.
 struct ImageServeConfig {
   std::filesystem::path model;
   std::vector<std::string> served_model_names;
@@ -29,6 +29,6 @@ class ServeLaunchContext;
 std::optional<ServeResult> LaunchImageServer(ServeLaunchContext& context,
                                              ImageServeConfig& config);
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 
-#endif  // GUFO_SERVING_VISION_IMAGE_SERVE_LAUNCH_HPP_
+#endif  // BAINOVA_SERVING_VISION_IMAGE_SERVE_LAUNCH_HPP_

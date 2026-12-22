@@ -1,15 +1,15 @@
 //! Decodes `POST /v1/audio/speech` bodies into the text, voice and options C++
 //! synthesizes, with the checks, check order and error messages of the C++
-//! decoder it replaces (`Speech` in src/serving/api/audio_tts_api.cpp at Gufo
-//! 0.37). See include/gufo/speech_request.h.
+//! decoder it replaces (`Speech` in src/serving/api/audio_tts_api.cpp at Bainova
+//! 0.37). See include/bainova/speech_request.h.
 #![deny(unsafe_code)]
 #![deny(clippy::undocumented_unsafe_blocks)]
 
 mod options;
 mod voice;
 
-use gufo_ffi::{guard_or, pointer};
-use gufo_json::{Limits, Value, parse_value};
+use bainova_ffi::{guard_or, pointer};
+use bainova_json::{Limits, Value, parse_value};
 use std::borrow::Cow;
 use std::ffi::{c_int, c_void};
 
@@ -18,24 +18,24 @@ pub const MAX_NEW_TOKENS: usize = 8192;
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum GufoSpeechDecode {
+pub enum BainovaSpeechDecode {
     Accepted = 0,
     Rejected = 1,
     Stopped = 2,
     Internal = 3,
 }
 
-/// `GufoSpeechMode`, which C++ checks against `ext::TtsConditioningMode`.
+/// `BainovaSpeechMode`, which C++ checks against `ext::TtsConditioningMode`.
 pub const UNSUPPORTED: u8 = 0;
 pub const REQUIRED: u8 = 2;
 
-pub use gufo_ffi::Text as GufoSpeechText;
+pub use bainova_ffi::Text as BainovaSpeechText;
 
 #[repr(C)]
-pub struct GufoSpeechConditioning {
-    pub voices: *const GufoSpeechText,
+pub struct BainovaSpeechConditioning {
+    pub voices: *const BainovaSpeechText,
     pub voice_count: usize,
-    pub default_voice: GufoSpeechText,
+    pub default_voice: BainovaSpeechText,
     pub unconditioned: u8,
     pub require_voice: u8,
     pub reference_presets: u8,
@@ -45,7 +45,7 @@ pub struct GufoSpeechConditioning {
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
-pub struct GufoSpeechOptions {
+pub struct BainovaSpeechOptions {
     pub pcm: u8,
     pub sse: u8,
     pub speaker_embedding_only: u8,
@@ -63,23 +63,23 @@ pub struct GufoSpeechOptions {
 }
 
 #[repr(C)]
-pub struct GufoSpeechStrings {
-    pub text: GufoSpeechText,
-    pub speaker: GufoSpeechText,
-    pub language: GufoSpeechText,
-    pub instruct: GufoSpeechText,
-    pub reference_text: GufoSpeechText,
+pub struct BainovaSpeechStrings {
+    pub text: BainovaSpeechText,
+    pub speaker: BainovaSpeechText,
+    pub language: BainovaSpeechText,
+    pub instruct: BainovaSpeechText,
+    pub reference_text: BainovaSpeechText,
 }
 
 type Bytes = *const u8;
 
 #[repr(C)]
-pub struct GufoSpeechHost {
+pub struct BainovaSpeechHost {
     pub serves_model: Option<unsafe extern "C" fn(*mut c_void, Bytes, usize) -> c_int>,
     pub preset: Option<unsafe extern "C" fn(*mut c_void, Bytes, usize) -> c_int>,
     pub reference_audio:
         Option<unsafe extern "C" fn(*mut c_void, Bytes, usize, *mut Bytes, *mut usize) -> c_int>,
-    pub accept: Option<unsafe extern "C" fn(*mut c_void, *const GufoSpeechStrings) -> c_int>,
+    pub accept: Option<unsafe extern "C" fn(*mut c_void, *const BainovaSpeechStrings) -> c_int>,
     pub reject: Option<unsafe extern "C" fn(*mut c_void, i32, Bytes, usize, Bytes, usize)>,
 }
 
@@ -117,7 +117,7 @@ pub fn bad_request<'a, T>(code: &'static str, message: &'static str) -> Outcome<
 
 /// The registered voices, each a byte range the caller keeps valid.
 #[derive(Clone, Copy)]
-pub struct Voices<'a>(&'a [GufoSpeechText]);
+pub struct Voices<'a>(&'a [BainovaSpeechText]);
 
 #[allow(unsafe_code)]
 impl<'a> Voices<'a> {
@@ -126,7 +126,7 @@ impl<'a> Voices<'a> {
     /// # Safety
     /// Each entry points to its length in bytes readable and unchanged for
     /// `'a`, or its length is 0.
-    pub unsafe fn new(entries: &'a [GufoSpeechText]) -> Option<Self> {
+    pub unsafe fn new(entries: &'a [BainovaSpeechText]) -> Option<Self> {
         // SAFETY: the caller guarantees each entry.
         entries.iter().all(|entry| unsafe { entry.get() }.is_some()).then_some(Self(entries))
     }
@@ -157,7 +157,7 @@ pub trait Host<'h> {
     /// Decodes the reference WAV, or returns why it is invalid.
     fn reference_audio(&mut self, base64: &str) -> Outcome<'h, Result<(), &'h [u8]>>;
     /// Takes the strings, valid during the call only.
-    fn accept(&mut self, strings: &GufoSpeechStrings) -> Outcome<'h, ()>;
+    fn accept(&mut self, strings: &BainovaSpeechStrings) -> Outcome<'h, ()>;
 }
 
 /// Decodes `body` with `options` holding the defaults, hands the strings to
@@ -165,9 +165,9 @@ pub trait Host<'h> {
 pub fn decode<'h>(
     body: &[u8],
     conditioning: &Conditioning<'_>,
-    mut options: GufoSpeechOptions,
+    mut options: BainovaSpeechOptions,
     host: &mut impl Host<'h>,
-) -> Outcome<'h, GufoSpeechOptions> {
+) -> Outcome<'h, BainovaSpeechOptions> {
     // C++ caught every `json::parse` exception, out of memory included.
     let Ok(root) = parse_value(body, Limits::NONE) else {
         return bad_request("parse_error", "request body must be valid JSON");
@@ -197,12 +197,12 @@ pub fn decode<'h>(
     let voice = voice::select(&root, voice.and_then(Value::as_str), conditioning, host)?;
     options.speaker_embedding_only = u8::from(voice.speaker_embedding_only);
     options::read(&root, &mut options)?;
-    host.accept(&GufoSpeechStrings {
-        text: GufoSpeechText::new(input.as_bytes()),
-        speaker: GufoSpeechText::new(voice.speaker),
-        language: GufoSpeechText::new(gufo_json::access::member_str(&root, "language").as_bytes()),
-        instruct: GufoSpeechText::new(voice.instruct.as_bytes()),
-        reference_text: GufoSpeechText::new(voice.reference_text),
+    host.accept(&BainovaSpeechStrings {
+        text: BainovaSpeechText::new(input.as_bytes()),
+        speaker: BainovaSpeechText::new(voice.speaker),
+        language: BainovaSpeechText::new(bainova_json::access::member_str(&root, "language").as_bytes()),
+        instruct: BainovaSpeechText::new(voice.instruct.as_bytes()),
+        reference_text: BainovaSpeechText::new(voice.reference_text),
     })?;
     Ok(options)
 }
@@ -214,16 +214,16 @@ struct Callbacks {
     preset: unsafe extern "C" fn(*mut c_void, Bytes, usize) -> c_int,
     reference_audio:
         unsafe extern "C" fn(*mut c_void, Bytes, usize, *mut Bytes, *mut usize) -> c_int,
-    accept: unsafe extern "C" fn(*mut c_void, *const GufoSpeechStrings) -> c_int,
+    accept: unsafe extern "C" fn(*mut c_void, *const BainovaSpeechStrings) -> c_int,
     reject: unsafe extern "C" fn(*mut c_void, i32, Bytes, usize, Bytes, usize),
 }
 
-// SAFETY (every call below): the caller of `gufo_speech_decode` allows
+// SAFETY (every call below): the caller of `bainova_speech_decode` allows
 // calling its callbacks with `context` until it returns, and each byte range
 // passed outlives the call.
 #[allow(unsafe_code)]
 impl Callbacks {
-    fn new(host: &GufoSpeechHost, context: *mut c_void) -> Option<Self> {
+    fn new(host: &BainovaSpeechHost, context: *mut c_void) -> Option<Self> {
         Some(Self {
             context,
             serves_model: host.serves_model?,
@@ -271,12 +271,12 @@ impl<'h> Host<'h> for Callbacks {
             0 => Ok(Ok(())),
             // SAFETY: the host returned `len` bytes valid until the decode
             // returns.
-            1 => Ok(Err(unsafe { gufo_ffi::input(data, len) }.ok_or(Failure::Internal)?)),
+            1 => Ok(Err(unsafe { bainova_ffi::input(data, len) }.ok_or(Failure::Internal)?)),
             _ => Err(Failure::Stopped),
         }
     }
 
-    fn accept(&mut self, strings: &GufoSpeechStrings) -> Outcome<'h, ()> {
+    fn accept(&mut self, strings: &BainovaSpeechStrings) -> Outcome<'h, ()> {
         // SAFETY: see the impl; `strings` outlives the call.
         match unsafe { (self.accept)(self.context, strings) } {
             0 => Ok(()),
@@ -295,7 +295,7 @@ fn flag<'h>(result: c_int) -> Outcome<'h, bool> {
 }
 
 /// Decodes `body`, handing the strings to `host`, or rejects it. See
-/// include/gufo/speech_request.h.
+/// include/bainova/speech_request.h.
 ///
 /// # Safety
 /// `body` and each range in `conditioning` point to their length in readable
@@ -304,18 +304,18 @@ fn flag<'h>(result: c_int) -> Outcome<'h, bool> {
 /// with `context` until this returns.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_speech_decode(
+pub unsafe extern "C" fn bainova_speech_decode(
     body: *const u8,
     len: usize,
-    conditioning: *const GufoSpeechConditioning,
-    options: *mut GufoSpeechOptions,
-    host: *const GufoSpeechHost,
+    conditioning: *const BainovaSpeechConditioning,
+    options: *mut BainovaSpeechOptions,
+    host: *const BainovaSpeechHost,
     context: *mut c_void,
-) -> GufoSpeechDecode {
-    guard_or(GufoSpeechDecode::Internal, || {
+) -> BainovaSpeechDecode {
+    guard_or(BainovaSpeechDecode::Internal, || {
         // SAFETY: the caller passes valid pointers, or null.
         let (Some(body), Some(raw), Some(options), Some(host)) = (
-            unsafe { gufo_ffi::input(body, len) },
+            unsafe { bainova_ffi::input(body, len) },
             unsafe { conditioning.as_ref() },
             unsafe { options.as_mut() },
             unsafe { host.as_ref() },
@@ -325,7 +325,7 @@ pub unsafe extern "C" fn gufo_speech_decode(
         // SAFETY: the caller guarantees every range in `raw`. A mode out of
         // range is a caller error too.
         let (Some(voices), Some(default_voice), true) = (
-            unsafe { gufo_ffi::input(raw.voices, raw.voice_count) }
+            unsafe { bainova_ffi::input(raw.voices, raw.voice_count) }
                 .and_then(|voices| unsafe { Voices::new(voices) }),
             unsafe { raw.default_voice.get() },
             raw.reference_audio <= REQUIRED && raw.instructions <= REQUIRED,
@@ -345,14 +345,14 @@ pub unsafe extern "C" fn gufo_speech_decode(
         Some(match decode(body, &conditioning, *options, &mut callbacks) {
             Ok(decoded) => {
                 *options = decoded;
-                GufoSpeechDecode::Accepted
+                BainovaSpeechDecode::Accepted
             }
             Err(Failure::Rejected(rejection)) => {
                 callbacks.reject(&rejection);
-                GufoSpeechDecode::Rejected
+                BainovaSpeechDecode::Rejected
             }
-            Err(Failure::Stopped) => GufoSpeechDecode::Stopped,
-            Err(Failure::Internal) => GufoSpeechDecode::Internal,
+            Err(Failure::Stopped) => BainovaSpeechDecode::Stopped,
+            Err(Failure::Internal) => BainovaSpeechDecode::Internal,
         })
     })
 }

@@ -1,5 +1,5 @@
-#ifndef GUFO_MODELS_QWEN3_TTS_NPU_NPU_COMMON_HPP_
-#define GUFO_MODELS_QWEN3_TTS_NPU_NPU_COMMON_HPP_
+#ifndef BAINOVA_MODELS_QWEN3_TTS_NPU_NPU_COMMON_HPP_
+#define BAINOVA_MODELS_QWEN3_TTS_NPU_NPU_COMMON_HPP_
 
 // Helpers shared by the Qwen3-TTS NPU runtimes: BF16 rounding as the GPU
 // path applies it, Q8_0 quantization of BF16 checkpoint matrices for
@@ -14,11 +14,11 @@
 #include <stdexcept>
 #include <vector>
 
-#include "gufo/ext/experimental/npu.hpp"
+#include "bainova/ext/experimental/npu.hpp"
 #include "src/models/qwen3_tts/npu/cpu_gemv.hpp"
 #include "src/models/qwen3_tts/tensor.hpp"
 
-namespace gufo::models::qwen3_tts::npu {
+namespace bainova::models::qwen3_tts::npu {
 
 /// Rounds to the nearest BF16 value (ties to even).
 inline float Bf16(float x) {
@@ -40,7 +40,7 @@ inline std::vector<float> FloatVector(const Tensor& t) {
   const std::size_t n = *t.NumElements();
   std::vector<float> out(n);
   if (t.dtype == DType::kBF16)
-    gufo::npu::host::Bf16ToFloat(reinterpret_cast<const std::uint16_t*>(t.data),
+    bainova::npu::host::Bf16ToFloat(reinterpret_cast<const std::uint16_t*>(t.data),
                                  out.data(), n);
   else if (t.dtype == DType::kF32)
     std::memcpy(out.data(), t.data, n * sizeof(float));
@@ -82,7 +82,7 @@ inline CpuQ8 QuantizeQ8(const std::vector<float>& w, std::size_t n,
   q.k = k;
   q.codes.resize(n * k);
   q.scales.resize(n * (k / 32));
-  gufo::npu::host::ParallelFor(n, 64, [&](std::size_t b, std::size_t e) {
+  bainova::npu::host::ParallelFor(n, 64, [&](std::size_t b, std::size_t e) {
     for (std::size_t r = b; r < e; ++r)
       for (std::size_t blk = 0; blk < k / 32; ++blk) {
         const float* x = w.data() + r * k + blk * 32;
@@ -108,7 +108,7 @@ inline CpuQ8 MakeCpuQ8(std::span<const Tensor* const> parts) {
 }
 
 /// Uploads the concatenation of `parts` for many-row products.
-inline int UploadBfp(gufo::npu::BfpGemm& gemm,
+inline int UploadBfp(bainova::npu::BfpGemm& gemm,
                      std::span<const Tensor* const> parts) {
   std::size_t n = 0, k = 0;
   const std::vector<float> w = ConcatRows(parts, &n, &k);
@@ -137,6 +137,6 @@ inline void ResidualNorm(float* x, const float* update, float* norm,
   }
 }
 
-}  // namespace gufo::models::qwen3_tts::npu
+}  // namespace bainova::models::qwen3_tts::npu
 
-#endif  // GUFO_MODELS_QWEN3_TTS_NPU_NPU_COMMON_HPP_
+#endif  // BAINOVA_MODELS_QWEN3_TTS_NPU_NPU_COMMON_HPP_

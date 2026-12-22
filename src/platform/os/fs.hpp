@@ -1,5 +1,5 @@
-#ifndef GUFO_CORE_PLATFORM_FS_HPP_
-#define GUFO_CORE_PLATFORM_FS_HPP_
+#ifndef BAINOVA_CORE_PLATFORM_FS_HPP_
+#define BAINOVA_CORE_PLATFORM_FS_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -12,7 +12,7 @@
 
 #include "src/platform/os/mapped_file.hpp"
 
-namespace gufo::platform {
+namespace bainova::platform {
 
 /// File identity and metadata. Fields are explicit-width so identity
 /// comparison is exact on every OS.
@@ -291,6 +291,6 @@ bool OwnerOnly(const FileInfo& info, std::uint32_t forbidden,
 /// left to the directory's inherited ACLs. Returns false on failure.
 bool RestrictToOwner(const std::filesystem::path& path) noexcept;
 
-}  // namespace gufo::platform
+}  // namespace bainova::platform
 
-#endif  // GUFO_CORE_PLATFORM_FS_HPP_
+#endif  // BAINOVA_CORE_PLATFORM_FS_HPP_

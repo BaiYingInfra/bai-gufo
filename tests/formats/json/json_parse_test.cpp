@@ -1,4 +1,4 @@
-// Expected results of gufo::json::parse, which builds values from the Rust
+// Expected results of bainova::json::parse, which builds values from the Rust
 // parser in src/formats/json: values, number tokens and member order, or the
 // message of each rejection, for edge cases of the grammar, numbers, strings,
 // nesting and large inputs. Failed allocations in the C++ builder must reach
@@ -50,7 +50,7 @@ JSON_TEST_NOINLINE void operator delete(void* memory, std::size_t) noexcept {
 
 namespace {
 
-namespace json = gufo::json;
+namespace json = bainova::json;
 using namespace std::string_view_literals;
 using Pairs = std::initializer_list<std::pair<std::string_view, std::string>>;
 

@@ -1,5 +1,5 @@
-#ifndef GUFO_MODELS_QWEN_VISION_PROMPT_HPP_
-#define GUFO_MODELS_QWEN_VISION_PROMPT_HPP_
+#ifndef BAINOVA_MODELS_QWEN_VISION_PROMPT_HPP_
+#define BAINOVA_MODELS_QWEN_VISION_PROMPT_HPP_
 
 #include <array>
 #include <cstdint>
@@ -12,7 +12,7 @@
 #include "src/families/qwen/text/chat_template.hpp"
 #include "src/formats/image/image.hpp"
 
-namespace gufo::models::qwen::vision {
+namespace bainova::models::qwen::vision {
 
 class ImageCache;
 
@@ -86,5 +86,5 @@ struct Prompt {
     const Prompt& prompt, std::span<const tokenization::TokenId> tokens,
     std::size_t common, std::size_t seam, std::size_t aligned_seam);
 
-}  // namespace gufo::models::qwen::vision
+}  // namespace bainova::models::qwen::vision
 #endif

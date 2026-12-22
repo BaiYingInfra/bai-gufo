@@ -1,19 +1,19 @@
 #include <cstdint>
-#include <gufo/ext/families/qwen/models/flash_next/ngram.hpp>
-#include <gufo/ext/families/qwen/models/flash_next/runner.hpp>
-#include <gufo/ext/families/qwen/models/flash_next/stages.hpp>
-#include <gufo/ext/families/qwen/models/flash_next/weight_source.hpp>
-#include <gufo/ext/families/qwen/text/tokenizer.hpp>
-#include <gufo/ext/registry.hpp>
+#include <bainova/ext/families/qwen/models/flash_next/ngram.hpp>
+#include <bainova/ext/families/qwen/models/flash_next/runner.hpp>
+#include <bainova/ext/families/qwen/models/flash_next/stages.hpp>
+#include <bainova/ext/families/qwen/models/flash_next/weight_source.hpp>
+#include <bainova/ext/families/qwen/text/tokenizer.hpp>
+#include <bainova/ext/registry.hpp>
 #include <memory>
 #include <string>
 #include <typeinfo>
 
-#include "gufo/ext/generated/module_dependent_fixture_constants.hpp"
+#include "bainova/ext/generated/module_dependent_fixture_constants.hpp"
 
 namespace {
-namespace flash_next = gufo::ext::qwen::qwen4exp;
-namespace qfn = gufo::models::qwen38_flash_next;
+namespace flash_next = bainova::ext::qwen::qwen4exp;
+namespace qfn = bainova::models::qwen38_flash_next;
 
 constexpr const char* kRefused = "module weight source refused";
 bool g_called = false;
@@ -42,7 +42,7 @@ public:
                std::string* error) override {
     return Refuse(error);
   }
-  std::unique_ptr<gufo::tokenization::QwenTokenizer> Tokenizer(
+  std::unique_ptr<bainova::tokenization::QwenTokenizer> Tokenizer(
       const flash_next::Config&, std::string* error) override {
     Refuse(error);
     return nullptr;
@@ -52,7 +52,7 @@ public:
     Refuse(error);
     return nullptr;
   }
-  std::span<const gufo::core::GgufMappedRegion> Regions(bool) const override {
+  std::span<const bainova::core::GgufMappedRegion> Regions(bool) const override {
     return {};
   }
   std::string ModelName() const override { return "module-dependent-fixture"; }
@@ -64,12 +64,12 @@ public:
 
 // Registers only when the executable's runner dispatches into the module's
 // subclasses and their RTTI agrees across the boundary.
-void module_dependent_fixture_hip_register(gufo::ext::Registry& registry) {
+void module_dependent_fixture_hip_register(bainova::ext::Registry& registry) {
   std::unique_ptr<flash_next::Stages> stages =
       std::make_unique<FixtureStages>();
   const bool rtti = dynamic_cast<FixtureStages*>(stages.get()) != nullptr &&
                     typeid(*stages) == typeid(FixtureStages);
-  gufo::ext::TextRunnerOptions options;
+  bainova::ext::TextRunnerOptions options;
   options.model_path = "/nonexistent/module-dependent-fixture";
   std::string error;
   const auto runner = qfn::CreateQwenFlashNextTextRunner(
@@ -77,7 +77,7 @@ void module_dependent_fixture_hip_register(gufo::ext::Registry& registry) {
   if (rtti && runner == nullptr && g_called &&
       error.find(kRefused) != std::string::npos) {
     registry.AddProvider(
-        gufo::ext::generated::extension_module_dependent_fixture::
+        bainova::ext::generated::extension_module_dependent_fixture::
             kProvider_module_dependent_fixture_hip);
   }
 }

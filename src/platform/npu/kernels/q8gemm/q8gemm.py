@@ -18,7 +18,7 @@ slice), and compact (one row: gt counts records of 8 tiles' row 0). W holds
 [stream][part][record]; C [column][part][record]. Instruction streams of several products concatenate
 into one dispatch (the cores restart at every barrier).
 Usage: q8gemm.py <out dir>: writes q8gemm.xclbin and q8gemm_dispatch.so (.dll on
-Windows), the files gufo::npu::Q8Gemm::Open loads (src/platform/npu/q8_gemm.hpp). Needs an
+Windows), the files bainova::npu::Q8Gemm::Open loads (src/platform/npu/q8_gemm.hpp). Needs an
 mlir-aie (IRON) Python with Peano.
 """
 import os

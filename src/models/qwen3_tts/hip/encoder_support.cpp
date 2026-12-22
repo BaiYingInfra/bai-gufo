@@ -7,14 +7,14 @@
 #include <bit>
 #include <cstdint>
 #include <cstring>
-#include <gufo/ext/experimental/rocblas_gemm.hpp>
+#include <bainova/ext/experimental/rocblas_gemm.hpp>
 #include <limits>
 #include <ranges>
 #include <stdexcept>
 #include <string>
 #include <vector>
 
-namespace gufo::models::qwen3_tts::hip {
+namespace bainova::models::qwen3_tts::hip {
 namespace {
 
 float RoundBfloat16(float value) {
@@ -157,7 +157,7 @@ void EncoderF32Gemm::Run(const float* weight, const float* input, float* output,
           &alpha, weight, rocblas_datatype_f32_r,
           static_cast<rocblas_int>(reduction), input, rocblas_datatype_f32_r,
           static_cast<rocblas_int>(reduction), &beta,
-          gufo::hip::BetaZeroGemmC(output, output_columns, rows),
+          bainova::hip::BetaZeroGemmC(output, output_columns, rows),
           rocblas_datatype_f32_r, static_cast<rocblas_int>(output_columns),
           output, rocblas_datatype_f32_r,
           static_cast<rocblas_int>(output_columns), rocblas_datatype_f32_r,
@@ -165,6 +165,6 @@ void EncoderF32Gemm::Run(const float* weight, const float* input, float* output,
       "Qwen3-TTS encoder GEMM");
 }
 
-}  // namespace gufo::models::qwen3_tts::hip
+}  // namespace bainova::models::qwen3_tts::hip
 
 #endif

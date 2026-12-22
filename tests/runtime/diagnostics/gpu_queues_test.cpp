@@ -26,7 +26,7 @@ class FakeKfd {
 public:
   FakeKfd()
       : root_(std::filesystem::temp_directory_path() /
-              ("gufo-queues-" + std::to_string(gufo::platform::ProcessId()))) {
+              ("bainova-queues-" + std::to_string(bainova::platform::ProcessId()))) {
     std::filesystem::remove_all(root_);
     std::filesystem::create_directories(proc_root());
   }
@@ -64,11 +64,11 @@ private:
   std::filesystem::path root_;
 };
 
-using gufo::diagnostics::kComputeQueueBudget;
-using gufo::diagnostics::PlanQueues;
-using gufo::diagnostics::QueryQueueCensus;
-using gufo::diagnostics::QueueCensus;
-using gufo::diagnostics::QueueProfile;
+using bainova::diagnostics::kComputeQueueBudget;
+using bainova::diagnostics::PlanQueues;
+using bainova::diagnostics::QueryQueueCensus;
+using bainova::diagnostics::QueueCensus;
+using bainova::diagnostics::QueueProfile;
 
 void CensusCountsComputeQueuesAcrossProcesses() {
   FakeKfd kfd;
@@ -82,7 +82,7 @@ void CensusCountsComputeQueuesAcrossProcesses() {
 
 void CensusIsEmptyWithoutKfd() {
   const auto census =
-      QueryQueueCensus(std::filesystem::temp_directory_path() / "gufo-absent");
+      QueryQueueCensus(std::filesystem::temp_directory_path() / "bainova-absent");
   Expect(census.compute_queues == 0, "absent KFD reports no queues");
   Expect(census.processes == 0, "absent KFD reports no processes");
 }
@@ -178,7 +178,7 @@ void OperatorValuePastTheBudgetIsWarned() {
   Expect(plan.may_exceed_budget,
          "the operator's own cap does not fit and is warned about");
 
-  const auto line = gufo::diagnostics::DescribeQueuePressure(plan);
+  const auto line = bainova::diagnostics::DescribeQueuePressure(plan);
   Expect(line.find("adds_up_to=5") != std::string::npos,
          "the warning carries the upper bound that does not fit");
   Expect(line.find("cap=operator:4") != std::string::npos,
@@ -194,7 +194,7 @@ void UnparseableOperatorValueFallsBackToTheFloor() {
   Expect(plan.expected_queues == 2, "only the floor can be reasoned about");
   Expect(!plan.may_exceed_budget, "the floor fits beside five queues");
 
-  const auto line = gufo::diagnostics::DescribeQueuePlan("tts", plan);
+  const auto line = bainova::diagnostics::DescribeQueuePlan("tts", plan);
   Expect(line.find("expected_max=unknown") != std::string::npos,
          "an unparseable value bounds nothing");
 }
@@ -214,17 +214,17 @@ void EmptyOperatorValueIsIgnored() {
   const auto plan = PlanQueues(QueueProfile::kText, empty, "");
   Expect(!plan.operator_supplied, "an empty value is not an operator setting");
   Expect(plan.cap == 2, "an empty value falls back to the measured cap");
-  Expect(gufo::platform::SetEnv("GPU_MAX_HW_QUEUES", ""), "set empty cap");
-  gufo::diagnostics::ApplyQueuePlan(plan);
+  Expect(bainova::platform::SetEnv("GPU_MAX_HW_QUEUES", ""), "set empty cap");
+  bainova::diagnostics::ApplyQueuePlan(plan);
   const char* cap = std::getenv("GPU_MAX_HW_QUEUES");
   Expect(cap && std::string_view(cap) == "2", "export the planned cap");
-  gufo::platform::UnsetEnv("GPU_MAX_HW_QUEUES");
+  bainova::platform::UnsetEnv("GPU_MAX_HW_QUEUES");
 }
 
 void PlanIsDescribedForTheLog() {
   const QueueCensus empty;
   const auto plan = PlanQueues(QueueProfile::kText, empty, nullptr);
-  const auto line = gufo::diagnostics::DescribeQueuePlan("llm", plan);
+  const auto line = bainova::diagnostics::DescribeQueuePlan("llm", plan);
   Expect(line.find("event=queue_budget") != std::string::npos,
          "log line carries the event name");
   Expect(line.find("kind=llm") != std::string::npos, "log line carries a kind");
@@ -236,7 +236,7 @@ void PlanIsDescribedForTheLog() {
 void OperatorPlanDoesNotPredictAQueueCount() {
   const QueueCensus empty;
   const auto plan = PlanQueues(QueueProfile::kText, empty, "4");
-  const auto line = gufo::diagnostics::DescribeQueuePlan("llm", plan);
+  const auto line = bainova::diagnostics::DescribeQueuePlan("llm", plan);
   Expect(line.find("cap=operator:4") != std::string::npos,
          "an operator setting is named in the log with its value");
   Expect(line.find("expected_max=5") != std::string::npos,

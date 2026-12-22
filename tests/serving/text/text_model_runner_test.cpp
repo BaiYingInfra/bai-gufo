@@ -33,26 +33,26 @@
 #include "tests/serving/text/fake_cache_resources.hpp"
 #include "tests/support/temporary_directory.hpp"
 
-using gufo::tokenization::kImEnd;
-using gufo::tokenization::kImStart;
+using bainova::tokenization::kImEnd;
+using bainova::tokenization::kImStart;
 
 namespace {
 
-using gufo::server::ChatRequest;
-using gufo::server::TextDecodeSelection;
-using gufo::server::TextExecutionPlan;
-using gufo::server::TextExecutionPlanKind;
-using gufo::server::TextModelRunner;
-using gufo::server::TextPrefillStep;
-using gufo::server::TextRunnerAdvance;
-using gufo::server::TextRunnerCapabilities;
-using gufo::server::TextRunnerDescriptor;
-using gufo::server::TextRunnerDiskCacheOptions;
-using gufo::server::TextRunnerMeasuredResources;
-using gufo::server::TextRunnerPool;
-using gufo::server::TextRunnerResourceClaim;
-using gufo::server::TextRunnerState;
-using gufo::server::TextRunnerToken;
+using bainova::server::ChatRequest;
+using bainova::server::TextDecodeSelection;
+using bainova::server::TextExecutionPlan;
+using bainova::server::TextExecutionPlanKind;
+using bainova::server::TextModelRunner;
+using bainova::server::TextPrefillStep;
+using bainova::server::TextRunnerAdvance;
+using bainova::server::TextRunnerCapabilities;
+using bainova::server::TextRunnerDescriptor;
+using bainova::server::TextRunnerDiskCacheOptions;
+using bainova::server::TextRunnerMeasuredResources;
+using bainova::server::TextRunnerPool;
+using bainova::server::TextRunnerResourceClaim;
+using bainova::server::TextRunnerState;
+using bainova::server::TextRunnerToken;
 
 void Expect(bool condition, std::string_view message) {
   if (!condition) {
@@ -83,30 +83,30 @@ struct FakeFrontier {
   std::optional<TextRunnerToken> frontier;
 };
 
-class ObservedAdapter final : public gufo::cache::testing::FakeAdapter {
+class ObservedAdapter final : public bainova::cache::testing::FakeAdapter {
 public:
   explicit ObservedAdapter(std::shared_ptr<FakeStats> stats)
       : FakeAdapter(16), stats_(std::move(stats)) {}
-  std::unique_ptr<gufo::cache::Slot> CreateSlot(
-      gufo::cache::MutationGuard& guard) override {
+  std::unique_ptr<bainova::cache::Slot> CreateSlot(
+      bainova::cache::MutationGuard& guard) override {
     ++stats_->states_created;
     return FakeAdapter::CreateSlot(guard);
   }
   void BeginRestore(
-      gufo::cache::Slot& slot,
-      std::span<const gufo::cache::ComponentPosition> positions) override {
+      bainova::cache::Slot& slot,
+      std::span<const bainova::cache::ComponentPosition> positions) override {
     ++stats_->snapshot_restores;
     FakeAdapter::BeginRestore(slot, positions);
   }
-  gufo::cache::Completion CapturePrivatePiece(
-      const gufo::cache::Slot& slot, gufo::cache::ComponentId id,
+  bainova::cache::Completion CapturePrivatePiece(
+      const bainova::cache::Slot& slot, bainova::cache::ComponentId id,
       std::size_t offset, std::span<std::byte> bytes,
-      gufo::cache::Stream& stream) override {
+      bainova::cache::Stream& stream) override {
     if (offset == 0)
       ++stats_->snapshot_captures;
     return FakeAdapter::CapturePrivatePiece(slot, id, offset, bytes, stream);
   }
-  bool Invalidate(gufo::cache::Slot& slot) noexcept override {
+  bool Invalidate(bainova::cache::Slot& slot) noexcept override {
     ++stats_->invalidations;
     return FakeAdapter::Invalidate(slot);
   }
@@ -118,7 +118,7 @@ private:
 class FakeState final : public TextRunnerState, public FakeFrontier {
 public:
   FakeState(std::shared_ptr<FakeStats> stats, std::size_t measured_bytes,
-            gufo::cache::testing::FakeAdapter& adapter, gufo::cache::Slot& slot)
+            bainova::cache::testing::FakeAdapter& adapter, bainova::cache::Slot& slot)
       : adapter(adapter),
         slot(slot),
         stats_(std::move(stats)),
@@ -148,8 +148,8 @@ public:
     };
   }
 
-  gufo::cache::testing::FakeAdapter& adapter;
-  gufo::cache::Slot& slot;
+  bainova::cache::testing::FakeAdapter& adapter;
+  bainova::cache::Slot& slot;
 
 private:
   std::shared_ptr<FakeStats> stats_;
@@ -250,20 +250,20 @@ public:
     return text;
   }
 
-  [[nodiscard]] std::unique_ptr<gufo::server::ComponentCacheResources>
-  CreateComponentCacheResources(gufo::cache::ResourceLedger& ledger,
+  [[nodiscard]] std::unique_ptr<bainova::server::ComponentCacheResources>
+  CreateComponentCacheResources(bainova::cache::ResourceLedger& ledger,
                                 std::size_t) const override {
-    return gufo::server::testing::MakeFakeCacheResources(
+    return bainova::server::testing::MakeFakeCacheResources(
         ledger, std::make_unique<ObservedAdapter>(stats_),
         {.private_blocks = 512,
          .row_backing_bytes = 64,
          .total_row_bytes = 1U << 20});
   }
   [[nodiscard]] std::unique_ptr<TextRunnerState> BindComponentState(
-      gufo::cache::Adapter& adapter, gufo::cache::Slot& slot) const override {
+      bainova::cache::Adapter& adapter, bainova::cache::Slot& slot) const override {
     auto state = std::make_unique<FakeState>(
         stats_, measured_bytes_,
-        dynamic_cast<gufo::cache::testing::FakeAdapter&>(adapter), slot);
+        dynamic_cast<bainova::cache::testing::FakeAdapter&>(adapter), slot);
     Recall(*state);
     return state;
   }
@@ -307,7 +307,7 @@ public:
   }
 
   [[nodiscard]] TextDecodeSelection SelectNext(
-      TextRunnerState& state, gufo::sampling::SamplerState&) const override {
+      TextRunnerState& state, bainova::sampling::SamplerState&) const override {
     auto& fake = RequireFakeState(state);
     if (!fake.frontier.has_value()) {
       throw std::logic_error("fake state has no decode frontier");
@@ -385,16 +385,16 @@ void TestPromptCountingValidatesCapabilitiesBeforeInference() {
   ChatRequest request;
   Expect(!runner.CountPromptTokens(request),
          "unsupported template has no count");
-  gufo::tokenization::ChatMessage message;
-  message.role = gufo::tokenization::ChatRole::kUser;
+  bainova::tokenization::ChatMessage message;
+  message.role = bainova::tokenization::ChatRole::kUser;
   message.content = std::string(runner.Descriptor().max_context + 1, 'x');
   request.messages.push_back(message);
   Expect(runner.CountPromptTokens(request) == message.content.size(),
          "counting accepts text beyond the execution context");
   // A text renderer can ignore images. Counting must reject them first,
   // including images carried by a tool result.
-  for (const auto role : {gufo::tokenization::ChatRole::kUser,
-                          gufo::tokenization::ChatRole::kTool}) {
+  for (const auto role : {bainova::tokenization::ChatRole::kUser,
+                          bainova::tokenization::ChatRole::kTool}) {
     auto& input = request.messages.front();
     input.role = role;
     input.images = {{0, std::make_shared<const std::vector<std::uint8_t>>(
@@ -534,36 +534,36 @@ void TestBatchedAdvancePreservesIndependentRequests() {
 void TestReasoningDelimitersFollowTheRunner() {
   class MarkupRunner final : public FakeRunner {
   public:
-    MarkupRunner(std::optional<gufo::ext::ReasoningTags> tags,
-                 std::optional<gufo::ext::ReasoningMarkup> markup)
+    MarkupRunner(std::optional<bainova::ext::ReasoningTags> tags,
+                 std::optional<bainova::ext::ReasoningMarkup> markup)
         : FakeRunner(std::make_shared<FakeStats>()),
           tags_(std::move(tags)),
           markup_(std::move(markup)) {}
-    gufo::ext::ReasoningTags ReasoningBudgetTags() const override {
+    bainova::ext::ReasoningTags ReasoningBudgetTags() const override {
       return tags_ ? *tags_ : FakeRunner::ReasoningBudgetTags();
     }
-    gufo::ext::ReasoningMarkup ReasoningDelimiters() const override {
+    bainova::ext::ReasoningMarkup ReasoningDelimiters() const override {
       return markup_ ? *markup_ : FakeRunner::ReasoningDelimiters();
     }
 
   private:
-    std::optional<gufo::ext::ReasoningTags> tags_;
-    std::optional<gufo::ext::ReasoningMarkup> markup_;
+    std::optional<bainova::ext::ReasoningTags> tags_;
+    std::optional<bainova::ext::ReasoningMarkup> markup_;
   };
-  using Markup = gufo::ext::ReasoningMarkup;
+  using Markup = bainova::ext::ReasoningMarkup;
   Expect(MarkupRunner({}, {}).ReasoningDelimiters() ==
              Markup{"<think>", "</think>"},
          "the default delimiters are the classic think pair");
   Expect(MarkupRunner(
-             gufo::ext::ReasoningTags{
+             bainova::ext::ReasoningTags{
                  "<think>", "\n</think>", {"</think>", "<tool_call>"}},
              {})
                  .ReasoningDelimiters() == Markup{"<think>", "</think>"},
          "default delimiters follow the first budget end, not the forced text");
-  Expect(MarkupRunner(gufo::ext::ReasoningTags{"<a>", "<b>", {"<b>"}}, {})
+  Expect(MarkupRunner(bainova::ext::ReasoningTags{"<a>", "<b>", {"<b>"}}, {})
                  .ReasoningDelimiters() == Markup{"<a>", "<b>"},
          "default delimiters follow the declared budget tags");
-  Expect(MarkupRunner(gufo::ext::ReasoningTags{}, {}).ReasoningDelimiters() ==
+  Expect(MarkupRunner(bainova::ext::ReasoningTags{}, {}).ReasoningDelimiters() ==
              Markup{"<think>", "</think>"},
          "undeclared budget tags keep the classic framing");
   const Markup custom{"[[ponder>>\n", "<<ponder]]"};
@@ -592,7 +592,7 @@ void TestReasoningDelimitersFollowTheRunner() {
   class BudgetRunner final : public FakeRunner {
   public:
     BudgetRunner() : FakeRunner(std::make_shared<FakeStats>()) {}
-    gufo::ext::ReasoningTags ReasoningBudgetTags() const override {
+    bainova::ext::ReasoningTags ReasoningBudgetTags() const override {
       return {"7", "8", {"8"}};
     }
     std::vector<TextRunnerToken> TokenizeControl(
@@ -603,7 +603,7 @@ void TestReasoningDelimitersFollowTheRunner() {
   const BudgetRunner budget_runner;
   const std::vector<TextRunnerToken> prompt{1, 7, 2};
   const auto automatic = budget_runner.BuildReasoningBudget(
-      4, prompt, gufo::ext::InitialOutputState::kAuto);
+      4, prompt, bainova::ext::InitialOutputState::kAuto);
   Expect(automatic && automatic->opener == 7 && automatic->prompt.empty(),
          "an automatic budget starts at the output's opener");
   const auto opened = budget_runner.BuildReasoningBudget(4, prompt);
@@ -652,7 +652,7 @@ std::size_t RegularFiles(const std::filesystem::path& directory) {
 /// it means the server is configured below its workload and is doing avoidable
 /// full re-prefills. It must be visible, unlike exact replacement.
 void TestRamCacheOptionParsing() {
-  using gufo::server::ParseRamCacheOption;
+  using bainova::server::ParseRamCacheOption;
   std::string error;
   const auto off = ParseRamCacheOption("off", &error);
   Expect(off && !off->enabled, "off disables the RAM cache");
@@ -680,7 +680,7 @@ void TestRamCacheOptionParsing() {
 /// Off keeps no snapshot at all: nothing is captured or refused, the log says
 /// so, and a session still reuses its own live state.
 void TestMeminfoAvailableExcludesFreeCma() {
-  using gufo::server::MeminfoAvailableBytes;
+  using bainova::server::MeminfoAvailableBytes;
   constexpr std::uint64_t kib = 1024;
   // Ubuntu 26.04's KHO scratch reports free CMA pages with CmaTotal 0.
   Expect(MeminfoAvailableBytes("MemTotal:       131072000 kB\n"
@@ -707,23 +707,23 @@ void TestMeminfoByteRange() {
   };
 
   const auto boundary = meminfo(first_overflow, first_overflow - 1);
-  const auto sample = gufo::ext::MeminfoSample(boundary);
+  const auto sample = bainova::ext::MeminfoSample(boundary);
   Expect(sample && sample->available == max_bytes &&
              sample->cma_free == max_bytes - 1023,
          "only the unrepresentable byte count saturates");
-  Expect(gufo::ext::MeminfoAvailableBytes(boundary) == 1024,
+  Expect(bainova::ext::MeminfoAvailableBytes(boundary) == 1024,
          "preserve a KiB of usable memory across the byte limit");
 
   const auto above = meminfo(first_overflow + 1, first_overflow);
-  const auto large = gufo::ext::MeminfoSample(above);
+  const auto large = bainova::ext::MeminfoSample(above);
   Expect(large && large->available == max_bytes && large->cma_free == max_bytes,
          "both oversized sample fields saturate");
-  Expect(gufo::ext::MeminfoAvailableBytes(above) == 1024,
+  Expect(bainova::ext::MeminfoAvailableBytes(above) == 1024,
          "subtract free CMA before converting the difference to bytes");
   Expect(
-      gufo::ext::MeminfoAvailableBytes(meminfo(first_overflow, 0)) == max_bytes,
+      bainova::ext::MeminfoAvailableBytes(meminfo(first_overflow, 0)) == max_bytes,
       "an unrepresentable difference saturates");
-  Expect(gufo::ext::MeminfoAvailableBytes(
+  Expect(bainova::ext::MeminfoAvailableBytes(
              meminfo(first_overflow - 1, first_overflow)) == 0,
          "free CMA above available memory leaves zero usable bytes");
 }
@@ -734,22 +734,22 @@ void TestMeminfoByteRange() {
 /// --cache-ram-reserve-bytes replaces the 4 GiB reserve, and the automatic
 /// budget becomes everything above it instead of half.
 void TestConfiguredHostReserve() {
-  using gufo::ext::HostMemorySample;
-  using gufo::ext::HostReserveShortfallBytes;
-  using gufo::ext::SnapshotBudgetBytes;
-  using gufo::ext::SnapshotCeilingBytes;
+  using bainova::ext::HostMemorySample;
+  using bainova::ext::HostReserveShortfallBytes;
+  using bainova::ext::SnapshotBudgetBytes;
+  using bainova::ext::SnapshotCeilingBytes;
   constexpr std::uint64_t gib = std::uint64_t{1} << 30;
   const HostMemorySample host{.available = 100 * gib};
-  const auto default_floor = gufo::mem::HostFreeFloorBytes();
-  Expect(!gufo::mem::HostReserveConfigured() &&
-             gufo::mem::HostReserveBytes() == 4 * gib,
+  const auto default_floor = bainova::mem::HostFreeFloorBytes();
+  Expect(!bainova::mem::HostReserveConfigured() &&
+             bainova::mem::HostReserveBytes() == 4 * gib,
          "the reserve defaults to 4 GiB");
   Expect(SnapshotBudgetBytes(host) == 50 * gib,
          "without a reserve the automatic budget is half");
 
-  gufo::mem::SetHostReserveBytes(16 * gib);
-  Expect(gufo::mem::HostReserveConfigured() &&
-             gufo::mem::HostReserveBytes() == 16 * gib,
+  bainova::mem::SetHostReserveBytes(16 * gib);
+  Expect(bainova::mem::HostReserveConfigured() &&
+             bainova::mem::HostReserveBytes() == 16 * gib,
          "the configured reserve applies");
   Expect(SnapshotCeilingBytes(host) == 84 * gib &&
              SnapshotBudgetBytes(host) == 84 * gib,
@@ -757,29 +757,29 @@ void TestConfiguredHostReserve() {
   Expect(HostReserveShortfallBytes(HostMemorySample{.available = 10 * gib}) ==
              6 * gib,
          "pressure is measured against the configured reserve");
-  Expect(gufo::mem::HostFreeFloorBytes() == default_floor + 12 * gib,
+  Expect(bainova::mem::HostFreeFloorBytes() == default_floor + 12 * gib,
          "a larger reserve raises the growth floor");
 
-  gufo::mem::SetHostReserveBytes(1 * gib);
+  bainova::mem::SetHostReserveBytes(1 * gib);
   Expect(SnapshotBudgetBytes(host) == 99 * gib,
          "a small reserve gives the cache nearly all available RAM");
-  Expect(gufo::mem::HostFreeFloorBytes() == default_floor,
+  Expect(bainova::mem::HostFreeFloorBytes() == default_floor,
          "a smaller reserve keeps the free-page floor");
 
-  gufo::mem::SetHostReserveBytes(std::nullopt);
-  Expect(!gufo::mem::HostReserveConfigured() &&
+  bainova::mem::SetHostReserveBytes(std::nullopt);
+  Expect(!bainova::mem::HostReserveConfigured() &&
              SnapshotBudgetBytes(host) == 50 * gib,
          "clearing the reserve restores the default");
 }
 
 void TestSnapshotCeilingOverlapsCmaWithReserve() {
-  using gufo::ext::HostMemorySample;
-  using gufo::ext::MeminfoSample;
-  using gufo::ext::PinnableBytes;
-  using gufo::ext::SnapshotBudgetBytes;
-  using gufo::ext::SnapshotCeilingBytes;
+  using bainova::ext::HostMemorySample;
+  using bainova::ext::MeminfoSample;
+  using bainova::ext::PinnableBytes;
+  using bainova::ext::SnapshotBudgetBytes;
+  using bainova::ext::SnapshotCeilingBytes;
   constexpr std::uint64_t gib = std::uint64_t{1} << 30;
-  constexpr std::uint64_t reserve = gufo::server::kHostSnapshotHeadroomBytes;
+  constexpr std::uint64_t reserve = bainova::server::kHostSnapshotHeadroomBytes;
   // A cold boot on Ubuntu 26.04: 8.74 GiB of KHO scratch reported as CmaFree.
   const auto parsed = MeminfoSample(
       "MemTotal:       131072000 kB\n"
@@ -840,7 +840,7 @@ void TestSnapshotCeilingOverlapsCmaWithReserve() {
          "outstanding state beyond available saturates at zero");
 
   // The shortfall below the reserve (#932): memory in use, not promises.
-  using gufo::ext::HostReserveShortfallBytes;
+  using bainova::ext::HostReserveShortfallBytes;
   Expect(HostReserveShortfallBytes(none) == 0 &&
              HostReserveShortfallBytes(kho) == 0,
          "a host above its reserve has no shortfall");
@@ -865,7 +865,7 @@ void TestSnapshotCeilingOverlapsCmaWithReserve() {
          "a cgroup limit does not make a shortfall: state pages ignore it");
 
   // The refusal log names each figure and the ceiling.
-  const auto text = gufo::ext::DescribeHostMemory(kho);
+  const auto text = bainova::ext::DescribeHostMemory(kho);
   Expect(text.find("host_available_bytes=" + std::to_string(40 * gib)) !=
                  std::string::npos &&
              text.find("cma_free_bytes=" + std::to_string(8 * gib)) !=
@@ -876,7 +876,7 @@ void TestSnapshotCeilingOverlapsCmaWithReserve() {
                  std::string::npos &&
              text.find("cgroup_available_bytes") == std::string::npos,
          "the description names available, CMA, reserve and ceiling");
-  Expect(gufo::ext::DescribeHostMemory(limited).find("cgroup_available_bytes=" +
+  Expect(bainova::ext::DescribeHostMemory(limited).find("cgroup_available_bytes=" +
                                                      std::to_string(2 * gib)) !=
              std::string::npos,
          "a cgroup limit is described when present");
@@ -884,11 +884,11 @@ void TestSnapshotCeilingOverlapsCmaWithReserve() {
 
 void TestCgroupAvailableCountsReclaimableCache() {
   namespace fs = std::filesystem;
-  using gufo::server::CgroupAvailableBytes;
+  using bainova::server::CgroupAvailableBytes;
   constexpr std::uint64_t gib = std::uint64_t{1} << 30;
   const auto root =
       fs::temp_directory_path() /
-      ("gufo_cgroup_test_" + std::to_string(gufo::platform::ProcessId()));
+      ("bainova_cgroup_test_" + std::to_string(bainova::platform::ProcessId()));
   fs::remove_all(root);
   const auto write = [&](const fs::path& dir, const char* name,
                          const std::string& text) {
@@ -973,21 +973,21 @@ void TestPreparedConstraintVocabularyKeepsGrammarBehavior() {
   class VocabularyRunner final : public FakeRunner {
   public:
     VocabularyRunner() : FakeRunner(std::make_shared<FakeStats>()) {}
-    std::shared_ptr<const gufo::sampling::ConstraintVocabulary>
+    std::shared_ptr<const bainova::sampling::ConstraintVocabulary>
     BuildConstraintVocabulary() const override {
       ++builds;
       // Single bytes, a few multi-byte pieces and a stop token.
       static const std::vector<std::string> extra{"{\"", "\":", "\",\"",
                                                   "ab",  "12",  "\"}"};
-      return std::make_shared<gufo::sampling::ConstraintVocabulary>(
+      return std::make_shared<bainova::sampling::ConstraintVocabulary>(
           128 + extra.size() + 1, [](std::uint32_t id) {
             if (id < 128)
-              return gufo::sampling::ConstraintVocabulary::Piece{
+              return bainova::sampling::ConstraintVocabulary::Piece{
                   std::string(1, static_cast<char>(id)), false};
             if (id < 128 + extra.size())
-              return gufo::sampling::ConstraintVocabulary::Piece{
+              return bainova::sampling::ConstraintVocabulary::Piece{
                   extra[id - 128], false};
-            return gufo::sampling::ConstraintVocabulary::Piece{"", true};
+            return bainova::sampling::ConstraintVocabulary::Piece{"", true};
           });
     }
     mutable std::size_t builds{0};
@@ -998,14 +998,14 @@ void TestPreparedConstraintVocabularyKeepsGrammarBehavior() {
   Expect(size == 135 && prepared.PrepareConstraintVocabulary() == size &&
              prepared.builds == 1,
          "preparation builds the vocabulary once");
-  const auto grammar = gufo::sampling::JsonConstraint::Compile(
-      gufo::json::parse(
+  const auto grammar = bainova::sampling::JsonConstraint::Compile(
+      bainova::json::parse(
           R"({"type":"object","properties":{"keyword":{"type":"string"},)"
           R"("n":{"type":"integer"}},"required":["keyword","n"],)"
           R"("additionalProperties":false})"),
       false);
-  const auto other = gufo::sampling::JsonConstraint::Compile(
-      gufo::json::parse(
+  const auto other = bainova::sampling::JsonConstraint::Compile(
+      bainova::json::parse(
           R"({"type":"object","properties":{},"additionalProperties":false})"),
       false);
   const auto binding = prepared.BindConstraint(grammar);
@@ -1033,71 +1033,71 @@ void TestPreparedConstraintVocabularyKeepsGrammarBehavior() {
 }
 
 void TestServerInstructionsAreFraming() {
-  using namespace gufo::tokenization;
+  using namespace bainova::tokenization;
   class ConstraintRunner final : public FakeRunner {
   public:
-    explicit ConstraintRunner(gufo::sampling::JsonConstraint::ToolFormat format,
+    explicit ConstraintRunner(bainova::sampling::JsonConstraint::ToolFormat format,
                               std::string dialect = {})
         : FakeRunner(std::make_shared<FakeStats>()),
           format_(format),
           dialect_(std::move(dialect)) {}
-    gufo::sampling::JsonConstraint::ToolFormat ToolFormat() const override {
+    bainova::sampling::JsonConstraint::ToolFormat ToolFormat() const override {
       return format_;
     }
     std::string ToolDialectId() const override {
       return dialect_.empty() ? FakeRunner::ToolDialectId() : dialect_;
     }
-    std::shared_ptr<const gufo::sampling::ConstraintVocabulary>
+    std::shared_ptr<const bainova::sampling::ConstraintVocabulary>
     BuildConstraintVocabulary() const override {
-      return std::make_shared<gufo::sampling::ConstraintVocabulary>(
+      return std::make_shared<bainova::sampling::ConstraintVocabulary>(
           256, [](std::uint32_t id) {
-            return gufo::sampling::ConstraintVocabulary::Piece{
+            return bainova::sampling::ConstraintVocabulary::Piece{
                 std::string(1, static_cast<char>(id)), false};
           });
     }
 
   private:
-    gufo::sampling::JsonConstraint::ToolFormat format_;
+    bainova::sampling::JsonConstraint::ToolFormat format_;
     std::string dialect_;
   };
   // Only runners without a native call syntax use the JSON envelope and its
   // instruction; a native runner never switches syntax for a schema (#383).
   const ConstraintRunner runner(
-      gufo::sampling::JsonConstraint::ToolFormat::kJson);
+      bainova::sampling::JsonConstraint::ToolFormat::kJson);
   const ConstraintRunner native_runner(
-      gufo::sampling::JsonConstraint::ToolFormat::kQwen);
+      bainova::sampling::JsonConstraint::ToolFormat::kQwen);
   // The typed-tagged block shape reaches runners as a provider dialect, which
   // reports no built-in format.
-  gufo::ext::RegisterToolDialect({
+  bainova::ext::RegisterToolDialect({
       .markers = {"<｜DSML｜tool_calls>"},
       .scan_tool_calls = [](std::string_view, std::span<const std::string_view>,
-                            std::vector<gufo::ext::ScannedToolCall>*,
+                            std::vector<bainova::ext::ScannedToolCall>*,
                             std::vector<std::pair<std::size_t, std::size_t>>*,
                             bool) {},
       .id = "typed-tagged-block",
-      .syntax = gufo::sampling::test::TypedTaggedBlockSyntax(),
+      .syntax = bainova::sampling::test::TypedTaggedBlockSyntax(),
   });
   for (const std::string dialect : {"qwen", "typed-tagged-block"}) {
     const bool qwen = dialect == "qwen";
     const auto format =
-        qwen ? std::optional(gufo::sampling::JsonConstraint::ToolFormat::kQwen)
+        qwen ? std::optional(bainova::sampling::JsonConstraint::ToolFormat::kQwen)
              : std::nullopt;
     const ConstraintRunner plain_runner(
-        format.value_or(gufo::sampling::JsonConstraint::ToolFormat::kJson),
+        format.value_or(bainova::sampling::JsonConstraint::ToolFormat::kJson),
         qwen ? std::string() : dialect);
     Expect(plain_runner.ToolDialectId() == dialect,
            "the runner publishes its dialect identity");
     for (const bool json : {false, true}) {
       ChatRequest request;
       if (json)
-        request.response_format = gufo::sampling::JsonConstraint::Compile(
-            gufo::json::parse(
+        request.response_format = bainova::sampling::JsonConstraint::Compile(
+            bainova::json::parse(
                 R"({"type":"object","properties":{},"additionalProperties":false})"),
             false);
-      gufo::sampling::SamplingConfig sampling;
-      std::optional<gufo::sampling::JsonConstraint::ToolFormat> observed;
+      bainova::sampling::SamplingConfig sampling;
+      std::optional<bainova::sampling::JsonConstraint::ToolFormat> observed;
       std::string observed_dialect;
-      const auto constrained = gufo::server::ConstrainChatRequest(
+      const auto constrained = bainova::server::ConstrainChatRequest(
           request, plain_runner, &sampling, &observed, &observed_dialect);
       Expect(observed == format && observed_dialect == dialect &&
                  constrained.has_value() == json,
@@ -1138,13 +1138,13 @@ void TestServerInstructionsAreFraming() {
           request.messages.emplace_back(role, client);
         request.messages.emplace_back(
             ChatRole::kUser, role == ChatRole::kUser ? client : "Call record.");
-        gufo::sampling::SamplingConfig sampling;
-        std::optional<gufo::sampling::JsonConstraint::ToolFormat> format;
-        const auto constrained = gufo::server::ConstrainChatRequest(
+        bainova::sampling::SamplingConfig sampling;
+        std::optional<bainova::sampling::JsonConstraint::ToolFormat> format;
+        const auto constrained = bainova::server::ConstrainChatRequest(
             request, runner, &sampling, &format);
         Expect(
             constrained &&
-                format == gufo::sampling::JsonConstraint::ToolFormat::kJson &&
+                format == bainova::sampling::JsonConstraint::ToolFormat::kJson &&
                 sampling.constraint,
             "the actual request path selects and binds the JSON fallback");
         Expect(constrained->messages.front().content ==
@@ -1157,7 +1157,7 @@ void TestServerInstructionsAreFraming() {
         Expect(instruction.find("<tool_call>") != std::string::npos &&
                    instruction.find("</tool_call>") != std::string::npos,
                "JSON fallback uses the server framing field");
-        const auto prepared = gufo::models::qwen::vision::Prepare(
+        const auto prepared = bainova::models::qwen::vision::Prepare(
             *tokenizer, constrained->messages, constrained->tools, options, {},
             8192);
         auto without = constrained->messages;
@@ -1205,15 +1205,15 @@ void TestServerInstructionsAreFraming() {
     request.reasoning.enabled = false;
     request.response_format =
         schema
-            ? gufo::sampling::JsonConstraint::Compile(
-                  gufo::json::parse(
+            ? bainova::sampling::JsonConstraint::Compile(
+                  bainova::json::parse(
                       R"({"type":"object","properties":{"text":{"type":"string","const":"<tool_call>"}},"required":["text"],"additionalProperties":false})"),
                   true)
-            : gufo::sampling::JsonConstraint::Object();
+            : bainova::sampling::JsonConstraint::Object();
     request.response_format_description = "Describe <tool_call> in the schema.";
-    gufo::sampling::SamplingConfig sampling;
+    bainova::sampling::SamplingConfig sampling;
     auto constrained =
-        gufo::server::ConstrainChatRequest(request, runner, &sampling);
+        bainova::server::ConstrainChatRequest(request, runner, &sampling);
     Expect(constrained &&
                constrained->messages.front().content ==
                    request.messages.front().content &&
@@ -1236,9 +1236,9 @@ void TestServerInstructionsAreFraming() {
       {.name = "record",
        .parameters_json =
            R"({"type":"object","properties":{"text":{"type":"string"}},"required":["text"],"additionalProperties":false})"}};
-  gufo::sampling::SamplingConfig sampling;
+  bainova::sampling::SamplingConfig sampling;
   const auto constrained =
-      gufo::server::ConstrainChatRequest(native, native_runner, &sampling);
+      bainova::server::ConstrainChatRequest(native, native_runner, &sampling);
   Expect(constrained && constrained->messages.front().framing_suffix.empty(),
          "native constraints add no instruction or change to the prompt");
   // Schemas native tags cannot enforce exactly, beside an ordinary neighbor,
@@ -1273,11 +1273,11 @@ void TestServerInstructionsAreFraming() {
             {.name = "record",
              .parameters_json = schema,
              .definition_json = definition}};
-        gufo::sampling::SamplingConfig sampled;
-        std::optional<gufo::sampling::JsonConstraint::ToolFormat> format;
+        bainova::sampling::SamplingConfig sampled;
+        std::optional<bainova::sampling::JsonConstraint::ToolFormat> format;
         std::optional<ChatRequest> result;
         try {
-          result = gufo::server::ConstrainChatRequest(request, native_runner,
+          result = bainova::server::ConstrainChatRequest(request, native_runner,
                                                       &sampled, &format);
         } catch (const std::invalid_argument&) {
           // An impossible strict schema is rejected before generation.
@@ -1286,7 +1286,7 @@ void TestServerInstructionsAreFraming() {
         }
         Expect(
             result &&
-                format == gufo::sampling::JsonConstraint::ToolFormat::kQwen &&
+                format == bainova::sampling::JsonConstraint::ToolFormat::kQwen &&
                 sampled.constraint,
             "a native runner keeps native calls for every schema");
         Expect(result->messages.front().framing_suffix.empty() &&
@@ -1302,11 +1302,11 @@ void TestServerInstructionsAreFraming() {
 // A dialect absent from ToolFormat: identity, grammar and parser come from
 // its registration alone.
 void ScanNothing(std::string_view, std::span<const std::string_view>,
-                 std::vector<gufo::ext::ScannedToolCall>*,
+                 std::vector<bainova::ext::ScannedToolCall>*,
                  std::vector<std::pair<std::size_t, std::size_t>>*, bool) {}
 
 void TestProviderToolDialectSelection() {
-  using Constraint = gufo::sampling::JsonConstraint;
+  using Constraint = bainova::sampling::JsonConstraint;
   const Constraint::ToolSyntax syntax{
       .open = "<<invoke:",
       .name_suffix = ">>",
@@ -1318,15 +1318,15 @@ void TestProviderToolDialectSelection() {
                  .whitespace = false,
                  .sorted_keys = true},
   };
-  gufo::ext::RegisterToolDialect({
+  bainova::ext::RegisterToolDialect({
       .markers = {"<<invoke:"},
       .scan_tool_calls = &ScanNothing,
       .id = "ledger-runner",
       .syntax = syntax,
   });
-  const auto rejects = [](gufo::ext::ToolDialect dialect) {
+  const auto rejects = [](bainova::ext::ToolDialect dialect) {
     try {
-      gufo::ext::RegisterToolDialect(std::move(dialect));
+      bainova::ext::RegisterToolDialect(std::move(dialect));
     } catch (const std::invalid_argument&) {
       return true;
     }
@@ -1353,41 +1353,41 @@ void TestProviderToolDialectSelection() {
                   .scan_tool_calls = &ScanNothing,
                   .id = "nogrammar"}),
          "a dialect needs a grammar");
-  Expect(gufo::ext::FindToolDialect("ledger-runner") != nullptr &&
-             gufo::ext::FindToolDialect("ledger-runner")->syntax == syntax,
+  Expect(bainova::ext::FindToolDialect("ledger-runner") != nullptr &&
+             bainova::ext::FindToolDialect("ledger-runner")->syntax == syntax,
          "registered dialects are found by identity");
 
   class DialectRunner final : public FakeRunner {
   public:
     explicit DialectRunner(
-        std::string id, std::optional<gufo::ext::ReasoningMarkup> markup = {},
-        gufo::ext::InitialOutputState initial =
-            gufo::ext::InitialOutputState::kAuto)
+        std::string id, std::optional<bainova::ext::ReasoningMarkup> markup = {},
+        bainova::ext::InitialOutputState initial =
+            bainova::ext::InitialOutputState::kAuto)
         : FakeRunner(std::make_shared<FakeStats>()),
           id_(std::move(id)),
           markup_(std::move(markup)),
           initial_(initial) {}
     std::string ToolDialectId() const override { return id_; }
-    gufo::ext::ReasoningMarkup ReasoningDelimiters() const override {
+    bainova::ext::ReasoningMarkup ReasoningDelimiters() const override {
       return markup_ ? *markup_ : FakeRunner::ReasoningDelimiters();
     }
-    gufo::ext::InitialOutputState InitialOutputState(
+    bainova::ext::InitialOutputState InitialOutputState(
         const ChatRequest&) const override {
       return initial_;
     }
-    std::shared_ptr<const gufo::sampling::ConstraintVocabulary>
+    std::shared_ptr<const bainova::sampling::ConstraintVocabulary>
     BuildConstraintVocabulary() const override {
-      return std::make_shared<gufo::sampling::ConstraintVocabulary>(
+      return std::make_shared<bainova::sampling::ConstraintVocabulary>(
           256, [](std::uint32_t id) {
-            return gufo::sampling::ConstraintVocabulary::Piece{
+            return bainova::sampling::ConstraintVocabulary::Piece{
                 std::string(1, static_cast<char>(id)), false};
           });
     }
 
   private:
     std::string id_;
-    std::optional<gufo::ext::ReasoningMarkup> markup_;
-    gufo::ext::InitialOutputState initial_;
+    std::optional<bainova::ext::ReasoningMarkup> markup_;
+    bainova::ext::InitialOutputState initial_;
   };
   const auto accepts = [](const Constraint& grammar, std::string_view text) {
     auto state = grammar.Start();
@@ -1406,16 +1406,16 @@ void TestProviderToolDialectSelection() {
        {ChatRequest::ToolChoice::kRequired, ChatRequest::ToolChoice::kAuto,
         ChatRequest::ToolChoice::kNone}) {
     ChatRequest request;
-    request.messages.emplace_back(gufo::tokenization::ChatRole::kUser, "go");
+    request.messages.emplace_back(bainova::tokenization::ChatRole::kUser, "go");
     request.tool_choice = choice;
     request.tools = {
         {.name = "record",
          .parameters_json =
              R"({"type":"object","properties":{"text":{"type":"string"}},"required":["text"],"additionalProperties":false})"}};
-    gufo::sampling::SamplingConfig sampling;
+    bainova::sampling::SamplingConfig sampling;
     std::optional<Constraint::ToolFormat> format{Constraint::ToolFormat::kQwen};
     std::string dialect;
-    const auto constrained = gufo::server::ConstrainChatRequest(
+    const auto constrained = bainova::server::ConstrainChatRequest(
         request, runner, &sampling, &format, &dialect);
     Expect(dialect == "ledger-runner" && !format,
            "the runner's identity selects the provider dialect");
@@ -1447,20 +1447,20 @@ void TestProviderToolDialectSelection() {
   // dialect's call marker.
   for (const bool declared : {true, false}) {
     ChatRequest request;
-    request.messages.emplace_back(gufo::tokenization::ChatRole::kUser, "go");
+    request.messages.emplace_back(bainova::tokenization::ChatRole::kUser, "go");
     auto& assistant = request.messages.emplace_back(
-        gufo::tokenization::ChatRole::kAssistant, "");
+        bainova::tokenization::ChatRole::kAssistant, "");
     assistant.tool_calls.push_back({.id = "c1", .name = "record"});
-    request.messages.emplace_back(gufo::tokenization::ChatRole::kTool, "error");
+    request.messages.emplace_back(bainova::tokenization::ChatRole::kTool, "error");
     if (declared) {
       request.tool_choice = ChatRequest::ToolChoice::kNone;
       request.tools = {
           {.name = "record", .parameters_json = R"({"type":"object"})"}};
     }
-    gufo::sampling::SamplingConfig sampling;
+    bainova::sampling::SamplingConfig sampling;
     std::optional<Constraint::ToolFormat> format;
     const auto constrained =
-        gufo::server::ConstrainChatRequest(request, runner, &sampling, &format);
+        bainova::server::ConstrainChatRequest(request, runner, &sampling, &format);
     Expect(constrained && sampling.constraint &&
                constrained->messages.size() == request.messages.size() &&
                std::ranges::all_of(constrained->messages,
@@ -1481,11 +1481,11 @@ void TestProviderToolDialectSelection() {
     class RawRunner final : public FakeRunner {
     public:
       RawRunner() : FakeRunner(std::make_shared<FakeStats>()) {}
-      std::shared_ptr<const gufo::sampling::ConstraintVocabulary>
+      std::shared_ptr<const bainova::sampling::ConstraintVocabulary>
       BuildConstraintVocabulary() const override {
-        return std::make_shared<gufo::sampling::ConstraintVocabulary>(
+        return std::make_shared<bainova::sampling::ConstraintVocabulary>(
             256, [](std::uint32_t id) {
-              return gufo::sampling::ConstraintVocabulary::Piece{
+              return bainova::sampling::ConstraintVocabulary::Piece{
                   std::string(1, static_cast<char>(id)), false};
             });
       }
@@ -1493,25 +1493,25 @@ void TestProviderToolDialectSelection() {
           const ChatRequest&) const override {
         return syntax_;
       }
-      std::optional<gufo::ext::ReasoningMarkup> ReasoningGrammarMarkers(
+      std::optional<bainova::ext::ReasoningMarkup> ReasoningGrammarMarkers(
           const ChatRequest&) const override {
-        return gufo::ext::ReasoningMarkup{"[[raw>>", "<<raw]]"};
+        return bainova::ext::ReasoningMarkup{"[[raw>>", "<<raw]]"};
       }
       Constraint::ToolSyntax syntax_;
     };
     RawRunner raw;
     raw.syntax_ = syntax;
     ChatRequest request;
-    request.messages.emplace_back(gufo::tokenization::ChatRole::kUser, "go");
+    request.messages.emplace_back(bainova::tokenization::ChatRole::kUser, "go");
     request.tool_choice = ChatRequest::ToolChoice::kRequired;
     request.tools = {
         {.name = "record",
          .parameters_json =
              R"({"type":"object","properties":{"text":{"type":"string"}},"required":["text"],"additionalProperties":false})"}};
-    gufo::sampling::SamplingConfig sampling;
+    bainova::sampling::SamplingConfig sampling;
     std::optional<Constraint::ToolFormat> format;
     std::string dialect;
-    const auto constrained = gufo::server::ConstrainChatRequest(
+    const auto constrained = bainova::server::ConstrainChatRequest(
         request, raw, &sampling, &format, &dialect);
     Expect(dialect == "json" && format == Constraint::ToolFormat::kJson,
            "parsing keeps the published dialect");
@@ -1535,31 +1535,31 @@ void TestProviderToolDialectSelection() {
     public:
       BlockRunner() : FakeRunner(std::make_shared<FakeStats>()) {}
       std::string ToolDialectId() const override { return "ledger-runner"; }
-      std::shared_ptr<const gufo::sampling::ConstraintVocabulary>
+      std::shared_ptr<const bainova::sampling::ConstraintVocabulary>
       BuildConstraintVocabulary() const override {
-        return std::make_shared<gufo::sampling::ConstraintVocabulary>(
+        return std::make_shared<bainova::sampling::ConstraintVocabulary>(
             256, [](std::uint32_t id) {
-              return gufo::sampling::ConstraintVocabulary::Piece{
+              return bainova::sampling::ConstraintVocabulary::Piece{
                   std::string(1, static_cast<char>(id)), false};
             });
       }
-      gufo::ext::ReasoningMarkup ReasoningDelimiters() const override {
+      bainova::ext::ReasoningMarkup ReasoningDelimiters() const override {
         return {"[[raw>>", "<<raw]]"};
       }
-      std::optional<gufo::ext::ReasoningMarkup> ReasoningGrammarMarkers(
+      std::optional<bainova::ext::ReasoningMarkup> ReasoningGrammarMarkers(
           const ChatRequest&) const override {
-        return gufo::ext::ReasoningMarkup{"[[raw>>", "<<raw]]<<text>>"};
+        return bainova::ext::ReasoningMarkup{"[[raw>>", "<<raw]]<<text>>"};
       }
     };
     const BlockRunner block;
     ChatRequest request;
-    request.messages.emplace_back(gufo::tokenization::ChatRole::kUser, "go");
+    request.messages.emplace_back(bainova::tokenization::ChatRole::kUser, "go");
     auto& assistant = request.messages.emplace_back(
-        gufo::tokenization::ChatRole::kAssistant, "");
+        bainova::tokenization::ChatRole::kAssistant, "");
     assistant.tool_calls.push_back({.id = "c1", .name = "record"});
-    request.messages.emplace_back(gufo::tokenization::ChatRole::kTool, "error");
-    gufo::sampling::SamplingConfig sampling;
-    (void)gufo::server::ConstrainChatRequest(request, block, &sampling);
+    request.messages.emplace_back(bainova::tokenization::ChatRole::kTool, "error");
+    bainova::sampling::SamplingConfig sampling;
+    (void)bainova::server::ConstrainChatRequest(request, block, &sampling);
     const auto& grammar = *sampling.constraint->grammar;
     Expect(accepts(grammar, "[[raw>>Use <<invoke: again?<<raw]]<<text>>No.") &&
                accepts(grammar, "[[raw>>Plan.<<raw]]<<text>>"),
@@ -1580,7 +1580,7 @@ void TestProviderToolDialectSelection() {
   const auto constrain = [](const DialectRunner& reasoner, bool tools,
                             std::optional<bool> enabled = {}) {
     ChatRequest request;
-    request.messages.emplace_back(gufo::tokenization::ChatRole::kUser, "go");
+    request.messages.emplace_back(bainova::tokenization::ChatRole::kUser, "go");
     request.reasoning.enabled = enabled;
     if (tools) {
       request.tool_choice = ChatRequest::ToolChoice::kRequired;
@@ -1591,12 +1591,12 @@ void TestProviderToolDialectSelection() {
     } else {
       request.response_format = Constraint::Object();
     }
-    gufo::sampling::SamplingConfig sampling;
-    (void)gufo::server::ConstrainChatRequest(request, reasoner, &sampling);
+    bainova::sampling::SamplingConfig sampling;
+    (void)bainova::server::ConstrainChatRequest(request, reasoner, &sampling);
     return sampling.constraint->grammar;
   };
-  const gufo::ext::ReasoningMarkup ponder{"[[ponder>>\n", "<<ponder]]"};
-  using Initial = gufo::ext::InitialOutputState;
+  const bainova::ext::ReasoningMarkup ponder{"[[ponder>>\n", "<<ponder]]"};
+  using Initial = bainova::ext::InitialOutputState;
   for (const bool tools : {true, false}) {
     const std::string answer = tools ? call : R"({"x":1})";
     const auto opened = constrain(
@@ -1640,8 +1640,8 @@ void TestProviderToolDialectSelection() {
   }
   bool rejected = false;
   try {
-    gufo::sampling::SamplingConfig sampling;
-    (void)gufo::server::ConstrainChatRequest(
+    bainova::sampling::SamplingConfig sampling;
+    (void)bainova::server::ConstrainChatRequest(
         ChatRequest{}, DialectRunner("unregistered"), &sampling);
   } catch (const std::invalid_argument&) {
     rejected = true;
@@ -1661,7 +1661,7 @@ void TestProviderToolDialectSelection() {
 void LegacyResourceClaimAggregateKeepsItsFields() {
   // Public pre-admission aggregate order: adding optional claims must not
   // reinterpret snapshot capacities or the device-lock requirement.
-  const gufo::ext::TextRunnerResourceClaim claim{1, 2, 3, 4, 5, 6, true};
+  const bainova::ext::TextRunnerResourceClaim claim{1, 2, 3, 4, 5, 6, true};
   Expect(claim.resident_weights_bytes == 1 && claim.state_capacity_bytes == 2 &&
              claim.per_request_state_bytes == 3 &&
              claim.temporary_scratch_bytes == 4 &&
@@ -1681,23 +1681,23 @@ void LegacyResourceClaimAggregateKeepsItsFields() {
 void ExpertCacheClaimBoundsTheAutomaticBudget() {
   // The store is incomplete here; only its address is compared, never used.
   std::byte storage{};
-  auto* store = reinterpret_cast<gufo::expert_stream::Store*>(&storage);
-  gufo::ext::TextRunnerResourceClaim claim{};
+  auto* store = reinterpret_cast<bainova::expert_stream::Store*>(&storage);
+  bainova::ext::TextRunnerResourceClaim claim{};
   claim.retained_snapshot_capacity_bytes = 10u << 20;
   Expect(!claim.expert_cache.store &&
-             gufo::ext::AutomaticRetainedBytes(claim, 4) == (10u << 20),
+             bainova::ext::AutomaticRetainedBytes(claim, 4) == (10u << 20),
          "a runner without streamed experts keeps its automatic budget");
   claim.expert_cache.prompt_cache_share_per_session_bytes = 1u << 20;
-  Expect(gufo::ext::AutomaticRetainedBytes(claim, 4) == (10u << 20),
+  Expect(bainova::ext::AutomaticRetainedBytes(claim, 4) == (10u << 20),
          "a share without a store is ignored");
   claim.expert_cache.store = store;
-  Expect(gufo::ext::AutomaticRetainedBytes(claim, 1) == (1u << 20) &&
-             gufo::ext::AutomaticRetainedBytes(claim, 3) == (3u << 20),
+  Expect(bainova::ext::AutomaticRetainedBytes(claim, 1) == (1u << 20) &&
+             bainova::ext::AutomaticRetainedBytes(claim, 3) == (3u << 20),
          "the share scales with the sessions");
-  Expect(gufo::ext::AutomaticRetainedBytes(claim, 16) == (10u << 20),
+  Expect(bainova::ext::AutomaticRetainedBytes(claim, 16) == (10u << 20),
          "the share never raises the measured budget");
   claim.expert_cache.prompt_cache_share_per_session_bytes.reset();
-  Expect(gufo::ext::AutomaticRetainedBytes(claim, 2) == (10u << 20),
+  Expect(bainova::ext::AutomaticRetainedBytes(claim, 2) == (10u << 20),
          "a store without a share keeps the automatic budget");
 }
 

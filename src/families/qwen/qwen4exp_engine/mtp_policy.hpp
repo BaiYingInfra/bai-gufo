@@ -1,5 +1,5 @@
-#ifndef GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_MTP_POLICY_HPP_
-#define GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_MTP_POLICY_HPP_
+#ifndef BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_MTP_POLICY_HPP_
+#define BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_MTP_POLICY_HPP_
 
 #include <algorithm>
 #include <array>
@@ -10,7 +10,7 @@
 
 #include "src/families/qwen/qwen4exp_engine/mtp_costs.hpp"
 
-namespace gufo::models::qwen4exp {
+namespace bainova::models::qwen4exp {
 
 inline constexpr std::uint32_t kMaxMtpDraftTokens = 7;
 /// A chain ends after its first proposal below its gate: the head's
@@ -340,6 +340,6 @@ private:
   unsigned stable_cycles_{0};
 };
 
-}  // namespace gufo::models::qwen4exp
+}  // namespace bainova::models::qwen4exp
 
-#endif  // GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_MTP_POLICY_HPP_
+#endif  // BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_MTP_POLICY_HPP_

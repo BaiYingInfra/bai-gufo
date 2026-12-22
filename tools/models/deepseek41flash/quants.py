@@ -1,7 +1,7 @@
 """GGUF dequantization for the DeepSeek V4.1 Flash CPU oracle.
 
 Covers every storage type in the ISTA GSQ-RCO and Unsloth Dynamic builds and the
-Engram table: F32, F16, BF16, Q8_0, Q5_K and Q6_K come from ``tools/gufo/gguf.py``;
+Engram table: F32, F16, BF16, Q8_0, Q5_K and Q6_K come from ``tools/bainova/gguf.py``;
 this module adds IQ1_S, IQ1_M, IQ2_XXS, IQ2_XS, IQ2_S, IQ3_XXS, Q2_K and IQ4_NL, MXFP4
 for the DSpark drafter's experts and MXFP8 for unsloth's Engram tables. Codebooks are format constants, read
 from the vendored ggml header so the oracle and the kernels agree on the format
@@ -19,8 +19,8 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools"))
 
-from gufo.gguf import DEQUANT as BASE_DEQUANT  # noqa: E402
-from gufo.gguf import GGML_TYPE_BLOCK as BASE_BLOCK  # noqa: E402
+from bainova.gguf import DEQUANT as BASE_DEQUANT  # noqa: E402
+from bainova.gguf import GGML_TYPE_BLOCK as BASE_BLOCK  # noqa: E402
 
 GGML_COMMON = ROOT / "src/models/deepseek41flash/kernels/rocm/mmq/ggml-common.h"
 QK_K = 256

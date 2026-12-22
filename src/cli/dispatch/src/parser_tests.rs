@@ -5,7 +5,7 @@ fn float(text: &[u8]) -> Option<f32> {
 }
 
 fn parser() -> (Parser, [usize; 7]) {
-    let mut parser = Parser::new(b"gufo test", b"A test command.");
+    let mut parser = Parser::new(b"bainova test", b"A test command.");
     let model = parser.add(b"-m", b"--model", b"PATH", b"Model path", b"Model", Kind::Bytes);
     let count =
         parser.add(b"-n", b"--count", b"N", b"Count (default: 1)", b"Model", Kind::Unsigned);
@@ -93,7 +93,7 @@ fn errors_are_clap_messages() {
             "{rejected}"
         );
     }
-    assert!(error(&["--bogus"]).contains("Usage: gufo test [OPTIONS] [ARGS]..."));
+    assert!(error(&["--bogus"]).contains("Usage: bainova test [OPTIONS] [ARGS]..."));
     // The first error in argument order wins: a bad value before an
     // unknown argument is the one reported.
     assert!(error(&["--top-k", "x", "--bogus"]).contains("'--top-k <K>': not a 32-bit integer"));
@@ -104,7 +104,7 @@ fn errors_are_clap_messages() {
 
 #[test]
 fn custom_checks_report_their_message() {
-    let mut parser = Parser::new(b"gufo test", b"");
+    let mut parser = Parser::new(b"bainova test", b"");
     let model = parser.add(b"-m", b"--mode", b"MODE", b"Mode", b"", Kind::Custom);
     let args: Vec<&[u8]> = vec![b"-m", b"good", b"-m", b"bad"];
     let error = parser
@@ -122,7 +122,7 @@ fn help_lists_groups_in_order() {
     let (parser, _) = parser();
     let help = String::from_utf8(parser.help()).unwrap();
     assert!(
-        help.starts_with("A test command.\n\nUsage: gufo test [OPTIONS] [ARGS]...\n"),
+        help.starts_with("A test command.\n\nUsage: bainova test [OPTIONS] [ARGS]...\n"),
         "{help}"
     );
     let model = help.find("Model:\n").unwrap();

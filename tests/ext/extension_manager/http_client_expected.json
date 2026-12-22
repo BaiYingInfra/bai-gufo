@@ -8,12 +8,12 @@
  },
  "fetch big.bin": {
   "requests": [
-   "C GET /cdn/big.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"gufo-model\"]]",
-   "C GET /cdn/big.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=0-1048575\"], [\"user-agent\", \"gufo-model\"]]",
-   "C GET /cdn/big.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=1048576-2097151\"], [\"user-agent\", \"gufo-model\"]]",
-   "C GET /cdn/big.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=2097152-2621439\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /hop/big.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /owner/repo/resolve/0123456789abcdef0123456789abcdef01234567/big.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"gufo-model\"]]"
+   "C GET /cdn/big.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"bainova-model\"]]",
+   "C GET /cdn/big.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=0-1048575\"], [\"user-agent\", \"bainova-model\"]]",
+   "C GET /cdn/big.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=1048576-2097151\"], [\"user-agent\", \"bainova-model\"]]",
+   "C GET /cdn/big.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=2097152-2621439\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /hop/big.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /owner/repo/resolve/0123456789abcdef0123456789abcdef01234567/big.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"bainova-model\"]]"
   ],
   "result": {
    "blobs": [
@@ -24,15 +24,15 @@
  },
  "fetch corrupt.bin": {
   "requests": [
-   "C GET /cdn/corrupt.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"gufo-model\"]]",
-   "C GET /cdn/corrupt.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=0-1048575\"], [\"user-agent\", \"gufo-model\"]]",
-   "C GET /cdn/corrupt.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=0-1048575\"], [\"user-agent\", \"gufo-model\"]]",
-   "C GET /cdn/corrupt.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=1048576-2097151\"], [\"user-agent\", \"gufo-model\"]]",
-   "C GET /cdn/corrupt.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=1048576-2097151\"], [\"user-agent\", \"gufo-model\"]]",
-   "C GET /cdn/corrupt.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=2097152-2621439\"], [\"user-agent\", \"gufo-model\"]]",
-   "C GET /cdn/corrupt.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=2097152-2621439\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /hop/corrupt.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /owner/repo/resolve/0123456789abcdef0123456789abcdef01234567/corrupt.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"gufo-model\"]]"
+   "C GET /cdn/corrupt.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"bainova-model\"]]",
+   "C GET /cdn/corrupt.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=0-1048575\"], [\"user-agent\", \"bainova-model\"]]",
+   "C GET /cdn/corrupt.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=0-1048575\"], [\"user-agent\", \"bainova-model\"]]",
+   "C GET /cdn/corrupt.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=1048576-2097151\"], [\"user-agent\", \"bainova-model\"]]",
+   "C GET /cdn/corrupt.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=1048576-2097151\"], [\"user-agent\", \"bainova-model\"]]",
+   "C GET /cdn/corrupt.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=2097152-2621439\"], [\"user-agent\", \"bainova-model\"]]",
+   "C GET /cdn/corrupt.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=2097152-2621439\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /hop/corrupt.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /owner/repo/resolve/0123456789abcdef0123456789abcdef01234567/corrupt.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"bainova-model\"]]"
   ],
   "result": {
    "blobs": [
@@ -43,17 +43,17 @@
  },
  "fetch expired.bin": {
   "requests": [
-   "C GET /cdn/expired.bin?X-Sig=a%2Fb%2F+c|{}&e=+x&n=1 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"gufo-model\"]]",
-   "C GET /cdn/expired.bin?X-Sig=a%2Fb%2F+c|{}&e=+x&n=1 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=0-1048575\"], [\"user-agent\", \"gufo-model\"]]",
-   "C GET /cdn/expired.bin?X-Sig=a%2Fb%2F+c|{}&e=+x&n=1 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=1048576-2097151\"], [\"user-agent\", \"gufo-model\"]]",
-   "C GET /cdn/expired.bin?X-Sig=a%2Fb%2F+c|{}&e=+x&n=1 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=2097152-2621439\"], [\"user-agent\", \"gufo-model\"]]",
-   "C GET /cdn/expired.bin?X-Sig=a%2Fb%2F+c|{}&e=+x&n=2 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"gufo-model\"]]",
-   "C GET /cdn/expired.bin?X-Sig=a%2Fb%2F+c|{}&e=+x&n=2 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=1048576-2097151\"], [\"user-agent\", \"gufo-model\"]]",
-   "C GET /cdn/expired.bin?X-Sig=a%2Fb%2F+c|{}&e=+x&n=2 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=2097152-2621439\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /hop/expired.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /hop/expired.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /owner/repo/resolve/0123456789abcdef0123456789abcdef01234567/expired.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /owner/repo/resolve/0123456789abcdef0123456789abcdef01234567/expired.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"gufo-model\"]]"
+   "C GET /cdn/expired.bin?X-Sig=a%2Fb%2F+c|{}&e=+x&n=1 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"bainova-model\"]]",
+   "C GET /cdn/expired.bin?X-Sig=a%2Fb%2F+c|{}&e=+x&n=1 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=0-1048575\"], [\"user-agent\", \"bainova-model\"]]",
+   "C GET /cdn/expired.bin?X-Sig=a%2Fb%2F+c|{}&e=+x&n=1 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=1048576-2097151\"], [\"user-agent\", \"bainova-model\"]]",
+   "C GET /cdn/expired.bin?X-Sig=a%2Fb%2F+c|{}&e=+x&n=1 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=2097152-2621439\"], [\"user-agent\", \"bainova-model\"]]",
+   "C GET /cdn/expired.bin?X-Sig=a%2Fb%2F+c|{}&e=+x&n=2 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"bainova-model\"]]",
+   "C GET /cdn/expired.bin?X-Sig=a%2Fb%2F+c|{}&e=+x&n=2 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=1048576-2097151\"], [\"user-agent\", \"bainova-model\"]]",
+   "C GET /cdn/expired.bin?X-Sig=a%2Fb%2F+c|{}&e=+x&n=2 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=2097152-2621439\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /hop/expired.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /hop/expired.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /owner/repo/resolve/0123456789abcdef0123456789abcdef01234567/expired.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /owner/repo/resolve/0123456789abcdef0123456789abcdef01234567/expired.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"bainova-model\"]]"
   ],
   "result": {
    "blobs": [
@@ -64,7 +64,7 @@
  },
  "fetch gated.bin": {
   "requests": [
-   "E GET /owner/repo/resolve/0123456789abcdef0123456789abcdef01234567/gated.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-99\"], [\"user-agent\", \"gufo-model\"]]"
+   "E GET /owner/repo/resolve/0123456789abcdef0123456789abcdef01234567/gated.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-99\"], [\"user-agent\", \"bainova-model\"]]"
   ],
   "result": {
    "error": "owner/repo@0123456789ab gated.bin: access denied (HTTP 401). Accept the model's terms on Hugging Face and set HF_TOKEN.",
@@ -73,16 +73,16 @@
  },
  "fetch gone.bin": {
   "requests": [
-   "C GET /cdn/gone.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"gufo-model\"]]",
-   "C GET /cdn/gone.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"gufo-model\"]]",
-   "C GET /cdn/gone.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=0-1048575\"], [\"user-agent\", \"gufo-model\"]]",
-   "C GET /cdn/gone.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=1048576-2097151\"], [\"user-agent\", \"gufo-model\"]]",
-   "C GET /cdn/gone.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=1048576-2097151\"], [\"user-agent\", \"gufo-model\"]]",
-   "C GET /cdn/gone.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=2097152-2621439\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /hop/gone.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /hop/gone.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /owner/repo/resolve/0123456789abcdef0123456789abcdef01234567/gone.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /owner/repo/resolve/0123456789abcdef0123456789abcdef01234567/gone.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"gufo-model\"]]"
+   "C GET /cdn/gone.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"bainova-model\"]]",
+   "C GET /cdn/gone.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"bainova-model\"]]",
+   "C GET /cdn/gone.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=0-1048575\"], [\"user-agent\", \"bainova-model\"]]",
+   "C GET /cdn/gone.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=1048576-2097151\"], [\"user-agent\", \"bainova-model\"]]",
+   "C GET /cdn/gone.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=1048576-2097151\"], [\"user-agent\", \"bainova-model\"]]",
+   "C GET /cdn/gone.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=2097152-2621439\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /hop/gone.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /hop/gone.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /owner/repo/resolve/0123456789abcdef0123456789abcdef01234567/gone.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /owner/repo/resolve/0123456789abcdef0123456789abcdef01234567/gone.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"bainova-model\"]]"
   ],
   "result": {
    "blobs": [
@@ -93,14 +93,14 @@
  },
  "fetch http endpoint through http_proxy": {
   "requests": [
-   "C GET /cdn/big.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"gufo-model\"]]",
-   "C GET /cdn/big.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=0-1048575\"], [\"user-agent\", \"gufo-model\"]]",
-   "C GET /cdn/big.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=1048576-2097151\"], [\"user-agent\", \"gufo-model\"]]",
-   "C GET /cdn/big.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=2097152-2621439\"], [\"user-agent\", \"gufo-model\"]]",
-   "P GET http://127.0.0.1:{W}/hop/big.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{W}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"gufo-model\"]]",
-   "P GET http://127.0.0.1:{W}/owner/repo/resolve/0123456789abcdef0123456789abcdef01234567/big.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{W}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"gufo-model\"]]",
-   "W GET /hop/big.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{W}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"gufo-model\"]]",
-   "W GET /owner/repo/resolve/0123456789abcdef0123456789abcdef01234567/big.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{W}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"gufo-model\"]]"
+   "C GET /cdn/big.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"bainova-model\"]]",
+   "C GET /cdn/big.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=0-1048575\"], [\"user-agent\", \"bainova-model\"]]",
+   "C GET /cdn/big.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=1048576-2097151\"], [\"user-agent\", \"bainova-model\"]]",
+   "C GET /cdn/big.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=2097152-2621439\"], [\"user-agent\", \"bainova-model\"]]",
+   "P GET http://127.0.0.1:{W}/hop/big.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{W}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"bainova-model\"]]",
+   "P GET http://127.0.0.1:{W}/owner/repo/resolve/0123456789abcdef0123456789abcdef01234567/big.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{W}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"bainova-model\"]]",
+   "W GET /hop/big.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{W}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"bainova-model\"]]",
+   "W GET /owner/repo/resolve/0123456789abcdef0123456789abcdef01234567/big.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{W}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"bainova-model\"]]"
   ],
   "result": {
    "blobs": [
@@ -111,7 +111,7 @@
  },
  "fetch missing": {
   "requests": [
-   "E GET /owner/repo/resolve/0123456789abcdef0123456789abcdef01234567/missing.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"gufo-model\"]]"
+   "E GET /owner/repo/resolve/0123456789abcdef0123456789abcdef01234567/missing.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"bainova-model\"]]"
   ],
   "result": {
    "error": "owner/repo@0123456789ab missing.bin: not found at the pinned revision (HTTP 404)",
@@ -120,12 +120,12 @@
  },
  "fetch nope.bin": {
   "requests": [
-   "C GET /cdn/nope.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"gufo-model\"]]",
-   "C GET /cdn/nope.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=0-1048575\"], [\"user-agent\", \"gufo-model\"]]",
-   "C GET /cdn/nope.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=1048576-2097151\"], [\"user-agent\", \"gufo-model\"]]",
-   "C GET /cdn/nope.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=2097152-2621439\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /hop/nope.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /owner/repo/resolve/0123456789abcdef0123456789abcdef01234567/nope.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"gufo-model\"]]"
+   "C GET /cdn/nope.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"bainova-model\"]]",
+   "C GET /cdn/nope.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=0-1048575\"], [\"user-agent\", \"bainova-model\"]]",
+   "C GET /cdn/nope.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=1048576-2097151\"], [\"user-agent\", \"bainova-model\"]]",
+   "C GET /cdn/nope.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=2097152-2621439\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /hop/nope.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /owner/repo/resolve/0123456789abcdef0123456789abcdef01234567/nope.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"bainova-model\"]]"
   ],
   "result": {
    "error": "owner/repo@0123456789ab nope.bin: HTTP 416",
@@ -134,13 +134,13 @@
  },
  "fetch short.bin": {
   "requests": [
-   "C GET /cdn/short.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"gufo-model\"]]",
-   "C GET /cdn/short.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=0-1048575\"], [\"user-agent\", \"gufo-model\"]]",
-   "C GET /cdn/short.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=1048576-2097151\"], [\"user-agent\", \"gufo-model\"]]",
-   "C GET /cdn/short.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=2097152-2621439\"], [\"user-agent\", \"gufo-model\"]]",
-   "C GET /cdn/short.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=524288-1048575\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /hop/short.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /owner/repo/resolve/0123456789abcdef0123456789abcdef01234567/short.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"gufo-model\"]]"
+   "C GET /cdn/short.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"bainova-model\"]]",
+   "C GET /cdn/short.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=0-1048575\"], [\"user-agent\", \"bainova-model\"]]",
+   "C GET /cdn/short.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=1048576-2097151\"], [\"user-agent\", \"bainova-model\"]]",
+   "C GET /cdn/short.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=2097152-2621439\"], [\"user-agent\", \"bainova-model\"]]",
+   "C GET /cdn/short.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=524288-1048575\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /hop/short.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /owner/repo/resolve/0123456789abcdef0123456789abcdef01234567/short.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"bainova-model\"]]"
   ],
   "result": {
    "blobs": [
@@ -151,9 +151,9 @@
  },
  "fetch small.bin": {
   "requests": [
-   "C GET /cdn/small.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=0-999\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /hop/small.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-999\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /owner/repo/resolve/0123456789abcdef0123456789abcdef01234567/small.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-999\"], [\"user-agent\", \"gufo-model\"]]"
+   "C GET /cdn/small.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=0-999\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /hop/small.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-999\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /owner/repo/resolve/0123456789abcdef0123456789abcdef01234567/small.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-999\"], [\"user-agent\", \"bainova-model\"]]"
   ],
   "result": {
    "blobs": [
@@ -164,13 +164,13 @@
  },
  "fetch whole.bin": {
   "requests": [
-   "C GET /cdn/whole.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"gufo-model\"]]",
-   "C GET /cdn/whole.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=0-1048575\"], [\"user-agent\", \"gufo-model\"]]",
-   "C GET /cdn/whole.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=0-1048575\"], [\"user-agent\", \"gufo-model\"]]",
-   "C GET /cdn/whole.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=1048576-2097151\"], [\"user-agent\", \"gufo-model\"]]",
-   "C GET /cdn/whole.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=2097152-2621439\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /hop/whole.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /owner/repo/resolve/0123456789abcdef0123456789abcdef01234567/whole.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"gufo-model\"]]"
+   "C GET /cdn/whole.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"bainova-model\"]]",
+   "C GET /cdn/whole.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=0-1048575\"], [\"user-agent\", \"bainova-model\"]]",
+   "C GET /cdn/whole.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=0-1048575\"], [\"user-agent\", \"bainova-model\"]]",
+   "C GET /cdn/whole.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=1048576-2097151\"], [\"user-agent\", \"bainova-model\"]]",
+   "C GET /cdn/whole.bin?X-Sig=a%2Fb%2F+c|{}&e=+x HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"range\", \"bytes=2097152-2621439\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /hop/whole.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /owner/repo/resolve/0123456789abcdef0123456789abcdef01234567/whole.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"bainova-model\"]]"
   ],
   "result": {
    "blobs": [
@@ -181,7 +181,7 @@
  },
  "fetch wrongsize.bin": {
   "requests": [
-   "E GET /owner/repo/resolve/0123456789abcdef0123456789abcdef01234567/wrongsize.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"gufo-model\"]]"
+   "E GET /owner/repo/resolve/0123456789abcdef0123456789abcdef01234567/wrongsize.bin HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"range\", \"bytes=0-0\"], [\"user-agent\", \"bainova-model\"]]"
   ],
   "result": {
    "error": "owner/repo@0123456789ab wrongsize.bin: unexpected response is 3145729 bytes; the lock says 3145728",
@@ -190,37 +190,37 @@
  },
  "get 30 redirects": {
   "requests": [
-   "E GET /api/hop/0 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/1 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/10 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/11 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/12 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/13 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/14 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/15 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/16 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/17 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/18 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/19 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/2 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/20 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/21 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/22 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/23 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/24 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/25 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/26 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/27 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/28 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/29 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/3 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/30 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/4 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/5 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/6 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/7 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/8 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/9 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]"
+   "E GET /api/hop/0 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/1 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/10 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/11 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/12 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/13 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/14 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/15 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/16 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/17 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/18 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/19 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/2 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/20 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/21 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/22 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/23 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/24 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/25 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/26 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/27 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/28 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/29 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/3 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/30 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/4 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/5 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/6 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/7 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/8 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/9 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]"
   ],
   "result": {
    "body_length": 2,
@@ -230,37 +230,37 @@
  },
  "get 31 redirects": {
   "requests": [
-   "E GET /api/hop/1 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/10 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/11 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/12 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/13 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/14 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/15 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/16 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/17 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/18 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/19 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/2 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/20 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/21 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/22 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/23 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/24 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/25 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/26 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/27 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/28 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/29 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/3 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/30 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/31 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/4 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/5 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/6 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/7 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/8 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/9 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]"
+   "E GET /api/hop/1 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/10 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/11 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/12 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/13 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/14 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/15 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/16 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/17 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/18 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/19 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/2 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/20 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/21 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/22 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/23 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/24 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/25 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/26 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/27 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/28 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/29 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/3 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/30 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/31 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/4 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/5 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/6 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/7 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/8 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/9 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]"
   ],
   "result": {
    "error": "cannot read https://127.0.0.1:{E}/api/hop/31: Maximum (30) redirects followed",
@@ -269,7 +269,7 @@
  },
  "get 404": {
   "requests": [
-   "E GET /api/404 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]"
+   "E GET /api/404 HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]"
   ],
   "result": {
    "error": "cannot read https://127.0.0.1:{E}/api/404: HTTP 404",
@@ -278,7 +278,7 @@
  },
  "get NO_PROXY": {
   "requests": [
-   "E GET /api/ok HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]"
+   "E GET /api/ok HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]"
   ],
   "result": {
    "body_length": 11,
@@ -288,8 +288,8 @@
  },
  "get http endpoint downgrade": {
   "requests": [
-   "E GET /api/downgrade HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "W GET /api/ok HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{W}\"], [\"user-agent\", \"gufo-model\"]]"
+   "E GET /api/downgrade HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "W GET /api/ok HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{W}\"], [\"user-agent\", \"bainova-model\"]]"
   ],
   "result": {
    "body_length": 11,
@@ -299,8 +299,8 @@
  },
  "get http endpoint upgrade": {
   "requests": [
-   "E GET /api/ok HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "W GET /api/upgrade HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{W}\"], [\"user-agent\", \"gufo-model\"]]"
+   "E GET /api/ok HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "W GET /api/upgrade HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{W}\"], [\"user-agent\", \"bainova-model\"]]"
   ],
   "result": {
    "body_length": 11,
@@ -310,8 +310,8 @@
  },
  "get http_proxy": {
   "requests": [
-   "P GET http://127.0.0.1:{W}/api/ok HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{W}\"], [\"user-agent\", \"gufo-model\"]]",
-   "W GET /api/ok HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{W}\"], [\"user-agent\", \"gufo-model\"]]"
+   "P GET http://127.0.0.1:{W}/api/ok HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{W}\"], [\"user-agent\", \"bainova-model\"]]",
+   "W GET /api/ok HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{W}\"], [\"user-agent\", \"bainova-model\"]]"
   ],
   "result": {
    "body_length": 11,
@@ -321,7 +321,7 @@
  },
  "get https downgrade": {
   "requests": [
-   "E GET /api/downgrade HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]"
+   "E GET /api/downgrade HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]"
   ],
   "result": {
    "error": "cannot read https://127.0.0.1:{E}/api/downgrade: Protocol ?http? is disabled (in redirect)",
@@ -330,8 +330,8 @@
  },
  "get https_proxy": {
   "requests": [
-   "E GET /api/ok HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "P CONNECT 127.0.0.1:{E} HTTP/1.1 [[\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]"
+   "E GET /api/ok HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "P CONNECT 127.0.0.1:{E} HTTP/1.1 [[\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]"
   ],
   "result": {
    "body_length": 11,
@@ -341,7 +341,7 @@
  },
  "get limit": {
   "requests": [
-   "E GET /api/big HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]"
+   "E GET /api/big HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]"
   ],
   "result": {
    "error": "cannot read https://127.0.0.1:{E}/api/big: Failure writing output to destination, passed 2000 returned 0",
@@ -350,10 +350,10 @@
  },
  "get relative hops": {
   "requests": [
-   "E GET /api/hop/0 HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/1 HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/2 HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/hop/3 HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]"
+   "E GET /api/hop/0 HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/1 HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/2 HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/hop/3 HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]"
   ],
   "result": {
    "body_length": 2,
@@ -363,7 +363,7 @@
  },
  "get token": {
   "requests": [
-   "E GET /api/ok HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]"
+   "E GET /api/ok HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]"
   ],
   "result": {
    "body_length": 11,
@@ -373,9 +373,9 @@
  },
  "get token leaves and returns": {
   "requests": [
-   "C GET /api/back HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/away HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]",
-   "E GET /api/ok HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"gufo-model\"]]"
+   "C GET /api/back HTTP/1.1 [[\"accept\", \"*/*\"], [\"host\", \"localhost:{C}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/away HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]",
+   "E GET /api/ok HTTP/1.1 [[\"accept\", \"*/*\"], [\"authorization\", \"Bearer hf_fixture_token\"], [\"host\", \"127.0.0.1:{E}\"], [\"user-agent\", \"bainova-model\"]]"
   ],
   "result": {
    "body_length": 11,

@@ -43,13 +43,13 @@ class StampVersionTest(unittest.TestCase):
             # Any DLL serves; python3.dll ships beside every Windows Python.
             library = Path(tmp) / "q8gemm_dispatch.dll"
             shutil.copyfile(Path(sys.base_prefix) / "python3.dll", library)
-            stamp_version.stamp(library, "0.42.1", "Gufo NPU dispatch library (q8gemm_dispatch)")
+            stamp_version.stamp(library, "0.42.1", "Bainova NPU dispatch library (q8gemm_dispatch)")
             self.assertEqual(version_strings(library), {
-                "CompanyName": "gufo contributors",
-                "FileDescription": "Gufo NPU dispatch library (q8gemm_dispatch)",
+                "CompanyName": "bainova contributors",
+                "FileDescription": "Bainova NPU dispatch library (q8gemm_dispatch)",
                 "FileVersion": "0.42.1",
                 "OriginalFilename": "q8gemm_dispatch.dll",
-                "ProductName": "Gufo",
+                "ProductName": "Bainova",
                 "ProductVersion": "0.42.1",
                 "raw": (42, 1 << 16),
             })

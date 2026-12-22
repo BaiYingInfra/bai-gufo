@@ -1,5 +1,5 @@
-#ifndef GUFO_CORE_GGUF_READER_HPP_
-#define GUFO_CORE_GGUF_READER_HPP_
+#ifndef BAINOVA_CORE_GGUF_READER_HPP_
+#define BAINOVA_CORE_GGUF_READER_HPP_
 
 #include <algorithm>
 #include <cstddef>
@@ -17,7 +17,7 @@
 
 #include "src/platform/os/mapped_file.hpp"
 
-namespace gufo::core {
+namespace bainova::core {
 
 /// GGML tensor types used by supported model artifacts.
 enum class GgmlType : std::uint16_t {
@@ -335,6 +335,6 @@ private:
   std::vector<std::unique_ptr<GgufReader>> shards_;
 };
 
-}  // namespace gufo::core
+}  // namespace bainova::core
 
-#endif  // GUFO_CORE_GGUF_READER_HPP_
+#endif  // BAINOVA_CORE_GGUF_READER_HPP_

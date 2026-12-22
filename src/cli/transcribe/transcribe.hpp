@@ -1,16 +1,16 @@
-#ifndef GUFO_CLI_TRANSCRIBE_HPP_
-#define GUFO_CLI_TRANSCRIBE_HPP_
+#ifndef BAINOVA_CLI_TRANSCRIBE_HPP_
+#define BAINOVA_CLI_TRANSCRIBE_HPP_
 
 #include <cstddef>
 #include <filesystem>
 #include <string>
 #include <vector>
 
-#include "gufo/ext/registry.hpp"
+#include "bainova/ext/registry.hpp"
 
-namespace gufo::cli {
+namespace bainova::cli {
 
-/// `gufo transcribe` after its command line was read (src/cli/dispatch).
+/// `bainova transcribe` after its command line was read (src/cli/dispatch).
 struct TranscribeRequest {
   std::filesystem::path model;
   std::filesystem::path mmproj;
@@ -32,6 +32,6 @@ struct TranscribeRequest {
 [[nodiscard]] int RunTranscribe(const ext::Registry& registry,
                                 TranscribeRequest arguments);
 
-}  // namespace gufo::cli
+}  // namespace bainova::cli
 
-#endif  // GUFO_CLI_TRANSCRIBE_HPP_
+#endif  // BAINOVA_CLI_TRANSCRIBE_HPP_

@@ -8,7 +8,7 @@
 #include <string_view>
 #include <utility>
 
-#include "gufo/ext/options.hpp"
+#include "bainova/ext/options.hpp"
 #include "src/platform/os/shutdown_signal.hpp"
 #include "src/runtime/diagnostics/gpu_queues.hpp"
 #include "src/runtime/logging/logging.hpp"
@@ -25,7 +25,7 @@
 #include "src/serving/vision/image_service.hpp"
 #include "src/serving/vision/video_jobs/cpp/video_jobs.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 namespace {
 
 // One launcher per modality; each lives with its serving context.
@@ -212,4 +212,4 @@ ServeResult RunServer(const ext::Registry& registry, ServeConfig config) {
   return context.Serve();
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server

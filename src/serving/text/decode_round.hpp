@@ -6,7 +6,7 @@
 #include <stdexcept>
 #include <vector>
 
-namespace gufo::server::detail {
+namespace bainova::server::detail {
 
 // Remove cancelled rows without moving the boundary between unserved rows
 // and their successors. A yielded pass polls only its outstanding prefix.
@@ -66,4 +66,4 @@ void TakeCompatibleDecoders(std::deque<Row>& rows, std::size_t& remaining,
   if (unserved)
     remaining -= batch.size();
 }
-}  // namespace gufo::server::detail
+}  // namespace bainova::server::detail

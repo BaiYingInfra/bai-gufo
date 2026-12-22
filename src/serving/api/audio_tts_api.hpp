@@ -1,14 +1,14 @@
-#ifndef GUFO_SERVER_AUDIO_TTS_API_HPP_
-#define GUFO_SERVER_AUDIO_TTS_API_HPP_
+#ifndef BAINOVA_SERVER_AUDIO_TTS_API_HPP_
+#define BAINOVA_SERVER_AUDIO_TTS_API_HPP_
 
 #include <string_view>
 
 #include "src/serving/api/api_routes.hpp"
 #include "src/serving/audio/tts_service.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
-inline constexpr std::string_view kAudioTtsApiSchema = "gufo.audio-tts-api.v1";
+inline constexpr std::string_view kAudioTtsApiSchema = "bainova.audio-tts-api.v1";
 
 [[nodiscard]] bool IsAudioTtsApiPath(std::string_view path) noexcept;
 [[nodiscard]] HttpResponse HandleAudioTtsApiRequest(const HttpRequest& request,
@@ -16,6 +16,6 @@ inline constexpr std::string_view kAudioTtsApiSchema = "gufo.audio-tts-api.v1";
 [[nodiscard]] HttpResponse ValidateAudioTtsRequest(const HttpRequest& request,
                                                    TtsService& service);
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 
-#endif  // GUFO_SERVER_AUDIO_TTS_API_HPP_
+#endif  // BAINOVA_SERVER_AUDIO_TTS_API_HPP_

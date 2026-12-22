@@ -6,7 +6,7 @@ use crate::args::schema::{accepts, resolve};
 use crate::args::{Argument, Call};
 use crate::config::{Error, Host, Markup, ScannedArgument, Tool};
 use crate::text::{trim, try_parse_json, utf8};
-use gufo_json::Value;
+use bainova_json::Value;
 
 /// The schema root and declared properties of the tool `name`, if any.
 fn declared<'a>(tools: &'a [Tool], name: &[u8]) -> Option<(&'a Value, &'a Value)> {

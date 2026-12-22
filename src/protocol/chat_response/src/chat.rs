@@ -2,7 +2,7 @@
 
 use std::fmt::Write;
 
-use gufo_json::{Object, Value};
+use bainova_json::{Object, Value};
 
 use crate::format::{
     SSE_DONE, dump_json, num_i64, num_usize, parse_json, push_json_escaped, push_member, sse_frame,

@@ -10,7 +10,7 @@ use crate::config::{Config, Error, Host, Mode};
 use crate::events::{Event, Sink, Span};
 use crate::quote::QuoteTracker;
 use crate::text::offset_in;
-use gufo_json::Numbers;
+use bainova_json::Numbers;
 
 /// A parsed response (`ParsedGeneration`).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

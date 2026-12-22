@@ -19,7 +19,7 @@
 #include "src/runtime/hip/state_shared_page.hpp"
 #include "src/runtime/mem/remap_barrier.hpp"
 
-namespace gufo::mem {
+namespace bainova::mem {
 namespace {
 
 bool SupportsDemandMapping(int device, const hipMemAllocationProp& prop) {
@@ -1327,4 +1327,4 @@ void PagePool::Run() {
   idle_.notify_all();
 }
 
-}  // namespace gufo::mem
+}  // namespace bainova::mem

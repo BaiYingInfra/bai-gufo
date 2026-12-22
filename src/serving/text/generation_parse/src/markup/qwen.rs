@@ -7,7 +7,7 @@ use crate::args::{Argument, Call};
 use crate::config::{Error, Host, QwenParameter, Tool};
 use crate::quote::QuoteTracker;
 use crate::text::{NPOS, find, trim, try_parse_json, utf8};
-use gufo_json::{Numbers, Value, dump};
+use bainova_json::{Numbers, Value, dump};
 
 /// The schema's exact key. A declared key with surrounding spaces is
 /// preserved; otherwise the spelled name is trimmed, as llama.cpp's mapper

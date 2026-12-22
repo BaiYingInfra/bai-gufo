@@ -11,14 +11,14 @@
 #include <cerrno>
 #include <chrono>
 #include <cstring>
-#include <gufo/ext/experimental/ggml_dequant.hpp>
-#include <gufo/ext/platform/fs.hpp>
-#include <gufo/ext/platform/mapped_file.hpp>
+#include <bainova/ext/experimental/ggml_dequant.hpp>
+#include <bainova/ext/platform/fs.hpp>
+#include <bainova/ext/platform/mapped_file.hpp>
 #include <limits>
 #include <stdexcept>
 #include <system_error>
 
-namespace gufo::models::qwen4exp {
+namespace bainova::models::qwen4exp {
 namespace {
 
 constexpr std::size_t kPage = 4096;
@@ -221,9 +221,9 @@ void NgramTable::DecodeRow(const std::uint8_t* src, float* dst,
     return;
   }
   if (type_ == core::GgmlType::kIQ4_NL) {
-    gufo::quant::DequantizeIQ4_NL(src, dst, row_dim_);
+    bainova::quant::DequantizeIQ4_NL(src, dst, row_dim_);
   } else if (type_ == core::GgmlType::kQ8_0) {
-    gufo::quant::DequantizeQ8_0(src, dst, row_dim_);
+    bainova::quant::DequantizeQ8_0(src, dst, row_dim_);
   } else {
 #if defined(__GNUC__) && defined(__x86_64__)
     static const bool has_avx512f = __builtin_cpu_supports("avx512f");
@@ -502,4 +502,4 @@ bool NgramTable::WaitRead() {
   return !failed_;
 }
 
-}  // namespace gufo::models::qwen4exp
+}  // namespace bainova::models::qwen4exp

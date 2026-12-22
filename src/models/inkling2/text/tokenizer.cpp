@@ -147,7 +147,7 @@ std::unique_ptr<Tokenizer> Tokenizer::CreateFromGguf(const std::string& path,
 }
 
 std::unique_ptr<Tokenizer> Tokenizer::CreateFromGguf(
-    const gufo::core::GgufReader& reader, std::string* error) {
+    const bainova::core::GgufReader& reader, std::string* error) {
   TokenizerData data;
   if (!ReadTokenizerData(reader, &data, error))
     return nullptr;

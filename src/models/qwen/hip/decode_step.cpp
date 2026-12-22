@@ -1,15 +1,15 @@
 #if defined(ENGINE_ENABLE_HIP)
 #include "src/models/qwen/hip/detail/decode_step.hpp"
 
-#include <gufo/ext/experimental/dispatch_telemetry.hpp>
-#include <gufo/ext/experimental/hip_utils.hpp>
+#include <bainova/ext/experimental/dispatch_telemetry.hpp>
+#include <bainova/ext/experimental/hip_utils.hpp>
 
 #include "src/families/qwen/hip_common/attention_policy.hpp"
 #include "src/families/qwen/kernels/ops.hpp"
 #include "src/models/qwen/hip/executor.hpp"
 #include "src/models/qwen/modules/modules.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 
 void EmitDecodeRouteTelemetry(const models::QwenModelWeights& weights,
                               const QwenExecutionPolicy& policy) {
@@ -78,7 +78,7 @@ void ExecuteDecodeStepImpl(QwenGpuArena& arena,
     const auto& layer = weights.layers[l];
     const auto route_plan = ResolveQwenLayerRoute(
         policy, QwenExecutionMode::kDecode, layer.is_full_attention);
-    const gufo::models::qwen::HipModuleContext module_ctx(
+    const bainova::models::qwen::HipModuleContext module_ctx(
         static_cast<void*>(arena.stream), l, pos);
 
     {
@@ -86,8 +86,8 @@ void ExecuteDecodeStepImpl(QwenGpuArena& arena,
       // kernel, same args, same arena slices (d_hidden in, d_normed out);
       // behavior identical to the former inline `LaunchRMSNorm` call.
       const auto norm_view =
-          gufo::models::qwen::MakeAttnNormView(layer, config);
-      gufo::models::qwen::NormForward(
+          bainova::models::qwen::MakeAttnNormView(layer, config);
+      bainova::models::qwen::NormForward(
           module_ctx, norm_view, decode_scratch.hidden, decode_scratch.normed);
     }
 
@@ -181,7 +181,7 @@ void ExecuteDecodeStepImpl(QwenGpuArena& arena,
       // Output projection, routed through the quant_gemm module (HIP
       // backend). Same kernel, same args, same arena slices (d_ssm_out in,
       // d_attn_out out); behavior-identical to the former inline `LaunchGEMV`.
-      gufo::models::qwen::QuantGemm(
+      bainova::models::qwen::QuantGemm(
           module_ctx, layer.attn_output, ssm_scratch.out.first(attention_size),
           hidden_size, attention_size, attention_scratch.output);
     } else {
@@ -217,7 +217,7 @@ void ExecuteDecodeStepImpl(QwenGpuArena& arena,
                 attention_scratch.output.data(), 1, arena.stream);
 
     {
-      gufo::models::qwen::ResidualAdd(module_ctx, decode_scratch.hidden,
+      bainova::models::qwen::ResidualAdd(module_ctx, decode_scratch.hidden,
                                       attention_scratch.output);
 
       {
@@ -235,8 +235,8 @@ void ExecuteDecodeStepImpl(QwenGpuArena& arena,
       // same down GEMV as the former inline calls; behavior identical. The
       // module reads the arena device spans (x = d_normed, act_scratch =
       // d_ffn_act, out = d_ffn_out) directly.
-      const auto ffn_view = gufo::models::qwen::MakeFfnView(layer, config);
-      gufo::models::qwen::FfnForward(
+      const auto ffn_view = bainova::models::qwen::MakeFfnView(layer, config);
+      bainova::models::qwen::FfnForward(
           module_ctx, ffn_view, decode_scratch.normed, ffn_scratch.activation,
           ffn_scratch.activation, ffn_scratch.activation, ffn_scratch.out);
     }
@@ -245,7 +245,7 @@ void ExecuteDecodeStepImpl(QwenGpuArena& arena,
                 ffn_scratch.out.data(), 1, arena.stream);
 
     // Residual Add
-    gufo::models::qwen::ResidualAdd(module_ctx, decode_scratch.hidden,
+    bainova::models::qwen::ResidualAdd(module_ctx, decode_scratch.hidden,
                                     ffn_scratch.out);
 
     if (const auto tap_index = arena.GetTargetLayerCaptureIndex(l);
@@ -302,5 +302,5 @@ void ExecuteAdaptedDecodeStep(QwenGpuArena& arena,
                               &lora);
 }
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 #endif  // defined(ENGINE_ENABLE_HIP)

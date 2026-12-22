@@ -7,7 +7,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
-#include <gufo/ext/platform/fs.hpp>
+#include <bainova/ext/platform/fs.hpp>
 #include <vector>
 
 #include "ds41_v41.h"
@@ -528,7 +528,7 @@ bool ds41_dspark_upload(ds41_dspark_model* m) {
   void* staging = nullptr;
   if (hipHostMalloc(&staging, kChunk) != hipSuccess)
     return false;
-  const gufo::platform::PlatformFile fd = m->file.shard_fd[0];
+  const bainova::platform::PlatformFile fd = m->file.shard_fd[0];
   bool ok = true;
   std::vector<uint16_t> half;
   std::vector<float> full;
@@ -547,7 +547,7 @@ bool ds41_dspark_upload(ds41_dspark_model* m) {
       for (uint32_t r0 = 0; ok && r0 < DS41_N_VOCAB; r0 += kRowChunk) {
         const uint32_t rows = std::min(kRowChunk, DS41_N_VOCAB - r0);
         const uint64_t bytes = (uint64_t)rows * kRowBytes;
-        ok = gufo::platform::ReadFileAt(
+        ok = bainova::platform::ReadFileAt(
                  fd, staging, bytes, at + (uint64_t)r0 * kRowBytes) == bytes &&
              hipMemcpy(tmp_dev, staging, bytes, hipMemcpyHostToDevice) ==
                  hipSuccess &&
@@ -566,7 +566,7 @@ bool ds41_dspark_upload(ds41_dspark_model* m) {
       half.resize(t->elements);
       full.resize(t->elements);
       ok =
-          gufo::platform::ReadFileAt(fd, half.data(), t->bytes, at) == t->bytes;
+          bainova::platform::ReadFileAt(fd, half.data(), t->bytes, at) == t->bytes;
       for (uint64_t j = 0; ok && j < t->elements; j++)
         full[j] = half_to_float(half[j]);
       ok = ok && hipMemcpy(out, full.data(), t->elements * sizeof(float),
@@ -575,13 +575,13 @@ bool ds41_dspark_upload(ds41_dspark_model* m) {
     } else {
       for (uint64_t done = 0; ok && done < t->bytes; done += kChunk) {
         const uint64_t bytes = std::min(kChunk, t->bytes - done);
-        ok = gufo::platform::ReadFileAt(fd, staging, bytes, at + done) ==
+        ok = bainova::platform::ReadFileAt(fd, staging, bytes, at + done) ==
                  bytes &&
              hipMemcpy(out + done, staging, bytes, hipMemcpyHostToDevice) ==
                  hipSuccess;
       }
     }
-    gufo::platform::Advise(fd, gufo::platform::AdviseHint::kDontNeed, at,
+    bainova::platform::Advise(fd, bainova::platform::AdviseHint::kDontNeed, at,
                            t->bytes);
     dst->p = out;
   }

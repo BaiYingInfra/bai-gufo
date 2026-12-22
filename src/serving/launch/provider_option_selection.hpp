@@ -1,15 +1,15 @@
-#ifndef GUFO_SERVING_LAUNCH_PROVIDER_OPTION_SELECTION_HPP_
-#define GUFO_SERVING_LAUNCH_PROVIDER_OPTION_SELECTION_HPP_
+#ifndef BAINOVA_SERVING_LAUNCH_PROVIDER_OPTION_SELECTION_HPP_
+#define BAINOVA_SERVING_LAUNCH_PROVIDER_OPTION_SELECTION_HPP_
 
 #include <algorithm>
 #include <stdexcept>
 #include <string>
 #include <string_view>
 
-#include "gufo/ext/options.hpp"
-#include "gufo/ext/registry.hpp"
+#include "bainova/ext/options.hpp"
+#include "bainova/ext/registry.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
 /// The explicit provider option `values` given to `command`, for the provider
 /// `provider_id`. Throws std::invalid_argument when a given option belongs to
@@ -33,6 +33,6 @@ inline ext::ParsedOptions SelectProviderOptions(
   return values;
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 
-#endif  // GUFO_SERVING_LAUNCH_PROVIDER_OPTION_SELECTION_HPP_
+#endif  // BAINOVA_SERVING_LAUNCH_PROVIDER_OPTION_SELECTION_HPP_

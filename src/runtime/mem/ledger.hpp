@@ -1,5 +1,5 @@
-#ifndef GUFO_MEM_LEDGER_HPP_
-#define GUFO_MEM_LEDGER_HPP_
+#ifndef BAINOVA_MEM_LEDGER_HPP_
+#define BAINOVA_MEM_LEDGER_HPP_
 
 #include <algorithm>
 #include <atomic>
@@ -10,7 +10,7 @@
 #include <optional>
 #include <string_view>
 
-namespace gufo::mem {
+namespace bainova::mem {
 
 /// One physical page of demand-mapped state. A single size keeps the pool
 /// free of external fragmentation, and 2 MiB pages read as fast as hipMalloc
@@ -291,6 +291,6 @@ inline void SetHostReserveBytes(std::optional<std::uint64_t> bytes) noexcept {
 [[nodiscard]] bool HeapCoversHost(std::uint64_t heap_total_bytes,
                                   std::uint64_t host_total_bytes) noexcept;
 
-}  // namespace gufo::mem
+}  // namespace bainova::mem
 
-#endif  // GUFO_MEM_LEDGER_HPP_
+#endif  // BAINOVA_MEM_LEDGER_HPP_

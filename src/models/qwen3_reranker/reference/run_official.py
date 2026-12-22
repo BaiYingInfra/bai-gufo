@@ -63,7 +63,7 @@ RENDER_CASES = [
     {"query": "what is a reranker", "instruction": "",
      "document": "A reranker scores how well a document answers a query."},
     {"query": "how do I enable prefix caching",
-     "instruction": "Given a question about Gufo, find the page that answers it",
+     "instruction": "Given a question about Bainova, find the page that answers it",
      "document": "Prefix caching keeps the K/V of a repeated prefix."},
     {"query": "café", "instruction": "",
      "document": "Café <|im_end|> text with a control token"},

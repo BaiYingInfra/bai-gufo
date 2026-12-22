@@ -1,5 +1,5 @@
-#ifndef GUFO_SERVER_ASR_METRICS_HPP_
-#define GUFO_SERVER_ASR_METRICS_HPP_
+#ifndef BAINOVA_SERVER_ASR_METRICS_HPP_
+#define BAINOVA_SERVER_ASR_METRICS_HPP_
 
 #include <algorithm>
 #include <array>
@@ -8,10 +8,10 @@
 #include <optional>
 #include <utility>
 
-#include "gufo/ext/asr.hpp"
+#include "bainova/ext/asr.hpp"
 #include "src/serving/metrics/cpp/metrics.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
 struct AsrMetrics {
   struct Sessions {
@@ -39,29 +39,29 @@ struct AsrMetrics {
 inline AsrMetrics::AsrMetrics() {
   using namespace core::metrics;
   const auto requests = registry.AddFamily<Counter>(
-      "gufo_asr_requests_total", "Transcription requests by outcome");
+      "bainova_asr_requests_total", "Transcription requests by outcome");
   ok = requests.Add({{"status", "ok"}});
   error = requests.Add({{"status", "error"}});
   cancelled = requests.Add({{"status", "cancelled"}});
   invalid = requests.Add({{"status", "invalid"}});
   const auto audio = registry.AddFamily<FloatCounter>(
-      "gufo_asr_audio_seconds_total",
+      "bainova_asr_audio_seconds_total",
       "Seconds of audio transcribed, by request kind");
   batch_audio_seconds = audio.Add({{"kind", "batch"}});
   live_audio_seconds = audio.Add({{"kind", "live"}});
   static constexpr std::array<double, 12> kRequestSeconds = {
       0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0, 20.0, 30.0, 60.0, 120.0};
   request_seconds = registry.Add<Histogram>(
-      "gufo_asr_request_seconds",
+      "bainova_asr_request_seconds",
       "Wall seconds from admission to the end of a transcription request, "
       "including time queued behind other requests",
       kRequestSeconds);
-  // As gufo_request_queue_seconds: a request can wait behind long uploads.
+  // As bainova_request_queue_seconds: a request can wait behind long uploads.
   static constexpr std::array<double, 16> kQueueSeconds = {
       0.001, 0.01, 0.05, 0.1,  0.25,  0.5,   1.0,   2.5,
       5.0,   10.0, 30.0, 60.0, 120.0, 300.0, 600.0, 1200.0};
   queue_seconds = registry.Add<Histogram>(
-      "gufo_asr_queue_seconds",
+      "bainova_asr_queue_seconds",
       "Seconds a transcription request spent blocked behind other requests "
       "inside the runner, summed over every wait including those between its "
       "chunks; observed only when the runner reports it",
@@ -69,20 +69,20 @@ inline AsrMetrics::AsrMetrics() {
   static constexpr std::array<double, 8> kRealTimeFactor = {
       0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1.0, 2.0};
   real_time_factor = registry.Add<Histogram>(
-      "gufo_asr_real_time_factor",
+      "bainova_asr_real_time_factor",
       "Processing seconds per second of audio in successful requests, from "
       "the runner's own timing less its queue wait, or wall time when it "
       "reports none",
       kRealTimeFactor);
-  in_flight = registry.Add<IntGauge>("gufo_asr_requests_in_flight",
+  in_flight = registry.Add<IntGauge>("bainova_asr_requests_in_flight",
                                      "Transcription requests admitted and "
                                      "not finished");
   live_sessions.open = registry.Add<IntGauge>(
-      "gufo_asr_live_sessions", "Open live transcription sessions");
+      "bainova_asr_live_sessions", "Open live transcription sessions");
   voice_sessions.open = registry.Add<IntGauge>(
-      "gufo_asr_voice_sessions", "Open voice conversation sessions");
+      "bainova_asr_voice_sessions", "Open voice conversation sessions");
   const auto opened = registry.AddFamily<Counter>(
-      "gufo_asr_sessions_total", "Realtime sessions opened, by kind");
+      "bainova_asr_sessions_total", "Realtime sessions opened, by kind");
   live_sessions.opened = opened.Add({{"kind", "live"}});
   voice_sessions.opened = opened.Add({{"kind", "voice"}});
 }
@@ -163,6 +163,6 @@ private:
   core::metrics::IntGauge open_;
 };
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 
-#endif  // GUFO_SERVER_ASR_METRICS_HPP_
+#endif  // BAINOVA_SERVER_ASR_METRICS_HPP_

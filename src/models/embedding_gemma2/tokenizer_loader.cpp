@@ -8,16 +8,16 @@
 #include <utility>
 #include <vector>
 
-#include "gufo/tokenizer_json.h"
+#include "bainova/tokenizer_json.h"
 #include "tokenizer.hpp"
 
-namespace gufo::models::embedding_gemma2 {
+namespace bainova::models::embedding_gemma2 {
 namespace {
 
 constexpr std::uintmax_t kMaximumTokenizerBytes = 512ULL << 20U;
 constexpr std::uint32_t kMaximumTokenId = 1U << 24U;
 
-std::string_view View(GufoTokenizerJsonBytes b) noexcept {
+std::string_view View(BainovaTokenizerJsonBytes b) noexcept {
   return b.len == 0
              ? std::string_view{}
              : std::string_view(reinterpret_cast<const char*>(b.data), b.len);
@@ -80,20 +80,20 @@ bool TokenizerLoader::Run(const std::string& model_dir, Tokenizer* t,
     return false;
   }
 
-  GufoTokenizerJson* raw = nullptr;
+  BainovaTokenizerJson* raw = nullptr;
   std::string parse_err;
-  if (gufo_tokenizer_json_parse(
+  if (bainova_tokenizer_json_parse(
           reinterpret_cast<const std::uint8_t*>(contents.data()),
           contents.size(), kMaximumTokenId, &raw, &CopyError,
-          &parse_err) != GUFO_TOKENIZER_JSON_OK) {
+          &parse_err) != BAINOVA_TOKENIZER_JSON_OK) {
     *error = "invalid " + path.string() + ": " + parse_err;
     return false;
   }
-  std::unique_ptr<GufoTokenizerJson, void (*)(GufoTokenizerJson*)> parsed(
-      raw, &gufo_tokenizer_json_free);
+  std::unique_ptr<BainovaTokenizerJson, void (*)(BainovaTokenizerJson*)> parsed(
+      raw, &bainova_tokenizer_json_free);
 
-  GufoTokenizerJsonMeta meta{};
-  if (gufo_tokenizer_json_meta(parsed.get(), &meta) != GUFO_TOKENIZER_JSON_OK) {
+  BainovaTokenizerJsonMeta meta{};
+  if (bainova_tokenizer_json_meta(parsed.get(), &meta) != BAINOVA_TOKENIZER_JSON_OK) {
     *error = "internal error reading tokenizer metadata";
     return false;
   }
@@ -124,7 +124,7 @@ bool TokenizerLoader::Run(const std::string& model_dir, Tokenizer* t,
     return false;
   }
 
-  const std::size_t vocab_len = gufo_tokenizer_json_vocab_len(parsed.get());
+  const std::size_t vocab_len = bainova_tokenizer_json_vocab_len(parsed.get());
   if (vocab_len == 0) {
     *error = "model.vocab is empty";
     return false;
@@ -133,9 +133,9 @@ bool TokenizerLoader::Run(const std::string& model_dir, Tokenizer* t,
   t->tokens_.reserve(vocab_len);
   present.reserve(vocab_len);
   for (std::size_t i = 0; i < vocab_len; ++i) {
-    GufoTokenizerJsonVocabEntry entry{};
-    if (gufo_tokenizer_json_vocab_at(parsed.get(), i, &entry) !=
-        GUFO_TOKENIZER_JSON_OK) {
+    BainovaTokenizerJsonVocabEntry entry{};
+    if (bainova_tokenizer_json_vocab_at(parsed.get(), i, &entry) !=
+        BAINOVA_TOKENIZER_JSON_OK) {
       *error = "internal error reading model.vocab";
       return false;
     }
@@ -155,11 +155,11 @@ bool TokenizerLoader::Run(const std::string& model_dir, Tokenizer* t,
     return false;
   }
 
-  const std::size_t added_len = gufo_tokenizer_json_added_len(parsed.get());
+  const std::size_t added_len = bainova_tokenizer_json_added_len(parsed.get());
   for (std::size_t i = 0; i < added_len; ++i) {
-    GufoTokenizerJsonAddedToken item{};
-    if (gufo_tokenizer_json_added_at(parsed.get(), i, &item) !=
-        GUFO_TOKENIZER_JSON_OK) {
+    BainovaTokenizerJsonAddedToken item{};
+    if (bainova_tokenizer_json_added_at(parsed.get(), i, &item) !=
+        BAINOVA_TOKENIZER_JSON_OK) {
       *error = "invalid added_tokens entry";
       return false;
     }
@@ -260,13 +260,13 @@ bool TokenizerLoader::Run(const std::string& model_dir, Tokenizer* t,
     *error = "model.merges is missing";
     return false;
   }
-  const std::size_t merges_len = gufo_tokenizer_json_merges_len(parsed.get());
+  const std::size_t merges_len = bainova_tokenizer_json_merges_len(parsed.get());
   t->merges_.reserve(merges_len);
   std::string joined;
   for (std::size_t rank = 0; rank < merges_len; ++rank) {
-    GufoTokenizerJsonMergeEntry entry{};
-    if (gufo_tokenizer_json_merge_at(parsed.get(), rank, &entry) !=
-            GUFO_TOKENIZER_JSON_OK ||
+    BainovaTokenizerJsonMergeEntry entry{};
+    if (bainova_tokenizer_json_merge_at(parsed.get(), rank, &entry) !=
+            BAINOVA_TOKENIZER_JSON_OK ||
         entry.was_string) {
       *error = "invalid model.merges: entry " + std::to_string(rank) +
                " is not a pair of strings";
@@ -297,9 +297,9 @@ bool TokenizerLoader::Run(const std::string& model_dir, Tokenizer* t,
     std::size_t prefix_len = 0;
     const std::uint32_t* suffix_ptr = nullptr;
     std::size_t suffix_len = 0;
-    (void)gufo_tokenizer_json_prefix_ids(parsed.get(), &prefix_ptr,
+    (void)bainova_tokenizer_json_prefix_ids(parsed.get(), &prefix_ptr,
                                          &prefix_len);
-    (void)gufo_tokenizer_json_suffix_ids(parsed.get(), &suffix_ptr,
+    (void)bainova_tokenizer_json_suffix_ids(parsed.get(), &suffix_ptr,
                                          &suffix_len);
     for (std::size_t i = 0; i < prefix_len; ++i) {
       if (prefix_ptr[i] >= t->tokens_.size()) {
@@ -332,4 +332,4 @@ std::optional<Tokenizer> Tokenizer::Load(const std::string& model_dir,
   return tokenizer;
 }
 
-}  // namespace gufo::models::embedding_gemma2
+}  // namespace bainova::models::embedding_gemma2

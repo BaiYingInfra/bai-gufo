@@ -1,5 +1,5 @@
-#ifndef GUFO_SERVER_INFERENCE_BACKEND_HPP_
-#define GUFO_SERVER_INFERENCE_BACKEND_HPP_
+#ifndef BAINOVA_SERVER_INFERENCE_BACKEND_HPP_
+#define BAINOVA_SERVER_INFERENCE_BACKEND_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -11,11 +11,11 @@
 #include <string_view>
 #include <vector>
 
-#include "gufo/ext/text.hpp"
+#include "bainova/ext/text.hpp"
 #include "src/serving/text/text_generation_backend.hpp"
 #include "src/serving/text/text_generation_scheduler.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
 using TextSpeculativeBackend = ext::TextSpeculativeBackend;
 using TextDFlashDraftPolicy = ext::TextDFlashDraftPolicy;
@@ -190,6 +190,6 @@ private:
   std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 
-#endif  // GUFO_SERVER_INFERENCE_BACKEND_HPP_
+#endif  // BAINOVA_SERVER_INFERENCE_BACKEND_HPP_

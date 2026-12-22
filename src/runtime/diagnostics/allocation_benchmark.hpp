@@ -1,5 +1,5 @@
-#ifndef GUFO_CORE_DIAGNOSTICS_ALLOCATION_BENCHMARK_HPP_
-#define GUFO_CORE_DIAGNOSTICS_ALLOCATION_BENCHMARK_HPP_
+#ifndef BAINOVA_CORE_DIAGNOSTICS_ALLOCATION_BENCHMARK_HPP_
+#define BAINOVA_CORE_DIAGNOSTICS_ALLOCATION_BENCHMARK_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -10,7 +10,7 @@
 #include "src/runtime/diagnostics/fingerprint.hpp"
 #include "src/runtime/diagnostics/system_inventory.hpp"
 
-namespace gufo::diagnostics {
+namespace bainova::diagnostics {
 
 struct AllocationBenchmarkOptions {
   std::vector<std::size_t> working_set_bytes{64ULL * 1024ULL * 1024ULL};
@@ -89,6 +89,6 @@ void ComputeAllocationPhaseStatistics(AllocationPhaseResult* phase);
     const AllocationBenchmarkOptions& options, const SystemInventory& inventory,
     const MachineFingerprint& fingerprint);
 
-}  // namespace gufo::diagnostics
+}  // namespace bainova::diagnostics
 
-#endif  // GUFO_CORE_DIAGNOSTICS_ALLOCATION_BENCHMARK_HPP_
+#endif  // BAINOVA_CORE_DIAGNOSTICS_ALLOCATION_BENCHMARK_HPP_

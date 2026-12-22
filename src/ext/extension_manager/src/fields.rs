@@ -1,11 +1,11 @@
-//! `json::Value` accessors (src/formats/json/cpp/json.hpp) on `gufo_json::Value`: a
+//! `json::Value` accessors (src/formats/json/cpp/json.hpp) on `bainova_json::Value`: a
 //! missing member or a value of another type reads as the default. Also the
 //! builders for the objects the command writes.
 
 use crate::error::{Error, Result};
-use gufo_json::{Number, Object, Value};
+use bainova_json::{Number, Object, Value};
 
-pub use gufo_json::access::{member_size, member_str};
+pub use bainova_json::access::{member_size, member_str};
 
 /// `member_str`, owned.
 pub fn text(value: &Value, key: &str) -> String {

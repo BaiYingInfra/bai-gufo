@@ -4,7 +4,7 @@
 #include <string_view>
 #include <vector>
 
-namespace gufo::ext {
+namespace bainova::ext {
 
 /// Reasoning tags for a token budget, as the model's chat format defines them:
 /// `forced_end` is emitted once the budget is spent and any of `ends` closes
@@ -42,6 +42,6 @@ struct ReasoningMarkup {
 // serve-owned `ChatRequest`, and the built-in tool formats are still
 // `sampling::JsonConstraint::ToolFormat` (provider dialects register a
 // `ToolDialect` by identity). RFC step 10 moves the runner header; step 7
-// publishes both under `include/gufo/ext/`.
+// publishes both under `include/bainova/ext/`.
 
-}  // namespace gufo::ext
+}  // namespace bainova::ext

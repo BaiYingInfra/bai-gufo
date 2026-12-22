@@ -16,7 +16,7 @@ nl_langinfo(CODESET) then reads "UTF-8". The `locale charmap` CLI (also glibc)
 is cross-checked for agreement.
 
 For every row of a fixed environment matrix the test derives the expected
-glyph pair from the oracle, then runs `gufo diagnose` hermetically with stdout
+glyph pair from the oracle, then runs `bainova diagnose` hermetically with stdout
 and stderr on a pty (so StderrIsTerminal passes) and compares the banner's
 glyph line byte for byte. The exact expected line is
 
@@ -28,7 +28,7 @@ glyph prefix only, so the line stays machine-independent.
 
 with NO_COLOR=1 set so no escape sequences interleave.
 
-Usage: banner_locale_test.py [--control] <path-to-gufo>
+Usage: banner_locale_test.py [--control] <path-to-bainova>
 
 `--control` runs only the two rows that must pass even on an unfixed binary
 (C.UTF-8 expects Unicode, C expects ASCII) and is used to demonstrate the
@@ -105,7 +105,7 @@ CONTRACT_SPEC = {
               "against `locale charmap` == \"UTF-8\" (exit 0)",
     "oracle_child_source": ORACLE_CHILD,
     "observation": "banner glyph line captured from a pty stderr of "
-                   "`gufo diagnose` (NO_COLOR=1), whole-line byte equality",
+                   "`bainova diagnose` (NO_COLOR=1), whole-line byte equality",
     "unicode_pair": [UNICODE_EYES.encode("utf-8").hex(),
                      UNICODE_SEPARATOR.encode("utf-8").hex()],
     "ascii_pair": [ASCII_EYES.encode("utf-8").hex(),
@@ -119,7 +119,7 @@ CONTRACT_SHA256 = hashlib.sha256(
 def emit_check(status):
     record = {"case_id": CASE_ID, "status": status,
               "contract_sha256": CONTRACT_SHA256, "executed": True}
-    print("GUFO_CHECK " + json.dumps(record, sort_keys=True), flush=True)
+    print("BAINOVA_CHECK " + json.dumps(record, sort_keys=True), flush=True)
 
 
 def base_env(root):
@@ -127,8 +127,8 @@ def base_env(root):
            if key in os.environ}
     env.update({
         "NO_COLOR": "1",
-        "GUFO_MODELS_DIR": str(root / "models"),
-        "GUFO_EXTENSIONS_DIR": str(root / "extensions"),
+        "BAINOVA_MODELS_DIR": str(root / "models"),
+        "BAINOVA_EXTENSIONS_DIR": str(root / "extensions"),
         "HOME": str(root / "home"),
         "XDG_DATA_HOME": str(root / "data"),
         "XDG_CACHE_HOME": str(root / "cache"),
@@ -167,11 +167,11 @@ def query_oracle(env, root):
     return advertised
 
 
-def run_gufo_on_pty(binary, env, root):
-    """Run `gufo diagnose` with stdout+stderr on a pty; return all bytes."""
+def run_bainova_on_pty(binary, env, root):
+    """Run `bainova diagnose` with stdout+stderr on a pty; return all bytes."""
     import select
     master, slave = os.openpty()
-    argv = [b"gufo", b"diagnose"]
+    argv = [b"bainova", b"diagnose"]
     try:
         proc = subprocess.Popen(argv, executable=os.fsencode(str(binary)),
                                 cwd=root, env=env, stdin=subprocess.DEVNULL,
@@ -184,11 +184,11 @@ def run_gufo_on_pty(binary, env, root):
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             proc.kill()
-            raise RuntimeError("gufo diagnose timed out; partial=%r" % data)
+            raise RuntimeError("bainova diagnose timed out; partial=%r" % data)
         ready, _, _ = select.select([master], [], [], remaining)
         if not ready:
             proc.kill()
-            raise RuntimeError("gufo diagnose idle timeout; partial=%r" % data)
+            raise RuntimeError("bainova diagnose idle timeout; partial=%r" % data)
         try:
             chunk = os.read(master, 65536)
         except OSError:
@@ -206,7 +206,7 @@ def check_row(binary, row, root):
     env = base_env(root)
     env[row["var"]] = row["value"]
     advertised = query_oracle(env, root)
-    output = run_gufo_on_pty(binary, env, root)
+    output = run_bainova_on_pty(binary, env, root)
     text = output.replace(b"\r\n", b"\n").replace(b"\r", b"")
     lines = text.decode("utf-8", "replace").split("\n")
     glyph_lines = [line for line in lines if BANNER_MARK in line]
@@ -235,21 +235,21 @@ def main():
     parser.add_argument("--control", action="store_true",
                         help="run only rows expected to pass on the "
                              "unfixed baseline (reporting-path control)")
-    parser.add_argument("gufo")
+    parser.add_argument("bainova")
     args = parser.parse_args()
 
-    binary = Path(args.gufo)
+    binary = Path(args.bainova)
     if not binary.is_absolute():
         binary = ROOT / binary
     if not binary.is_file():
-        print("gufo binary not found: %s (build it first)" % binary,
+        print("bainova binary not found: %s (build it first)" % binary,
               file=sys.stderr)
         return 2
 
     rows = [r for r in MATRIX
             if not args.control or r["row"] in CONTROL_ROWS]
     failures = []
-    with tempfile.TemporaryDirectory(prefix="gufo-banner-locale-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="bainova-banner-locale-") as tmp:
         root = Path(tmp)
         for name in ("models", "extensions", "home", "data", "cache",
                      "config", "state", "tmp"):

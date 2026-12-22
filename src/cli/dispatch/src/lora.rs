@@ -1,16 +1,16 @@
 //! Request-scoped text adapters. File order across both flags defines adapter IDs.
-use crate::abi::GufoCliBytes;
+use crate::abi::BainovaCliBytes;
 use crate::parser::{Kind, Parsed, Parser};
 
 #[repr(C)]
-pub struct GufoCliLoraFile {
-    pub path: GufoCliBytes,
+pub struct BainovaCliLoraFile {
+    pub path: BainovaCliBytes,
     pub scale: f32,
 }
 
 #[repr(C)]
-pub struct GufoCliLora {
-    pub files: *const GufoCliLoraFile,
+pub struct BainovaCliLora {
+    pub files: *const BainovaCliLoraFile,
     pub count: usize,
     pub init_without_apply: bool,
 }
@@ -22,14 +22,14 @@ pub(crate) struct Lora {
 }
 
 impl Lora {
-    pub(crate) fn ffi(&self) -> (GufoCliLora, Vec<GufoCliLoraFile>) {
+    pub(crate) fn ffi(&self) -> (BainovaCliLora, Vec<BainovaCliLoraFile>) {
         let files: Vec<_> = self
             .files
             .iter()
-            .map(|(path, scale)| GufoCliLoraFile { path: GufoCliBytes::new(path), scale: *scale })
+            .map(|(path, scale)| BainovaCliLoraFile { path: BainovaCliBytes::new(path), scale: *scale })
             .collect();
         (
-            GufoCliLora {
+            BainovaCliLora {
                 files: files.as_ptr(),
                 count: files.len(),
                 init_without_apply: self.init_without_apply,

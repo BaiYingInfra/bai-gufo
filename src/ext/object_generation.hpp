@@ -1,7 +1,7 @@
 #pragma once
 
 // Experimental `object_generation` capability: 3D objects from an image or
-// text. Reach it through `gufo/ext/experimental/object_generation.hpp`; it
+// text. Reach it through `bainova/ext/experimental/object_generation.hpp`; it
 // may change without an extension API record until it is promoted.
 
 #include <cstdint>
@@ -11,11 +11,11 @@
 #include <string_view>
 #include <vector>
 
-#include "gufo/ext/options.hpp"
+#include "bainova/ext/options.hpp"
 #include "src/ext/image.hpp"
 #include "src/ext/media_support.hpp"
 
-namespace gufo::ext::experimental {
+namespace bainova::ext::experimental {
 
 /// Command whose manifest options reach `ObjectGenerationRunnerOptions`.
 inline constexpr std::string_view kObjectGenerationServeCommand =
@@ -104,4 +104,4 @@ const ObjectGenerationProvider* FindObjectGenerationProvider(
 const ObjectGenerationProvider* ProbeObjectGenerationProvider(
     std::string_view model_root);
 
-}  // namespace gufo::ext::experimental
+}  // namespace bainova::ext::experimental

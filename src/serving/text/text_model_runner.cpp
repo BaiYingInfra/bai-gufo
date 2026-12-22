@@ -22,7 +22,7 @@
 #include "src/runtime/hip/expert_stream/store.hpp"
 #endif
 
-namespace gufo::server {
+namespace bainova::server {
 
 namespace {
 
@@ -2193,4 +2193,4 @@ bool TextRunnerPool::AlignToLiveFrontier(
       impl_->validated.descriptor.max_context, chat_template, selection);
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server

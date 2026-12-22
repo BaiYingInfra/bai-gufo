@@ -4,7 +4,7 @@ let
   metadata = import ./extension-metadata.nix { inherit lib; };
   mk = import ./mk-serve.nix {
     inherit lib;
-    gufo = "/gufo-test";
+    bainova = "/bainova-test";
   };
   render = args: mk ({ model = "/models/main"; } // args);
   fails = args: !(builtins.tryEval (builtins.deepSeq (render args) true)).success;
@@ -92,7 +92,7 @@ let
     };
   };
   tests = {
-    default = render { } == "/gufo-test/bin/gufo serve llm --model /models/main";
+    default = render { } == "/bainova-test/bin/bainova serve llm --model /models/main";
     qwen = contains "--dflash-model /draft" {
       provider = "qwen27-q4";
       speculative = "dflash2";
@@ -167,12 +167,12 @@ let
       modality = "audio-generation";
       root = "/var/lib/media";
       ttl = 60;
-      gufoPackage = mediaPackage;
+      bainovaPackage = mediaPackage;
     };
     mediaManifest = fails {
       modality = "audio-generation";
       manifest = "/manifest.json";
-      gufoPackage = mediaPackage;
+      bainovaPackage = mediaPackage;
     };
     wrongVoices = fails { voices.narrator = "/voice.wav"; };
     speechSessions = fails {
@@ -192,7 +192,7 @@ let
     external = contains " embedding --model" {
       modality = "embedding";
       provider = "template-model";
-      gufoPackage = {
+      bainovaPackage = {
         outPath = "/external";
         extensionMetadata = externalMetadata;
       };
@@ -200,14 +200,14 @@ let
     lockExcludesExternal = fails {
       modality = "embedding";
       provider = "template-model";
-      gufoPackage = {
+      bainovaPackage = {
         outPath = "/release";
         extensionMetadata = lockedMetadata;
       };
     };
     externalParent = externalParentMetadata.extensions == externalMetadata.extensions;
     conflictingTypes = fails {
-      gufoPackage = fixturePackage // {
+      bainovaPackage = fixturePackage // {
         extensionMetadata = fixtureMetadata // {
           options = fixtureMetadata.options ++ [
             {
@@ -221,7 +221,7 @@ let
       };
     };
     hostShadow = fails {
-      gufoPackage = fixturePackage // {
+      bainovaPackage = fixturePackage // {
         extensionMetadata = fixtureMetadata // {
           options = fixtureMetadata.options ++ [
             {
@@ -235,7 +235,7 @@ let
       };
     };
     camelCollision = fails {
-      gufoPackage = fixturePackage // {
+      bainovaPackage = fixturePackage // {
         extensionMetadata = fixtureMetadata // {
           options = fixtureMetadata.options ++ [
             {
@@ -254,7 +254,7 @@ let
       contains
         "--test-boolean --test-integer 3 --test-number 0.500000 --test-string 'a b' --test-path /draft"
         {
-          gufoPackage = fixturePackage;
+          bainovaPackage = fixturePackage;
           provider = "fixture";
           testBoolean = true;
           testInteger = 3;
@@ -264,24 +264,24 @@ let
         };
     falseBoolean =
       !(contains "--test-boolean" {
-        gufoPackage = fixturePackage;
+        bainovaPackage = fixturePackage;
         testBoolean = false;
       });
     invalidType = fails {
-      gufoPackage = fixturePackage;
+      bainovaPackage = fixturePackage;
       testInteger = "3";
     };
     externalDraft = contains "--speculative fixture-draft" {
-      gufoPackage = fixturePackage;
+      bainovaPackage = fixturePackage;
       speculative = "fixture-draft";
       testPath = "/draft";
     };
     externalMissingDraft = fails {
-      gufoPackage = fixturePackage;
+      bainovaPackage = fixturePackage;
       speculative = "fixture-draft";
     };
     sharedOption = contains "--dflash-model /draft" {
-      gufoPackage = fixturePackage;
+      bainovaPackage = fixturePackage;
       provider = "fixture";
       dflashModel = "/draft";
     };

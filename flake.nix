@@ -1,5 +1,5 @@
 {
-  description = "gufo - Gufo Engine for AMD RDNA 3.5 APUs (gfx1151 Strix Halo, gfx1150 Strix Point)";
+  description = "bainova - Bainova Engine for AMD RDNA 3.5 APUs (gfx1151 Strix Halo, gfx1150 Strix Point)";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -7,9 +7,9 @@
       url = "github:oxalica/rust-overlay";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # ROCm 10.1.0 / HIP Clang 24. gufo.cachix.org serves the math libraries
+    # ROCm 10.1.0 / HIP Clang 24. bainova.cachix.org serves the math libraries
     # for the targets the package builds (gfx1150 and gfx1151).
-    nixpkgs-rocm10.url = "github:gufo-org/nixpkgs/1a6ba8bc6f744f7a843d025e46bc9911b4b6c37d";
+    nixpkgs-rocm10.url = "github:bainova-org/nixpkgs/1a6ba8bc6f744f7a843d025e46bc9911b4b6c37d";
     # Reference ASR/TTS runtime for benchmark comparisons; exposes a
     # ROCm gfx1151 package tuned for Strix Halo.
     audio-cpp = {
@@ -18,12 +18,12 @@
     };
   };
 
-  # Prebuilt outputs that cache.nixos.org lacks (patched ROCr, gufo, the
+  # Prebuilt outputs that cache.nixos.org lacks (patched ROCr, bainova, the
   # gfx1151 reference builds and the ROCm Python tools).
   nixConfig = {
-    extra-substituters = [ "https://gufo.cachix.org" ];
+    extra-substituters = [ "https://bainova.cachix.org" ];
     extra-trusted-public-keys = [
-      "gufo.cachix.org-1:rfZe3n4lHINgyoACKzs5EthIZmBNvEyCCtufUpth0PE="
+      "bainova.cachix.org-1:rfZe3n4lHINgyoACKzs5EthIZmBNvEyCCtufUpth0PE="
     ];
   };
 
@@ -56,7 +56,7 @@
         pkgs.${system}.rust-bin.fromRustupToolchainFile ./rust-toolchain.toml
       );
 
-      # The package runs on both RDNA 3.5 parts: Gufo's kernels and the ROCm
+      # The package runs on both RDNA 3.5 parts: Bainova's kernels and the ROCm
       # math libraries carry gfx1150 (Strix Point) and gfx1151 (Strix Halo)
       # code objects, and the HIP runtime loads those of the GPU it finds.
       # Each part's code is compiled exactly as a single-target build would.
@@ -68,7 +68,7 @@
         )
       );
 
-      gufoPackages = forAllSystems (
+      bainovaPackages = forAllSystems (
         system:
         pkgs.${system}.callPackage ./.devops/nix/scope.nix {
           inherit revision gpuTargets;
@@ -230,17 +230,17 @@
 
           h3ManifestSource = mkFilteredSource {
             directories = [
-              "tools/gufo"
+              "tools/bainova"
             ];
             files = [
               "tests/tools/test_h3_manifest.py"
-              "tools/h3/gufo-h3-manifest.py"
+              "tools/h3/bainova-h3-manifest.py"
             ];
           };
 
           h3QualitySource = mkFilteredSource {
             directories = [
-              "tools/gufo"
+              "tools/bainova"
             ];
             files = [
               "src/models/minimax_h3/MINIMAX_H3_FL2VA_BF16.source-manifest.json"
@@ -254,7 +254,7 @@
               "tests/tools/h3_profile_report_test.py"
               "tests/tools/h3_rng_test.py"
               "tests/tools/test_h3_quality.py"
-              "tools/h3/gufo-h3-quality.py"
+              "tools/h3/bainova-h3-quality.py"
             ];
           };
 
@@ -276,8 +276,8 @@
           # snapshot, then publish immutable entries atomically with rsync.
           # Shared files must be accessible to different Nix build users.
           rustCacheSetup = ''
-            if [[ -d /tmp/gufo-rust-cache && -w /tmp/gufo-rust-cache ]]; then
-              rust_shared_cache=/tmp/gufo-rust-cache/objects-v1
+            if [[ -d /tmp/bainova-rust-cache && -w /tmp/bainova-rust-cache ]]; then
+              rust_shared_cache=/tmp/bainova-rust-cache/objects-v1
               (umask 000; mkdir -p "$rust_shared_cache")
               export SCCACHE_DIR="$TMPDIR/rust-cache"
               mkdir -p "$SCCACHE_DIR"
@@ -296,7 +296,7 @@
             fi
           '';
 
-          # rust-toolchain.toml pins the toolchain that builds Gufo; the
+          # rust-toolchain.toml pins the toolchain that builds Bainova; the
           # workspace rust-version is the oldest one it promises to build with.
           msrvToolchain = pkgsSys.rust-bin.stable."${
             (builtins.fromTOML (builtins.readFile ./Cargo.toml)).workspace.package.rust-version
@@ -322,7 +322,7 @@
                 "tests/tools/check_rust_workspace_test.py"
                 "tools/ci/check-rust-abi.py"
                 "tests/tools/check_rust_abi_test.py"
-                # Read by the gufo-eval tests.
+                # Read by the bainova-eval tests.
                 "tests/fixtures/eval/antirez-ds4.json"
                 "tests/tooling/eval/extractor-fixtures.json"
               ] ++ builtins.concatMap (parent: map (name: "${parent}/${name}/Cargo.toml") (builtins.filter
@@ -510,16 +510,16 @@
               pkgsSys.ffmpeg-headless
               pkgsSys.openssl
               # The NPU runtime links XRT on Linux.
-              gufoPackages.${system}.xrt-amdxdna
+              bainovaPackages.${system}.xrt-amdxdna
               pkgsSys.libuuid
               # The loom extension's runtime, which the sandbox cannot build
               # from source (its configure step downloads dependencies).
-              gufoPackages.${system}.loom-runtime
+              bainovaPackages.${system}.loom-runtime
             ];
             src = testSource;
           } (cargoSetup + rustCacheSetup + ''
             export HOME=$TMPDIR
-            export XILINX_XRT=${gufoPackages.${system}.xrt-amdxdna}/opt/xilinx/xrt
+            export XILINX_XRT=${bainovaPackages.${system}.xrt-amdxdna}/opt/xilinx/xrt
             set -euo pipefail
 
             # The store source name changes on every revision. base_dir alone
@@ -530,7 +530,7 @@
             src="$PWD/source"
 
             ccache_launcher=
-            ccache_dir=/tmp/gufo-ccache
+            ccache_dir=/tmp/bainova-ccache
             if [[ -d "$ccache_dir" && -w "$ccache_dir" ]]; then
               export CCACHE_DIR="$ccache_dir"
               export CCACHE_BASEDIR="$PWD"
@@ -555,11 +555,11 @@
             # Build the real CPU lock-mode executable, using the same source
             # and toolchain. This does not replace shipped HIP qualification.
           '' + ''
-            cmake "$src" -B ../lock-build -GNinja $ccache_launcher -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_TESTING=OFF -DENGINE_ENABLE_HIP=OFF -DGUFO_EXTENSIONS_FROM_LOCK=ON
-            cmake --build ../lock-build --target gufo --parallel "$NIX_BUILD_CORES"
+            cmake "$src" -B ../lock-build -GNinja $ccache_launcher -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_TESTING=OFF -DENGINE_ENABLE_HIP=OFF -DBAINOVA_EXTENSIONS_FROM_LOCK=ON
+            cmake --build ../lock-build --target bainova --parallel "$NIX_BUILD_CORES"
           '' + pkgsSys.lib.optionalString (!compileOnly) ''
-            ../lock-build/gufo diagnose --section extensions --json
-            ../lock-build/gufo --version | grep -Fx 'Extension selection: lock'
+            ../lock-build/bainova diagnose --section extensions --json
+            ../lock-build/bainova --version | grep -Fx 'Extension selection: lock'
           '' + ''
 
             if [[ -n "$ccache_launcher" ]]; then
@@ -580,7 +580,7 @@
             let
               evaluationTests = import ./.devops/nix/mk-serve-tests.nix { lib = pkgsSys.lib; };
               # Test command rendering without realizing the GPU package.
-              mkServe = args: self.lib.${system}.mkGufoServe (args // { gufo = "/gufo-test"; });
+              mkServe = args: self.lib.${system}.mkBainovaServe (args // { bainova = "/bainova-test"; });
               ttsCmd = mkServe {
                 modality = "tts";
                 model = "/var/models/qwen3-tts";
@@ -628,7 +628,7 @@
                 presencePenalty = 0.5;
                 reasoningEffort = "high";
                 preserveThinking = "auto";
-                cacheDisk = "/var/cache/gufo";
+                cacheDisk = "/var/cache/bainova";
                 cacheDiskBytes = 1024;
                 cacheDiskStagingBytes = 512;
               };
@@ -657,7 +657,7 @@
             pkgsSys.runCommand "check-mk-serve" { } ''
               # Verify the synthesized CLI string contains expected flags and binary path
               cmd_str="${cmd}"
-              echo "$cmd_str" | grep -F "/bin/gufo serve"
+              echo "$cmd_str" | grep -F "/bin/bainova serve"
               echo "$cmd_str" | grep -F -- "--model /var/models/qwen.gguf"
               echo "$cmd_str" | grep -F -- "--context 4096"
               echo "$cmd_str" | grep -F -- "--served-model-name qwen-test"
@@ -677,7 +677,7 @@
               echo "$cmd_str" | grep -F -- "--presence-penalty 0.500000"
               echo "$cmd_str" | grep -F -- "--reasoning-effort high"
               echo "$cmd_str" | grep -F -- "--preserve-thinking auto"
-              echo "$cmd_str" | grep -F -- "--cache-disk /var/cache/gufo"
+              echo "$cmd_str" | grep -F -- "--cache-disk /var/cache/bainova"
               echo "$cmd_str" | grep -F -- "--cache-disk-bytes 1024"
               echo "$cmd_str" | grep -F -- "--cache-disk-staging-bytes 512"
 
@@ -716,7 +716,7 @@
               echo "$image_str" | grep -F -- "--max-request-bytes 33554432"
               echo "$image_str" | grep -F -- "image --model /var/models/qwen-image --served-model-name qwen-image-test"
               mkdir -p $out
-              echo "PASS: mkGufoServe CLI string check passed; ${toString (builtins.length evaluationTests.passed)} metadata evaluation cases" > $out/result.txt
+              echo "PASS: mkBainovaServe CLI string check passed; ${toString (builtins.length evaluationTests.passed)} metadata evaluation cases" > $out/result.txt
             '';
 
           mkServeNixosCheck =
@@ -768,41 +768,41 @@
         mkModelSync =
           {
             pkgs,
-            gufo ? self.packages.${pkgs.stdenv.hostPlatform.system}.default,
+            bainova ? self.packages.${pkgs.stdenv.hostPlatform.system}.default,
             ...
           }@args:
-          pkgs.callPackage ./.devops/nix/mk-model-sync.nix { inherit gufo; } (
-            builtins.removeAttrs args [ "pkgs" "gufo" ]
+          pkgs.callPackage ./.devops/nix/mk-model-sync.nix { inherit bainova; } (
+            builtins.removeAttrs args [ "pkgs" "bainova" ]
           );
-        mkGufoServe =
+        mkBainovaServe =
           {
             pkgs ? null,
             system ? pkgs.system or "x86_64-linux",
-            gufo ? self.packages.${system}.default,
+            bainova ? self.packages.${system}.default,
             ...
           }@args:
           let
-            targetScope = gufoPackages.${system};
+            targetScope = bainovaPackages.${system};
             mkServeFn = targetScope.mkServe.override {
-              inherit gufo;
+              inherit bainova;
             };
-            fnArgs = builtins.removeAttrs args [ "pkgs" "system" "gufo" ];
+            fnArgs = builtins.removeAttrs args [ "pkgs" "system" "bainova" ];
           in
           mkServeFn fnArgs;
-        mkServe = self.lib.mkGufoServe;
+        mkServe = self.lib.mkBainovaServe;
       } // forAllSystems (system: {
-        # gufo loading `extensions` (pinned sources) as modules built against
-        # its SDK; `gufo` defaults to the development package.
+        # bainova loading `extensions` (pinned sources) as modules built against
+        # its SDK; `bainova` defaults to the development package.
         withExtensionModules =
           args:
-          gufoPackages.${system}.extensionModules.withExtensions
-            ({ gufo = self.packages.${system}.default; } // args);
-        mkGufoServe =
+          bainovaPackages.${system}.extensionModules.withExtensions
+            ({ bainova = self.packages.${system}.default; } // args);
+        mkBainovaServe =
           args:
-          self.lib.mkGufoServe (args // { inherit system; });
+          self.lib.mkBainovaServe (args // { inherit system; });
         mkServe =
           args:
-          self.lib.mkGufoServe (args // { inherit system; });
+          self.lib.mkBainovaServe (args // { inherit system; });
       });
 
       checks = forAllSystems (system:
@@ -814,7 +814,7 @@
       packages = forAllSystems (
         system:
         let
-          base = gufoPackages.${system}.gufo;
+          base = bainovaPackages.${system}.bainova;
         in
         {
           default = base;
@@ -831,9 +831,9 @@
           # The gpu-test configuration with its assertions, which Devlab's
           # functional correctness runs against (docs: tests/functional/README.md).
           checked = base.override { checked = true; };
-          # gufo with its extension SDK, for `gufo extension install`.
-          sdk = gufoPackages.${system}.extensionModules.withSdk base;
-          release-sdk = gufoPackages.${system}.extensionModules.withSdk
+          # bainova with its extension SDK, for `bainova extension install`.
+          sdk = bainovaPackages.${system}.extensionModules.withSdk base;
+          release-sdk = bainovaPackages.${system}.extensionModules.withSdk
             self.packages.${system}.release;
           # Windows test binaries of the platform leaves and the CPU cache,
           # cross-built here and run on a Windows CI host.
@@ -844,26 +844,26 @@
                 # binary cache already holds.
                 inherit (pkgs.${system}) ccache;
               };
-          # Optional benchmark packages: excluded from Gufo, the default
+          # Optional benchmark packages: excluded from Bainova, the default
           # development shell and hosted checks.
           llama-cpp-reference = llamaReferences.${system}.release;
           llama-cpp-mtp-reference = llamaReferences.${system}.mtp;
-          # Experimental HRX HIP runtime and Gufo wrapped to run on it; not
+          # Experimental HRX HIP runtime and Bainova wrapped to run on it; not
           # part of releases or hosted checks (docs/internal/hrx-migration.md).
           hrx = pkgs.${system}.callPackage ./.devops/nix/hrx {
             rocmPackages = pkgs.${system}.rocmPackages.gfx1151;
           };
           # HRX with Loom's compiler and serving tools for GPU and NPU.
           hrx-loom = self.packages.${system}.hrx.override { withLoom = true; };
-          gufo-hrx = pkgs.${system}.callPackage ./.devops/nix/hrx/gufo.nix {
-            gufo = base;
+          bainova-hrx = pkgs.${system}.callPackage ./.devops/nix/hrx/bainova.nix {
+            bainova = base;
             hrx = self.packages.${system}.hrx;
           };
-          # XRT with its amdxdna plugin, as the Gufo package links it.
-          xrt-amdxdna = gufoPackages.${system}.xrt-amdxdna;
-          iron = gufoPackages.${system}.iron;
+          # XRT with its amdxdna plugin, as the Bainova package links it.
+          xrt-amdxdna = bainovaPackages.${system}.xrt-amdxdna;
+          iron = bainovaPackages.${system}.iron;
           # The Loom runtime the loom extension loads.
-          loom-runtime = gufoPackages.${system}.loom-runtime;
+          loom-runtime = bainovaPackages.${system}.loom-runtime;
         }
       );
 
@@ -881,7 +881,7 @@
               pkgs.${system}.sox
               pkgs.${system}.rocmPackages.gfx1151.rocprofiler-sdk
               pkgs.${system}.sqlite
-              # The test presets diff Gufo's hashes against OpenSSL.
+              # The test presets diff Bainova's hashes against OpenSSL.
               pkgs.${system}.openssl
               # Debugging and repository work. The test presets build
               # RelWithDebInfo with assertions, and contributors commit with
@@ -893,8 +893,8 @@
               # and C++ launcher when it is on PATH, as the CPU checks do.
               pkgs.${system}.ccache
               # NPU designs: IRON (mlir-aie) and Peano; CMake compiles the
-              # in-tree designs with it (cmake/GufoNpuDesigns.cmake).
-              gufoPackages.${system}.iron
+              # in-tree designs with it (cmake/BainovaNpuDesigns.cmake).
+              bainovaPackages.${system}.iron
               (audio-cpp.packages.${system}.rocm-gfx1151.override {
                 rocmPackages = pkgs.${system}.rocmPackages.gfx1151;
               })
@@ -902,11 +902,11 @@
             env = {
               TORCH_HOME = "${alexnetTorchHome system}";
               # CMake finds XRT here, and XRT its amdxdna plugin.
-              XILINX_XRT = "${gufoPackages.${system}.xrt-amdxdna}/opt/xilinx/xrt";
-              PEANO_INSTALL_DIR = gufoPackages.${system}.iron.peano;
-              GUFO_IRON_PYTHON = "${gufoPackages.${system}.iron}/bin/python3";
+              XILINX_XRT = "${bainovaPackages.${system}.xrt-amdxdna}/opt/xilinx/xrt";
+              PEANO_INSTALL_DIR = bainovaPackages.${system}.iron.peano;
+              BAINOVA_IRON_PYTHON = "${bainovaPackages.${system}.iron}/bin/python3";
               # CMake links HIP binaries against the patched ROCr.
-              GUFO_ROCR_LIBRARY_DIR = "${self.packages.${system}.default.rocmRuntime}/lib";
+              BAINOVA_ROCR_LIBRARY_DIR = "${self.packages.${system}.default.rocmRuntime}/lib";
               LD_LIBRARY_PATH = pkgs.${system}.lib.makeLibraryPath [
                 self.packages.${system}.default.rocmRuntime
                 pkgs.${system}.stdenv.cc.cc.lib

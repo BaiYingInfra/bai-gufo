@@ -9,8 +9,8 @@ unsafe extern "C" fn sets(
     _: *mut c_void,
     pattern: *const u8,
     len: usize,
-    add: GufoJsonSchemaRangeFn,
-    add_string: GufoJsonSchemaStringFn,
+    add: BainovaJsonSchemaRangeFn,
+    add_string: BainovaJsonSchemaStringFn,
     sink: *mut c_void,
 ) -> c_int {
     // SAFETY: the compiler passes readable bytes.
@@ -20,13 +20,13 @@ unsafe extern "C" fn sets(
             &[(0x09, 0x0d), (0x20, 0x20), (0xa0, 0xa0), (0x2028, 0x2029), (0xfeff, 0xfeff)]
         }
         b"[\\p{L}]" => &[(0x41, 0x5a), (0x61, 0x7a)],
-        b"[\\p{Fail}]" => return GUFO_JSON_SCHEMA_SET_FAILED,
+        b"[\\p{Fail}]" => return BAINOVA_JSON_SCHEMA_SET_FAILED,
         b"[\\p{Flags}]" => {
             let flag = [0x1f1e6u32, 0x1f1e8];
             // SAFETY: `add_string` and `sink` come from the compiler for this
             // call; `flag` outlives it.
             unsafe { add_string(sink, flag.as_ptr(), flag.len()) };
-            return GUFO_JSON_SCHEMA_SET_RESOLVED;
+            return BAINOVA_JSON_SCHEMA_SET_RESOLVED;
         }
         _ => return 1,
     };
@@ -45,14 +45,14 @@ unsafe extern "C" fn record(context: *mut c_void, data: *const u8, len: usize) {
 }
 
 struct Compiled {
-    handle: *mut GufoJsonSchemaRegex,
-    tables: GufoJsonSchemaRegexTables,
+    handle: *mut BainovaJsonSchemaRegex,
+    tables: BainovaJsonSchemaRegexTables,
 }
 
 impl Drop for Compiled {
     fn drop(&mut self) {
         // SAFETY: the handle came from the compiler and is freed once.
-        unsafe { gufo_json_schema_regex_free(self.handle) };
+        unsafe { bainova_json_schema_regex_free(self.handle) };
     }
 }
 
@@ -88,14 +88,14 @@ impl Compiled {
     }
 }
 
-fn compile(patterns: &[&str], maximum: u32) -> Result<Compiled, (GufoJsonSchemaStatus, String)> {
-    let entries: Vec<GufoJsonSchemaBytes> =
-        patterns.iter().map(|p| GufoJsonSchemaBytes { data: p.as_ptr(), len: p.len() }).collect();
+fn compile(patterns: &[&str], maximum: u32) -> Result<Compiled, (BainovaJsonSchemaStatus, String)> {
+    let entries: Vec<BainovaJsonSchemaBytes> =
+        patterns.iter().map(|p| BainovaJsonSchemaBytes { data: p.as_ptr(), len: p.len() }).collect();
     let mut errors: Vec<Vec<u8>> = Vec::new();
     let mut handle = std::ptr::null_mut();
     // SAFETY: the entries, `errors` and `handle` outlive the call.
     let status = unsafe {
-        gufo_json_schema_regex_compile(
+        bainova_json_schema_regex_compile(
             entries.as_ptr(),
             entries.len(),
             maximum,
@@ -105,15 +105,15 @@ fn compile(patterns: &[&str], maximum: u32) -> Result<Compiled, (GufoJsonSchemaS
             &mut handle,
         )
     };
-    if status != GufoJsonSchemaStatus::Complete {
+    if status != BainovaJsonSchemaStatus::Complete {
         assert!(handle.is_null());
         let reason = errors.concat();
         return Err((status, String::from_utf8(reason).unwrap()));
     }
     let mut tables = std::mem::MaybeUninit::uninit();
     // SAFETY: `handle` is live and `tables` writable.
-    let status = unsafe { gufo_json_schema_regex_tables(handle, tables.as_mut_ptr()) };
-    assert_eq!(status, GufoJsonSchemaStatus::Complete);
+    let status = unsafe { bainova_json_schema_regex_tables(handle, tables.as_mut_ptr()) };
+    assert_eq!(status, BainovaJsonSchemaStatus::Complete);
     Ok(Compiled {
         handle,
         // SAFETY: the call above filled it.
@@ -123,7 +123,7 @@ fn compile(patterns: &[&str], maximum: u32) -> Result<Compiled, (GufoJsonSchemaS
 
 fn rejected(pattern: &str) -> String {
     match compile(&[pattern], u32::MAX) {
-        Err((GufoJsonSchemaStatus::Rejected, reason)) => reason,
+        Err((BainovaJsonSchemaStatus::Rejected, reason)) => reason,
         other => panic!("{pattern:?} gave {:?}", other.map(|_| ())),
     }
 }
@@ -224,32 +224,32 @@ fn rejections() {
     assert_eq!(rejected(&"(".repeat(40)), "regex nesting exceeds 32 levels");
     assert_eq!(rejected(&"a".repeat(16385)), "regex exceeds 16384 bytes");
     assert_eq!(rejected("^[ab]*a[ab]{12}$"), "compiled regex exceeds the state budget");
-    assert!(matches!(compile(&["\\p{Fail}"], u32::MAX), Err((GufoJsonSchemaStatus::Stopped, _))));
+    assert!(matches!(compile(&["\\p{Fail}"], u32::MAX), Err((BainovaJsonSchemaStatus::Stopped, _))));
 }
 
 #[test]
 fn string_and_format() {
     let keywords = [
-        GufoJsonSchemaValue {
-            kind: GUFO_JSON_SCHEMA_NUMBER,
+        BainovaJsonSchemaValue {
+            kind: BAINOVA_JSON_SCHEMA_NUMBER,
             number: 1.0,
             text: b"1".as_ptr(),
             len: 1,
         },
-        GufoJsonSchemaValue {
-            kind: GUFO_JSON_SCHEMA_ABSENT,
+        BainovaJsonSchemaValue {
+            kind: BAINOVA_JSON_SCHEMA_ABSENT,
             number: 0.0,
             text: std::ptr::null(),
             len: 0,
         },
-        GufoJsonSchemaValue {
-            kind: GUFO_JSON_SCHEMA_STRING,
+        BainovaJsonSchemaValue {
+            kind: BAINOVA_JSON_SCHEMA_STRING,
             number: 0.0,
             text: b"x".as_ptr(),
             len: 1,
         },
-        GufoJsonSchemaValue {
-            kind: GUFO_JSON_SCHEMA_STRING,
+        BainovaJsonSchemaValue {
+            kind: BAINOVA_JSON_SCHEMA_STRING,
             number: 0.0,
             text: b"hostname".as_ptr(),
             len: 8,
@@ -259,7 +259,7 @@ fn string_and_format() {
     let mut patterns: Vec<Vec<u8>> = Vec::new();
     // SAFETY: every buffer outlives the call.
     let status = unsafe {
-        gufo_json_schema_string(
+        bainova_json_schema_string(
             keywords.as_ptr(),
             &mut minimum,
             &mut maximum,
@@ -268,7 +268,7 @@ fn string_and_format() {
             std::ptr::from_mut(&mut patterns).cast(),
         )
     };
-    assert_eq!(status, GufoJsonSchemaStatus::Complete);
+    assert_eq!(status, BainovaJsonSchemaStatus::Complete);
     assert_eq!((minimum, maximum), (1, 253));
     assert_eq!(patterns.len(), 2);
     assert_eq!(patterns[0], b"x");
@@ -276,7 +276,7 @@ fn string_and_format() {
     let mut texts: Vec<Vec<u8>> = Vec::new();
     // SAFETY: as above.
     let status = unsafe {
-        gufo_json_schema_format(
+        bainova_json_schema_format(
             b"nope".as_ptr(),
             4,
             &mut cap,
@@ -285,7 +285,7 @@ fn string_and_format() {
             std::ptr::from_mut(&mut texts).cast(),
         )
     };
-    assert_eq!(status, GufoJsonSchemaStatus::Rejected);
+    assert_eq!(status, BainovaJsonSchemaStatus::Rejected);
     assert_eq!(texts, [b"unsupported string format".to_vec()]);
     // Every format compiles.
     for name in
@@ -313,15 +313,15 @@ fn string_and_format() {
 
 #[test]
 fn number_lexeme() {
-    let absent = GufoJsonSchemaValue {
-        kind: GUFO_JSON_SCHEMA_ABSENT,
+    let absent = BainovaJsonSchemaValue {
+        kind: BAINOVA_JSON_SCHEMA_ABSENT,
         number: 0.0,
         text: std::ptr::null(),
         len: 0,
     };
     let mut keywords = [absent; 5];
-    keywords[0] = GufoJsonSchemaValue {
-        kind: GUFO_JSON_SCHEMA_NUMBER,
+    keywords[0] = BainovaJsonSchemaValue {
+        kind: BAINOVA_JSON_SCHEMA_NUMBER,
         number: 0.5,
         text: b"0.5".as_ptr(),
         len: 3,
@@ -329,7 +329,7 @@ fn number_lexeme() {
     let mut handle = std::ptr::null_mut();
     // SAFETY: every buffer outlives the call.
     let status = unsafe {
-        gufo_json_schema_number_new(
+        bainova_json_schema_number_new(
             keywords.as_ptr(),
             1,
             16,
@@ -338,22 +338,22 @@ fn number_lexeme() {
             &mut handle,
         )
     };
-    assert_eq!(status, GufoJsonSchemaStatus::Complete);
+    assert_eq!(status, BainovaJsonSchemaStatus::Complete);
     let check = |text: &[u8]| {
         let mut bits = 0xff;
         // SAFETY: `handle` is live; the buffers outlive the call.
         let status =
-            unsafe { gufo_json_schema_number_check(handle, text.as_ptr(), text.len(), &mut bits) };
-        assert_eq!(status, GufoJsonSchemaStatus::Complete);
+            unsafe { bainova_json_schema_number_check(handle, text.as_ptr(), text.len(), &mut bits) };
+        assert_eq!(status, BainovaJsonSchemaStatus::Complete);
         bits
     };
     assert_eq!(check(b"0"), 0);
-    assert_eq!(check(b"1"), GUFO_JSON_SCHEMA_PREFIX | GUFO_JSON_SCHEMA_MATCH);
+    assert_eq!(check(b"1"), BAINOVA_JSON_SCHEMA_PREFIX | BAINOVA_JSON_SCHEMA_MATCH);
     assert_eq!(check(b"-"), 0);
     let mut accepted = 0xff;
     // SAFETY: as above.
     let status = unsafe {
-        gufo_json_schema_number_accept(
+        bainova_json_schema_number_accept(
             handle,
             b"2".as_ptr(),
             1,
@@ -362,26 +362,26 @@ fn number_lexeme() {
             std::ptr::null_mut(),
         )
     };
-    assert_eq!((status, accepted), (GufoJsonSchemaStatus::Complete, 1));
+    assert_eq!((status, accepted), (BainovaJsonSchemaStatus::Complete, 1));
     // SAFETY: freed once.
-    unsafe { gufo_json_schema_number_free(handle) };
+    unsafe { bainova_json_schema_number_free(handle) };
 
     let mut texts: Vec<Vec<u8>> = Vec::new();
-    let two = GufoJsonSchemaValue {
-        kind: GUFO_JSON_SCHEMA_NUMBER,
+    let two = BainovaJsonSchemaValue {
+        kind: BAINOVA_JSON_SCHEMA_NUMBER,
         number: 0.2,
         text: b"0.2".as_ptr(),
         len: 3,
     };
-    let three = GufoJsonSchemaValue {
-        kind: GUFO_JSON_SCHEMA_NUMBER,
+    let three = BainovaJsonSchemaValue {
+        kind: BAINOVA_JSON_SCHEMA_NUMBER,
         number: 0.03,
         text: b"0.03".as_ptr(),
         len: 4,
     };
     // SAFETY: as above.
     let status = unsafe {
-        gufo_json_schema_multiple_of(
+        bainova_json_schema_multiple_of(
             &two,
             &three,
             Some(record),
@@ -389,12 +389,12 @@ fn number_lexeme() {
             std::ptr::from_mut(&mut texts).cast(),
         )
     };
-    assert_eq!(status, GufoJsonSchemaStatus::Complete);
+    assert_eq!(status, BainovaJsonSchemaStatus::Complete);
     assert_eq!(texts, [b"6e-1".to_vec()]);
     let mut equal = 0xff;
     // SAFETY: as above.
     let status = unsafe {
-        gufo_json_schema_number_equal(
+        bainova_json_schema_number_equal(
             b"0.6".as_ptr(),
             3,
             b"6e-1".as_ptr(),
@@ -404,7 +404,7 @@ fn number_lexeme() {
             std::ptr::null_mut(),
         )
     };
-    assert_eq!((status, equal), (GufoJsonSchemaStatus::Complete, 1));
+    assert_eq!((status, equal), (BainovaJsonSchemaStatus::Complete, 1));
 }
 
 #[test]
@@ -413,7 +413,7 @@ fn caller_errors_are_internal() {
     // SAFETY: the null inputs are rejected before any read.
     unsafe {
         assert_eq!(
-            gufo_json_schema_regex_compile(
+            bainova_json_schema_regex_compile(
                 std::ptr::null(),
                 1,
                 0,
@@ -422,10 +422,10 @@ fn caller_errors_are_internal() {
                 std::ptr::null_mut(),
                 &mut handle
             ),
-            GufoJsonSchemaStatus::Internal
+            BainovaJsonSchemaStatus::Internal
         );
         assert_eq!(
-            gufo_json_schema_regex_compile(
+            bainova_json_schema_regex_compile(
                 std::ptr::null(),
                 0,
                 0,
@@ -434,20 +434,20 @@ fn caller_errors_are_internal() {
                 std::ptr::null_mut(),
                 std::ptr::null_mut()
             ),
-            GufoJsonSchemaStatus::Internal
+            BainovaJsonSchemaStatus::Internal
         );
         let mut bits = 0;
         assert_eq!(
-            gufo_json_schema_number_check(std::ptr::null(), std::ptr::null(), 0, &mut bits),
-            GufoJsonSchemaStatus::Internal
+            bainova_json_schema_number_check(std::ptr::null(), std::ptr::null(), 0, &mut bits),
+            BainovaJsonSchemaStatus::Internal
         );
-        gufo_json_schema_regex_free(std::ptr::null_mut());
-        gufo_json_schema_number_free(std::ptr::null_mut());
+        bainova_json_schema_regex_free(std::ptr::null_mut());
+        bainova_json_schema_number_free(std::ptr::null_mut());
     }
     assert!(handle.is_null());
     // An unknown value kind is a caller error.
-    let mut keywords = [GufoJsonSchemaValue {
-        kind: GUFO_JSON_SCHEMA_ABSENT,
+    let mut keywords = [BainovaJsonSchemaValue {
+        kind: BAINOVA_JSON_SCHEMA_ABSENT,
         number: 0.0,
         text: std::ptr::null(),
         len: 0,
@@ -456,7 +456,7 @@ fn caller_errors_are_internal() {
     let (mut minimum, mut maximum) = (0, 0);
     // SAFETY: the buffers outlive the call.
     let status = unsafe {
-        gufo_json_schema_string(
+        bainova_json_schema_string(
             keywords.as_ptr(),
             &mut minimum,
             &mut maximum,
@@ -465,13 +465,13 @@ fn caller_errors_are_internal() {
             std::ptr::null_mut(),
         )
     };
-    assert_eq!(status, GufoJsonSchemaStatus::Internal);
+    assert_eq!(status, BainovaJsonSchemaStatus::Internal);
     // A pattern needing a set without a resolver stops.
     let pattern = b"\\s";
-    let entry = GufoJsonSchemaBytes { data: pattern.as_ptr(), len: pattern.len() };
+    let entry = BainovaJsonSchemaBytes { data: pattern.as_ptr(), len: pattern.len() };
     // SAFETY: the buffers outlive the call.
     let status = unsafe {
-        gufo_json_schema_regex_compile(&entry, 1, 0, None, None, std::ptr::null_mut(), &mut handle)
+        bainova_json_schema_regex_compile(&entry, 1, 0, None, None, std::ptr::null_mut(), &mut handle)
     };
-    assert_eq!(status, GufoJsonSchemaStatus::Stopped);
+    assert_eq!(status, BainovaJsonSchemaStatus::Stopped);
 }

@@ -1,12 +1,12 @@
-#ifndef GUFO_MEM_ACCOUNT_HPP_
-#define GUFO_MEM_ACCOUNT_HPP_
+#ifndef BAINOVA_MEM_ACCOUNT_HPP_
+#define BAINOVA_MEM_ACCOUNT_HPP_
 
 #include <cstddef>
 #include <functional>
 #include <mutex>
 #include <vector>
 
-namespace gufo::mem {
+namespace bainova::mem {
 
 /// Rows of state laid out in `segments` equal runs, each starting
 /// `segment_stride` bytes after the previous one: one segment for a K/V
@@ -181,6 +181,6 @@ private:
   bool ok_{false};
 };
 
-}  // namespace gufo::mem
+}  // namespace bainova::mem
 
-#endif  // GUFO_MEM_ACCOUNT_HPP_
+#endif  // BAINOVA_MEM_ACCOUNT_HPP_

@@ -5,7 +5,7 @@
 
 #include "src/families/qwen/config/qwen_config.hpp"
 
-namespace gufo::models::qwen {
+namespace bainova::models::qwen {
 
 bool ProbeQwenGguf(const core::GgufReader& reader) {
   const auto architecture =
@@ -58,4 +58,4 @@ bool ProbeQwen(std::string_view model_root) {
   }
 }
 
-}  // namespace gufo::models::qwen
+}  // namespace bainova::models::qwen

@@ -31,7 +31,7 @@
 #include "src/families/qwen/kernels/verify_gemm_27b.hpp"
 #include "src/families/qwen/kernels/ops/gemm.hpp"
 
-using gufo::core::GgmlType;
+using bainova::core::GgmlType;
 
 #define CHECK(x)                                                               \
   do {                                                                         \
@@ -64,7 +64,7 @@ Candidate Make() {
       name, [](const void* w, const float* x, float* y, std::size_t m,
                std::size_t k, hipStream_t s) {
         constexpr std::size_t kRowsPerBlock = Waves * (32 / Lanes) * Rows;
-        gufo::hip::SmallBatchKQuantExactFp32GEMMKernel<Waves, Batch, Rows, T,
+        bainova::hip::SmallBatchKQuantExactFp32GEMMKernel<Waves, Batch, Rows, T,
                                                        Tiles, MinWaves, 1, true,
                                                        TokensPerStep, 32, Lanes>
             <<<static_cast<unsigned>((m + kRowsPerBlock - 1) / kRowsPerBlock),
@@ -188,8 +188,8 @@ int main(int argc, char** argv) {
 
   // The production path, as LaunchProjection takes it.
   const auto production = [&](const void* w, float* out) {
-    if (!gufo::hip::TryLaunchVerifyGemm27(type, w, x, out, batch, m, k, s))
-      gufo::hip::LaunchBatchedQuantGEMMFp32(type, w, x, out, batch, m, k, s);
+    if (!bainova::hip::TryLaunchVerifyGemm27(type, w, x, out, batch, m, k, s))
+      bainova::hip::LaunchBatchedQuantGEMMFp32(type, w, x, out, batch, m, k, s);
   };
   auto candidates = type == GgmlType::kQ4_K   ? ForBatch<GgmlType::kQ4_K>(batch)
                     : type == GgmlType::kQ5_K ? ForBatch<GgmlType::kQ5_K>(batch)
@@ -203,15 +203,15 @@ int main(int argc, char** argv) {
       {"generic",
        [type, batch](const void* w, const float* in, float* out,
                      std::size_t rows, std::size_t cols, hipStream_t st) {
-         gufo::hip::LaunchBatchedQuantGEMMFp32(type, w, in, out, batch, rows,
+         bainova::hip::LaunchBatchedQuantGEMMFp32(type, w, in, out, batch, rows,
                                                cols, st);
        }});
 
   std::vector<float> reference(batch * m), got(batch * m);
   const bool listed =
-      gufo::hip::TryLaunchVerifyGemm27(type, weights[0], x, y, batch, m, k, s);
+      bainova::hip::TryLaunchVerifyGemm27(type, weights[0], x, y, batch, m, k, s);
   if (!listed)
-    gufo::hip::LaunchBatchedQuantGEMMFp32(type, weights[0], x, y, batch, m, k,
+    bainova::hip::LaunchBatchedQuantGEMMFp32(type, weights[0], x, y, batch, m, k,
                                           s);
   CHECK(hipStreamSynchronize(s));
   CHECK(hipMemcpy(reference.data(), y, reference.size() * sizeof(float),

@@ -9,7 +9,7 @@
 
 #include "src/formats/json/cpp/json.hpp"
 
-namespace model = gufo::models::embedding_gemma2;
+namespace model = bainova::models::embedding_gemma2;
 namespace {
 void Check(bool condition, const std::string& message) {
   if (!condition)
@@ -33,11 +33,11 @@ std::vector<float> Waveform(std::size_t count, const std::string& kind) {
 
 int main() {
   try {
-    std::ifstream input(GUFO_EMBEDDING_GEMMA2_AUDIO_FEATURES_GOLDEN);
+    std::ifstream input(BAINOVA_EMBEDDING_GEMMA2_AUDIO_FEATURES_GOLDEN);
     Check(input.good(), "official audio feature fixture must exist");
     std::ostringstream contents;
     contents << input.rdbuf();
-    const auto fixture = gufo::json::parse(contents.str());
+    const auto fixture = bainova::json::parse(contents.str());
     double worst = 0;
     for (const auto& probe : fixture.find("cases")->items()) {
       const auto name = probe.member_str("name");

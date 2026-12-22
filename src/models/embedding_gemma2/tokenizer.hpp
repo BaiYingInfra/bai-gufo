@@ -1,5 +1,5 @@
-#ifndef GUFO_MODELS_EMBEDDING_GEMMA2_TOKENIZER_HPP_
-#define GUFO_MODELS_EMBEDDING_GEMMA2_TOKENIZER_HPP_
+#ifndef BAINOVA_MODELS_EMBEDDING_GEMMA2_TOKENIZER_HPP_
+#define BAINOVA_MODELS_EMBEDDING_GEMMA2_TOKENIZER_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -9,7 +9,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace gufo::models::embedding_gemma2 {
+namespace bainova::models::embedding_gemma2 {
 
 /// Gemma SentencePiece-style BPE tokenizer for EmbeddingGemma 2. It reproduces
 /// the Hugging Face `tokenizers` output for `<model_dir>/tokenizer.json`.
@@ -98,6 +98,6 @@ private:
   std::vector<std::uint32_t> suffix_ids_;
 };
 
-}  // namespace gufo::models::embedding_gemma2
+}  // namespace bainova::models::embedding_gemma2
 
-#endif  // GUFO_MODELS_EMBEDDING_GEMMA2_TOKENIZER_HPP_
+#endif  // BAINOVA_MODELS_EMBEDDING_GEMMA2_TOKENIZER_HPP_

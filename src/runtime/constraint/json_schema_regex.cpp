@@ -1,6 +1,6 @@
 #include "src/runtime/constraint/json_schema_regex.hpp"
 
-#include <gufo/json_schema.h>
+#include <bainova/json_schema.h>
 #include <unicode/uniset.h>
 #include <unicode/unistr.h>
 #include <unicode/usetiter.h>
@@ -16,14 +16,14 @@
 
 #include "src/runtime/constraint/json_schema_call.hpp"
 
-namespace gufo::sampling {
+namespace bainova::sampling {
 namespace {
 using Id = std::uint32_t;
 constexpr Id kDead = JsonSchemaRegex::kDead;
 
 // Reports an ICU set's ranges and multi-codepoint strings.
-inline void ReportSet(const icu::UnicodeSet& set, GufoJsonSchemaRangeFn add,
-                      GufoJsonSchemaStringFn add_string, void* sink) {
+inline void ReportSet(const icu::UnicodeSet& set, BainovaJsonSchemaRangeFn add,
+                      BainovaJsonSchemaStringFn add_string, void* sink) {
   for (int32_t i = 0; i < set.getRangeCount(); ++i)
     add(sink, static_cast<std::uint32_t>(set.getRangeStart(i)),
         static_cast<std::uint32_t>(set.getRangeEnd(i)));
@@ -44,10 +44,10 @@ inline void ReportSet(const icu::UnicodeSet& set, GufoJsonSchemaRangeFn add,
 // Resolves Unicode properties and \s with ICU, so their names, aliases and
 // Unicode version stay those of the pinned ICU.
 int ResolveSet(void* context, const std::uint8_t* pattern, std::size_t len,
-               GufoJsonSchemaRangeFn add, GufoJsonSchemaStringFn add_string,
+               BainovaJsonSchemaRangeFn add, BainovaJsonSchemaStringFn add_string,
                void* sink) noexcept {
   auto& call = *static_cast<detail::JsonSchemaCall*>(context);
-  return call.failure.Guard(GUFO_JSON_SCHEMA_SET_FAILED, [&] {
+  return call.failure.Guard(BAINOVA_JSON_SCHEMA_SET_FAILED, [&] {
     UErrorCode status = U_ZERO_ERROR;
     const icu::UnicodeSet set(icu::UnicodeString::fromUTF8(std::string_view(
                                   reinterpret_cast<const char*>(pattern), len)),
@@ -55,9 +55,9 @@ int ResolveSet(void* context, const std::uint8_t* pattern, std::size_t len,
     if (status == U_MEMORY_ALLOCATION_ERROR)
       throw std::bad_alloc();
     if (U_FAILURE(status))
-      return GUFO_JSON_SCHEMA_SET_REJECTED;
+      return BAINOVA_JSON_SCHEMA_SET_REJECTED;
     ReportSet(set, add, add_string, sink);
-    return GUFO_JSON_SCHEMA_SET_RESOLVED;
+    return BAINOVA_JSON_SCHEMA_SET_RESOLVED;
   });
 }
 
@@ -66,12 +66,12 @@ int ResolveSet(void* context, const std::uint8_t* pattern, std::size_t len,
 // The Rust compiler owns the tables; this keeps them alive.
 struct JsonSchemaRegex::Impl {
   struct Free {
-    void operator()(GufoJsonSchemaRegex* regex) const {
-      gufo_json_schema_regex_free(regex);
+    void operator()(BainovaJsonSchemaRegex* regex) const {
+      bainova_json_schema_regex_free(regex);
     }
   };
-  std::unique_ptr<GufoJsonSchemaRegex, Free> handle;
-  GufoJsonSchemaRegexTables tables{};
+  std::unique_ptr<BainovaJsonSchemaRegex, Free> handle;
+  BainovaJsonSchemaRegexTables tables{};
 
   // Every accepting walk has length distance[start] plus the sum of its
   // edge slacks (1 + distance[next] - distance[current]).
@@ -150,7 +150,7 @@ JsonSchemaRegex::JsonSchemaRegex(std::shared_ptr<Impl> impl)
 
 std::shared_ptr<const JsonSchemaRegex> JsonSchemaRegex::Compile(
     std::span<const std::string> patterns, Id maximum) {
-  std::vector<GufoJsonSchemaBytes> entries;
+  std::vector<BainovaJsonSchemaBytes> entries;
   entries.reserve(patterns.size());
   for (const auto& pattern : patterns)
     entries.push_back({reinterpret_cast<const std::uint8_t*>(pattern.data()),
@@ -158,13 +158,13 @@ std::shared_ptr<const JsonSchemaRegex> JsonSchemaRegex::Compile(
   // Own the handle before anything else can throw.
   auto impl = std::make_shared<Impl>();
   detail::JsonSchemaCall call;
-  GufoJsonSchemaRegex* handle = nullptr;
-  const auto status = gufo_json_schema_regex_compile(
+  BainovaJsonSchemaRegex* handle = nullptr;
+  const auto status = bainova_json_schema_regex_compile(
       entries.data(), entries.size(), maximum, ResolveSet,
       detail::JsonSchemaCall::Reason, &call, &handle);
   impl->handle.reset(handle);
   call.Check(status);
-  call.Check(gufo_json_schema_regex_tables(handle, &impl->tables));
+  call.Check(bainova_json_schema_regex_tables(handle, &impl->tables));
   impl->SummarizeLengths();
   return std::shared_ptr<const JsonSchemaRegex>(
       new JsonSchemaRegex(std::move(impl)));
@@ -296,4 +296,4 @@ bool JsonSchemaRegex::CanAdvance(Id state, Id first, Id last, Id minimum,
   return false;
 }
 
-}  // namespace gufo::sampling
+}  // namespace bainova::sampling

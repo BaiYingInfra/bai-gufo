@@ -13,7 +13,7 @@
 #include <dlfcn.h>
 #endif
 
-namespace gufo::platform {
+namespace bainova::platform {
 Library::Library(const std::string& name) {
 #ifdef _WIN32
   // Prefer the packaged DLL beside the executable. Development/test builds
@@ -67,4 +67,4 @@ void* Library::Symbol(const char* name) const {
 #endif
   return address;
 }
-}  // namespace gufo::platform
+}  // namespace bainova::platform

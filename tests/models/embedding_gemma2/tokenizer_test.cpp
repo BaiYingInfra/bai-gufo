@@ -16,20 +16,20 @@
 #include "src/formats/json/cpp/json.hpp"
 #include "src/platform/os/os_info.hpp"
 
-namespace embedding_gemma2 = gufo::models::embedding_gemma2;
+namespace embedding_gemma2 = bainova::models::embedding_gemma2;
 
-#ifndef GUFO_EMBEDDING_GEMMA2_TOKENIZER_GOLDEN
-#define GUFO_EMBEDDING_GEMMA2_TOKENIZER_GOLDEN \
+#ifndef BAINOVA_EMBEDDING_GEMMA2_TOKENIZER_GOLDEN
+#define BAINOVA_EMBEDDING_GEMMA2_TOKENIZER_GOLDEN \
   "tests/fixtures/embedding_gemma2/tokenizer_golden.json"
 #endif
 
 namespace {
 
 // The compiled-in fixture path exists only where the tree was built. A packaged
-// test image points GUFO_FIXTURE_DIR at a directory holding the fixtures.
+// test image points BAINOVA_FIXTURE_DIR at a directory holding the fixtures.
 std::string FixturePath(std::string_view compiled) {
   if (!std::filesystem::exists(std::string(compiled))) {
-    if (const char* directory = std::getenv("GUFO_FIXTURE_DIR")) {
+    if (const char* directory = std::getenv("BAINOVA_FIXTURE_DIR")) {
       return (std::filesystem::path(directory) /
               std::filesystem::path(compiled).filename())
           .string();
@@ -74,7 +74,7 @@ void CheckMalformedInputs() {
   const std::filesystem::path dir =
       std::filesystem::temp_directory_path() /
       ("embedding_gemma2_tokenizer_" +
-       std::to_string(gufo::platform::ProcessId()));
+       std::to_string(bainova::platform::ProcessId()));
   std::filesystem::create_directories(dir);
   std::string error;
   Check(!embedding_gemma2::Tokenizer::Load((dir / "missing").string(), &error)
@@ -155,9 +155,9 @@ int main(int argc, char** argv) {
   Check(!tokenizer.TokenId("definitely not a token \x01").has_value(),
         "unknown tokens have no id");
 
-  const gufo::json::Value golden = gufo::json::parse(
-      ReadAll(FixturePath(GUFO_EMBEDDING_GEMMA2_TOKENIZER_GOLDEN)));
-  const gufo::json::Value* cases = golden.find("cases");
+  const bainova::json::Value golden = bainova::json::parse(
+      ReadAll(FixturePath(BAINOVA_EMBEDDING_GEMMA2_TOKENIZER_GOLDEN)));
+  const bainova::json::Value* cases = golden.find("cases");
   Check(cases != nullptr && cases->is_array() && cases->size() >= 80,
         "the golden file needs at least 80 cases");
 
@@ -165,13 +165,13 @@ int main(int argc, char** argv) {
   std::string long_document;
   std::vector<std::uint32_t> long_document_ids;
   for (std::size_t index = 0; index < cases->size(); ++index) {
-    const gufo::json::Value& entry = cases->items()[index];
+    const bainova::json::Value& entry = cases->items()[index];
     const std::string name = entry.member_str("name");
     const std::string text = entry.member_str("text");
-    const gufo::json::Value* add = entry.find("add_special_tokens");
+    const bainova::json::Value* add = entry.find("add_special_tokens");
     const bool add_special_tokens = add == nullptr || add->as_bool(true);
     std::vector<std::uint32_t> expected;
-    for (const gufo::json::Value& id : entry.find("ids")->items()) {
+    for (const bainova::json::Value& id : entry.find("ids")->items()) {
       expected.push_back(static_cast<std::uint32_t>(id.as_double()));
     }
     const std::vector<std::uint32_t> actual =

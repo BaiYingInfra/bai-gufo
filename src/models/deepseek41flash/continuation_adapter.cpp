@@ -4,7 +4,7 @@
 #include <array>
 #include <atomic>
 #include <cstring>
-#include <gufo/ext/snapshot_copy.hpp>
+#include <bainova/ext/snapshot_copy.hpp>
 #include <mutex>
 #include <optional>
 #include <stdexcept>
@@ -14,7 +14,7 @@
 
 #include "runtime/model_data_internal.h"
 
-namespace gufo::models::deepseek_v41_flash {
+namespace bainova::models::deepseek_v41_flash {
 namespace {
 using cache::Rows;
 using cache::TransferResult;
@@ -445,8 +445,8 @@ std::vector<ContinuationAdapter::Piece> ContinuationAdapter::PrivateRegion(
 }
 cache::Completion ContinuationAdapter::Transfer(
     State& state, bool load, cache::Stream& stream,
-    const std::function<void(gufo::hip::TransferStream&)>& submit) {
-  auto& hip_stream = dynamic_cast<gufo::hip::TransferStream&>(stream);
+    const std::function<void(bainova::hip::TransferStream&)>& submit) {
+  auto& hip_stream = dynamic_cast<bainova::hip::TransferStream&>(stream);
   if (!load)
     Check(hipStreamSynchronize(kExecutionStream));
   auto job = std::make_shared<State::Job>();
@@ -528,7 +528,7 @@ cache::Completion ContinuationAdapter::CopyRowsOut(const cache::Slot& slot,
   if (source)
     source += first * row;
   return Transfer(
-      state, false, stream, [&](gufo::hip::TransferStream& transfer) {
+      state, false, stream, [&](bainova::hip::TransferStream& transfer) {
         if (bytes.empty())
           return;
         if (c.part == ContinuationPart::kTokens)
@@ -578,7 +578,7 @@ cache::Completion ContinuationAdapter::CopyRowsIn(
       state.coverage[id.value - 1].emplace_back(first * row, end * row);
     }
     return Transfer(
-        state, true, stream, [&](gufo::hip::TransferStream& transfer) {
+        state, true, stream, [&](bainova::hip::TransferStream& transfer) {
           if (bytes.empty())
             return;
           if (c.part == ContinuationPart::kTokens)
@@ -626,7 +626,7 @@ cache::Completion ContinuationAdapter::CapturePrivatePiece(
     pieces.front().pointer = &drafter;
   }
   return Transfer(
-      state, false, stream, [&](gufo::hip::TransferStream& transfer) {
+      state, false, stream, [&](bainova::hip::TransferStream& transfer) {
         for (const auto& piece : pieces) {
           const auto first = std::max(offset, piece.offset);
           const auto end =
@@ -671,7 +671,7 @@ cache::Completion ContinuationAdapter::LoadPrivatePiece(
       state.coverage[id.value - 1].emplace_back(offset, offset + bytes.size());
     }
     return Transfer(
-        state, true, stream, [&](gufo::hip::TransferStream& transfer) {
+        state, true, stream, [&](bainova::hip::TransferStream& transfer) {
           for (const auto& piece : pieces) {
             const auto first = std::max(offset, piece.offset);
             const auto end =
@@ -760,4 +760,4 @@ bool ContinuationAdapter::Invalidate(cache::Slot& slot) noexcept {
     return false;
   }
 }
-}  // namespace gufo::models::deepseek_v41_flash
+}  // namespace bainova::models::deepseek_v41_flash

@@ -1,9 +1,9 @@
 //! What the commands ask of their host: console output, the platform
 //! facilities std lacks or spells differently, SHA-256, the HTTPS transport,
-//! module loading, the extension registry, and for `gufo model` the Hugging
+//! module loading, the extension registry, and for `bainova model` the Hugging
 //! Face transfer and the model sources. The C host (`abi::host`) runs the
 //! transfers and SHA-256 in Rust (`crate::transfer`) and the rest through
-//! `GufoExtensionHost`; a host `std::exception` comes back as
+//! `BainovaExtensionHost`; a host `std::exception` comes back as
 //! `Error::Message` with its `what()`.
 
 use crate::error::Result;
@@ -259,10 +259,10 @@ pub mod test {
                 std::fs::write(clone.join(".git/HEAD"), &self.head).unwrap();
             } else if key == b"--build" {
                 let target = String::from_utf8_lossy(arguments[3]).into_owned();
-                let name = target.trim_start_matches("gufo_ext_module_");
+                let name = target.trim_start_matches("bainova_ext_module_");
                 let built = argument(1).join("extension-modules");
                 std::fs::create_dir_all(&built).unwrap();
-                std::fs::write(built.join(format!("gufo-ext-{name}.so")), b"module").unwrap();
+                std::fs::write(built.join(format!("bainova-ext-{name}.so")), b"module").unwrap();
             }
             Ok(None)
         }

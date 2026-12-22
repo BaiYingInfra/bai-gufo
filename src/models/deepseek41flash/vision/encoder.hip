@@ -17,14 +17,14 @@
 #include <utility>
 #include <vector>
 
-#include <gufo/ext/gguf_reader.hpp>
-#include <gufo/ext/sha256.hpp>
-#include <gufo/ext/experimental/host_allocations.hpp>
-#include <gufo/ext/experimental/managed_alloc.hpp>
+#include <bainova/ext/gguf_reader.hpp>
+#include <bainova/ext/sha256.hpp>
+#include <bainova/ext/experimental/host_allocations.hpp>
+#include <bainova/ext/experimental/managed_alloc.hpp>
 #include "vision/encoder.hpp"
 #include "vision/lt_gemm.hpp"
 
-namespace gufo::models::deepseek_v41_flash::vision {
+namespace bainova::models::deepseek_v41_flash::vision {
 namespace {
 using Bf16 = hip_bfloat16;
 constexpr unsigned kHidden = 1024;
@@ -62,7 +62,7 @@ struct Allocation {
     // The device heap when its reserve permits: movable managed pages could
     // evict text inference queues while no image request runs.
     Allocation allocation;
-    Check(gufo::hip::AllocateDevice(&allocation.data, bytes));
+    Check(bainova::hip::AllocateDevice(&allocation.data, bytes));
     return allocation;
   }
   ~Allocation() {
@@ -113,7 +113,7 @@ public:
 
 private:
   static constexpr std::size_t kBytes = 16ULL << 20;
-  gufo::hip::HostAllocations allocations_;
+  bainova::hip::HostAllocations allocations_;
   void* data_{nullptr};
   std::size_t capacity_;
   hipStream_t stream_;
@@ -646,7 +646,7 @@ Encoder::~Encoder() = default;
 
 const std::string& Encoder::identity() const {
   std::call_once(impl_->identity_once, [&] {
-    gufo::crypto::Sha256Hasher hash;
+    bainova::crypto::Sha256Hasher hash;
     for (const auto& region : impl_->reader->GetMappedRegions()) {
       hash.Update(std::span(static_cast<const std::uint8_t*>(region.data),
                             region.size));
@@ -805,4 +805,4 @@ std::shared_ptr<const Encoder::Embedding> Encoder::Encode(
   return embedding;
 }
 
-}  // namespace gufo::models::deepseek_v41_flash::vision
+}  // namespace bainova::models::deepseek_v41_flash::vision

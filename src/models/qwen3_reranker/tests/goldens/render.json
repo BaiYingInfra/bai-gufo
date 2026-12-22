@@ -10,9 +10,9 @@
   },
   {
    "query": "how do I enable prefix caching",
-   "instruction": "Given a question about Gufo, find the page that answers it",
+   "instruction": "Given a question about Bainova, find the page that answers it",
    "document": "Prefix caching keeps the K/V of a repeated prefix.",
-   "body": "<Instruct>: Given a question about Gufo, find the page that answers it\n<Query>: how do I enable prefix caching\n<Document>: Prefix caching keeps the K/V of a repeated prefix."
+   "body": "<Instruct>: Given a question about Bainova, find the page that answers it\n<Query>: how do I enable prefix caching\n<Document>: Prefix caching keeps the K/V of a repeated prefix."
   },
   {
    "query": "café",

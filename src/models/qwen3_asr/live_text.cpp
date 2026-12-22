@@ -6,7 +6,7 @@
 #include <string>
 #include <string_view>
 
-namespace gufo::models::qwen3_asr {
+namespace bainova::models::qwen3_asr {
 
 namespace {
 
@@ -182,4 +182,4 @@ std::string LiveFinalSuffix(std::string_view emitted,
   return std::string(final_text.substr(at));
 }
 
-}  // namespace gufo::models::qwen3_asr
+}  // namespace bainova::models::qwen3_asr

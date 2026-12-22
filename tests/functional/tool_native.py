@@ -601,7 +601,7 @@ def check_llama_cpp_parity(client, model, checks, chat_result, common, deepseek)
         function = result["tools"][0]["function"]
         arguments = json.loads(function["arguments"])
         assert function["name"] == "mcp_lookup", (label, result)
-        # DeepSeek's typed string flag lets gufo's open-tool route carry named
+        # DeepSeek's typed string flag lets bainova's open-tool route carry named
         # arguments where llama.cpp declares none (tests/fixtures records it).
         assert arguments == {} or (deepseek and name != "root_const"
                                    and arguments == {"key": "alpha"}), (label, result)
@@ -652,7 +652,7 @@ def check_llama_cpp_parity(client, model, checks, chat_result, common, deepseek)
         # value of the union, but keeps its JSON type. DeepSeek's string flag,
         # not the text, types a value: llama.cpp's DSML grammar admits only
         # string="true" for a union with a string, so its forced null is the
-        # string "null", which gufo's grammar keeps admitting (#1715).
+        # string "null", which bainova's grammar keeps admitting (#1715).
         forced = [expected, *(["null"] if deepseek and name == "str_null" else [])]
         assert arguments["required"] in [{"value": value} for value in forced], (
             name, arguments)

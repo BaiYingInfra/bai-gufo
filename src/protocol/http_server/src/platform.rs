@@ -1,6 +1,6 @@
 //! OS-specific socket setup and listen-address parsing.
 //!
-//! All platform-specific networking code for `gufo-http-server` lives in this
+//! All platform-specific networking code for `bainova-http-server` lives in this
 //! module so the rest of the crate stays portable.
 
 use std::io;

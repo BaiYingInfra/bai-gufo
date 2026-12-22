@@ -1,5 +1,5 @@
-#ifndef GUFO_MODELS_QWEN3_TTS_HIP_TALKER_OPS_HPP_
-#define GUFO_MODELS_QWEN3_TTS_HIP_TALKER_OPS_HPP_
+#ifndef BAINOVA_MODELS_QWEN3_TTS_HIP_TALKER_OPS_HPP_
+#define BAINOVA_MODELS_QWEN3_TTS_HIP_TALKER_OPS_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -7,7 +7,7 @@
 #if defined(ENGINE_ENABLE_HIP)
 #include <hip/hip_runtime.h>
 
-namespace gufo::models::qwen3_tts::hip {
+namespace bainova::models::qwen3_tts::hip {
 
 /// Largest number of concurrent decode slots supported in one batched step.
 constexpr std::size_t kBfloat16MaxBatchSlots = 8;
@@ -289,7 +289,7 @@ void LaunchBfloat16AttentionIndirectPos(
     const void* inputs_bfloat16, void* output_bfloat16, std::size_t batch,
     std::size_t rows, std::size_t columns, hipStream_t stream);
 
-}  // namespace gufo::models::qwen3_tts::hip
+}  // namespace bainova::models::qwen3_tts::hip
 #endif
 
-#endif  // GUFO_MODELS_QWEN3_TTS_HIP_TALKER_OPS_HPP_
+#endif  // BAINOVA_MODELS_QWEN3_TTS_HIP_TALKER_OPS_HPP_

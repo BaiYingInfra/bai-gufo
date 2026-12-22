@@ -5,8 +5,8 @@ use crate::draft::{Tool, Tools};
 use crate::error::{Outcome, invalid};
 use crate::fields::{append, copy, push, write_key, write_value};
 use crate::host::Host;
-use gufo_json::access::member_str;
-use gufo_json::{Numbers, Object, Value};
+use bainova_json::access::member_str;
+use bainova_json::{Numbers, Object, Value};
 use std::collections::HashSet;
 
 /// Declared names reach Qwen and DeepSeek unescaped inside "<function=NAME>"

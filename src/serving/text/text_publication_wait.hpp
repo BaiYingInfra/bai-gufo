@@ -1,5 +1,5 @@
-#ifndef GUFO_SERVER_TEXT_PUBLICATION_WAIT_HPP_
-#define GUFO_SERVER_TEXT_PUBLICATION_WAIT_HPP_
+#ifndef BAINOVA_SERVER_TEXT_PUBLICATION_WAIT_HPP_
+#define BAINOVA_SERVER_TEXT_PUBLICATION_WAIT_HPP_
 
 #include <algorithm>
 #include <chrono>
@@ -9,7 +9,7 @@
 
 #include "src/runtime/sched/prefill_rate.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
 struct TextPendingPublication {
   static constexpr std::size_t kMinimumGainTokens = 4096;
@@ -39,6 +39,6 @@ public:
 };
 
 }  // namespace detail
-}  // namespace gufo::server
+}  // namespace bainova::server
 
-#endif  // GUFO_SERVER_TEXT_PUBLICATION_WAIT_HPP_
+#endif  // BAINOVA_SERVER_TEXT_PUBLICATION_WAIT_HPP_

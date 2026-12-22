@@ -16,13 +16,13 @@
 
 #include "src/runtime/sched/policy.hpp"
 
-static_assert(gufo::models::qwen::kPrefillUnitTokens ==
-                  gufo::sched::kPrefillUnitTokens,
+static_assert(bainova::models::qwen::kPrefillUnitTokens ==
+                  bainova::sched::kPrefillUnitTokens,
               "the Qwen runner's in-pass rules assume the scheduler's unit");
 
 namespace {
-using gufo::models::qwen::PrefillPassTime;
-using gufo::models::qwen::PrefillYieldLayers;
+using bainova::models::qwen::PrefillPassTime;
+using bainova::models::qwen::PrefillYieldLayers;
 using Layers = std::vector<std::vector<std::uint32_t>>;
 using Passes = std::vector<PrefillPassTime>;
 

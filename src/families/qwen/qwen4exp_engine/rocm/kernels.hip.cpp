@@ -6,7 +6,7 @@
 // activations and Q8 activation layouts. They follow the layouts and operator
 // formulas in reference.cpp.
 
-namespace gufo::models::qwen4exp::rocm {
+namespace bainova::models::qwen4exp::rocm {
 
 namespace {
 
@@ -1504,18 +1504,18 @@ void LaunchIndexerFused(const IndexerFusedArgs& a, hipStream_t stream) {
 template<WeightType type>
 void IndexerFusedForType(const IndexerFusedArgs& a, hipStream_t stream) {
   switch (a.n_tokens) {
-#define GUFO_INDEXER_FUSED(n) \
+#define BAINOVA_INDEXER_FUSED(n) \
   case n:                     \
     return LaunchIndexerFused<type, n>(a, stream)
-    GUFO_INDEXER_FUSED(1);
-    GUFO_INDEXER_FUSED(2);
-    GUFO_INDEXER_FUSED(3);
-    GUFO_INDEXER_FUSED(4);
-    GUFO_INDEXER_FUSED(5);
-    GUFO_INDEXER_FUSED(6);
-    GUFO_INDEXER_FUSED(7);
-    GUFO_INDEXER_FUSED(8);
-#undef GUFO_INDEXER_FUSED
+    BAINOVA_INDEXER_FUSED(1);
+    BAINOVA_INDEXER_FUSED(2);
+    BAINOVA_INDEXER_FUSED(3);
+    BAINOVA_INDEXER_FUSED(4);
+    BAINOVA_INDEXER_FUSED(5);
+    BAINOVA_INDEXER_FUSED(6);
+    BAINOVA_INDEXER_FUSED(7);
+    BAINOVA_INDEXER_FUSED(8);
+#undef BAINOVA_INDEXER_FUSED
     default:
       throw std::logic_error("fused indexer requires 1-8 token rows");
   }
@@ -1817,4 +1817,4 @@ void QuantizeQ8Tiled(const float* x, void* out, std::size_t batch,
                      dim3(kThreads), 0, stream, x, out, batch, k);
 }
 
-}  // namespace gufo::models::qwen4exp::rocm
+}  // namespace bainova::models::qwen4exp::rocm

@@ -7,7 +7,7 @@
 
 #include "src/serving/audio/audio_websocket.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
 std::string_view VoicePage() {
   // Raw literals in pieces under MSVC's 16 KiB limit per literal.
@@ -16,7 +16,7 @@ std::string_view VoicePage() {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gufo voice</title>
+<title>Bainova voice</title>
 <style>
 :root { --bg: #f6f6f4; --fg: #1d1d1b; --muted: #6b6b66; --card: #fff;
   --line: #ddddd8; --accent: #2f6fdb; --user: #e8eefb; --bot: #fff; --warn: #b3261e; }
@@ -58,7 +58,7 @@ form input { flex: 1; }
 </head>
 <body>
 <main>
-<h1>Gufo voice</h1>
+<h1>Bainova voice</h1>
 <details>
 <summary>Settings</summary>
 <label for="mode">Turns</label>
@@ -347,4 +347,4 @@ $("typed").onsubmit = (f) => {
 )html";
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server

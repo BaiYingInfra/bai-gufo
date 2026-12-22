@@ -1,13 +1,13 @@
 #if defined(ENGINE_ENABLE_HIP)
-#include <gufo/ext/experimental/dispatch_telemetry.hpp>
-#include <gufo/ext/experimental/hip_utils.hpp>
+#include <bainova/ext/experimental/dispatch_telemetry.hpp>
+#include <bainova/ext/experimental/hip_utils.hpp>
 #include <stdexcept>
 
 #include "src/families/qwen/hip_common/attention_policy.hpp"
 #include "src/models/qwen/hip/detail/decode_step.hpp"
 #include "src/models/qwen/hip/executor.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 
 tokenization::TokenId QwenGpuExecutor::ForwardToken(
     tokenization::TokenId token_id, std::uint32_t pos, bool compute_logits) {
@@ -138,5 +138,5 @@ template tokenization::TokenId QwenGpuExecutor::ForwardTokenImpl<false>(
     QwenGpuExecutor&, tokenization::TokenId, std::uint32_t, bool);
 template tokenization::TokenId QwenGpuExecutor::ForwardTokenImpl<true>(
     QwenGpuExecutor&, tokenization::TokenId, std::uint32_t, bool);
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 #endif  // defined(ENGINE_ENABLE_HIP)

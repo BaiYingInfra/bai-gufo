@@ -1,9 +1,9 @@
 // Layered prefill on real weights: a prompt's passes split into layer groups,
 // with other sessions decoding between them, must leave every token and
-// log-probability of all of them unchanged (gufo::test::CheckLayeredPrefill).
+// log-probability of all of them unchanged (bainova::test::CheckLayeredPrefill).
 //
 // qwen27b_layered_prefill_test [MODEL.gguf [DFLASH.gguf]]
-// Without arguments, GUFO_QWEN27B_MODEL and GUFO_QWEN27B_DFLASH_MODEL name
+// Without arguments, BAINOVA_QWEN27B_MODEL and BAINOVA_QWEN27B_DFLASH_MODEL name
 // the weights; the test is skipped without a target model and runs AR only
 // without a draft.
 
@@ -31,18 +31,18 @@ std::string Ledger(std::size_t entries) {
   return text + "Which part does entry 42 hold? Answer briefly.";
 }
 
-std::shared_ptr<gufo::ext::TextModelRunner> Create(const std::string& model,
+std::shared_ptr<bainova::ext::TextModelRunner> Create(const std::string& model,
                                                    const std::string& draft) {
-  gufo::ext::TextRunnerOptions options;
+  bainova::ext::TextRunnerOptions options;
   options.model_path = model;
   options.max_context = kContext;
   options.session_count = 4;
   if (!draft.empty()) {
-    options.speculative.backend = gufo::ext::TextSpeculativeBackend::kDFlash;
+    options.speculative.backend = bainova::ext::TextSpeculativeBackend::kDFlash;
     options.speculative.draft_model_path = draft;
   }
   std::string error;
-  auto runner = gufo::models::qwen::CreateQwenTextRunner(options, &error);
+  auto runner = bainova::models::qwen::CreateQwenTextRunner(options, &error);
   if (!runner)
     throw std::runtime_error(error);
   // Sessions allocate full-context K/V, including DFlash draft rows, when they
@@ -60,9 +60,9 @@ std::shared_ptr<gufo::ext::TextModelRunner> Create(const std::string& model,
 }
 
 bool Check(const std::string& name,
-           const std::shared_ptr<gufo::ext::TextModelRunner>& runner,
-           const gufo::test::LayeredPrefillCase& test) {
-  const auto failures = gufo::test::CheckLayeredPrefill(runner, test);
+           const std::shared_ptr<bainova::ext::TextModelRunner>& runner,
+           const bainova::test::LayeredPrefillCase& test) {
+  const auto failures = bainova::test::CheckLayeredPrefill(runner, test);
   for (const auto& failure : failures)
     std::cerr << name << ": " << failure << '\n';
   std::cout << name << ',' << (failures.empty() ? "PASS" : "FAIL") << '\n';
@@ -82,10 +82,10 @@ int main(int argc, char** argv) {
     model = argv[1];
     draft = argc > 2 ? argv[2] : "";
   } else {
-    const char* target = std::getenv("GUFO_QWEN27B_MODEL");
-    const char* head = std::getenv("GUFO_QWEN27B_DFLASH_MODEL");
+    const char* target = std::getenv("BAINOVA_QWEN27B_MODEL");
+    const char* head = std::getenv("BAINOVA_QWEN27B_DFLASH_MODEL");
     if (!target || !*target) {
-      std::cerr << "GUFO_QWEN27B_MODEL is not set; skipping\n";
+      std::cerr << "BAINOVA_QWEN27B_MODEL is not set; skipping\n";
       return 77;
     }
     model = target;
@@ -94,14 +94,14 @@ int main(int argc, char** argv) {
   try {
     struct Mode {
       std::string name;
-      std::shared_ptr<gufo::ext::TextModelRunner> runner;
+      std::shared_ptr<bainova::ext::TextModelRunner> runner;
     };
     std::vector<Mode> modes{{"AR", Create(model, {})}};
     if (!draft.empty())
       modes.push_back({"DFlash2", Create(model, draft)});
     const auto& tokens = *modes.front().runner;
 
-    gufo::test::LayeredPrefillCase test;
+    bainova::test::LayeredPrefillCase test;
     // Three passes: two full 4,096-row ones and a tail.
     test.prompt = tokens.Tokenize(Ledger(600));
     if (test.prompt.size() <= 2 * 4096)

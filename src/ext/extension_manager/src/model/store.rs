@@ -1,5 +1,5 @@
-//! Installed model weights (store.cpp). The store lives in $GUFO_MODELS_DIR,
-//! else <user data>/gufo/models:
+//! Installed model weights (store.cpp). The store lives in $BAINOVA_MODELS_DIR,
+//! else <user data>/bainova/models:
 //!
 //!   installed.json   state, replaced by a rename
 //!   blobs/<sha256>   each file once, named by its content
@@ -16,7 +16,7 @@ use crate::fields::{array, number, object, string, text};
 use crate::fs;
 use crate::host::Host;
 use crate::store::{data_directory, read_state, write_state};
-use gufo_json::Value;
+use bainova_json::Value;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
@@ -32,7 +32,7 @@ pub struct Installed {
 }
 
 pub fn directory(config: &Config) -> Result<PathBuf> {
-    data_directory(config, "GUFO_MODELS_DIR", "models")
+    data_directory(config, "BAINOVA_MODELS_DIR", "models")
 }
 
 /// The objects of array `key`, each read by `read`.
@@ -165,7 +165,7 @@ pub fn materialize(host: &mut impl Host, store: &Path, model: &Installed) -> Res
             link(host, &blob_path(store, &file.sha256), &target)?;
         }
     }
-    // Running gufo processes keep the files they opened: replacing the
+    // Running bainova processes keep the files they opened: replacing the
     // directory never truncates a blob.
     fs::remove_all(&directory)?;
     fs::rename(&staging, &directory)

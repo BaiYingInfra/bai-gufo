@@ -14,7 +14,7 @@
 
 namespace {
 
-using gufo::core::GgmlType;
+using bainova::core::GgmlType;
 
 void Require(bool condition, const char* message) {
   if (!condition)
@@ -69,9 +69,9 @@ Claims Probe(std::uint32_t width, GgmlType type,
   const auto bytes = Gguf(width, type, architecture, name);
   std::string error;
   const auto reader =
-      gufo::core::GgufReader::OpenMemory(bytes.data(), bytes.size(), &error);
+      bainova::core::GgufReader::OpenMemory(bytes.data(), bytes.size(), &error);
   Require(reader != nullptr, error.c_str());
-  return {gufo::models::qwen4_35b_a3b::ProbeQwen4Gguf(*reader)};
+  return {bainova::models::qwen4_35b_a3b::ProbeQwen4Gguf(*reader)};
 }
 
 }  // namespace
@@ -92,11 +92,11 @@ int main() {
     const auto unsupported = Probe(2048, GgmlType::kIQ4_XS);
     Require(!unsupported.qwen4,
             "an expert format the engine cannot load is not claimed");
-    if (const char* path = std::getenv("GUFO_QWEN4_GGUF")) {
+    if (const char* path = std::getenv("BAINOVA_QWEN4_GGUF")) {
       std::string error;
-      const auto reader = gufo::core::GgufReader::OpenFile(path, &error);
+      const auto reader = bainova::core::GgufReader::OpenFile(path, &error);
       Require(reader != nullptr, error.c_str());
-      Require(gufo::models::qwen4_35b_a3b::ProbeQwen4Gguf(*reader),
+      Require(bainova::models::qwen4_35b_a3b::ProbeQwen4Gguf(*reader),
               "the Qwen4-35B-A3B GGUF is claimed");
     }
     const auto other = Probe(2048, GgmlType::kQ5_K, "qwen35");

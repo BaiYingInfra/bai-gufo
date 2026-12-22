@@ -3,11 +3,11 @@
 #include <algorithm>
 #include <cfenv>
 #include <cmath>
-#include <gufo/ext/sha256.hpp>
+#include <bainova/ext/sha256.hpp>
 #include <stdexcept>
 #include <string>
 
-namespace gufo::models::deepseek_v41_flash::vision {
+namespace bainova::models::deepseek_v41_flash::vision {
 namespace {
 
 void HashU32(crypto::Sha256Hasher& hash, std::uint32_t value) {
@@ -327,4 +327,4 @@ Prompt Expand(
   return prompt;
 }
 
-}  // namespace gufo::models::deepseek_v41_flash::vision
+}  // namespace bainova::models::deepseek_v41_flash::vision

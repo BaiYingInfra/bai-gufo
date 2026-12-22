@@ -11,7 +11,7 @@
 #include <string_view>
 #include <vector>
 
-namespace gufo::ext {
+namespace bainova::ext {
 
 struct VideoParameters {
   std::string preset;
@@ -118,4 +118,4 @@ void RegisterVideoProvider(VideoProvider provider);
 const VideoProvider* FindVideoProvider(std::string_view id);
 const VideoProvider* ProbeVideoProvider(std::string_view model_root);
 
-}  // namespace gufo::ext
+}  // namespace bainova::ext

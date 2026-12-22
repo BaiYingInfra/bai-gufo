@@ -88,9 +88,9 @@ void RunThrough(NativeStream& stream, std::size_t sequence) {
 constexpr std::size_t kMetadataBytes = 16384;
 constexpr std::size_t kBudgetBytes = 1 << 20;
 
-class Adapter final : public gufo::cache::testing::FakeAdapter {
+class Adapter final : public bainova::cache::testing::FakeAdapter {
 public:
-  std::vector<gufo::cache::BackingClass> BackingPlan(
+  std::vector<bainova::cache::BackingClass> BackingPlan(
       std::size_t) const override {
     return {
         {.block_bytes = 4096, .blocks = 4, .metadata_bytes = kMetadataBytes}};
@@ -98,7 +98,7 @@ public:
 };
 
 void TransferConstructionFailures() {
-  using gufo::hip::TransferPool;
+  using bainova::hip::TransferPool;
   assert(!live_streams && !live_events);
   // Fail each stream/event creation, including failures after complete pairs
   // and after a stream whose matching event could not be created.
@@ -118,7 +118,7 @@ void TransferConstructionFailures() {
 }
 
 void TransferPreservationOwnership() {
-  using namespace gufo;
+  using namespace bainova;
   // A small synthetic pool exercises ownership, not a proposed production
   // minimum. Four session preservation leases remain held throughout three
   // concurrent transfers, as they do during serving capture/restore work.
@@ -177,7 +177,7 @@ void TransferPreservationOwnership() {
 }
 
 void TransferQuarantine() {
-  using namespace gufo;
+  using namespace bainova;
   native_creations = 0;
   hip::TransferPool pool(5);
   std::array<std::unique_ptr<hip::TransferStream>, 4> preservation;
@@ -206,7 +206,7 @@ void TransferQuarantine() {
 }
 
 void TransferCompletionOwnership() {
-  using namespace gufo;
+  using namespace bainova;
   native_creations = 0;
   std::optional<cache::Completion> completion;
   {
@@ -225,7 +225,7 @@ void TransferCompletionOwnership() {
 }
 
 void SharedTransferConstructionAndCounts() {
-  using namespace gufo;
+  using namespace bainova;
   for (int failure = 0; failure < 7; ++failure) {
     native_creations = 0;
     fail_native_creation = failure;
@@ -274,7 +274,7 @@ void SharedTransferConstructionAndCounts() {
 }
 
 // Copies queue until the test finishes them, as a copy engine would.
-class FakeEngine final : public gufo::hip::CopyEngine {
+class FakeEngine final : public bainova::hip::CopyEngine {
 public:
   Fence CreateFence() override {
     const std::lock_guard lock(mutex_);
@@ -341,7 +341,7 @@ FakeEngine* device_engine{};
 // same lease is covered too. Every lease drains its engine copies before its
 // slot returns, and the pool's fences go with the pool.
 void EngineTransfers() {
-  using namespace gufo;
+  using namespace bainova;
   FakeEngine engine;
   {
     hip::TransferPool pool(4, 1, -1, &engine);
@@ -434,7 +434,7 @@ void EngineTransfers() {
 // With a device copy engine, restores beside decode lease engine copies and
 // the provider says restores may run there; others keep the copy kernel.
 void ComponentRestoreEngine() {
-  using namespace gufo;
+  using namespace bainova;
   FakeEngine engine;
   for (auto* const present : {&engine, static_cast<FakeEngine*>(nullptr)}) {
     device_engine = present;
@@ -463,7 +463,7 @@ void ComponentRestoreEngine() {
 }
 
 void ComponentTransferFactoryCounts() {
-  using namespace gufo;
+  using namespace bainova;
   // Zero selects the existing generic provider configuration. Serving passes
   // its actual session count to the production plan before creating resources.
   for (const std::size_t sessions : {0, 1, 4, 8}) {
@@ -509,7 +509,7 @@ void ComponentTransferFactoryCounts() {
 }
 
 bool ComponentDiagnosticCallbacks() {
-  using namespace gufo;
+  using namespace bainova;
   try {
     for (const bool with_info : {false, true})
       for (const bool with_warn : {false, true})
@@ -569,7 +569,7 @@ bool ComponentDiagnosticCallbacks() {
 }
 
 void SharedTransferFences() {
-  using namespace gufo;
+  using namespace bainova;
   hip::TransferPool pool(3, 1);
   auto first = pool.TryAcquire();
   auto later = pool.TryAcquire();
@@ -608,7 +608,7 @@ void SharedTransferFences() {
 }
 
 void SharedCachedNativeCleanup() {
-  using namespace gufo;
+  using namespace bainova;
   hip::TransferPool pool(3, 1);
   const auto creations = native_creations.load();
   const auto synchronizations = stream_synchronizations.load();
@@ -643,7 +643,7 @@ void SharedCachedNativeCleanup() {
 }
 
 void SharedTransferServingBound() {
-  using namespace gufo;
+  using namespace bainova;
   const auto plan = hip::PlanComponentTransfers(4);
   native_creations = 0;
   auto pool =
@@ -718,7 +718,7 @@ void SharedTransferServingBound() {
 }
 
 void SharedTransferCancellation() {
-  using namespace gufo;
+  using namespace bainova;
   auto pool = std::make_unique<hip::TransferPool>(2, 1);
   NativeGate delayed;
   std::latch submitted(1);
@@ -751,7 +751,7 @@ void SharedTransferCancellation() {
 }
 
 void SharedTransferConcurrentDrain() {
-  using namespace gufo;
+  using namespace bainova;
   hip::TransferPool pool(2, 1);
   auto stream = pool.TryAcquire();
   NativeGate delayed;
@@ -776,7 +776,7 @@ void SharedTransferConcurrentDrain() {
 }
 
 void SharedTransferFailures() {
-  using namespace gufo;
+  using namespace bainova;
   for (unsigned failure = 0; failure < 5; ++failure) {
     native_creations = 0;
     hip::TransferPool pool(4, 2);
@@ -829,7 +829,7 @@ void SharedTransferFailures() {
 }
 
 void SharedBoundFailure() {
-  using namespace gufo;
+  using namespace bainova;
   hip::TransferPool pool(3, 1);
   auto bound = pool.TryAcquire();
   auto independent = pool.TryAcquire();
@@ -864,7 +864,7 @@ void SharedBoundFailure() {
 }
 
 void SharedBoundCompletionOwnership() {
-  using namespace gufo;
+  using namespace bainova;
   auto pool = std::make_unique<hip::TransferPool>(2, 1);
   auto bound = pool->TryAcquire();
   hipStream_t external{};
@@ -1007,11 +1007,11 @@ hipError_t hipMemcpyAsync(void* destination, const void* source,
 const char* hipGetErrorString(hipError_t) {
   return "simulated HIP failure";
 }
-namespace gufo::hip {
+namespace bainova::hip {
 CopyEngine* DeviceCopyEngine() noexcept {
   return device_engine;
 }
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 
 int main() {
   TransferConstructionFailures();

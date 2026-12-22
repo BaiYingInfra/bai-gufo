@@ -9,7 +9,7 @@ package.override {
   # Both arms carry the same GPU targets. A baseline that predates
   # multi-target builds accepts only gfx1151, the part Devlab times on.
   gpuTargets =
-    if builtins.length (builtins.split "gufo_hip_architectures_ok"
+    if builtins.length (builtins.split "bainova_hip_architectures_ok"
         (builtins.readFile (source + "/CMakeLists.txt"))) > 1
     then package.gpuTargets
     else [ "gfx1151" ];

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "qwen3_tts",
-  "target": "gufo_qwen3_tts",
+  "target": "bainova_qwen3_tts",
   "kind": "static",
   "purpose": "Qwen3-TTS CustomVoice speech model: text and speech encoders, talker and vocoder.",
   "consumers": [],
@@ -24,7 +24,7 @@
     {
       "target": "qwen3_tts_predictor_cpu_test",
       "source": "src/models/qwen3_tts/npu/predictor_cpu.cpp",
-      "reason": "Tests the CPU code predictor without HIP; HIP builds also compile it into gufo_qwen3_tts_hip."
+      "reason": "Tests the CPU code predictor without HIP; HIP builds also compile it into bainova_qwen3_tts_hip."
     }
   ]
 }

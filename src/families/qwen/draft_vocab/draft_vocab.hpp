@@ -1,5 +1,5 @@
-#ifndef GUFO_FAMILIES_QWEN_DRAFT_VOCAB_DRAFT_VOCAB_HPP_
-#define GUFO_FAMILIES_QWEN_DRAFT_VOCAB_DRAFT_VOCAB_HPP_
+#ifndef BAINOVA_FAMILIES_QWEN_DRAFT_VOCAB_DRAFT_VOCAB_HPP_
+#define BAINOVA_FAMILIES_QWEN_DRAFT_VOCAB_DRAFT_VOCAB_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -7,7 +7,7 @@
 #include <span>
 #include <vector>
 
-namespace gufo::speculative {
+namespace bainova::speculative {
 
 /// Output rows a Qwen3.8 speculative draft head scores: the Flash-Next MTP
 /// head and the 27B DFlash2 block head. Over all 248,320 rows each draft row
@@ -166,6 +166,6 @@ private:
   std::uint32_t extended_{0};
 };
 
-}  // namespace gufo::speculative
+}  // namespace bainova::speculative
 
 #endif

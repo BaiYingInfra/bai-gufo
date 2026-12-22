@@ -4,7 +4,7 @@
 pub mod multipart;
 mod request;
 
-use gufo_ffi::guard_or;
+use bainova_ffi::guard_or;
 use std::ffi::{c_int, c_void};
 
 use multipart::{Failure, Limits};
@@ -12,7 +12,7 @@ use request::{Lookup, Parsed};
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum GufoHttpParse {
+pub enum BainovaHttpParse {
     Complete = 0,
     Partial = 1,
     Malformed = 2,
@@ -21,15 +21,15 @@ pub enum GufoHttpParse {
 }
 
 /// Bytes inside the caller's buffer.
-pub use gufo_ffi::Text as GufoHttpSlice;
+pub use bainova_ffi::Text as BainovaHttpSlice;
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
-pub struct GufoHttpHead {
+pub struct BainovaHttpHead {
     pub len: usize,
-    pub method: GufoHttpSlice,
-    pub path: GufoHttpSlice,
-    pub query: GufoHttpSlice,
+    pub method: BainovaHttpSlice,
+    pub path: BainovaHttpSlice,
+    pub query: BainovaHttpSlice,
     pub http11: c_int,
     pub framing_valid: c_int,
     pub content_length: u64,
@@ -37,7 +37,7 @@ pub struct GufoHttpHead {
 }
 
 /// Takes one header field, in order; returns nonzero to give up.
-pub type GufoHttpFieldFn = unsafe extern "C" fn(
+pub type BainovaHttpFieldFn = unsafe extern "C" fn(
     context: *mut c_void,
     name: *const u8,
     name_len: usize,
@@ -46,7 +46,7 @@ pub type GufoHttpFieldFn = unsafe extern "C" fn(
 ) -> c_int;
 
 /// Takes bytes valid during the call only.
-pub type GufoHttpBytesFn = unsafe extern "C" fn(context: *mut c_void, data: *const u8, len: usize);
+pub type BainovaHttpBytesFn = unsafe extern "C" fn(context: *mut c_void, data: *const u8, len: usize);
 
 /// Parses the request head at the start of `buffer`. `known_partial` is a
 /// length of the same buffer that already parsed as `Partial` (0 at first),
@@ -60,24 +60,24 @@ pub type GufoHttpBytesFn = unsafe extern "C" fn(context: *mut c_void, data: *con
 /// writable value; `field` may be called with `context` until this returns.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_http_parse_head(
+pub unsafe extern "C" fn bainova_http_parse_head(
     buffer: *const u8,
     len: usize,
     known_partial: usize,
-    head: *mut GufoHttpHead,
-    field: Option<GufoHttpFieldFn>,
+    head: *mut BainovaHttpHead,
+    field: Option<BainovaHttpFieldFn>,
     context: *mut c_void,
-) -> GufoHttpParse {
-    guard_or(GufoHttpParse::Internal, || {
+) -> BainovaHttpParse {
+    guard_or(BainovaHttpParse::Internal, || {
         // SAFETY: the caller guarantees `len` readable bytes.
-        let buffer = unsafe { gufo_ffi::input(buffer, len) }?;
+        let buffer = unsafe { bainova_ffi::input(buffer, len) }?;
         // SAFETY: the caller passes a writable `head`; `as_mut` rejects null.
         let out = unsafe { head.as_mut() }?;
         let field = field?;
         let parsed = match request::parse_head(buffer, known_partial) {
-            Parsed::Partial => return Some(GufoHttpParse::Partial),
-            Parsed::Malformed => return Some(GufoHttpParse::Malformed),
-            Parsed::TooManyFields => return Some(GufoHttpParse::TooManyFields),
+            Parsed::Partial => return Some(BainovaHttpParse::Partial),
+            Parsed::Malformed => return Some(BainovaHttpParse::Malformed),
+            Parsed::TooManyFields => return Some(BainovaHttpParse::TooManyFields),
             Parsed::NoMemory => return None,
             Parsed::Complete(parsed) => parsed,
         };
@@ -90,17 +90,17 @@ pub unsafe extern "C" fn gufo_http_parse_head(
                 return None;
             }
         }
-        *out = GufoHttpHead {
+        *out = BainovaHttpHead {
             len: parsed.len,
-            method: GufoHttpSlice::within(parsed.method.as_bytes()),
-            path: GufoHttpSlice::within(parsed.path.as_bytes()),
-            query: GufoHttpSlice::within(parsed.query.as_bytes()),
+            method: BainovaHttpSlice::within(parsed.method.as_bytes()),
+            path: BainovaHttpSlice::within(parsed.path.as_bytes()),
+            query: BainovaHttpSlice::within(parsed.query.as_bytes()),
             http11: c_int::from(parsed.http11),
             framing_valid: c_int::from(parsed.content_length.is_some()),
             content_length: parsed.content_length.unwrap_or(0),
             expect_continue: c_int::from(parsed.expect_continue),
         };
-        Some(GufoHttpParse::Complete)
+        Some(BainovaHttpParse::Complete)
     })
 }
 
@@ -113,19 +113,19 @@ pub unsafe extern "C" fn gufo_http_parse_head(
 /// is 0; `sink` may be called with `context` until this returns.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_http_query_param(
+pub unsafe extern "C" fn bainova_http_query_param(
     query: *const u8,
     query_len: usize,
     key: *const u8,
     key_len: usize,
-    sink: Option<GufoHttpBytesFn>,
+    sink: Option<BainovaHttpBytesFn>,
     context: *mut c_void,
 ) -> c_int {
     guard_or(-1, || {
         // SAFETY: the caller guarantees `query_len` readable bytes.
-        let query = unsafe { gufo_ffi::input(query, query_len) }?;
+        let query = unsafe { bainova_ffi::input(query, query_len) }?;
         // SAFETY: the caller guarantees `key_len` readable bytes.
-        let key = unsafe { gufo_ffi::input(key, key_len) }?;
+        let key = unsafe { bainova_ffi::input(key, key_len) }?;
         let sink = sink?;
         Some(match request::query_param(query, key) {
             Lookup::Found(value) => {
@@ -149,7 +149,7 @@ pub unsafe extern "C" fn gufo_http_query_param(
 /// length is 0.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_http_has_token(
+pub unsafe extern "C" fn bainova_http_has_token(
     value: *const u8,
     value_len: usize,
     token: *const u8,
@@ -157,16 +157,16 @@ pub unsafe extern "C" fn gufo_http_has_token(
 ) -> c_int {
     guard_or(-1, || {
         // SAFETY: the caller guarantees `value_len` readable bytes.
-        let value = unsafe { gufo_ffi::input(value, value_len) }?;
+        let value = unsafe { bainova_ffi::input(value, value_len) }?;
         // SAFETY: the caller guarantees `token_len` readable bytes.
-        let token = unsafe { gufo_ffi::input(token, token_len) }?;
+        let token = unsafe { bainova_ffi::input(token, token_len) }?;
         Some(c_int::from(request::has_token(value, token)))
     })
 }
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum GufoMultipartParse {
+pub enum BainovaMultipartParse {
     Complete = 0,
     NotFormData = 1,
     BadBoundary = 2,
@@ -180,15 +180,15 @@ pub enum GufoMultipartParse {
 /// One field of a form; its slices live during the call only.
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
-pub struct GufoMultipartField {
-    pub name: GufoHttpSlice,
+pub struct BainovaMultipartField {
+    pub name: BainovaHttpSlice,
     pub has_filename: c_int,
-    pub content: GufoHttpSlice,
+    pub content: BainovaHttpSlice,
 }
 
 /// Takes one field, in order; returns nonzero to stop.
-pub type GufoMultipartFieldFn =
-    unsafe extern "C" fn(context: *mut c_void, field: *const GufoMultipartField) -> c_int;
+pub type BainovaMultipartFieldFn =
+    unsafe extern "C" fn(context: *mut c_void, field: *const BainovaMultipartField) -> c_int;
 
 /// Reads the `multipart/form-data` body, calling `field` for each field in
 /// order. More than `max_fields` fields, or with `unique_names` a repeated
@@ -201,32 +201,32 @@ pub type GufoMultipartFieldFn =
 /// returns.
 #[allow(unsafe_code, clippy::too_many_arguments)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_multipart_parse(
+pub unsafe extern "C" fn bainova_multipart_parse(
     content_type: *const u8,
     content_type_len: usize,
     body: *const u8,
     body_len: usize,
     max_fields: usize,
     unique_names: c_int,
-    field: Option<GufoMultipartFieldFn>,
-    error: Option<GufoHttpBytesFn>,
+    field: Option<BainovaMultipartFieldFn>,
+    error: Option<BainovaHttpBytesFn>,
     context: *mut c_void,
-) -> GufoMultipartParse {
-    guard_or(GufoMultipartParse::Internal, || {
+) -> BainovaMultipartParse {
+    guard_or(BainovaMultipartParse::Internal, || {
         // SAFETY: the caller guarantees `content_type_len` readable bytes.
-        let content_type = unsafe { gufo_ffi::input(content_type, content_type_len) }?;
+        let content_type = unsafe { bainova_ffi::input(content_type, content_type_len) }?;
         // SAFETY: the caller guarantees `body_len` readable bytes.
         let (Some(body), Some(field), Some(error)) =
-            (unsafe { gufo_ffi::input(body, body_len) }, field, error)
+            (unsafe { bainova_ffi::input(body, body_len) }, field, error)
         else {
             return None;
         };
         let limits = Limits { max_fields, unique_names: unique_names != 0 };
         let result = multipart::parse(content_type, body, limits, &mut |parsed| {
-            let out = GufoMultipartField {
-                name: GufoHttpSlice::within(parsed.name),
+            let out = BainovaMultipartField {
+                name: BainovaHttpSlice::within(parsed.name),
                 has_filename: c_int::from(parsed.has_filename),
-                content: GufoHttpSlice::within(parsed.content),
+                content: BainovaHttpSlice::within(parsed.content),
             };
             // SAFETY: the caller allows calling `field` with `context` here;
             // `out` and its slices live during the call.
@@ -238,19 +238,19 @@ pub unsafe extern "C" fn gufo_multipart_parse(
             unsafe { error(context, bytes.as_ptr(), bytes.len()) };
         };
         Some(match result {
-            Ok(()) => GufoMultipartParse::Complete,
-            Err(Failure::NoMemory) => GufoMultipartParse::Internal,
-            Err(Failure::NotFormData) => GufoMultipartParse::NotFormData,
-            Err(Failure::Boundary) => GufoMultipartParse::BadBoundary,
-            Err(Failure::TooManyFields) => GufoMultipartParse::TooManyFields,
-            Err(Failure::Stopped) => GufoMultipartParse::Stopped,
+            Ok(()) => BainovaMultipartParse::Complete,
+            Err(Failure::NoMemory) => BainovaMultipartParse::Internal,
+            Err(Failure::NotFormData) => BainovaMultipartParse::NotFormData,
+            Err(Failure::Boundary) => BainovaMultipartParse::BadBoundary,
+            Err(Failure::TooManyFields) => BainovaMultipartParse::TooManyFields,
+            Err(Failure::Stopped) => BainovaMultipartParse::Stopped,
             Err(Failure::Malformed(message)) => {
                 report(message.as_bytes());
-                GufoMultipartParse::Malformed
+                BainovaMultipartParse::Malformed
             }
             Err(Failure::Duplicate(name)) => {
                 report(&name);
-                GufoMultipartParse::DuplicateField
+                BainovaMultipartParse::DuplicateField
             }
         })
     })
@@ -294,7 +294,7 @@ mod tests {
 
     unsafe extern "C" fn multipart_field(
         context: *mut c_void,
-        field: *const GufoMultipartField,
+        field: *const BainovaMultipartField,
     ) -> c_int {
         // SAFETY: the test passes a Vec and the parser lends a field for the call.
         unsafe {
@@ -309,7 +309,7 @@ mod tests {
 
     unsafe extern "C" fn multipart_stop(
         _context: *mut c_void,
-        _field: *const GufoMultipartField,
+        _field: *const BainovaMultipartField,
     ) -> c_int {
         1
     }
@@ -324,7 +324,7 @@ mod tests {
             // SAFETY: inputs are valid borrowed buffers or deliberate null-pointer
             // errors; callbacks use the live Vec passed as their context.
             let result = unsafe {
-                gufo_multipart_parse(
+                bainova_multipart_parse(
                     data,
                     len,
                     input,
@@ -350,58 +350,58 @@ mod tests {
             )
         };
         let (ty, ty_len, input, len, limit, field, error) = run(
-            Some(multipart_field as GufoMultipartFieldFn),
-            Some(keep_bytes as GufoHttpBytesFn),
+            Some(multipart_field as BainovaMultipartFieldFn),
+            Some(keep_bytes as BainovaHttpBytesFn),
             1,
         );
         assert_eq!(
             call(ty, ty_len, input, len, limit, field, error),
-            (GufoMultipartParse::Complete, b"v".to_vec())
+            (BainovaMultipartParse::Complete, b"v".to_vec())
         );
         assert_eq!(
             call(ty, ty_len, input, len, 0, field, error).0,
-            GufoMultipartParse::TooManyFields
+            BainovaMultipartParse::TooManyFields
         );
         assert_eq!(
             call(ty, ty_len, input, len, limit, Some(multipart_stop), error).0,
-            GufoMultipartParse::Stopped
+            BainovaMultipartParse::Stopped
         );
         assert_eq!(
             call(ty, ty_len, input, len, limit, None, error).0,
-            GufoMultipartParse::Internal
+            BainovaMultipartParse::Internal
         );
         assert_eq!(
             call(ty, ty_len, input, len, limit, field, None).0,
-            GufoMultipartParse::Internal
+            BainovaMultipartParse::Internal
         );
         assert_eq!(
             call(std::ptr::null(), 1, input, len, limit, field, error).0,
-            GufoMultipartParse::Internal
+            BainovaMultipartParse::Internal
         );
         assert_eq!(
             call(ty, ty_len, std::ptr::null(), 1, limit, field, error).0,
-            GufoMultipartParse::Internal
+            BainovaMultipartParse::Internal
         );
         assert_eq!(
             call(ty, ty_len, std::ptr::null(), 0, limit, field, error),
-            (GufoMultipartParse::Malformed, b"multipart body has no opening boundary".to_vec())
+            (BainovaMultipartParse::Malformed, b"multipart body has no opening boundary".to_vec())
         );
         assert_eq!(
             call(std::ptr::null(), 0, input, len, limit, field, error).0,
-            GufoMultipartParse::NotFormData
+            BainovaMultipartParse::NotFormData
         );
     }
 
     fn parse(
         text: &[u8],
-        field: Option<GufoHttpFieldFn>,
-        head: *mut GufoHttpHead,
-    ) -> (GufoHttpParse, usize) {
+        field: Option<BainovaHttpFieldFn>,
+        head: *mut BainovaHttpHead,
+    ) -> (BainovaHttpParse, usize) {
         let mut count = 0usize;
         // SAFETY: `text` is readable; `head` is null or writable; the
         // callbacks take the counter passed as the context.
         let parsed = unsafe {
-            gufo_http_parse_head(text.as_ptr(), text.len(), 0, head, field, (&raw mut count).cast())
+            bainova_http_parse_head(text.as_ptr(), text.len(), 0, head, field, (&raw mut count).cast())
         };
         (parsed, count)
     }
@@ -409,29 +409,29 @@ mod tests {
     #[test]
     fn head_results_and_caller_errors() {
         let text = b"GET /a?b HTTP/1.1\r\nHost: h\r\nX: y\r\n\r\n";
-        let mut head = GufoHttpHead {
+        let mut head = BainovaHttpHead {
             len: 0,
-            method: GufoHttpSlice::within(b""),
-            path: GufoHttpSlice::within(b""),
-            query: GufoHttpSlice::within(b""),
+            method: BainovaHttpSlice::within(b""),
+            path: BainovaHttpSlice::within(b""),
+            query: BainovaHttpSlice::within(b""),
             http11: 0,
             framing_valid: 0,
             content_length: 0,
             expect_continue: 0,
         };
-        assert_eq!(parse(text, Some(keep_field), &raw mut head), (GufoHttpParse::Complete, 2));
+        assert_eq!(parse(text, Some(keep_field), &raw mut head), (BainovaHttpParse::Complete, 2));
         assert_eq!((head.len, head.http11, head.framing_valid), (text.len(), 1, 1));
-        assert_eq!(parse(text, Some(refuse_field), &raw mut head).0, GufoHttpParse::Internal);
-        assert_eq!(parse(text, None, &raw mut head).0, GufoHttpParse::Internal);
-        assert_eq!(parse(text, Some(keep_field), std::ptr::null_mut()).0, GufoHttpParse::Internal);
+        assert_eq!(parse(text, Some(refuse_field), &raw mut head).0, BainovaHttpParse::Internal);
+        assert_eq!(parse(text, None, &raw mut head).0, BainovaHttpParse::Internal);
+        assert_eq!(parse(text, Some(keep_field), std::ptr::null_mut()).0, BainovaHttpParse::Internal);
         let many = [&b"GET / HTTP/1.1\r\n"[..], &b"X: y\r\n".repeat(101), b"\r\n"].concat();
         assert_eq!(
             parse(&many, Some(keep_field), &raw mut head),
-            (GufoHttpParse::TooManyFields, 0)
+            (BainovaHttpParse::TooManyFields, 0)
         );
         // SAFETY: a null buffer with a length is the caller error under test.
         let null = unsafe {
-            gufo_http_parse_head(
+            bainova_http_parse_head(
                 std::ptr::null(),
                 4,
                 0,
@@ -440,7 +440,7 @@ mod tests {
                 std::ptr::null_mut(),
             )
         };
-        assert_eq!(null, GufoHttpParse::Internal);
+        assert_eq!(null, BainovaHttpParse::Internal);
     }
 
     #[test]
@@ -450,7 +450,7 @@ mod tests {
             // SAFETY: both inputs are readable; `keep_bytes` takes the `Vec`
             // passed as the context.
             let found = unsafe {
-                gufo_http_query_param(
+                bainova_http_query_param(
                     query.as_ptr(),
                     query.len(),
                     key.as_ptr(),
@@ -468,12 +468,12 @@ mod tests {
         assert_eq!(lookup(b"=x", b""), (1, b"x".to_vec()));
         // SAFETY: a missing sink is the caller error under test.
         let no_sink = unsafe {
-            gufo_http_query_param(b"a".as_ptr(), 1, b"a".as_ptr(), 1, None, std::ptr::null_mut())
+            bainova_http_query_param(b"a".as_ptr(), 1, b"a".as_ptr(), 1, None, std::ptr::null_mut())
         };
         assert_eq!(no_sink, -1);
         // SAFETY: a null key with a length is the caller error under test.
         let null = unsafe {
-            gufo_http_query_param(
+            bainova_http_query_param(
                 b"a".as_ptr(),
                 1,
                 std::ptr::null(),
@@ -488,9 +488,9 @@ mod tests {
     #[test]
     fn token_caller_errors() {
         // SAFETY: both inputs are readable.
-        let listed = unsafe { gufo_http_has_token(b"a, b".as_ptr(), 4, b"b".as_ptr(), 1) };
+        let listed = unsafe { bainova_http_has_token(b"a, b".as_ptr(), 4, b"b".as_ptr(), 1) };
         // SAFETY: a null value with a length is the caller error under test.
-        let null = unsafe { gufo_http_has_token(std::ptr::null(), 4, b"b".as_ptr(), 1) };
+        let null = unsafe { bainova_http_has_token(std::ptr::null(), 4, b"b".as_ptr(), 1) };
         assert_eq!((listed, null), (1, -1));
     }
 }

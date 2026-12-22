@@ -1,5 +1,5 @@
-#ifndef GUFO_CORE_HIP_SESSION_STATE_HPP_
-#define GUFO_CORE_HIP_SESSION_STATE_HPP_
+#ifndef BAINOVA_CORE_HIP_SESSION_STATE_HPP_
+#define BAINOVA_CORE_HIP_SESSION_STATE_HPP_
 
 #include <cstddef>
 #include <memory>
@@ -10,7 +10,7 @@
 #include "src/runtime/mem/account.hpp"
 #include "src/runtime/mem/state_declaration.hpp"
 
-namespace gufo::mem {
+namespace bainova::mem {
 
 /// The memory of one session's declared state (StateDeclaration), owned by
 /// the core: kContext buffers are regions charged to the session's account,
@@ -65,6 +65,6 @@ private:
   std::size_t allocated_bytes_{0};
 };
 
-}  // namespace gufo::mem
+}  // namespace bainova::mem
 
-#endif  // GUFO_CORE_HIP_SESSION_STATE_HPP_
+#endif  // BAINOVA_CORE_HIP_SESSION_STATE_HPP_

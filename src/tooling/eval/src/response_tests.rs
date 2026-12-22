@@ -1,5 +1,5 @@
 use super::*;
-use gufo_json::{Numbers, dump};
+use bainova_json::{Numbers, dump};
 
 fn ok(body: &str) -> HttpResult {
     HttpResult {
@@ -18,7 +18,7 @@ fn telemetry(json: &str) -> String {
 #[test]
 fn model_discovery() {
     let model = parse_single_model(&ok(
-        r#"{"data":[{"id":"m","owned_by":"o","model_revision":"mr","gufo":{"artifact_id":"a","repository_revision":"rr"}}]}"#,
+        r#"{"data":[{"id":"m","owned_by":"o","model_revision":"mr","bainova":{"artifact_id":"a","repository_revision":"rr"}}]}"#,
     ))
     .unwrap();
     assert_eq!(
@@ -31,7 +31,7 @@ fn model_discovery() {
         }
     );
     let model =
-        parse_single_model(&ok(r#"{"data":[{"id":"m","gufo":{"repository_revision":"rr"}}]}"#));
+        parse_single_model(&ok(r#"{"data":[{"id":"m","bainova":{"repository_revision":"rr"}}]}"#));
     assert_eq!(model.unwrap().revision, "rr");
 
     let failures = [

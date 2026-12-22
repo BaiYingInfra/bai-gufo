@@ -16,10 +16,10 @@
 #include "src/formats/gguf/cpp/gguf_reader.hpp"
 #include "src/formats/json/cpp/json.hpp"
 
-using gufo::tokenization::kEndOfText;
-using gufo::tokenization::kImagePad;
-using gufo::tokenization::kImEnd;
-using gufo::tokenization::kImStart;
+using bainova::tokenization::kEndOfText;
+using bainova::tokenization::kImagePad;
+using bainova::tokenization::kImEnd;
+using bainova::tokenization::kImStart;
 
 namespace {
 
@@ -45,14 +45,14 @@ public:
 
   void AddMetadataString(std::string_view key, std::string_view val) {
     AppendString(key);
-    AppendPod(static_cast<std::uint32_t>(gufo::core::GgufValueType::kString));
+    AppendPod(static_cast<std::uint32_t>(bainova::core::GgufValueType::kString));
     AppendString(val);
     metadata_count_++;
   }
 
   void AddMetadataUint32(std::string_view key, std::uint32_t val) {
     AppendString(key);
-    AppendPod(static_cast<std::uint32_t>(gufo::core::GgufValueType::kUint32));
+    AppendPod(static_cast<std::uint32_t>(bainova::core::GgufValueType::kUint32));
     AppendPod(val);
     metadata_count_++;
   }
@@ -60,8 +60,8 @@ public:
   void AddMetadataStringArray(std::string_view key,
                               const std::vector<std::string>& arr) {
     AppendString(key);
-    AppendPod(static_cast<std::uint32_t>(gufo::core::GgufValueType::kArray));
-    AppendPod(static_cast<std::uint32_t>(gufo::core::GgufValueType::kString));
+    AppendPod(static_cast<std::uint32_t>(bainova::core::GgufValueType::kArray));
+    AppendPod(static_cast<std::uint32_t>(bainova::core::GgufValueType::kString));
     AppendPod(static_cast<std::uint64_t>(arr.size()));
     for (const auto& s : arr) {
       AppendString(s);
@@ -131,14 +131,14 @@ void TestDirectVocabularyTokenizer() {
       "W o",    "r d", "Wo r", "Wor d", "W orld",
   };
 
-  std::unordered_map<std::string, gufo::tokenization::TokenId> specials = {
+  std::unordered_map<std::string, bainova::tokenization::TokenId> specials = {
       {std::string(kEndOfText), 0},
       {std::string(kImStart), 1},
       {std::string(kImEnd), 2},
   };
 
   std::string err;
-  auto tok = gufo::tokenization::QwenTokenizer::CreateFromVocabulary(
+  auto tok = bainova::tokenization::QwenTokenizer::CreateFromVocabulary(
       tokens, merges, specials, &err);
   Expect(tok != nullptr, "CreateFromVocabulary succeeds: " + err);
   Expect(tok->GetVocabSize() == tokens.size(), "Vocab size matches");
@@ -150,7 +150,7 @@ void TestDirectVocabularyTokenizer() {
   Expect(!tok->IsSpecialToken(3), "Token 3 is not special");
 
   // Encode with special tokens
-  gufo::tokenization::TokenizerOptions opts;
+  bainova::tokenization::TokenizerOptions opts;
   opts.parse_special_tokens = true;
 
   auto encoded = tok->Encode("<|im_start|>Hello World<|im_end|>", opts);
@@ -181,16 +181,16 @@ void TestGgufTokenizerLoading() {
   vocab.emplace_back(kImStart);
   vocab.emplace_back(kImEnd);
   const auto tool_call_start =
-      static_cast<gufo::tokenization::TokenId>(vocab.size());
+      static_cast<bainova::tokenization::TokenId>(vocab.size());
   vocab.emplace_back("<tool_call>");
   const auto tool_call_end =
-      static_cast<gufo::tokenization::TokenId>(vocab.size());
+      static_cast<bainova::tokenization::TokenId>(vocab.size());
   vocab.emplace_back("</tool_call>");
   const auto tool_response_start =
-      static_cast<gufo::tokenization::TokenId>(vocab.size());
+      static_cast<bainova::tokenization::TokenId>(vocab.size());
   vocab.emplace_back("<tool_response>");
   const auto tool_response_end =
-      static_cast<gufo::tokenization::TokenId>(vocab.size());
+      static_cast<bainova::tokenization::TokenId>(vocab.size());
   vocab.emplace_back("</tool_response>");
 
   builder.AddMetadataStringArray("tokenizer.ggml.tokens", vocab);
@@ -200,10 +200,10 @@ void TestGgufTokenizerLoading() {
 
   std::string err;
   auto reader =
-      gufo::core::GgufReader::OpenMemory(binary.data(), binary.size(), &err);
+      bainova::core::GgufReader::OpenMemory(binary.data(), binary.size(), &err);
   Expect(reader != nullptr, "Reader open succeeds: " + err);
 
-  auto tok = gufo::tokenization::QwenTokenizer::CreateFromGguf(*reader, &err);
+  auto tok = bainova::tokenization::QwenTokenizer::CreateFromGguf(*reader, &err);
   Expect(tok != nullptr, "Tokenizer created from GGUF: " + err);
   Expect(tok->GetEosTokenId() == 151645U, "EOS token ID matches");
   Expect(tok->GetPadTokenId() == 151643U, "PAD token ID matches");
@@ -226,7 +226,7 @@ void TestGgufTokenizerLoading() {
   // Independent short encodes provide exact token IDs at known regex
   // boundaries. Exercise repetition, memo saturation and unbounded pieces.
   std::string paragraph;
-  std::vector<gufo::tokenization::TokenId> expected;
+  std::vector<bainova::tokenization::TokenId> expected;
   for (std::size_t i = 0; i < 768; ++i) {
     const auto line =
         (i % 3 == 0 ? std::string("the the e\u0301")
@@ -249,19 +249,19 @@ void TestStopTokensFollowVocabulary() {
   const std::vector<std::string> vocab{
       "text", std::string(kEndOfText), std::string(kImStart),
       std::string(kImEnd), std::string(kImagePad)};
-  const std::unordered_map<std::string, gufo::tokenization::TokenId> specials{
+  const std::unordered_map<std::string, bainova::tokenization::TokenId> specials{
       {std::string(kEndOfText), 1},
       {std::string(kImStart), 2},
       {std::string(kImEnd), 3},
       {std::string(kImagePad), 4}};
-  auto direct = gufo::tokenization::QwenTokenizer::CreateFromVocabulary(
+  auto direct = bainova::tokenization::QwenTokenizer::CreateFromVocabulary(
       vocab, {}, specials);
   Expect(direct && direct->IsStopToken(1) && direct->IsStopToken(3),
          "direct vocabulary derives both generation terminators");
   Expect(!direct->IsStopToken(0) && !direct->IsStopToken(4) &&
              !direct->IsStopToken(151643) && !direct->IsStopToken(248044) &&
              !direct->IsStopToken(248046) &&
-             !direct->IsStopToken(gufo::tokenization::kInvalidTokenId),
+             !direct->IsStopToken(bainova::tokenization::kInvalidTokenId),
          "ordinary, image and foreign-vocabulary IDs do not end generation");
 
   GgufTokenizerBuilder builder;
@@ -269,9 +269,9 @@ void TestStopTokensFollowVocabulary() {
   builder.AddMetadataUint32("tokenizer.ggml.eos_token_id", 3);
   builder.AddMetadataUint32("tokenizer.ggml.padding_token_id", 4);
   auto bytes = builder.Build();
-  auto reader = gufo::core::GgufReader::OpenMemory(bytes.data(), bytes.size());
+  auto reader = bainova::core::GgufReader::OpenMemory(bytes.data(), bytes.size());
   Expect(reader != nullptr, "stop-token GGUF opens");
-  auto gguf = gufo::tokenization::QwenTokenizer::CreateFromGguf(*reader);
+  auto gguf = bainova::tokenization::QwenTokenizer::CreateFromGguf(*reader);
   Expect(gguf && gguf->IsStopToken(1) && gguf->IsStopToken(3) &&
              !gguf->IsStopToken(gguf->GetPadTokenId()),
          "GGUF padding is not a generation terminator");
@@ -289,13 +289,13 @@ void TestUnicodeContractionBoundary() {
   auto binary = builder.Build();
   std::string error;
   auto reader =
-      gufo::core::GgufReader::OpenMemory(binary.data(), binary.size(), &error);
+      bainova::core::GgufReader::OpenMemory(binary.data(), binary.size(), &error);
   Expect(reader != nullptr, error);
   auto tokenizer =
-      gufo::tokenization::QwenTokenizer::CreateFromGguf(*reader, &error);
+      bainova::tokenization::QwenTokenizer::CreateFromGguf(*reader, &error);
   Expect(tokenizer != nullptr, error);
   Expect(tokenizer->Encode("'ſa") ==
-             std::vector<gufo::tokenization::TokenId>({0, 4, 3}),
+             std::vector<bainova::tokenization::TokenId>({0, 4, 3}),
          "Unicode contraction prevents a merge into the following word");
 }
 
@@ -338,8 +338,8 @@ std::string TokenizerJsonWith(std::string_view from, std::string_view to) {
 }
 
 void TestTokenizerJsonMatchesGguf() {
-  using gufo::tokenization::QwenTokenizer;
-  using gufo::tokenization::TokenId;
+  using bainova::tokenization::QwenTokenizer;
+  using bainova::tokenization::TokenId;
   std::string err;
   auto from_json = QwenTokenizer::CreateFromTokenizerJson(
       kQwen35TokenizerJson, kTokenizerJsonVocabSize, &err);
@@ -376,7 +376,7 @@ void TestTokenizerJsonMatchesGguf() {
                                  {"h i", "Ġ hi", "a Í", "aÍ ¡", "1 1"});
   auto binary = builder.Build();
   auto reader =
-      gufo::core::GgufReader::OpenMemory(binary.data(), binary.size(), &err);
+      bainova::core::GgufReader::OpenMemory(binary.data(), binary.size(), &err);
   Expect(reader != nullptr, "tokenizer GGUF opens: " + err);
   auto from_gguf = QwenTokenizer::CreateFromGguf(*reader, &err);
   Expect(from_gguf != nullptr, "tokenizer GGUF loads: " + err);
@@ -402,7 +402,7 @@ void TestTokenizerJsonMatchesGguf() {
   Expect(from_json->IsSpecialToken(14) && !from_json->IsSpecialToken(10),
          "control tokens are special and BPE pieces are not");
 
-  gufo::tokenization::TokenizerOptions opts;
+  bainova::tokenization::TokenizerOptions opts;
   opts.parse_special_tokens = true;
   for (const std::string_view text :
        {"hi hi", "11 1", "a\u0361b",
@@ -465,8 +465,8 @@ void TestTokenizerJsonMatchesGguf() {
 // Qwen4 encodes a piece that is a vocabulary entry as that entry, even where
 // no merge chain reaches it (tiktoken; tokenizer.json `ignore_merges`).
 void TestQwen4IgnoreMerges() {
-  using gufo::tokenization::QwenTokenizer;
-  using gufo::tokenization::TokenId;
+  using bainova::tokenization::QwenTokenizer;
+  using bainova::tokenization::TokenId;
   const auto from_gguf = [](std::string_view pre) {
     GgufTokenizerBuilder builder;
     builder.AddMetadataString("tokenizer.ggml.model", "gpt2");
@@ -477,7 +477,7 @@ void TestQwen4IgnoreMerges() {
     auto binary = builder.Build();
     std::string err;
     auto reader =
-        gufo::core::GgufReader::OpenMemory(binary.data(), binary.size(), &err);
+        bainova::core::GgufReader::OpenMemory(binary.data(), binary.size(), &err);
     Expect(reader != nullptr, "tokenizer GGUF opens: " + err);
     auto tokenizer = QwenTokenizer::CreateFromGguf(*reader, &err);
     Expect(tokenizer != nullptr, "tokenizer GGUF loads: " + err);
@@ -522,7 +522,7 @@ void TestQwen4IgnoreMerges() {
 
 // Every file this tokenizer cannot encode exactly as the reference fails.
 void TestTokenizerJsonRejectsUnsupported() {
-  using gufo::tokenization::QwenTokenizer;
+  using bainova::tokenization::QwenTokenizer;
   const auto rejected = [](const std::string& json, std::string_view what,
                            std::size_t vocab_size = kTokenizerJsonVocabSize) {
     std::string err;
@@ -608,7 +608,7 @@ void TestTokenizerJsonRejectsUnsupported() {
 // the change widens acceptance to inert Sequence forms and hardens
 // rejections of non-inert stages. Both forms encode identically.
 void TestTokenizerJsonSequenceByteLevel() {
-  using gufo::tokenization::QwenTokenizer;
+  using bainova::tokenization::QwenTokenizer;
   const auto with_object = [](std::string json, std::string_view key,
                               std::string_view replacement) {
     const std::string needle = std::string("\"") + std::string(key) + "\":";
@@ -647,7 +647,7 @@ void TestTokenizerJsonSequenceByteLevel() {
   if (direct != nullptr && wrapped != nullptr) {
     Expect(wrapped->Encode("hi hi") == direct->Encode("hi hi"),
            "Sequence post-processor encodes like the direct one");
-    const std::vector<gufo::tokenization::TokenId> ids{7, 8};
+    const std::vector<bainova::tokenization::TokenId> ids{7, 8};
     Expect(wrapped->Decode(ids) == direct->Decode(ids),
            "Sequence post-processor decodes like the direct one");
   }
@@ -706,11 +706,11 @@ void TestEmptyAndSpecialEdgeCases() {
   std::vector<std::string> tokens = {std::string(kEndOfText), "a", "b", "c"};
   std::vector<std::string> merges = {};
   std::string err;
-  auto tok = gufo::tokenization::QwenTokenizer::CreateFromVocabulary(
+  auto tok = bainova::tokenization::QwenTokenizer::CreateFromVocabulary(
       tokens, merges, {{std::string(kEndOfText), 0}}, &err);
   Expect(tok != nullptr, "Tokenizer initialized");
 
-  gufo::tokenization::TokenizerOptions opts;
+  bainova::tokenization::TokenizerOptions opts;
   opts.add_bos = false;
   opts.add_eos = false;
   auto empty_encoded = tok->Encode("", opts);
@@ -732,7 +732,7 @@ void TestCorpusConformance() {
   vocab.emplace_back("<think>");
   vocab.emplace_back("</think>");
 
-  std::unordered_map<std::string, gufo::tokenization::TokenId> specials = {
+  std::unordered_map<std::string, bainova::tokenization::TokenId> specials = {
       {std::string(kImStart), 256},
       {std::string(kImEnd), 257},
       {std::string(kEndOfText), 258},
@@ -741,7 +741,7 @@ void TestCorpusConformance() {
   };
 
   std::string err;
-  auto tok = gufo::tokenization::QwenTokenizer::CreateFromVocabulary(
+  auto tok = bainova::tokenization::QwenTokenizer::CreateFromVocabulary(
       vocab, {}, specials, &err);
   Expect(tok != nullptr, "Tokenizer initialized for corpus conformance");
 
@@ -759,7 +759,7 @@ void TestCorpusConformance() {
       "3.1415926535 0xDEADBEEF 128*1024=131072",
   };
 
-  gufo::tokenization::TokenizerOptions opts;
+  bainova::tokenization::TokenizerOptions opts;
   opts.parse_special_tokens = true;
 
   for (const auto& text : test_strings) {
@@ -773,12 +773,12 @@ void TestCorpusConformance() {
 
 // Ids from Hugging Face tokenizers for the Qwen3-Reranker tokenizer.json, with
 // its own split ("qwen3") and with the Qwen3.5 split swapped in ("qwen35").
-// Set GUFO_QWEN3_TOKENIZER_JSON to that file to check both; without it the
+// Set BAINOVA_QWEN3_TOKENIZER_JSON to that file to check both; without it the
 // check is skipped, as the file is 11 MB and not part of the tree.
 void TestQwen3SplitGoldens() {
-  const char* path = std::getenv("GUFO_QWEN3_TOKENIZER_JSON");
+  const char* path = std::getenv("BAINOVA_QWEN3_TOKENIZER_JSON");
   if (path == nullptr) {
-    std::cout << "SKIP Qwen3 split goldens: GUFO_QWEN3_TOKENIZER_JSON unset\n";
+    std::cout << "SKIP Qwen3 split goldens: BAINOVA_QWEN3_TOKENIZER_JSON unset\n";
     return;
   }
   const auto read = [](const char* file) {
@@ -797,17 +797,17 @@ void TestQwen3SplitGoldens() {
   swap(R"(?\\p{L}+|)", R"(?[\\p{L}\\p{M}]+|)");
   swap(R"( ?[^\\s\\p{L}\\p{N}]+)", R"( ?[^\\s\\p{L}\\p{M}\\p{N}]+)");
   std::string err;
-  auto qwen3 = gufo::tokenization::QwenTokenizer::CreateFromTokenizerJson(
+  auto qwen3 = bainova::tokenization::QwenTokenizer::CreateFromTokenizerJson(
       qwen3_json, 0, &err);
   Expect(qwen3 != nullptr, "the Qwen3 tokenizer.json loads: " + err);
-  auto qwen35 = gufo::tokenization::QwenTokenizer::CreateFromTokenizerJson(
+  auto qwen35 = bainova::tokenization::QwenTokenizer::CreateFromTokenizerJson(
       qwen35_json, 0, &err);
   Expect(qwen35 != nullptr, "the Qwen3.5-split variant loads: " + err);
-  const auto golden = gufo::json::parse(read(GUFO_QWEN3_SPLIT_GOLDENS));
-  const auto ids = [](const gufo::json::Value& value) {
-    std::vector<gufo::tokenization::TokenId> out;
+  const auto golden = bainova::json::parse(read(BAINOVA_QWEN3_SPLIT_GOLDENS));
+  const auto ids = [](const bainova::json::Value& value) {
+    std::vector<bainova::tokenization::TokenId> out;
     for (const auto& id : value.items())
-      out.push_back(static_cast<gufo::tokenization::TokenId>(id.as_size(0)));
+      out.push_back(static_cast<bainova::tokenization::TokenId>(id.as_size(0)));
     return out;
   };
   std::size_t differing = 0;
@@ -823,23 +823,23 @@ void TestQwen3SplitGoldens() {
 }
 
 // Ids from Qwen's reference encoder (tiktoken) for Qwen4-35B-A3B vocabulary
-// entries that merge-list BPE splits. Set GUFO_QWEN4_GGUF to the model's GGUF
-// (its first shard) and, optionally, GUFO_QWEN4_TOKENIZER_JSON to the
+// entries that merge-list BPE splits. Set BAINOVA_QWEN4_GGUF to the model's GGUF
+// (its first shard) and, optionally, BAINOVA_QWEN4_TOKENIZER_JSON to the
 // tokenizer.json of its compat files; without them the check is skipped.
 void TestQwen4VocabularyPieces() {
-  const char* gguf_path = std::getenv("GUFO_QWEN4_GGUF");
-  const char* json_path = std::getenv("GUFO_QWEN4_TOKENIZER_JSON");
+  const char* gguf_path = std::getenv("BAINOVA_QWEN4_GGUF");
+  const char* json_path = std::getenv("BAINOVA_QWEN4_TOKENIZER_JSON");
   if (gguf_path == nullptr && json_path == nullptr) {
-    std::cout << "SKIP Qwen4 vocabulary pieces: GUFO_QWEN4_GGUF and "
-                 "GUFO_QWEN4_TOKENIZER_JSON unset\n";
+    std::cout << "SKIP Qwen4 vocabulary pieces: BAINOVA_QWEN4_GGUF and "
+                 "BAINOVA_QWEN4_TOKENIZER_JSON unset\n";
     return;
   }
-  using gufo::tokenization::QwenTokenizer;
-  using gufo::tokenization::TokenId;
+  using bainova::tokenization::QwenTokenizer;
+  using bainova::tokenization::TokenId;
   std::vector<std::unique_ptr<QwenTokenizer>> tokenizers;
   std::string err;
   if (gguf_path != nullptr) {
-    const auto reader = gufo::core::GgufReader::OpenFile(gguf_path, &err);
+    const auto reader = bainova::core::GgufReader::OpenFile(gguf_path, &err);
     Expect(reader != nullptr, "Qwen4 GGUF opens: " + err);
     tokenizers.push_back(QwenTokenizer::CreateFromGguf(*reader, &err));
     Expect(tokenizers.back() != nullptr, "Qwen4 GGUF tokenizer loads: " + err);

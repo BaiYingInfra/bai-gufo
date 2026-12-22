@@ -1,7 +1,7 @@
-#ifndef GUFO_SERVING_LAUNCH_SERVE_CONFIG_HPP_
-#define GUFO_SERVING_LAUNCH_SERVE_CONFIG_HPP_
+#ifndef BAINOVA_SERVING_LAUNCH_SERVE_CONFIG_HPP_
+#define BAINOVA_SERVING_LAUNCH_SERVE_CONFIG_HPP_
 
-// The parts of a `gufo serve` configuration every modality shares, and the
+// The parts of a `bainova serve` configuration every modality shares, and the
 // result a launch returns. The modality configurations live with their
 // launchers in the serving contexts; serve_launch.hpp combines them.
 #include <cstddef>
@@ -11,7 +11,7 @@
 
 #include "src/runtime/logging/logging.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
 /// Listener, limit and logging options every modality shares.
 struct ServeServerConfig {
@@ -40,6 +40,6 @@ struct ServeResult {
   bool print_usage = false;
 };
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 
-#endif  // GUFO_SERVING_LAUNCH_SERVE_CONFIG_HPP_
+#endif  // BAINOVA_SERVING_LAUNCH_SERVE_CONFIG_HPP_

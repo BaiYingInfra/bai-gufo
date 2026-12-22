@@ -1,5 +1,5 @@
-#ifndef GUFO_CACHE_TESTING_FAKE_ADAPTER_HPP_
-#define GUFO_CACHE_TESTING_FAKE_ADAPTER_HPP_
+#ifndef BAINOVA_CACHE_TESTING_FAKE_ADAPTER_HPP_
+#define BAINOVA_CACHE_TESTING_FAKE_ADAPTER_HPP_
 
 #include <array>
 #include <atomic>
@@ -12,7 +12,7 @@
 
 #include "src/runtime/cache/adapter.hpp"
 
-namespace gufo::cache::testing {
+namespace bainova::cache::testing {
 
 struct FakeTransfer;
 struct FakeStreamState;
@@ -141,6 +141,6 @@ private:
   Rows prefill_pass_rows_{2048};
 };
 
-}  // namespace gufo::cache::testing
+}  // namespace bainova::cache::testing
 
 #endif

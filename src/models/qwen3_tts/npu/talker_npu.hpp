@@ -1,9 +1,9 @@
-#ifndef GUFO_MODELS_QWEN3_TTS_NPU_TALKER_NPU_HPP_
-#define GUFO_MODELS_QWEN3_TTS_NPU_TALKER_NPU_HPP_
+#ifndef BAINOVA_MODELS_QWEN3_TTS_NPU_TALKER_NPU_HPP_
+#define BAINOVA_MODELS_QWEN3_TTS_NPU_TALKER_NPU_HPP_
 
 // The Qwen3-TTS talker and code predictor for `serve tts --npu`, with the
 // GPU off: prompt prefill and text projection on the XDNA NPU
-// (gufo::npu::BfpGemm), decode steps and the operators between products on
+// (bainova::npu::BfpGemm), decode steps and the operators between products on
 // the CPU (see talker_npu.cpp).
 
 #include <cstddef>
@@ -12,7 +12,7 @@
 
 #include "src/models/qwen3_tts/hip/talker_runtime.hpp"
 
-namespace gufo::models::qwen3_tts::npu {
+namespace bainova::models::qwen3_tts::npu {
 
 class TalkerNpuRuntime : public hip::TalkerBackend {
 public:
@@ -59,6 +59,6 @@ private:
   std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace gufo::models::qwen3_tts::npu
+}  // namespace bainova::models::qwen3_tts::npu
 
-#endif  // GUFO_MODELS_QWEN3_TTS_NPU_TALKER_NPU_HPP_
+#endif  // BAINOVA_MODELS_QWEN3_TTS_NPU_TALKER_NPU_HPP_

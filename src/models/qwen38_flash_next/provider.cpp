@@ -1,6 +1,6 @@
-#include <gufo/ext/generated/qwen38_flash_next_constants.hpp>
-#include <gufo/ext/registry.hpp>
-#include <gufo/ext/text.hpp>
+#include <bainova/ext/generated/qwen38_flash_next_constants.hpp>
+#include <bainova/ext/registry.hpp>
+#include <bainova/ext/text.hpp>
 
 #include "src/models/qwen38_flash_next/probe.hpp"
 
@@ -10,7 +10,7 @@
 #include "src/models/qwen38_flash_next/runner.hpp"
 #include "src/models/qwen38_flash_next/traits.hpp"
 
-namespace gufo::models::qwen38_flash_next {
+namespace bainova::models::qwen38_flash_next {
 namespace {
 
 int RunBenchmark(const ext::TextBenchOptions& opt,
@@ -38,23 +38,23 @@ std::shared_ptr<ext::TextModelRunner> CreateRunner(
 }
 
 }  // namespace
-}  // namespace gufo::models::qwen38_flash_next
+}  // namespace bainova::models::qwen38_flash_next
 #endif
 
-void qwen38_flash_next_provider_register(gufo::ext::Registry& registry) {
-  registry.AddProvider(gufo::ext::generated::extension_qwen38_flash_next::
+void qwen38_flash_next_provider_register(bainova::ext::Registry& registry) {
+  registry.AddProvider(bainova::ext::generated::extension_qwen38_flash_next::
                            kProvider_flash_next_q4);
 #if defined(ENGINE_ENABLE_HIP)
   registry.AddTextProvider({
       .id = "flash-next-q4",
-      .probe = &gufo::models::qwen38_flash_next::ProbeFlashNext,
-      .probe_gguf = &gufo::models::qwen38_flash_next::ProbeFlashNextGguf,
-      .create = &gufo::models::qwen38_flash_next::CreateRunner,
-      .bench_driver = &gufo::models::qwen38_flash_next::RunBenchmark,
-      .prompt_driver = &gufo::models::qwen38_flash_next::RunPrompt,
-      .chat_driver = &gufo::models::qwen38_flash_next::RunChat,
+      .probe = &bainova::models::qwen38_flash_next::ProbeFlashNext,
+      .probe_gguf = &bainova::models::qwen38_flash_next::ProbeFlashNextGguf,
+      .create = &bainova::models::qwen38_flash_next::CreateRunner,
+      .bench_driver = &bainova::models::qwen38_flash_next::RunBenchmark,
+      .prompt_driver = &bainova::models::qwen38_flash_next::RunPrompt,
+      .chat_driver = &bainova::models::qwen38_flash_next::RunChat,
       .sampling_defaults =
-          &gufo::models::qwen38_flash_next::FlashNextSamplingDefaults,
+          &bainova::models::qwen38_flash_next::FlashNextSamplingDefaults,
       .speculative_defaults = {{.backend = "mtp",
                                 .max_draft_tokens = 7,
                                 .min_draft_tokens = 1}},

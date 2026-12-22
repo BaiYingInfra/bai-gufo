@@ -1,7 +1,7 @@
 //! What one request parses with: every marker comes from the host, which
 //! also scans calls for the dialects it owns and checks grammars.
 
-use gufo_json::{Limits, Value, parse_value};
+use bainova_json::{Limits, Value, parse_value};
 
 /// What the prompt left open when generation started
 /// (`ext::InitialOutputState`).
@@ -84,7 +84,7 @@ impl Tool {
     pub fn new(name: String, parameters_json: &[u8]) -> Result<Self, Error> {
         let schema = match parse_value(parameters_json, Limits::NONE) {
             Ok(value) => Some(value),
-            Err(gufo_json::ValueError::NoMemory) => return Err(Error::NoMemory),
+            Err(bainova_json::ValueError::NoMemory) => return Err(Error::NoMemory),
             Err(_) => None,
         };
         Ok(Self { name, schema })

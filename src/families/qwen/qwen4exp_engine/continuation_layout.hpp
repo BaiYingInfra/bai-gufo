@@ -1,9 +1,9 @@
-#ifndef GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_CONTINUATION_LAYOUT_HPP_
-#define GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_CONTINUATION_LAYOUT_HPP_
+#ifndef BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_CONTINUATION_LAYOUT_HPP_
+#define BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_CONTINUATION_LAYOUT_HPP_
 
 #include <cstdint>
-#include <gufo/ext/adapter.hpp>
-#include <gufo/ext/types.hpp>
+#include <bainova/ext/adapter.hpp>
+#include <bainova/ext/types.hpp>
 #include <span>
 #include <vector>
 
@@ -13,7 +13,7 @@
 #include "src/families/qwen/qwen4exp_model/rope_scaling.hpp"
 #include "src/families/qwen/qwen4exp_model/weights.hpp"
 
-namespace gufo::models::qwen4exp {
+namespace bainova::models::qwen4exp {
 
 // State inventory shared by the adapter and its model-local capacity checks.
 // IDs refer to this representation, never to an allocation or serving slot.
@@ -88,5 +88,5 @@ private:
   std::vector<ContinuationComponent> components_;
 };
 
-}  // namespace gufo::models::qwen4exp
+}  // namespace bainova::models::qwen4exp
 #endif

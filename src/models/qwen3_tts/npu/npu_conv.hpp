@@ -1,8 +1,8 @@
-#ifndef GUFO_MODELS_QWEN3_TTS_NPU_NPU_CONV_HPP_
-#define GUFO_MODELS_QWEN3_TTS_NPU_NPU_CONV_HPP_
+#ifndef BAINOVA_MODELS_QWEN3_TTS_NPU_NPU_CONV_HPP_
+#define BAINOVA_MODELS_QWEN3_TTS_NPU_NPU_CONV_HPP_
 
 // Causal and transposed 1-D convolutions with their multiply-accumulates on
-// the NPU (gufo::npu::BfpGemm), for the Qwen3-TTS NPU runtimes. Activations
+// the NPU (bainova::npu::BfpGemm), for the Qwen3-TTS NPU runtimes. Activations
 // are time-major [time][channels], as CpuConv's.
 //
 // A causal convolution is one product of the rows' receptive fields (im2col
@@ -18,11 +18,11 @@
 #include <unordered_map>
 #include <vector>
 
-#include "gufo/ext/experimental/npu.hpp"
+#include "bainova/ext/experimental/npu.hpp"
 #include "src/models/qwen3_tts/npu/cpu_conv.hpp"
 #include "src/models/qwen3_tts/npu/pooled.hpp"
 
-namespace gufo::models::qwen3_tts::npu {
+namespace bainova::models::qwen3_tts::npu {
 
 struct NpuConv {
   std::size_t in{}, out{}, kernel{}, dilation{1}, stride{1};
@@ -36,7 +36,7 @@ struct NpuConv {
   std::vector<float> bias;
 
   /// The NPU form of `c` (a causal or transposed CpuConv) in `gemm`'s arena.
-  static NpuConv Make(gufo::npu::BfpGemm& gemm, const CpuConv& c) {
+  static NpuConv Make(bainova::npu::BfpGemm& gemm, const CpuConv& c) {
     NpuConv n;
     n.in = c.in, n.out = c.out, n.kernel = c.kernel, n.dilation = c.dilation;
     n.stride = c.stride, n.transpose = c.transpose, n.bias = c.bias;
@@ -59,10 +59,10 @@ struct NpuConv {
   }
 
   // y [rows][out or k out] = bf16 rows x16 [rows][k] times the weights.
-  void Run16(gufo::npu::BfpGemm& gemm, const std::uint16_t* x16,
+  void Run16(bainova::npu::BfpGemm& gemm, const std::uint16_t* x16,
              std::size_t rows, float* y) const {
-    const gufo::npu::BfpGemm::Call call{id, nullptr, int(rows), y, x16};
-    gemm.Run(std::span<const gufo::npu::BfpGemm::Call>(&call, 1));
+    const bainova::npu::BfpGemm::Call call{id, nullptr, int(rows), y, x16};
+    gemm.Run(std::span<const bainova::npu::BfpGemm::Call>(&call, 1));
   }
 
   [[nodiscard]] std::size_t Keep() const {
@@ -70,10 +70,10 @@ struct NpuConv {
   }
 
   /// General form: y [out_length][out] from x [in_length][in].
-  void RunGeneral(gufo::npu::BfpGemm& gemm, const float* x,
+  void RunGeneral(bainova::npu::BfpGemm& gemm, const float* x,
                   std::size_t in_length, float* y,
                   std::size_t out_length) const {
-    namespace host = gufo::npu::host;
+    namespace host = bainova::npu::host;
     const auto source = [&](std::int64_t t) -> std::int64_t {
       const std::int64_t n = std::int64_t(in_length);
       if (t >= 0 && t < n)
@@ -113,7 +113,7 @@ struct NpuConv {
   void AddBias(std::size_t length, float* y) const {
     if (bias.empty())
       return;
-    gufo::npu::host::ParallelFor(length, 64, [&](std::size_t b, std::size_t e) {
+    bainova::npu::host::ParallelFor(length, 64, [&](std::size_t b, std::size_t e) {
       for (std::size_t t = b; t < e; ++t)
         for (std::size_t o = 0; o < out; ++o)
           y[t * out + o] += bias[o];
@@ -121,9 +121,9 @@ struct NpuConv {
   }
 
   /// x [length][in] -> y [length * stride][out].
-  void Run(gufo::npu::BfpGemm& gemm, const float* x, std::size_t length,
+  void Run(bainova::npu::BfpGemm& gemm, const float* x, std::size_t length,
            float* y) const {
-    namespace host = gufo::npu::host;
+    namespace host = bainova::npu::host;
     if (!transpose) {
       // Receptive fields (bf16, as the NPU reads them): row t holds
       // x[t - (k - 1) d + j d] for taps j.
@@ -197,9 +197,9 @@ public:
     {
       std::lock_guard lock(mutex_);
       if (!gemm_) {
-        device_ = gufo::npu::Device::Open();
-        gemm_ = gufo::npu::BfpGemm::Open(
-            device_, gufo::npu::FindDesign("bfpgemm"), std::size_t(256) << 20);
+        device_ = bainova::npu::Device::Open();
+        gemm_ = bainova::npu::BfpGemm::Open(
+            device_, bainova::npu::FindDesign("bfpgemm"), std::size_t(256) << 20);
       }
       auto it = convs_.find(c.serial);
       if (it == convs_.end())
@@ -211,11 +211,11 @@ public:
 
 private:
   std::mutex mutex_;
-  gufo::npu::Device device_;
-  gufo::npu::BfpGemm gemm_;
+  bainova::npu::Device device_;
+  bainova::npu::BfpGemm gemm_;
   std::unordered_map<std::uint64_t, NpuConv> convs_;  // by CpuConv::serial
 };
 
-}  // namespace gufo::models::qwen3_tts::npu
+}  // namespace bainova::models::qwen3_tts::npu
 
-#endif  // GUFO_MODELS_QWEN3_TTS_NPU_NPU_CONV_HPP_
+#endif  // BAINOVA_MODELS_QWEN3_TTS_NPU_NPU_CONV_HPP_

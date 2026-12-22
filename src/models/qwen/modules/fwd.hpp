@@ -1,5 +1,5 @@
-#ifndef GUFO_MODELS_QWEN_MODULES_FWD_HPP_
-#define GUFO_MODELS_QWEN_MODULES_FWD_HPP_
+#ifndef BAINOVA_MODELS_QWEN_MODULES_FWD_HPP_
+#define BAINOVA_MODELS_QWEN_MODULES_FWD_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -10,7 +10,7 @@
 #include "src/models/qwen/ssm.hpp"
 #include "src/models/qwen/state.hpp"
 
-namespace gufo::models::qwen {
+namespace bainova::models::qwen {
 
 /// CPU reference and HIP launch overloads are intentionally distinct. Backend
 /// selection is a composition-time type choice, not a runtime tag branch.
@@ -62,6 +62,6 @@ void UnembedForward(const CpuLayerContext& ctx,
                     std::span<const float> hidden,
                     std::span<float> logits_out) noexcept;
 
-}  // namespace gufo::models::qwen
+}  // namespace bainova::models::qwen
 
-#endif  // GUFO_MODELS_QWEN_MODULES_FWD_HPP_
+#endif  // BAINOVA_MODELS_QWEN_MODULES_FWD_HPP_

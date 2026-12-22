@@ -1,5 +1,5 @@
-#ifndef GUFO_SCHED_POLICY_HPP_
-#define GUFO_SCHED_POLICY_HPP_
+#ifndef BAINOVA_SCHED_POLICY_HPP_
+#define BAINOVA_SCHED_POLICY_HPP_
 
 #include <chrono>
 #include <cstddef>
@@ -11,7 +11,7 @@
 #include "src/runtime/sched/prefill_rate.hpp"
 #include "src/runtime/sched/profile.hpp"
 
-namespace gufo::sched {
+namespace bainova::sched {
 
 /// The policy's prompt granularity. A prompt within it runs unsplit beside
 /// decoders, a layered pass gets at most one group per unit of its tokens
@@ -143,6 +143,6 @@ private:
   PolicyOptions options_;
 };
 
-}  // namespace gufo::sched
+}  // namespace bainova::sched
 
-#endif  // GUFO_SCHED_POLICY_HPP_
+#endif  // BAINOVA_SCHED_POLICY_HPP_

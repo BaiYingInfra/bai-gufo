@@ -1,12 +1,12 @@
-#ifndef GUFO_CORE_DIAGNOSTICS_ARTIFACT_VALIDATOR_HPP_
-#define GUFO_CORE_DIAGNOSTICS_ARTIFACT_VALIDATOR_HPP_
+#ifndef BAINOVA_CORE_DIAGNOSTICS_ARTIFACT_VALIDATOR_HPP_
+#define BAINOVA_CORE_DIAGNOSTICS_ARTIFACT_VALIDATOR_HPP_
 
 #include <filesystem>
 #include <string>
 #include <string_view>
 #include <vector>
 
-namespace gufo::diagnostics {
+namespace bainova::diagnostics {
 
 struct ValidationResult {
   bool is_valid{true};
@@ -25,6 +25,6 @@ struct ValidationResult {
 [[nodiscard]] ValidationResult ValidateArtifactFile(
     const std::filesystem::path& file_path);
 
-}  // namespace gufo::diagnostics
+}  // namespace bainova::diagnostics
 
-#endif  // GUFO_CORE_DIAGNOSTICS_ARTIFACT_VALIDATOR_HPP_
+#endif  // BAINOVA_CORE_DIAGNOSTICS_ARTIFACT_VALIDATOR_HPP_

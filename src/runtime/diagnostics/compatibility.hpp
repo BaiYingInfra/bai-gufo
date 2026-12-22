@@ -1,5 +1,5 @@
-#ifndef GUFO_CORE_DIAGNOSTICS_COMPATIBILITY_HPP_
-#define GUFO_CORE_DIAGNOSTICS_COMPATIBILITY_HPP_
+#ifndef BAINOVA_CORE_DIAGNOSTICS_COMPATIBILITY_HPP_
+#define BAINOVA_CORE_DIAGNOSTICS_COMPATIBILITY_HPP_
 
 #include <cstdint>
 #include <string>
@@ -8,7 +8,7 @@
 
 #include "src/runtime/diagnostics/system_inventory.hpp"
 
-namespace gufo::diagnostics {
+namespace bainova::diagnostics {
 
 enum class CompatibilityVerdict : std::uint8_t {
   kSupported,
@@ -38,6 +38,6 @@ struct CompatibilityReport {
 [[nodiscard]] CompatibilityReport EvaluateCompatibility(
     const SystemInventory& inventory, std::string_view section = "all");
 
-}  // namespace gufo::diagnostics
+}  // namespace bainova::diagnostics
 
-#endif  // GUFO_CORE_DIAGNOSTICS_COMPATIBILITY_HPP_
+#endif  // BAINOVA_CORE_DIAGNOSTICS_COMPATIBILITY_HPP_

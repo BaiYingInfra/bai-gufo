@@ -19,7 +19,7 @@
 #include "src/formats/base64/cpp/base64.hpp"
 #include "src/formats/json/cpp/json.hpp"
 
-namespace gufo::server::embeddings_api_reference {
+namespace bainova::server::embeddings_api_reference {
 namespace {
 
 constexpr std::string_view kEmbeddingsPath = "/v1/embeddings";
@@ -118,7 +118,7 @@ void TruncateAndNormalize(std::span<const float> full, std::size_t dimensions,
 
 /// Whether a base64 `multimodal_data` file looks like audio, as llama.cpp's
 /// mtmd helper decides (`is_audio_file`): WAV, MP3 (an ID3 tag or an MPEG
-/// sync word) or FLAC. Ogg, which Gufo's audio decoder also reads, is sniffed
+/// sync word) or FLAC. Ogg, which Bainova's audio decoder also reads, is sniffed
 /// too. Anything else, including undecodable base64, goes to the image reader.
 bool LooksLikeAudio(std::string_view base64) {
   constexpr std::string_view kDigits =
@@ -606,8 +606,8 @@ HttpResponse Embed(const HttpRequest& request, EmbeddingService& service,
   response.body = std::move(body);
   response.headers = {
       {"Content-Type", "application/json"},
-      {"X-Gufo-Schema", std::string(kEmbeddingsApiSchema)},
-      {"X-Gufo-Embedding-Backend", service.backend_name()},
+      {"X-Bainova-Schema", std::string(kEmbeddingsApiSchema)},
+      {"X-Bainova-Embedding-Backend", service.backend_name()},
   };
   response.log_details =
       "model=" + service.model_id() +
@@ -634,4 +634,4 @@ HttpResponse HandleEmbeddingsApiRequest(const HttpRequest& request,
                "method_not_allowed");
 }
 
-}  // namespace gufo::server::embeddings_api_reference
+}  // namespace bainova::server::embeddings_api_reference

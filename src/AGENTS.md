@@ -14,7 +14,7 @@ its own `AGENTS.md`.
   - `runtime` never includes `cli`, `serving`, a model or a family.
   - Only `cli` and `serving` include `src/cli/` or `src/serving/`.
 - **Models stay behind the extension API.** Production model code includes
-  `<gufo/ext/...>`, never `runtime`, `protocol`, `formats` or `platform`
+  `<bainova/ext/...>`, never `runtime`, `protocol`, `formats` or `platform`
   headers (`runtime/mem/` is a temporary exception). `cli` and `serving` reach
   models only through `ext::Registry`.
 - **No cycles.** Family libraries declare their `depends` and form an acyclic
@@ -28,7 +28,7 @@ its own `AGENTS.md`.
   crate's results into a higher layer's types is not a facade: it lives in
   that layer and calls the crate's C ABI.
 - **One path per concept.** After a move, fix every include; no forwarding
-  headers or re-exports at the old path. Only `include/gufo/ext/` forwards.
+  headers or re-exports at the old path. Only `include/bainova/ext/` forwards.
 - **Unique file names.** A new C++ file name must not exist elsewhere under
   `src/`.
 - **Tests mirror the tree.** A component's tests live in
@@ -40,10 +40,10 @@ its own `AGENTS.md`.
 - **File size.** A source outside `src/models/` stays under 3000 lines; a
   file already over it has a cap and must not grow.
 - **Rust components.** Each crate is a workspace member linked through
-  `gufo-rust`, with a C header that matches its Rust mirrors; see
+  `bainova-rust`, with a C header that matches its Rust mirrors; see
   [platform/ffi/rust_bundle/AGENTS.md](platform/ffi/rust_bundle/AGENTS.md).
 - **Extension surface.** Moving or changing a header in
-  `include/gufo/ext/SURFACE` needs the `ext-api` label and a change record.
+  `include/bainova/ext/SURFACE` needs the `ext-api` label and a change record.
 - **Windows code** lives only in `platform/os/`.
 
 ## Where code goes

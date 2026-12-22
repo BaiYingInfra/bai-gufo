@@ -50,14 +50,14 @@
 #include QWEN4EXP_PROBE_MODEL_OPS
 #include QWEN4EXP_PROBE_MODEL_TRAITS
 
-namespace q = gufo::models::qwen4exp;
+namespace q = bainova::models::qwen4exp;
 
 void AuditMtp(q::rocm::Executor& executor, const q::rocm::DeviceModel& device,
               const q::ModelWeights& weights, const q::MtpWeights& mtp,
-              const gufo::tokenization::QwenTokenizer& tokenizer,
+              const bainova::tokenization::QwenTokenizer& tokenizer,
               const std::filesystem::path& path);
 void AuditMtpCosts(q::rocm::Executor& executor,
-                   const gufo::tokenization::QwenTokenizer& tokenizer,
+                   const bainova::tokenization::QwenTokenizer& tokenizer,
                    std::span<const std::uint32_t> depths,
                    std::span<const std::uint32_t> concurrencies,
                    bool sampled_head);
@@ -272,7 +272,7 @@ int main(int argc, char** argv) {
     return 2;
   }
   std::string error;
-  auto reader = gufo::core::GgufReader::OpenFile(model_path, &error);
+  auto reader = bainova::core::GgufReader::OpenFile(model_path, &error);
   if (!reader) {
     std::fprintf(stderr, "open failed: %s\n", error.c_str());
     return 1;
@@ -283,7 +283,7 @@ int main(int argc, char** argv) {
     return 1;
   }
   auto tokenizer =
-      gufo::tokenization::QwenTokenizer::CreateFromGguf(*reader, &error);
+      bainova::tokenization::QwenTokenizer::CreateFromGguf(*reader, &error);
   if (!tokenizer) {
     std::fprintf(stderr, "tokenizer failed: %s\n", error.c_str());
     return 1;
@@ -317,10 +317,10 @@ int main(int argc, char** argv) {
     }
   }
 
-  std::shared_ptr<gufo::core::GgufReader> mtp_reader;
+  std::shared_ptr<bainova::core::GgufReader> mtp_reader;
   std::optional<q::MtpWeights> mtp_weights;
   if (!mtp_path.empty()) {
-    mtp_reader = gufo::core::GgufReader::OpenFile(mtp_path, &error);
+    mtp_reader = bainova::core::GgufReader::OpenFile(mtp_path, &error);
     if (mtp_reader)
       mtp_weights = q::MtpWeights::Bind(*mtp_reader, c, &error);
     if (!mtp_weights) {
@@ -337,11 +337,11 @@ int main(int argc, char** argv) {
   }
   if (sampled_head) {
     std::vector<std::int32_t> specials;
-    for (std::uint32_t id = gufo::speculative::kDraftVocabPrefix;
+    for (std::uint32_t id = bainova::speculative::kDraftVocabPrefix;
          id < c.vocab_size; ++id)
       if (tokenizer->IsSpecialToken(id))
         specials.push_back(id);
-    if (!device->SetDraftVocab(gufo::speculative::kDraftVocabPrefix,
+    if (!device->SetDraftVocab(bainova::speculative::kDraftVocabPrefix,
                                std::move(specials), {}, &error)) {
       std::fprintf(stderr, "draft vocabulary failed: %s\n", error.c_str());
       return 1;
@@ -434,7 +434,7 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "short kld base at chunk %d\n", k);
         return 1;
       }
-      auto s = executor->CreateSession(gufo::core::SessionMode::kAutoregressive,
+      auto s = executor->CreateSession(bainova::core::SessionMode::kAutoregressive,
                                        context, &error);
       const std::int32_t* toks =
           all.data() + static_cast<std::size_t>(k) * n_ctx;
@@ -533,7 +533,7 @@ int main(int argc, char** argv) {
     return res ? 0 : 1;
   }
   auto session = executor->CreateSession(
-      gufo::core::SessionMode::kAutoregressive, context, &error);
+      bainova::core::SessionMode::kAutoregressive, context, &error);
   if (!session) {
     std::fprintf(stderr, "session failed: %s\n", error.c_str());
     return 1;

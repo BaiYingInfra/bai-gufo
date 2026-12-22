@@ -4,7 +4,7 @@
 Requires transformers with embedding_gemma2, torch, torchvision, Pillow.
 Run with --model models/embeddinggemma-2 --output <fixture.json>.
 The fixture records the processor's exact resized patch bytes as SHA256,
-framing token IDs, and float32 reference embeddings. No Gufo code is imported.
+framing token IDs, and float32 reference embeddings. No Bainova code is imported.
 """
 import argparse
 import hashlib

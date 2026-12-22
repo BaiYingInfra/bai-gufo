@@ -7,7 +7,7 @@
 
 #include "src/platform/os/os_info.hpp"
 
-namespace gufo::diagnostics {
+namespace bainova::diagnostics {
 
 namespace {
 
@@ -15,7 +15,7 @@ std::string CurrentIso8601Utc() {
   const auto now = std::chrono::system_clock::now();
   const auto time_t_now = std::chrono::system_clock::to_time_t(now);
   std::tm tm_utc{};
-  gufo::platform::UtcTime(time_t_now, &tm_utc);
+  bainova::platform::UtcTime(time_t_now, &tm_utc);
 
   std::ostringstream oss;
   oss << std::put_time(&tm_utc, "%Y-%m-%dT%H:%M:%SZ");
@@ -214,7 +214,7 @@ std::string DiagnosticReport::ToJson() const {
 
 std::string DiagnosticReport::ToHuman() const {
   std::ostringstream oss;
-  oss << "=== Gufo Diagnostics ===\n";
+  oss << "=== Bainova Diagnostics ===\n";
   oss << "Engine Revision : " << engine_revision_ << "\n";
   oss << "Schema Version  : " << schema_version_ << "\n";
   oss << "Timestamp       : " << timestamp_ << "\n";
@@ -258,4 +258,4 @@ std::string DiagnosticReport::ToHuman() const {
   return oss.str();
 }
 
-}  // namespace gufo::diagnostics
+}  // namespace bainova::diagnostics

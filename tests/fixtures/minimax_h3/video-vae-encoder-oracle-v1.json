@@ -239,7 +239,7 @@
     "tiling": "FL2VA/video_vae/klvae.py split_tiles/blend transcribed and asserted bitwise equal to the shipped legacy functions and to diffusers autoencoder_kl_minimax_h3.py _split_tiles/_blend/_stitch_tiles"
   },
   "reference_revision": "8974cc055ea9c02fcd14cc27dfda3e1027c05153",
-  "schema": "gufo.minimax-h3-video-vae-encoder-golden.v1",
+  "schema": "bainova.minimax-h3-video-vae-encoder-golden.v1",
   "source_checkpoint": "FL2VA/video_vae/source/model.safetensors",
   "source_checkpoint_sha256": "5f0c2e161d895a9fee7645ca32d4a7e3a22b90cacfcbeba62ec999cdbbefe0d3",
   "stages": {

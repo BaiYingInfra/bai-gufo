@@ -1,5 +1,5 @@
 //! Models resolved when they are installed (source.cpp). An extension
-//! registers a model source for a Hugging Face owner; `gufo model install
+//! registers a model source for a Hugging Face owner; `bainova model install
 //! <owner>/<name>` asks it for the model's components, then pins each file's
 //! size and SHA-256 from the Hub: LFS files by their recorded SHA-256, other
 //! files by downloading them and checking their Git object ID.
@@ -10,7 +10,7 @@ use crate::error::{Result, fail, parse};
 use crate::fields::{array, member_str, text};
 use crate::fs;
 use crate::host::Host;
-use gufo_json::Value;
+use bainova_json::Value;
 use std::path::Path;
 
 /// `download::Get`'s default limit.
@@ -22,7 +22,7 @@ fn hex(bytes: &[u8]) -> String {
 
 /// The Git object ID of a file's content, as the Hub reports a non-LFS file.
 pub fn git_blob_id(content: &[u8]) -> String {
-    let mut hash = gufo_sha1::Sha1::new();
+    let mut hash = bainova_sha1::Sha1::new();
     hash.update(format!("blob {}\0", content.len()).as_bytes());
     hash.update(content);
     hex(&hash.finish())

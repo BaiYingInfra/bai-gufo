@@ -1,9 +1,9 @@
-#ifndef GUFO_MODELS_DEEPSEEK_V41_FLASH_TOOL_CALLS_HPP_
-#define GUFO_MODELS_DEEPSEEK_V41_FLASH_TOOL_CALLS_HPP_
+#ifndef BAINOVA_MODELS_DEEPSEEK_V41_FLASH_TOOL_CALLS_HPP_
+#define BAINOVA_MODELS_DEEPSEEK_V41_FLASH_TOOL_CALLS_HPP_
 
 #include <array>
 #include <cstddef>
-#include <gufo/ext/text.hpp>
+#include <bainova/ext/text.hpp>
 #include <optional>
 #include <span>
 #include <string>
@@ -13,7 +13,7 @@
 
 #include "chat_template.hpp"
 
-namespace gufo::models::deepseek_v41_flash {
+namespace bainova::models::deepseek_v41_flash {
 
 /// The literals that frame a DeepSeek tool invocation. AppendToolCalls renders
 /// with the canonical member of each spelling family, and
@@ -61,6 +61,6 @@ void ScanDeepSeekToolCalls(
     std::vector<std::pair<std::size_t, std::size_t>>* spans = nullptr,
     bool partial = false);
 
-}  // namespace gufo::models::deepseek_v41_flash
+}  // namespace bainova::models::deepseek_v41_flash
 
-#endif  // GUFO_MODELS_DEEPSEEK_V41_FLASH_TOOL_CALLS_HPP_
+#endif  // BAINOVA_MODELS_DEEPSEEK_V41_FLASH_TOOL_CALLS_HPP_

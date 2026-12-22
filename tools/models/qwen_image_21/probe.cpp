@@ -11,7 +11,7 @@
 #include "src/models/qwen_image_21/model.hpp"
 
 int main(int argc, char** argv) {
-  using namespace gufo::models::qwen_image_21;
+  using namespace bainova::models::qwen_image_21;
   if (argc < 3) {
     std::cerr << "usage: qwen_image_21_probe MODEL_DIR OUTPUT_DIR [PROMPT] "
                  "[SIZE] [STEPS] [IMAGE|-] [--trajectory] [--seed N] [--width "
@@ -29,7 +29,7 @@ int main(int argc, char** argv) {
     request.steps = argc > 5 ? std::stoi(argv[5]) : 2;
     request.seed = 42;
     if (argc > 6 && std::string_view(argv[6]) != "-")
-      request.images.push_back(DecodeImage(gufo::core::ReadImageFile(argv[6])));
+      request.images.push_back(DecodeImage(bainova::core::ReadImageFile(argv[6])));
     bool trajectory = false;
     std::vector<std::pair<std::string, std::string>> loras;
     std::map<std::string, float, std::less<>> scales;
@@ -51,7 +51,7 @@ int main(int argc, char** argv) {
         (option == "--width" ? request.width : request.height) = value;
       } else if (option == "--image" && i + 1 < argc) {
         request.images.push_back(
-            DecodeImage(gufo::core::ReadImageFile(argv[++i])));
+            DecodeImage(bainova::core::ReadImageFile(argv[++i])));
       } else if (option == "--negative" && i + 1 < argc) {
         request.negative_prompt = argv[++i];
       } else if (option == "--guidance-scale" && i + 1 < argc) {
@@ -59,7 +59,7 @@ int main(int argc, char** argv) {
       } else if (option == "--strength" && i + 1 < argc) {
         request.strength = std::stod(argv[++i]);
       } else if (option == "--init" && i + 1 < argc) {
-        request.init_image = DecodeImage(gufo::core::ReadImageFile(argv[++i]));
+        request.init_image = DecodeImage(bainova::core::ReadImageFile(argv[++i]));
       } else if (option == "--seed" && i + 1 < argc) {
         const std::string_view value(argv[++i]);
         const auto [end, error] = std::from_chars(

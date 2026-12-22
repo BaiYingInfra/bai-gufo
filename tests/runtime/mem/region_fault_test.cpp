@@ -148,8 +148,8 @@ hipError_t __wrap_hipMemUnmap(void* ptr, std::size_t size) {
   if (const std::uintptr_t stuck = stuck_unmap_at;
       stuck != 0 && begin <= stuck && stuck < begin + size)
     return hipErrorInvalidValue;
-  if (fail_runs_partway && size > gufo::mem::kPageBytes) {
-    (void)__real_hipMemUnmap(ptr, gufo::mem::kPageBytes);
+  if (fail_runs_partway && size > bainova::mem::kPageBytes) {
+    (void)__real_hipMemUnmap(ptr, bainova::mem::kPageBytes);
     return hipErrorUnknown;
   }
   return fail_unmaps ? hipErrorInvalidValue : __real_hipMemUnmap(ptr, size);
@@ -172,12 +172,12 @@ hipError_t __wrap_hipMemsetAsync(void* dst, int value, std::size_t bytes,
 
 namespace {
 
-using gufo::mem::kPageBytes;
-using gufo::mem::PagePool;
-using gufo::mem::Region;
-using gufo::mem::RegionShape;
-using gufo::mem::RemapBarrier;
-using gufo::mem::StateLedger;
+using bainova::mem::kPageBytes;
+using bainova::mem::PagePool;
+using bainova::mem::Region;
+using bainova::mem::RegionShape;
+using bainova::mem::RemapBarrier;
+using bainova::mem::StateLedger;
 
 void Check(hipError_t status, const char* what) {
   if (status != hipSuccess) {
@@ -258,12 +258,12 @@ void FailedAccessGivesBackPages() {
 struct SharedPages {
   static constexpr std::size_t kRows = 2 * kRowsPerPage;
   std::shared_ptr<Region> source, target;
-  std::vector<std::shared_ptr<gufo::mem::ParkedPage>> parked;
-  std::vector<std::shared_ptr<gufo::mem::SharedPage>> plan;
+  std::vector<std::shared_ptr<bainova::mem::ParkedPage>> parked;
+  std::vector<std::shared_ptr<bainova::mem::SharedPage>> plan;
 };
 
 bool Park(SharedPages& pages) {
-  const auto park = gufo::mem::PagePark::ForDevice(0);
+  const auto park = bainova::mem::PagePark::ForDevice(0);
   if (!park)
     return false;
   std::string error;
@@ -318,7 +318,7 @@ void FailedReplaceAccessGivesBackPages() {
   // No SettleRemaps() follows a failed write: its holds ended with it, and
   // other threads' device work goes on at once.
   const auto start = std::chrono::steady_clock::now();
-  std::thread([] { const gufo::mem::DeviceWorkScope work; }).join();
+  std::thread([] { const bainova::mem::DeviceWorkScope work; }).join();
   assert(std::chrono::steady_clock::now() - start <
          RemapBarrier::kHoldLimit / 2);
   assert(pages.target->mapped_bytes() == 0 &&
@@ -480,7 +480,7 @@ void GivenUpWorkFailsItsOwner() {
   RemapBarrier::NoteRemap();
   RemapBarrier::SetTranslationFlush(+[]() noexcept { return false; });
   assert(!pool->SettleRemaps());
-  gufo::mem::InstallRemapBarrierDevice();
+  bainova::mem::InstallRemapBarrierDevice();
   assert(pool->SettleRemaps());
   Check(hipFree(target), "free clear target");
 }
@@ -540,7 +540,7 @@ void PartlyUnmappedRunFreesItsAliases() {
 // scratch addresses than are not stuck gets those at once, without the wait
 // for other threads'.
 void StuckAliasShortensCopyRuns() {
-  const auto park = gufo::mem::PagePark::ForDevice(0);
+  const auto park = bainova::mem::PagePark::ForDevice(0);
   if (!park)
     return;
   const auto pool = PagePool::ForDevice(0);
@@ -554,8 +554,8 @@ void StuckAliasShortensCopyRuns() {
   assert(source && target && source->Ensure(rows, &error));
   Check(hipMemset(source->data(), 0x4e, rows * kRowBytes), "fill rows");
   Check(hipDeviceSynchronize(), "fill rows");
-  std::vector<std::shared_ptr<gufo::mem::ParkedPage>> parked;
-  std::vector<std::shared_ptr<gufo::mem::SharedPage>> plan;
+  std::vector<std::shared_ptr<bainova::mem::ParkedPage>> parked;
+  std::vector<std::shared_ptr<bainova::mem::SharedPage>> plan;
   for (std::size_t p = 0; p < pages; ++p) {
     parked.push_back(park->Park(source->Share(p, (p + 1) * kPageBytes)));
     assert(parked.back());
@@ -593,11 +593,11 @@ struct ParkedRows {
   static constexpr std::size_t kPages = 2 * PagePool::kScratchPages;
   static constexpr std::size_t kRows = kPages * kRowsPerPage;
   std::shared_ptr<Region> source, target;
-  std::vector<std::shared_ptr<gufo::mem::ParkedPage>> parked;
+  std::vector<std::shared_ptr<bainova::mem::ParkedPage>> parked;
 };
 
 bool ParkRows(int fill, ParkedRows& rows) {
-  const auto park = gufo::mem::PagePark::ForDevice(0);
+  const auto park = bainova::mem::PagePark::ForDevice(0);
   if (!park)
     return false;
   std::string error;
@@ -609,7 +609,7 @@ bool ParkRows(int fill, ParkedRows& rows) {
   Check(hipMemset(rows.source->data(), fill, ParkedRows::kRows * kRowBytes),
         "fill rows");
   Check(hipDeviceSynchronize(), "fill rows");
-  std::vector<std::shared_ptr<gufo::mem::SharedPage>> plan;
+  std::vector<std::shared_ptr<bainova::mem::SharedPage>> plan;
   for (std::size_t p = 0; p < ParkedRows::kPages; ++p) {
     rows.parked.push_back(
         park->Park(rows.source->Share(p, (p + 1) * kPageBytes)));

@@ -1,5 +1,5 @@
-#ifndef GUFO_CORE_JSON_SCHEMA_REGEX_CACHE_HPP_
-#define GUFO_CORE_JSON_SCHEMA_REGEX_CACHE_HPP_
+#ifndef BAINOVA_CORE_JSON_SCHEMA_REGEX_CACHE_HPP_
+#define BAINOVA_CORE_JSON_SCHEMA_REGEX_CACHE_HPP_
 
 #include <cstdint>
 #include <memory>
@@ -8,7 +8,7 @@
 
 #include "src/runtime/constraint/json_schema_lexeme.hpp"
 
-namespace gufo::sampling {
+namespace bainova::sampling {
 
 class JsonSchemaRegex;
 
@@ -23,5 +23,5 @@ struct JsonSchemaRegexCache {
                                                     std::string delimiter);
 };
 
-}  // namespace gufo::sampling
+}  // namespace bainova::sampling
 #endif

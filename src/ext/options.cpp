@@ -1,4 +1,4 @@
-#include "gufo/ext/options.hpp"
+#include "bainova/ext/options.hpp"
 
 #include <algorithm>
 #include <charconv>
@@ -6,9 +6,9 @@
 #include <stdexcept>
 #include <utility>
 
-#include "gufo/ext/registry.hpp"
+#include "bainova/ext/registry.hpp"
 
-namespace gufo::ext {
+namespace bainova::ext {
 namespace {
 OptionValue ParseValue(OptionType type, std::string_view value,
                        const std::string& name) {
@@ -45,11 +45,11 @@ bool OptionApplies(const OptionSpec& option, std::string_view command) {
   });
 }
 bool IsCoreOption(std::string_view name) {
-#define GUFO_CORE_OPTION(value) \
+#define BAINOVA_CORE_OPTION(value) \
   if (name == value)            \
     return true;
-#include "gufo/ext/core_options.def"
-#undef GUFO_CORE_OPTION
+#include "bainova/ext/core_options.def"
+#undef BAINOVA_CORE_OPTION
   return false;
 }
 ParsedOptions ParseOptions(const Registry& registry, std::string_view command,
@@ -159,4 +159,4 @@ void ValidateSelectedOptions(const Registry& registry, std::string_view command,
     }
   }
 }
-}  // namespace gufo::ext
+}  // namespace bainova::ext

@@ -8,7 +8,7 @@
 // std::invalid_argument; checksums match recorded CRC-64/ECMA-182 values and
 // chain through their seed. The crate's Rust tests cover validation, every
 // truncation and bit flip, both checksum paths and the C ABI.
-#include <gufo/cache_manifest.h>
+#include <bainova/cache_manifest.h>
 
 #include <algorithm>
 #include <cstdint>
@@ -23,7 +23,7 @@
 
 #include "src/runtime/cache/disk.hpp"
 
-using namespace gufo::cache;
+using namespace bainova::cache;
 namespace {
 [[noreturn]] void Fail(const std::string& message) {
   std::cerr << "FAIL: " << message << '\n';
@@ -143,9 +143,9 @@ void DecodeRejects(std::span<const std::uint8_t> bytes, const std::string& what,
                    bool structure = true) {
   Expect(Rejected([&] { (void)DecodeManifest(bytes); }, what),
          what + ": decoded");
-  GufoCacheManifestPlan plan{};
-  Expect(gufo_cache_manifest_plan(bytes.data(), bytes.size(), &plan) ==
-             (structure ? GUFO_CACHE_REJECTED : GUFO_CACHE_COMPLETE),
+  BainovaCacheManifestPlan plan{};
+  Expect(bainova_cache_manifest_plan(bytes.data(), bytes.size(), &plan) ==
+             (structure ? BAINOVA_CACHE_REJECTED : BAINOVA_CACHE_COMPLETE),
          what + ": plan differs");
 }
 
@@ -180,9 +180,9 @@ void ExpectSame(const DiskManifest& a, const DiskManifest& b,
 void RoundTrip(const DiskManifest& m, std::span<const std::uint8_t> bytes,
                const std::string& what) {
   ExpectSame(DecodeManifest(bytes), m, what);
-  GufoCacheManifestPlan plan{};
-  Expect(gufo_cache_manifest_plan(bytes.data(), bytes.size(), &plan) ==
-             GUFO_CACHE_COMPLETE,
+  BainovaCacheManifestPlan plan{};
+  Expect(bainova_cache_manifest_plan(bytes.data(), bytes.size(), &plan) ==
+             BAINOVA_CACHE_COMPLETE,
          what + ": plan failed");
   std::size_t chunks{}, references{};
   for (const auto& c : m.components) {
@@ -328,7 +328,7 @@ void Limits() {
 
   // 1,024 components holding 262,144 references.
   auto wide = Base(0);
-  for (std::uint32_t i = 0; i < GUFO_CACHE_MAX_COMPONENTS; ++i) {
+  for (std::uint32_t i = 0; i < BAINOVA_CACHE_MAX_COMPONENTS; ++i) {
     DiskComponent c{{{i + 1}, 1, ComponentKind::kAppendRows, 2, 1, 0, 0},
                     {{i + 1}, 256},
                     {},

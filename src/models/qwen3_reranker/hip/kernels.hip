@@ -8,7 +8,7 @@
 // atomics.
 //
 // The GEMM family lives in rr_gemm.hpp (batch-invariant bf16 WMMA, derived from
-// Gufo's blocked BF16 WMMA GEMM in tools/bench/bf16_gemm_bench.hip).
+// Bainova's blocked BF16 WMMA GEMM in tools/bench/bf16_gemm_bench.hip).
 #include <hip/hip_fp16.h>
 #include <hip/hip_runtime.h>
 
@@ -20,7 +20,7 @@
 #include "src/models/qwen3_reranker/hip/rr_gemm.hpp"
 #include "src/models/qwen3_reranker/hip/rr_kvprep.hpp"
 
-namespace gufo::models::qwen3_reranker::k {
+namespace bainova::models::qwen3_reranker::k {
 namespace {
 
 // ---------------------------------------------------------------------------------------------
@@ -270,4 +270,4 @@ void Head(float* resid, const std::int32_t* rows_map, const float* delta,
   }
 }
 
-}  // namespace gufo::models::qwen3_reranker::k
+}  // namespace bainova::models::qwen3_reranker::k

@@ -19,7 +19,7 @@
 
 namespace {
 
-using namespace gufo::models::qwen_image_21;
+using namespace bainova::models::qwen_image_21;
 using Terms = std::map<std::string, std::vector<LoraTerm>, std::less<>>;
 using Hashes = std::map<std::string, std::string>;
 
@@ -88,7 +88,7 @@ Hashes Hash(hip::Runtime& rt, const std::set<std::string>& names) {
   Hashes hashes;
   for (const auto& name : names) {
     const auto values = rt.Download(rt.Weight(name));
-    hashes[name] = gufo::crypto::Sha256Hex(
+    hashes[name] = bainova::crypto::Sha256Hex(
         std::span(reinterpret_cast<const std::uint8_t*>(values.data()),
                   values.size() * sizeof(float)));
   }

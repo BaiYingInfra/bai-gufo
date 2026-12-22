@@ -11,7 +11,7 @@
 //
 // Prints the median over alternating rounds of each graph's median
 // microseconds per mixer for 1, 2, 4 and 8 tokens.
-#include <gufo/ext/families/qwen/qwen4exp_mmq/qwen4exp_mmq.h>
+#include <bainova/ext/families/qwen/qwen4exp_mmq/qwen4exp_mmq.h>
 #include <hip/hip_fp16.h>
 #include <hip/hip_runtime.h>
 
@@ -30,7 +30,7 @@
 
 namespace {
 
-namespace q = gufo::models::qwen4exp::rocm;
+namespace q = bainova::models::qwen4exp::rocm;
 
 constexpr std::uint32_t kStreams = 4;
 constexpr std::uint32_t kMaxTokens = 8;

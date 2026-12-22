@@ -4,7 +4,7 @@
   "version": "0.7.0",
   "api_version": ">= 0.3.43",
   "entry": "deepseek41flash_register",
-  "registration_target": "gufo_deepseek41flash",
+  "registration_target": "bainova_deepseek41flash",
   "depends": [],
   "platforms": [
     "linux",
@@ -23,7 +23,7 @@
       "speculative": [
         "dspark"
       ],
-      "target": "gufo_deepseek41flash_text",
+      "target": "bainova_deepseek41flash_text",
       "entry": "deepseek41flash_provider_register",
       "serving": {
         "draft_options": {
@@ -121,15 +121,15 @@
     }
   ],
   "targets": {
-    "gufo_deepseek41flash": {
+    "bainova_deepseek41flash": {
       "requires": []
     },
-    "gufo_deepseek41flash_hip": {
+    "bainova_deepseek41flash_hip": {
       "requires": [
         "hip"
       ]
     },
-    "gufo_deepseek41flash_text": {
+    "bainova_deepseek41flash_text": {
       "requires": [
         "hip"
       ]

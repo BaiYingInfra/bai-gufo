@@ -3,7 +3,7 @@
 #include <array>
 #include <cstdint>
 #include <cstdio>
-#include <gufo/ext/image.hpp>
+#include <bainova/ext/image.hpp>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -11,7 +11,7 @@
 
 #include "vision/prompt.hpp"
 
-namespace vision = gufo::models::deepseek_v41_flash::vision;
+namespace vision = bainova::models::deepseek_v41_flash::vision;
 
 namespace {
 
@@ -114,7 +114,7 @@ void TestGrids() {
 void TestPad() {
   // A wide solid image keeps its colour and is centred on gray 127.
   const auto decoded =
-      gufo::core::DecodeImage(*SolidPng(60, 20, {200, 10, 30}));
+      bainova::core::DecodeImage(*SolidPng(60, 20, {200, 10, 30}));
   const auto grid = vision::PlanGrid(60, 20);
   const auto padded = vision::PadImage(decoded, grid);
   Expect(padded.width == grid.width && padded.height == grid.height,

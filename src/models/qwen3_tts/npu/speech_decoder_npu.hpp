@@ -1,9 +1,9 @@
-#ifndef GUFO_MODELS_QWEN3_TTS_NPU_SPEECH_DECODER_NPU_HPP_
-#define GUFO_MODELS_QWEN3_TTS_NPU_SPEECH_DECODER_NPU_HPP_
+#ifndef BAINOVA_MODELS_QWEN3_TTS_NPU_SPEECH_DECODER_NPU_HPP_
+#define BAINOVA_MODELS_QWEN3_TTS_NPU_SPEECH_DECODER_NPU_HPP_
 
 // The Qwen3-TTS 12 Hz codec decoder on the XDNA NPU (`serve tts --npu`):
 // linear layers and convolutions (as im2col products) run on
-// gufo::npu::BfpGemm, normalization, attention, activations and the
+// bainova::npu::BfpGemm, normalization, attention, activations and the
 // convolution bookkeeping on the CPU. Chunking, streaming history and the
 // Base reference prefix follow hip::SpeechDecoderHipRuntime.
 
@@ -12,7 +12,7 @@
 
 #include "src/models/qwen3_tts/hip/speech_decoder_runtime.hpp"
 
-namespace gufo::models::qwen3_tts::npu {
+namespace bainova::models::qwen3_tts::npu {
 
 class SpeechDecoderNpuRuntime : public hip::SpeechDecoderBackend {
 public:
@@ -45,6 +45,6 @@ private:
   std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace gufo::models::qwen3_tts::npu
+}  // namespace bainova::models::qwen3_tts::npu
 
-#endif  // GUFO_MODELS_QWEN3_TTS_NPU_SPEECH_DECODER_NPU_HPP_
+#endif  // BAINOVA_MODELS_QWEN3_TTS_NPU_SPEECH_DECODER_NPU_HPP_

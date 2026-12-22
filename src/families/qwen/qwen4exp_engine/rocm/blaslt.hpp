@@ -1,5 +1,5 @@
-#ifndef GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_BLASLT_HPP_
-#define GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_BLASLT_HPP_
+#ifndef BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_BLASLT_HPP_
+#define BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_BLASLT_HPP_
 
 #include <hip/hip_runtime.h>
 #include <hipblaslt/hipblaslt.h>
@@ -11,7 +11,7 @@
 #include <memory>
 #include <string>
 
-namespace gufo::models::qwen4exp::rocm {
+namespace bainova::models::qwen4exp::rocm {
 
 /// Dense 16-bit projections with F32 accumulation and output. Plans depend
 /// only on tensor geometry and the pinned HIP library, never runtime timing.
@@ -55,6 +55,6 @@ private:
   std::map<std::array<int, 4>, std::unique_ptr<Plan>> plans_;
 };
 
-}  // namespace gufo::models::qwen4exp::rocm
+}  // namespace bainova::models::qwen4exp::rocm
 
-#endif  // GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_BLASLT_HPP_
+#endif  // BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_BLASLT_HPP_

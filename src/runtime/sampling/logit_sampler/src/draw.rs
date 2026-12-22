@@ -1,11 +1,11 @@
 //! Normalized distributions and draws from them.
 
 use crate::rng::Draws;
-use crate::types::{Error, GufoSamplingProbability, Result, better, std_max, with_capacity};
+use crate::types::{Error, BainovaSamplingProbability, Result, better, std_max, with_capacity};
 
 /// Divides every value by `total` and moves the non-zero entries to the
 /// front, in order; returns how many there are.
-pub fn normalize_total(entries: &mut [GufoSamplingProbability], total: f64) -> Result<usize> {
+pub fn normalize_total(entries: &mut [BainovaSamplingProbability], total: f64) -> Result<usize> {
     if !(total > 0.0) || !total.is_finite() {
         return Err(Error::SoftmaxFailed);
     }
@@ -13,7 +13,7 @@ pub fn normalize_total(entries: &mut [GufoSamplingProbability], total: f64) -> R
     for i in 0..entries.len() {
         let value = entries[i].value / total;
         if value != 0.0 {
-            entries[kept] = GufoSamplingProbability { token: entries[i].token, value };
+            entries[kept] = BainovaSamplingProbability { token: entries[i].token, value };
             kept += 1;
         }
     }
@@ -23,7 +23,7 @@ pub fn normalize_total(entries: &mut [GufoSamplingProbability], total: f64) -> R
 /// Validates caller-supplied weights (unique tokens, finite and nonnegative,
 /// a positive sum), normalizes them, drops zeros and sorts the rest by
 /// probability, then token. Returns how many entries remain at the front.
-pub fn normalize(entries: &mut [GufoSamplingProbability]) -> Result<usize> {
+pub fn normalize(entries: &mut [BainovaSamplingProbability]) -> Result<usize> {
     if entries.is_empty() {
         return Err(Error::EmptyInput);
     }
@@ -51,7 +51,7 @@ pub fn normalize(entries: &mut [GufoSamplingProbability]) -> Result<usize> {
 
 /// A draw: the first entry at which the uniform falls below zero after
 /// subtracting each probability in order. A single entry needs no draw.
-pub fn sample(entries: &[GufoSamplingProbability], rng: &mut Draws<'_>) -> Result<u32> {
+pub fn sample(entries: &[BainovaSamplingProbability], rng: &mut Draws<'_>) -> Result<u32> {
     let (last, rest) = match entries {
         [] => return Err(Error::EmptyDistribution),
         [only] => return Ok(only.token),
@@ -70,7 +70,7 @@ pub fn sample(entries: &[GufoSamplingProbability], rng: &mut Draws<'_>) -> Resul
 /// A draw from max(p - q, 0), renormalized, where q sums the draft
 /// probabilities per token; from p itself when nothing remains.
 pub fn sample_residual(
-    entries: &[GufoSamplingProbability],
+    entries: &[BainovaSamplingProbability],
     candidate_ids: &[u32],
     candidate_probabilities: &[f32],
     rng: &mut Draws<'_>,
@@ -105,7 +105,7 @@ pub fn sample_residual(
             .map_or(0.0, |found| merged[found].1);
         let value = std_max(entry.value - q, 0.0);
         if value > 0.0 {
-            residual.push(GufoSamplingProbability { token: entry.token, value });
+            residual.push(BainovaSamplingProbability { token: entry.token, value });
             sum += value;
         }
     }
@@ -120,8 +120,8 @@ pub fn sample_residual(
 mod tests {
     use super::*;
 
-    fn entry(token: u32, value: f64) -> GufoSamplingProbability {
-        GufoSamplingProbability { token, value }
+    fn entry(token: u32, value: f64) -> BainovaSamplingProbability {
+        BainovaSamplingProbability { token, value }
     }
 
     #[test]

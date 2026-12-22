@@ -1,10 +1,10 @@
-#ifndef GUFO_FAMILIES_QWEN_QWEN4EXP_MODEL_NGRAM_REMAINDER_HPP_
-#define GUFO_FAMILIES_QWEN_QWEN4EXP_MODEL_NGRAM_REMAINDER_HPP_
+#ifndef BAINOVA_FAMILIES_QWEN_QWEN4EXP_MODEL_NGRAM_REMAINDER_HPP_
+#define BAINOVA_FAMILIES_QWEN_QWEN4EXP_MODEL_NGRAM_REMAINDER_HPP_
 
 #include <cstdint>
 #include <limits>
 
-namespace gufo::models::qwen4exp::detail {
+namespace bainova::models::qwen4exp::detail {
 
 // The head vocabulary is a nonzero uint32_t. ceil(2^64 / d) gives a
 // quotient at most one too large for every uint64_t dividend. An overshoot
@@ -44,6 +44,6 @@ private:
 #endif
 };
 
-}  // namespace gufo::models::qwen4exp::detail
+}  // namespace bainova::models::qwen4exp::detail
 
-#endif  // GUFO_FAMILIES_QWEN_QWEN4EXP_MODEL_NGRAM_REMAINDER_HPP_
+#endif  // BAINOVA_FAMILIES_QWEN_QWEN4EXP_MODEL_NGRAM_REMAINDER_HPP_

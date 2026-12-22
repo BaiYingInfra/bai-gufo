@@ -1,10 +1,10 @@
-#ifndef GUFO_SCHED_PROFILE_HPP_
-#define GUFO_SCHED_PROFILE_HPP_
+#ifndef BAINOVA_SCHED_PROFILE_HPP_
+#define BAINOVA_SCHED_PROFILE_HPP_
 
 #include <cstddef>
 #include <functional>
 
-namespace gufo::sched {
+namespace bainova::sched {
 
 /// How a text runner wants its prompts scheduled while other sessions
 /// decode. Every text runner declares one; the host rejects a runner whose
@@ -29,6 +29,6 @@ struct TextSchedulingProfile {
 /// the state's cancellation check, as for any pass.
 using PrefillYield = std::function<void()>;
 
-}  // namespace gufo::sched
+}  // namespace bainova::sched
 
-#endif  // GUFO_SCHED_PROFILE_HPP_
+#endif  // BAINOVA_SCHED_PROFILE_HPP_

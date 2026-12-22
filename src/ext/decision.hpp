@@ -5,10 +5,10 @@
 #include <string>
 #include <string_view>
 
-#include "gufo/ext/options.hpp"
+#include "bainova/ext/options.hpp"
 #include "src/formats/json/cpp/json.hpp"
 
-namespace gufo::ext {
+namespace bainova::ext {
 
 /// Model artifacts and capacity for a decision runner. projector_path is an
 /// optional media sidecar (for example an mmproj GGUF).
@@ -54,4 +54,4 @@ void RegisterDecisionProvider(DecisionProvider provider);
 const DecisionProvider* FindDecisionProvider(std::string_view id);
 const DecisionProvider* ProbeDecisionProvider(std::string_view model_root);
 
-}  // namespace gufo::ext
+}  // namespace bainova::ext

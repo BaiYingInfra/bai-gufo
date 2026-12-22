@@ -1,5 +1,5 @@
-#ifndef GUFO_CORE_HIP_MANAGED_ALLOC_HPP_
-#define GUFO_CORE_HIP_MANAGED_ALLOC_HPP_
+#ifndef BAINOVA_CORE_HIP_MANAGED_ALLOC_HPP_
+#define BAINOVA_CORE_HIP_MANAGED_ALLOC_HPP_
 
 #if defined(ENGINE_ENABLE_HIP)
 #include <hip/hip_runtime.h>
@@ -10,7 +10,7 @@
 #include "src/runtime/hip/heap_placement.hpp"
 #include "src/runtime/hip/state_memory.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 
 /// Managed memory is fine-grain by default, so the GPU keeps it coherent
 /// with the CPU during a kernel. Weights and state are filled with hipMemcpy
@@ -96,8 +96,8 @@ private:
   Placement placement_;
 };
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 
 #endif  // defined(ENGINE_ENABLE_HIP)
 
-#endif  // GUFO_CORE_HIP_MANAGED_ALLOC_HPP_
+#endif  // BAINOVA_CORE_HIP_MANAGED_ALLOC_HPP_

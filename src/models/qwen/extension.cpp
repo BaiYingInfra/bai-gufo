@@ -1,5 +1,5 @@
-#include <gufo/ext/registry.hpp>
-#include <gufo/ext/text.hpp>
+#include <bainova/ext/registry.hpp>
+#include <bainova/ext/text.hpp>
 
 #include "src/models/qwen/probe.hpp"
 
@@ -9,7 +9,7 @@
 
 #include "src/models/qwen/generator.hpp"
 
-namespace gufo::models::qwen {
+namespace bainova::models::qwen {
 int RunQwenPromptCpu(const ext::TextPromptOptions& opt,
                      const core::GgufReader& reader,
                      std::chrono::steady_clock::time_point model_load_start) {
@@ -45,22 +45,22 @@ int RunQwenPromptCpu(const ext::TextPromptOptions& opt,
             << " tok/s)\n";
   return 0;
 }
-}  // namespace gufo::models::qwen
+}  // namespace bainova::models::qwen
 
-void qwen_register(gufo::ext::Registry& registry) {
+void qwen_register(bainova::ext::Registry& registry) {
   registry.AddTextProvider({
       .id = "qwen27-q4",
-      .probe = &gufo::models::qwen::ProbeQwen,
-      .probe_gguf = &gufo::models::qwen::ProbeQwenGguf,
+      .probe = &bainova::models::qwen::ProbeQwen,
+      .probe_gguf = &bainova::models::qwen::ProbeQwenGguf,
       .create = nullptr,
       .bench_driver = nullptr,
-      .prompt_driver = &gufo::models::qwen::RunQwenPromptCpu,
+      .prompt_driver = &bainova::models::qwen::RunQwenPromptCpu,
       .chat_driver = nullptr,
-      .sampling_defaults = &gufo::models::qwen::QwenSamplingDefaults,
+      .sampling_defaults = &bainova::models::qwen::QwenSamplingDefaults,
   });
 }
 #else
-namespace gufo::models::qwen {}  // namespace gufo::models::qwen
+namespace bainova::models::qwen {}  // namespace bainova::models::qwen
 
-void qwen_register(gufo::ext::Registry&) {}
+void qwen_register(bainova::ext::Registry&) {}
 #endif

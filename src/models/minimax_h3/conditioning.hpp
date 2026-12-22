@@ -1,11 +1,11 @@
-#ifndef GUFO_MODELS_MINIMAX_H3_CONDITIONING_HPP_
-#define GUFO_MODELS_MINIMAX_H3_CONDITIONING_HPP_
+#ifndef BAINOVA_MODELS_MINIMAX_H3_CONDITIONING_HPP_
+#define BAINOVA_MODELS_MINIMAX_H3_CONDITIONING_HPP_
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
-#include <gufo/ext/image.hpp>
+#include <bainova/ext/image.hpp>
 #include <optional>
 #include <span>
 #include <string>
@@ -14,7 +14,7 @@
 #include "src/models/minimax_h3/runtime.hpp"
 #include "src/models/minimax_h3/video_vae.hpp"
 
-namespace gufo::minimax_h3 {
+namespace bainova::minimax_h3 {
 
 // FL2VA keyframe conditioning (upstream issue #177). Keyframes are resized
 // onto the target canvas by the released index rule (the geometry anchor is
@@ -77,6 +77,6 @@ using KeyframeLatentNormalization =
     const ModelInventory& inventory, KeyframeLatentNormalization* mean,
     KeyframeLatentNormalization* deviation, std::string* error);
 
-}  // namespace gufo::minimax_h3
+}  // namespace bainova::minimax_h3
 
-#endif  // GUFO_MODELS_MINIMAX_H3_CONDITIONING_HPP_
+#endif  // BAINOVA_MODELS_MINIMAX_H3_CONDITIONING_HPP_

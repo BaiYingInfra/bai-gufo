@@ -13,7 +13,7 @@
 
 #include "src/families/qwen/qwen4exp_engine/rocm/kernels.hpp"
 
-namespace q = gufo::models::qwen4exp::rocm;
+namespace q = bainova::models::qwen4exp::rocm;
 namespace {
 
 // The model's MoE combine geometry: top-10 slots over a 2,560-wide hidden

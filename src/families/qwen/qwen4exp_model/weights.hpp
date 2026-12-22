@@ -1,9 +1,9 @@
-#ifndef GUFO_FAMILIES_QWEN_QWEN4EXP_MODEL_WEIGHTS_HPP_
-#define GUFO_FAMILIES_QWEN_QWEN4EXP_MODEL_WEIGHTS_HPP_
+#ifndef BAINOVA_FAMILIES_QWEN_QWEN4EXP_MODEL_WEIGHTS_HPP_
+#define BAINOVA_FAMILIES_QWEN_QWEN4EXP_MODEL_WEIGHTS_HPP_
 
 #include <cstddef>
 #include <cstdint>
-#include <gufo/ext/gguf_reader.hpp>
+#include <bainova/ext/gguf_reader.hpp>
 #include <optional>
 #include <span>
 #include <string>
@@ -12,7 +12,7 @@
 
 #include "src/families/qwen/qwen4exp_model/config.hpp"
 
-namespace gufo::models::qwen4exp {
+namespace bainova::models::qwen4exp {
 
 /// Optional host destinations for independent predictor qualification.
 /// Every populated span contains the final complete row of its stage.
@@ -178,6 +178,6 @@ struct MtpWeights {
 [[nodiscard]] std::size_t ExpandedQ8_0Tensors(
     const LayerWeights& layer) noexcept;
 
-}  // namespace gufo::models::qwen4exp
+}  // namespace bainova::models::qwen4exp
 
-#endif  // GUFO_FAMILIES_QWEN_QWEN4EXP_MODEL_WEIGHTS_HPP_
+#endif  // BAINOVA_FAMILIES_QWEN_QWEN4EXP_MODEL_WEIGHTS_HPP_

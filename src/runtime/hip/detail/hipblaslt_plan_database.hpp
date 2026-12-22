@@ -1,5 +1,5 @@
-#ifndef GUFO_CORE_HIP_DETAIL_HIPBLASLT_PLAN_DATABASE_HPP_
-#define GUFO_CORE_HIP_DETAIL_HIPBLASLT_PLAN_DATABASE_HPP_
+#ifndef BAINOVA_CORE_HIP_DETAIL_HIPBLASLT_PLAN_DATABASE_HPP_
+#define BAINOVA_CORE_HIP_DETAIL_HIPBLASLT_PLAN_DATABASE_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace gufo::hip::detail {
+namespace bainova::hip::detail {
 
 inline constexpr std::uint32_t kHipblasLtPlanDatabaseSchemaVersion = 1;
 
@@ -65,7 +65,7 @@ struct HipblasLtPlanDatabaseLoadResult {
 
 /// Resolves which tuned plan database a `HipblasLtGemm` reads, from the two
 /// sources in play. The configured path - the installed tuned database handed
-/// to the object - wins; `GUFO_HIPBLASLT_PLAN_CACHE` applies only when no path
+/// to the object - wins; `BAINOVA_HIPBLASLT_PLAN_CACHE` applies only when no path
 /// is configured and the caller has not set `ignore_environment`. An empty
 /// result means the persistent cache stays disabled for this object.
 [[nodiscard]] std::string ResolveHipblasLtPlanDatabasePath(
@@ -82,6 +82,6 @@ struct HipblasLtPlanDatabaseLoadResult {
     const HipblasLtPlanDatabase& database, std::size_t batch_size,
     std::size_t m, std::size_t k, HipblasLtPlanDataType data_type);
 
-}  // namespace gufo::hip::detail
+}  // namespace bainova::hip::detail
 
-#endif  // GUFO_CORE_HIP_DETAIL_HIPBLASLT_PLAN_DATABASE_HPP_
+#endif  // BAINOVA_CORE_HIP_DETAIL_HIPBLASLT_PLAN_DATABASE_HPP_

@@ -1,7 +1,7 @@
-#ifndef GUFO_SERVING_LAUNCH_SERVE_LAUNCH_HPP_
-#define GUFO_SERVING_LAUNCH_SERVE_LAUNCH_HPP_
+#ifndef BAINOVA_SERVING_LAUNCH_SERVE_LAUNCH_HPP_
+#define BAINOVA_SERVING_LAUNCH_SERVE_LAUNCH_HPP_
 
-// `gufo serve` after its command line is parsed: one plain configuration in,
+// `bainova serve` after its command line is parsed: one plain configuration in,
 // one exit status out. The CLI (src/cli/dispatch/src/serve, through
 // src/cli/serve/serve_request.cpp) parses options and prints help;
 // everything from validating the parsed values to the HTTP server's last
@@ -9,7 +9,7 @@
 // and lists, so a front end in another language can fill it.
 #include <variant>
 
-#include "gufo/ext/registry.hpp"
+#include "bainova/ext/registry.hpp"
 #include "src/serving/audio/speech_serve_launch.hpp"
 #include "src/serving/decision/decision_serve_launch.hpp"
 #include "src/serving/embed/embedding_serve_launch.hpp"
@@ -20,7 +20,7 @@
 #include "src/serving/vision/image_serve_launch.hpp"
 #include "src/serving/vision/video_serve_launch.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
 using ServeModalityConfig =
     std::variant<TextServeConfig, VideoServeConfig, ImageServeConfig,
@@ -44,6 +44,6 @@ void PrepareServeProcess();
 /// and installed extensions.
 ServeResult RunServer(const ext::Registry& registry, ServeConfig config);
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 
-#endif  // GUFO_SERVING_LAUNCH_SERVE_LAUNCH_HPP_
+#endif  // BAINOVA_SERVING_LAUNCH_SERVE_LAUNCH_HPP_

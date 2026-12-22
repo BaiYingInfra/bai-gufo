@@ -13,10 +13,10 @@
 #include <string_view>
 #include <utility>
 
-#include <gufo/ext/experimental/arch.hpp>
+#include <bainova/ext/experimental/arch.hpp>
 #include "src/models/minimax_h3/sampling.hpp"
 
-namespace gufo::minimax_h3 {
+namespace bainova::minimax_h3 {
 namespace {
 
 void SetError(std::string* error, std::string message) {
@@ -39,7 +39,7 @@ bool ValidateTarget(std::string* error) {
                         hipGetErrorString(status));
     return false;
   }
-  if (!gufo::hip::IsRdna35(properties.gcnArchName) ||
+  if (!bainova::hip::IsRdna35(properties.gcnArchName) ||
       properties.integrated == 0) {
     SetError(error,
              "MiniMax H3 Euler sampling supports only integrated RDNA 3.5 "
@@ -122,6 +122,6 @@ bool HipEulerUpdate(void* sample_f32, std::size_t sample_elements,
   return true;
 }
 
-}  // namespace gufo::minimax_h3
+}  // namespace bainova::minimax_h3
 
 #endif  // ENGINE_ENABLE_HIP

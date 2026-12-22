@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "api_version": ">= 0.3.0",
   "entry": "qwen3_asr_register",
-  "registration_target": "gufo_qwen3_asr",
+  "registration_target": "bainova_qwen3_asr",
   "depends": [],
   "platforms": [
     "linux",
@@ -21,7 +21,7 @@
       "model_ids": [
         "qwen3-asr"
       ],
-      "target": "gufo_qwen3_asr_hip",
+      "target": "bainova_qwen3_asr_hip",
       "entry": "qwen3_asr_provider_register"
     }
   ],
@@ -60,10 +60,10 @@
     }
   ],
   "targets": {
-    "gufo_qwen3_asr": {
+    "bainova_qwen3_asr": {
       "requires": []
     },
-    "gufo_qwen3_asr_hip": {
+    "bainova_qwen3_asr_hip": {
       "requires": [
         "hip"
       ]

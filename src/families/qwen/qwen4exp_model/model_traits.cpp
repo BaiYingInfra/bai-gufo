@@ -2,7 +2,7 @@
 
 #include "src/families/qwen/draft_vocab/draft_vocab.hpp"
 
-namespace gufo::models::qwen4exp {
+namespace bainova::models::qwen4exp {
 
 bool ModelTraits::AcceptsConfig(const Config& config,
                                 std::string* error) const {
@@ -57,4 +57,4 @@ LoraSites ModelTraits::TextLoraSites() const noexcept {
   return {};
 }
 
-}  // namespace gufo::models::qwen4exp
+}  // namespace bainova::models::qwen4exp

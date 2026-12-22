@@ -6,12 +6,12 @@
 #include <complex>
 #include <filesystem>
 #include <fstream>
-#include <gufo/ext/json.hpp>
+#include <bainova/ext/json.hpp>
 #include <numbers>
 #include <sstream>
 #include <stdexcept>
 
-namespace gufo::models::embedding_gemma2 {
+namespace bainova::models::embedding_gemma2 {
 namespace {
 constexpr std::size_t kFft = 512;
 constexpr std::size_t kFrame = 320;
@@ -166,4 +166,4 @@ AudioFeatures ProcessAudio(std::span<const float> waveform,
   }
   return result;
 }
-}  // namespace gufo::models::embedding_gemma2
+}  // namespace bainova::models::embedding_gemma2

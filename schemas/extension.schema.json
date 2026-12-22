@@ -744,8 +744,8 @@
   ],
   "additionalProperties": false,
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://gufo.dev/schemas/extension.schema.json",
-  "title": "Gufo extension metadata API 0.1.1",
+  "$id": "https://bainova.dev/schemas/extension.schema.json",
+  "title": "Bainova extension metadata API 0.1.1",
   "allOf": [
     {
       "if": {

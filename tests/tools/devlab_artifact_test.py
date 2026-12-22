@@ -185,7 +185,7 @@ class FakeClock:
 class RateLimitTest(unittest.TestCase):
     def setUp(self):
         self.clock = FakeClock()
-        self.github = cdn.GitHub('gufo-org/gufo')
+        self.github = cdn.GitHub('bainova-org/bainova')
         patches = [self.clock.patch(), patch.dict(cdn.os.environ, {'GH_TOKEN': 'token'}),
                    patch.object(cdn.random, 'uniform', return_value=2.0)]
         for item in patches:
@@ -403,7 +403,7 @@ class WaitArtifactTest(unittest.TestCase):
              patch.object(cdn, 'wait_artifact', side_effect=wait), \
              patch.object(cdn, 'fetch'), patch.object(cdn, 'extract_member'), \
              patch('sys.argv', ['devlab_artifact.py', 'linux', '--variant', 'checked',
-                                            '--repository', 'gufo-org/gufo', '--run', '123',
+                                            '--repository', 'bainova-org/bainova', '--run', '123',
                                             '--attempt', '2', '--output', directory + '/out']):
             cdn.main()
         self.assertEqual(captured, {'name': 'linux-devlab-2-checked',

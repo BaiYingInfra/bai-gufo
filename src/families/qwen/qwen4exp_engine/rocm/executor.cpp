@@ -3,7 +3,7 @@
 #include "src/families/qwen/qwen4exp_engine/rocm/executor_internal.hpp"
 #include "src/platform/os/module.hpp"
 
-namespace gufo::models::qwen4exp::rocm {
+namespace bainova::models::qwen4exp::rocm {
 
 std::shared_ptr<SnapshotAllocator> Executor::GetSnapshotAllocator() const {
   std::call_once(snapshot_allocator_once_, [&] {
@@ -17,7 +17,7 @@ std::shared_ptr<SnapshotAllocator> Executor::GetSnapshotAllocator() const {
 void SnapshotState::Preserve(std::uint32_t position, std::uint32_t mtp_position,
                              std::uint32_t blocks, std::uint32_t mtp_blocks,
                              bool detach) const {
-  std::unique_ptr<gufo::hip::SnapshotTransfer> transfer;
+  std::unique_ptr<bainova::hip::SnapshotTransfer> transfer;
   for (auto& region : regions_) {
     auto rows = region.draft ? mtp_position : position;
     if (region.pooled)
@@ -225,7 +225,7 @@ void SnapshotRegistry::Preserve(std::uint32_t position,
     available.clear();
   }
   std::size_t block_index = 0;
-  std::unique_ptr<gufo::hip::SnapshotTransfer> transfer;
+  std::unique_ptr<bainova::hip::SnapshotTransfer> transfer;
   for (auto& copy : copies) {
     for (auto begin = copy.begin; begin < copy.end;) {
       if (block_index < available.size() &&
@@ -657,7 +657,7 @@ std::unique_ptr<Executor> Executor::Create(const DeviceModel& model,
     for (const auto width : e->wide_set_rows_)
       rows += width;
     e->scratch_arena_ =
-        gufo::mem::ScratchArena::Reserve(rows * kArenaRowBytesBound, error_msg);
+        bainova::mem::ScratchArena::Reserve(rows * kArenaRowBytesBound, error_msg);
     if (!e->scratch_arena_) {
       e->options_.max_batch = e->narrow_batch_;
       e->wide_set_rows_.clear();
@@ -679,7 +679,7 @@ std::unique_ptr<Executor> Executor::Create(const DeviceModel& model,
     return nullptr;
   // The first greedy verification otherwise resolves the shared argmax
   // module on the decode path. Preparation launches no trial kernels.
-  if (e->speculative() && !Check(gufo::hip::PrepareBatchedGPUArgmax(),
+  if (e->speculative() && !Check(bainova::hip::PrepareBatchedGPUArgmax(),
                                  "MTP argmax preparation", error_msg))
     return nullptr;
   if (e->dflash2()) {
@@ -1223,12 +1223,12 @@ bool Executor::AcquireWidePasses(std::size_t rows) const {
   scratch_arena_->FinishRelease();
   std::size_t free_bytes = 0;
   std::size_t total_bytes = 0;
-  if (gufo::mem::MemGetInfo(&free_bytes, &total_bytes) != hipSuccess) {
+  if (bainova::mem::MemGetInfo(&free_bytes, &total_bytes) != hipSuccess) {
     (void)hipGetLastError();
     return false;
   }
   if (free_bytes < bytes ||
-      gufo::mem::HostAvailableBytes() < gufo::mem::HostFreeFloorBytes() + bytes)
+      bainova::mem::HostAvailableBytes() < bainova::mem::HostFreeFloorBytes() + bytes)
     return false;
   return scratch_arena_->MapTransient(nullptr, set);
 }
@@ -1338,7 +1338,7 @@ std::unique_ptr<Session> Executor::CreateSession(core::SessionMode mode,
   // backs past the frontier. Pooled keys are regions backed whole, so
   // checkpoints share their pages like the K/V's.
   const SessionStateLayout layout = DeclareSessionState(mode, max_context);
-  s->state_ = gufo::mem::SessionState::Create(layout.state, error_msg);
+  s->state_ = bainova::mem::SessionState::Create(layout.state, error_msg);
   if (!s->state_)
     return nullptr;
   const auto& state = *s->state_;
@@ -1809,7 +1809,7 @@ Executor::SessionStateLayout Executor::DeclareSessionState(
   // (the raw ring, index_k). Afterwards only an incomplete block precedes
   // the current batch; completed block keys stay in block_k, one row per
   // compressed block.
-  const gufo::mem::RegionShape pooled{
+  const bainova::mem::RegionShape pooled{
       .row_bytes = c.indexer_head_dim * sizeof(__half),
       .rows = std::size_t{max_context} / c.compress_ratio + 1};
   const auto attention = [&](std::size_t row_bytes) {
@@ -1878,17 +1878,17 @@ std::size_t Executor::RollbackBytes(std::uint32_t depth) const noexcept {
 
 std::size_t Executor::DemandMappedBytes(core::SessionMode mode,
                                         std::uint32_t max_context) const {
-  if (!gufo::mem::DemandMapped())
+  if (!bainova::mem::DemandMapped())
     return 0;
   return DeclareSessionState(mode, max_context)
-      .state.ContextBytes(gufo::mem::StateBytes::kPages);
+      .state.ContextBytes(bainova::mem::StateBytes::kPages);
 }
 
 std::size_t Executor::SessionBytes(core::SessionMode mode,
                                    std::uint32_t max_context,
                                    std::uint32_t rollback_depth) const {
-  const auto count = gufo::mem::DemandMapped() ? gufo::mem::StateBytes::kPages
-                                               : gufo::mem::StateBytes::kSize;
+  const auto count = bainova::mem::DemandMapped() ? bainova::mem::StateBytes::kPages
+                                               : bainova::mem::StateBytes::kSize;
   return DeclareSessionState(mode, max_context).state.Bytes(count) +
          RollbackBytes(rollback_depth);
 }
@@ -2073,4 +2073,4 @@ void Executor::AdoptYarnFactor(Session& s, float factor) {
   UseYarn(s);
 }
 
-}  // namespace gufo::models::qwen4exp::rocm
+}  // namespace bainova::models::qwen4exp::rocm

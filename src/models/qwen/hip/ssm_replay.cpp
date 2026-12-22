@@ -2,14 +2,14 @@
 #include <algorithm>
 #include <cassert>
 #include <cstddef>
-#include <gufo/ext/experimental/hip_utils.hpp>
+#include <bainova/ext/experimental/hip_utils.hpp>
 #include <limits>
 #include <stdexcept>
 
 #include "src/families/qwen/kernels/ops/ssm.hpp"
 #include "src/models/qwen/hip/executor.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 
 // The second buffer of the rollback pair; it holds only recurrent layers in
 // the same order as the first.
@@ -244,5 +244,5 @@ const float* QwenGpuArena::GetReplayBeta(std::uint32_t layer,
   return d_ssm_replay_beta_ + offset;
 }
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 #endif  // defined(ENGINE_ENABLE_HIP)

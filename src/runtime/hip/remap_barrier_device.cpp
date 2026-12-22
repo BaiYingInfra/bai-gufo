@@ -7,7 +7,7 @@
 
 #include "src/runtime/mem/remap_barrier.hpp"
 
-namespace gufo::mem {
+namespace bainova::mem {
 namespace {
 
 // Large enough that the HIP runtime takes it from the driver.
@@ -50,4 +50,4 @@ void InstallRemapBarrierDevice() noexcept {
   RemapBarrier::SetTranslationFlush(&FlushTranslations);
 }
 
-}  // namespace gufo::mem
+}  // namespace bainova::mem

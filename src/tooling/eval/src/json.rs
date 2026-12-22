@@ -1,6 +1,6 @@
 //! Building report values with the member semantics of C++ `json::Value`.
 
-use gufo_json::{Number, Object, Value};
+use bainova_json::{Number, Object, Value};
 
 pub fn object() -> Value {
     Value::Object(Object::new())

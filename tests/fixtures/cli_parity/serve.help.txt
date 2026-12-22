@@ -1,6 +1,6 @@
 Start the OpenAI-compatible HTTP server for a specific model modality.
 
-Usage: gufo serve [OPTIONS] [COMMAND]
+Usage: bainova serve [OPTIONS] [COMMAND]
 
 Commands:
   llm                Serve text LLM endpoints (/v1/chat/completions, /v1/completions) [default]

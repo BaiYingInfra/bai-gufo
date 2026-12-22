@@ -1,5 +1,5 @@
-#ifndef GUFO_MODELS_QWEN_HIP_MTP_DETAIL_ALLOCATION_HPP_
-#define GUFO_MODELS_QWEN_HIP_MTP_DETAIL_ALLOCATION_HPP_
+#ifndef BAINOVA_MODELS_QWEN_HIP_MTP_DETAIL_ALLOCATION_HPP_
+#define BAINOVA_MODELS_QWEN_HIP_MTP_DETAIL_ALLOCATION_HPP_
 
 #include <cstddef>
 #include <stdexcept>
@@ -8,13 +8,13 @@
 #if defined(ENGINE_ENABLE_HIP)
 #include <hip/hip_runtime.h>
 
-#include <gufo/ext/experimental/managed_alloc.hpp>
+#include <bainova/ext/experimental/managed_alloc.hpp>
 
-namespace gufo::hip::detail {
+namespace bainova::hip::detail {
 
 [[nodiscard]] inline void* AllocateDevice(std::size_t bytes) {
   void* pointer = nullptr;
-  const auto error = gufo::hip::AllocateDevice(&pointer, bytes);
+  const auto error = bainova::hip::AllocateDevice(&pointer, bytes);
   if (error != hipSuccess) {
     throw std::runtime_error(std::string("MTP allocation failed: ") +
                              hipGetErrorString(error));
@@ -22,7 +22,7 @@ namespace gufo::hip::detail {
   return pointer;
 }
 
-}  // namespace gufo::hip::detail
+}  // namespace bainova::hip::detail
 #endif  // defined(ENGINE_ENABLE_HIP)
 
-#endif  // GUFO_MODELS_QWEN_HIP_MTP_DETAIL_ALLOCATION_HPP_
+#endif  // BAINOVA_MODELS_QWEN_HIP_MTP_DETAIL_ALLOCATION_HPP_

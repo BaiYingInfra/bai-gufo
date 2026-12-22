@@ -23,7 +23,7 @@
 // codes][tile][parity] records; the A staging one copy of the rows per stream
 // (one shared copy when kp = 1). The jobs of one Run concatenate their
 // instruction streams into one dispatch.
-namespace gufo::npu {
+namespace bainova::npu {
 namespace {
 
 constexpr int kStreams = 16, kCores = 32, kRec = 4352, kCodes = 4096;
@@ -385,7 +385,7 @@ struct Q8Gemm::Impl {
         c_end = j.c_words + j.CWords();
       }
       a.ToDevice(0, a_end * 4);
-      static const bool profile = std::getenv("GUFO_NPU_PROFILE") != nullptr;
+      static const bool profile = std::getenv("BAINOVA_NPU_PROFILE") != nullptr;
       const auto t0 = std::chrono::steady_clock::now();
       program.Start(ins, {&a, &arena, &c}).Wait();
       if (profile)
@@ -435,4 +435,4 @@ void Q8Gemm::Run(std::span<const Call> calls) {
   impl_->Run(calls);
 }
 
-}  // namespace gufo::npu
+}  // namespace bainova::npu

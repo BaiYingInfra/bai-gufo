@@ -1,4 +1,4 @@
-//! `gufo model list` (model.cpp `List`): the table and the `--json` report.
+//! `bainova model list` (model.cpp `List`): the table and the `--json` report.
 
 use super::catalog::{self, Model};
 use super::store::{self, Installed};
@@ -8,11 +8,11 @@ use crate::error::{Result, dump};
 use crate::fields::{number, object, string};
 use crate::fs;
 use crate::host::{Host, Stream, print};
-use gufo_json::Value;
+use bainova_json::Value;
 use std::path::Path;
 
 const NOTE: &str = concat!(
-    "\nInstall an extension with gufo extension install <extension>. Models\n",
+    "\nInstall an extension with bainova extension install <extension>. Models\n",
     "without a size pin no download; pass their weights to --model.\n",
 );
 
@@ -191,7 +191,7 @@ pub fn list(host: &mut impl Host, config: &Config, json: bool, registry: bool) -
     // Registering the sources may print the module loader's warnings: after
     // the table, as C++ did.
     for (owner, extension) in &source::sources(host)? {
-        let usage = format!("gufo model install {owner}/<NAME>\n(https://huggingface.co/{owner})");
+        let usage = format!("bainova model install {owner}/<NAME>\n(https://huggingface.co/{owner})");
         say!(host, Out, "\nAny {extension} model installs by its repository: {usage}\n")?;
     }
     Ok(0)

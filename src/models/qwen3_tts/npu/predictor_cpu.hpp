@@ -1,5 +1,5 @@
-#ifndef GUFO_MODELS_QWEN3_TTS_NPU_PREDICTOR_CPU_HPP_
-#define GUFO_MODELS_QWEN3_TTS_NPU_PREDICTOR_CPU_HPP_
+#ifndef BAINOVA_MODELS_QWEN3_TTS_NPU_PREDICTOR_CPU_HPP_
+#define BAINOVA_MODELS_QWEN3_TTS_NPU_PREDICTOR_CPU_HPP_
 
 // The code predictor (5 Qwen3 layers, 15 steps per frame) on a few CPU
 // threads with AVX-512. A step reads 81 MB of int8 weights: four threads, two
@@ -10,7 +10,7 @@
 #include <functional>
 #include <memory>
 
-namespace gufo::models::qwen3_tts::npu {
+namespace bainova::models::qwen3_tts::npu {
 
 class CpuPredictor {
 public:
@@ -47,6 +47,6 @@ private:
   std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace gufo::models::qwen3_tts::npu
+}  // namespace bainova::models::qwen3_tts::npu
 
-#endif  // GUFO_MODELS_QWEN3_TTS_NPU_PREDICTOR_CPU_HPP_
+#endif  // BAINOVA_MODELS_QWEN3_TTS_NPU_PREDICTOR_CPU_HPP_

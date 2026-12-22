@@ -27,7 +27,7 @@
 
 namespace {
 
-namespace core = gufo::core;
+namespace core = bainova::core;
 using Bytes = std::vector<std::uint8_t>;
 using Status = core::AudioStatus;
 
@@ -565,7 +565,7 @@ void TestWebm() {
 // Symphonia signals the next stream with ResetRequired, rather than EOF.
 void TestChainedVorbis() {
   const auto fixture = [](const char* name) {
-    std::ifstream input(std::string(GUFO_AUDIO_DECODE_FIXTURES) + "/" + name,
+    std::ifstream input(std::string(BAINOVA_AUDIO_DECODE_FIXTURES) + "/" + name,
                         std::ios::binary);
     Check(input.good(), std::string("missing audio fixture: ") + name);
     return Bytes(std::istreambuf_iterator<char>(input), {});

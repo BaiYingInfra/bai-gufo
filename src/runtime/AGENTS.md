@@ -10,18 +10,18 @@ diagnostics and logging.
 | `model/` | `ModelConfig`, session modes, reasoning and prompt-length types |
 | `sampling/`, `constraint/` | Token sampling (`sampling/logit_sampler/` crate for the numeric core); JSON constraints and schemas (`constraint/json_schema/` crate) |
 | `speculative/`, `lora/`, `quant/` | Draft verification, adapters, GGML quantization and GEMM |
-| `cache/` | Component cache (`gufo_cache`) and the `cache_manifest` crate |
-| `mem/` | Memory accounting and lending (`gufo_mem`) |
+| `cache/` | Component cache (`bainova_cache`) and the `cache_manifest` crate |
+| `mem/` | Memory accounting and lending (`bainova_mem`) |
 | `sched/` | Scheduling policy and `cancellable_gate.hpp` |
 | `hip/` | HIP allocations, session state, scratch arenas, copy engines, expert streaming |
-| `diagnostics/`, `logging/` | `gufo diagnose` probes; logging and traces |
+| `diagnostics/`, `logging/` | `bainova diagnose` probes; logging and traces |
 
 ## Boundaries
 
 `tools/ci/layers.json` (CTest `extension_layer_rules_gate`) enforces:
 
 - The runtime never includes `src/cli/`, `src/serving/`, a model or a family.
-- Production model code reaches the runtime through `<gufo/ext/...>`, not
+- Production model code reaches the runtime through `<bainova/ext/...>`, not
   these headers. `mem/` is unlayered for now: models still include it.
 - `cache/`, `mem/` and `sched/` build without serving, model or HIP code
   (`*_boundary_test`).

@@ -9,7 +9,7 @@
 
 #include "src/models/qwen4_35b_a3b/traits.hpp"
 
-namespace gufo::models::qwen4_35b_a3b {
+namespace bainova::models::qwen4_35b_a3b {
 
 bool ProbeQwen4Gguf(const core::GgufReader& reader) {
   const auto architecture =
@@ -91,4 +91,4 @@ bool ProbeQwen4(std::string_view model_root) {
   }
 }
 
-}  // namespace gufo::models::qwen4_35b_a3b
+}  // namespace bainova::models::qwen4_35b_a3b

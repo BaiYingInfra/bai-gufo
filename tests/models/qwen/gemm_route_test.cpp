@@ -8,13 +8,13 @@
 
 namespace {
 
-using gufo::core::GgmlType;
-using gufo::models::qwen::DescribeQwenGemmFormat;
-using gufo::models::qwen::QwenGemmMode;
-using gufo::models::qwen::QwenGemmRejection;
-using gufo::models::qwen::QwenGemmRequest;
-using gufo::models::qwen::QwenGemmRoute;
-using gufo::models::qwen::ResolveQwenGemmRoute;
+using bainova::core::GgmlType;
+using bainova::models::qwen::DescribeQwenGemmFormat;
+using bainova::models::qwen::QwenGemmMode;
+using bainova::models::qwen::QwenGemmRejection;
+using bainova::models::qwen::QwenGemmRequest;
+using bainova::models::qwen::QwenGemmRoute;
+using bainova::models::qwen::ResolveQwenGemmRoute;
 
 void Check(bool condition, const char* message) {
   if (!condition) {

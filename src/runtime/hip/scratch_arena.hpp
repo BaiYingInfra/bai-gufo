@@ -1,5 +1,5 @@
-#ifndef GUFO_CORE_HIP_SCRATCH_ARENA_HPP_
-#define GUFO_CORE_HIP_SCRATCH_ARENA_HPP_
+#ifndef BAINOVA_CORE_HIP_SCRATCH_ARENA_HPP_
+#define BAINOVA_CORE_HIP_SCRATCH_ARENA_HPP_
 
 #include <hip/hip_runtime.h>
 
@@ -10,7 +10,7 @@
 #include <thread>
 #include <vector>
 
-namespace gufo::mem {
+namespace bainova::mem {
 
 /// Pass scratch at fixed addresses whose rows past a resident width take
 /// memory only while a wider pass needs them (#952). Buffers are carved at
@@ -115,6 +115,6 @@ private:
   std::uint64_t released_at_{0};
 };
 
-}  // namespace gufo::mem
+}  // namespace bainova::mem
 
-#endif  // GUFO_CORE_HIP_SCRATCH_ARENA_HPP_
+#endif  // BAINOVA_CORE_HIP_SCRATCH_ARENA_HPP_

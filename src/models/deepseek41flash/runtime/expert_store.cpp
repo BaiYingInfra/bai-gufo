@@ -1,5 +1,5 @@
-/* DeepSeek V4.1 Flash's use of Gufo's experimental expert store
- * (gufo/ext/experimental/expert_stream.hpp): where the routed experts are in
+/* DeepSeek V4.1 Flash's use of Bainova's experimental expert store
+ * (bainova/ext/experimental/expert_stream.hpp): where the routed experts are in
  * the GGUF shards, the memory the engine keeps for itself, the built-in
  * ranking that warms the cache and histogram files. */
 #include "expert_store.h"
@@ -11,7 +11,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
-#include <gufo/ext/host_budget.hpp>
+#include <bainova/ext/host_budget.hpp>
 #include <memory>
 #include <sstream>
 #include <string>
@@ -28,7 +28,7 @@ constexpr uint64_t kGiB = 1ull << 30;
  * cache is sized before the sessions exist (tools, benches): the shared batch
  * scratch (~1.4 GiB at 1M context), one session's FP4 state (~0.9 GiB at 1M)
  * and transient prefill peaks. The server sizes the cache after its sessions
- * instead (gufo::ext::TextRunnerExpertCacheClaim). */
+ * instead (bainova::ext::TextRunnerExpertCacheClaim). */
 constexpr uint64_t kReserve = 4 * kGiB;
 /* The batch scratch grows with the prefill batch: 0.55 GiB measured from
  * 2,048 to 4,096 tokens. Left out of the headroom of the seed the server once
@@ -56,7 +56,7 @@ static_assert(valid_default_rank());
 }  // namespace
 
 struct ds41_expert_store {
-  std::unique_ptr<gufo::expert_stream::Store> store;
+  std::unique_ptr<bainova::expert_stream::Store> store;
   uint32_t n_expert = DS41_MAX_EXPERT;  // routed experts per layer in the GGUF
   /* Free memory ds41_expert_store_fit_available leaves for the sessions. */
   uint64_t headroom = 0;
@@ -64,7 +64,7 @@ struct ds41_expert_store {
 
 namespace {
 
-using gufo::expert_stream::Ranked;
+using bainova::expert_stream::Ranked;
 
 /* The built-in V4.1 ranking; an expert-pruned build has none. */
 std::vector<Ranked> default_ranking(const ds41_expert_store& store,
@@ -121,7 +121,7 @@ bool histogram_ranking(const ds41_expert_store& store, const char* path,
 }  // namespace
 
 uint64_t ds41_expert_available_memory() {
-  return gufo::ext::HostAvailableBytes();
+  return bainova::ext::HostAvailableBytes();
 }
 
 ds41_expert_store* ds41_expert_store_create(const ds41_model* model,
@@ -137,7 +137,7 @@ ds41_expert_store* ds41_expert_store_create(const ds41_model* model,
   owner->n_expert = weights->n_expert;
   /* Each layer's gate, up and down expert tensors, found in the shard that
    * holds them. */
-  gufo::expert_stream::Layout layout;
+  bainova::expert_stream::Layout layout;
   layout.experts = owner->n_expert;
   layout.top_k = DS41_N_EXPERT_USED;
   layout.pieces = 3;
@@ -151,7 +151,7 @@ ds41_expert_store* ds41_expert_store_create(const ds41_model* model,
     for (const ds41_tensor* t : tensors) {
       if (!t || !t->bytes || t->bytes % owner->n_expert)
         return nullptr;
-      gufo::expert_stream::Piece piece;
+      bainova::expert_stream::Piece piece;
       piece.bytes = t->bytes / owner->n_expert;
       for (uint32_t s = 0; s < model->n_shards; ++s) {
         const uint64_t start = model->shard_offset[s];
@@ -163,12 +163,12 @@ ds41_expert_store* ds41_expert_store_create(const ds41_model* model,
           break;
         }
       }
-      if (piece.file == gufo::platform::kInvalidFile)
+      if (piece.file == bainova::platform::kInvalidFile)
         return nullptr;
       layout.layers[layer].push_back(piece);
     }
   }
-  gufo::expert_stream::Policy policy;
+  bainova::expert_stream::Policy policy;
   policy.cache_limit_bytes = cache_limit_bytes;
   owner->headroom = kReserve;
   if (prefill_batch > kReserveBatch)
@@ -191,7 +191,7 @@ ds41_expert_store* ds41_expert_store_create(const ds41_model* model,
   if (const char* path = std::getenv("DS41_EXPERT_TRACE"); path && *path)
     policy.trace_path = path;
   policy.log_tag = "ds41";
-  owner->store = gufo::expert_stream::Store::Create(layout, policy);
+  owner->store = bainova::expert_stream::Store::Create(layout, policy);
   if (!owner->store)
     return nullptr;
   return owner.release();
@@ -213,14 +213,14 @@ bool ds41_expert_store_attach_tails(ds41_expert_store* store,
   return false;
 }
 
-gufo::expert_stream::Store* ds41_expert_store_handle(ds41_expert_store* store) {
+bainova::expert_stream::Store* ds41_expert_store_handle(ds41_expert_store* store) {
   return store ? store->store.get() : nullptr;
 }
 
 bool ds41_expert_store_fit_available(ds41_expert_store* store) {
   if (!store)
     return false;
-  const uint64_t available = gufo::ext::HostAvailableBytes();
+  const uint64_t available = bainova::ext::HostAvailableBytes();
   const uint64_t cached = store->store->GetStats().cache_bytes;
   return store->store->Fit(
       cached + (available > store->headroom ? available - store->headroom : 0));

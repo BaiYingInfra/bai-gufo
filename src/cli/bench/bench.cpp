@@ -12,15 +12,15 @@
 #include <utility>
 #include <vector>
 
-#include "gufo/ext/registry.hpp"
-#include "gufo/ext/text.hpp"
+#include "bainova/ext/registry.hpp"
+#include "bainova/ext/text.hpp"
 #include "src/cli/provider_options.hpp"
 #include "src/cli/runner_cli.hpp"
 #include "src/formats/gguf/cpp/gguf_reader.hpp"
 #include "src/runtime/sampling/sampling.hpp"
 #include "src/serving/text/speculative_settings.hpp"
 
-namespace gufo::cli {
+namespace bainova::cli {
 
 namespace {
 
@@ -149,7 +149,7 @@ int RunBench(const ext::Registry& registry, BenchCommandLine line,
     return run_shared(*provider);
   }
   std::string err;
-  auto reader_owner = gufo::core::GgufReader::OpenFile(
+  auto reader_owner = bainova::core::GgufReader::OpenFile(
       opt.model_path, &err, {.allow_unsized_tensors = true});
   if (!reader_owner) {
     std::cerr << "Error loading GGUF model '" << opt.model_path << "': " << err
@@ -157,7 +157,7 @@ int RunBench(const ext::Registry& registry, BenchCommandLine line,
     PrintModelLoadTime(model_load_start, false);
     return 1;
   }
-  const std::shared_ptr<const gufo::core::GgufReader> reader(
+  const std::shared_ptr<const bainova::core::GgufReader> reader(
       std::move(reader_owner));
 
   const auto* provider = ext::ProbeTextProvider(*reader);
@@ -188,7 +188,7 @@ int RunBench(const ext::Registry& registry, BenchCommandLine line,
   try {
     opt.provider_options = provider_options.Select(provider->id);
     // The driver reads the draft model from the command line; a checkpoint
-    // with its own MTP block drafts from itself, as under `gufo serve`.
+    // with its own MTP block drafts from itself, as under `bainova serve`.
     opt.mtp_model_path = server::DefaultMtpModelPath(
         opt.speculative_backend, *reader, opt.model_path, opt.mtp_model_path);
     server::RequireDraftModel(opt.speculative_backend, opt.mtp_model_path,
@@ -206,4 +206,4 @@ int RunBench(const ext::Registry& registry, BenchCommandLine line,
   return provider->bench_driver(opt, reader, model_load_start);
 }
 
-}  // namespace gufo::cli
+}  // namespace bainova::cli

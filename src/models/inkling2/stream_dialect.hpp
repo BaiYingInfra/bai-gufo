@@ -2,7 +2,7 @@
 //
 // The model writes a call as
 // <|message_model|>NAME<|content_invoke_tool_json|>{"name":"NAME",
-// "args":{...}}<|end_message|>; the name is written twice. Gufo v0.35.0's
+// "args":{...}}<|end_message|>; the name is written twice. Bainova v0.35.0's
 // grammar description (ToolSyntax: open + name_prefix + NAME + name_suffix +
 // arguments + close) can express the name only once, so the runner does not
 // stream the header and the first name: the call reaches the host as
@@ -13,16 +13,16 @@
 // canonical text and reuses the parser of src/text (tool_dialect.cpp).
 #pragma once
 
-#include <gufo/ext/text.hpp>
+#include <bainova/ext/text.hpp>
 #include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
 
-#include "src/models/inkling2/text/gufo_adapter.hpp"
+#include "src/models/inkling2/text/bainova_adapter.hpp"
 #include "src/models/inkling2/text/tool_dialect.hpp"
 
-namespace gufo::models::inkling2 {
+namespace bainova::models::inkling2 {
 
 namespace stream_dialect {
 namespace d = ::inkling2::text::dialect;
@@ -79,7 +79,7 @@ inline void Scan(std::string_view text, std::span<const std::string_view>,
   canon.append(text.substr(at));
   std::vector<ext::ScannedToolCall> found;
   std::vector<std::pair<std::size_t, std::size_t>> cspans;
-  ::inkling2::text::gufo_adapter::ScanToolCalls(canon, {}, &found, &cspans,
+  ::inkling2::text::bainova_adapter::ScanToolCalls(canon, {}, &found, &cspans,
                                                 partial);
   for (auto& c : found)
     calls->push_back(std::move(c));
@@ -125,4 +125,4 @@ inline ext::ToolDialect MakeStreamToolDialect() {
   return t;
 }
 
-}  // namespace gufo::models::inkling2
+}  // namespace bainova::models::inkling2

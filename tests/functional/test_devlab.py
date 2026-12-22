@@ -220,9 +220,9 @@ class PlanTest(unittest.TestCase):
                                                           {'asr': '/asr'}, Path('/out')))
         # The speed arms serve the same NPU configuration as the correctness run.
         assets = {'asr': '/asr'}
-        self.assertEqual(devlab_models.service_command('qwen3-asr-npu', Path('/gufo'), assets,
+        self.assertEqual(devlab_models.service_command('qwen3-asr-npu', Path('/bainova'), assets,
                                                        Path('/audio'), 'phases')[-1], '--npu')
-        self.assertNotIn('--npu', devlab_models.service_command('qwen3-asr', Path('/gufo'), assets,
+        self.assertNotIn('--npu', devlab_models.service_command('qwen3-asr', Path('/bainova'), assets,
                                                                 Path('/audio'), 'phases'))
 
     def test_prs_run_the_release_suite_set(self):
@@ -273,7 +273,7 @@ class PlanTest(unittest.TestCase):
                                     ('deepseek41', '--dspark-model', 'deepseek41')]:
             plan = self.plan('src/models/qwen/engine.cpp' if key.startswith('qwen') else
                              'src/models/deepseek41flash/model.cpp')
-            args = cluster.command(plan['groups'][0], Path('/gufo'), None, Path('/out'), assets)
+            args = cluster.command(plan['groups'][0], Path('/bainova'), None, Path('/out'), assets)
             self.assertIn(draft, args)
             self.assertEqual(args[args.index('--sampling-preset')+1], preset)
             self.assertIn('--mmproj', args)
@@ -499,10 +499,10 @@ class ShardTest(unittest.TestCase):
     def test_order_seed_reaches_the_runner(self):
         plan = self.plan('src/models/qwen38_flash_next/engine.cpp')
         assets = {key: '/weights/' + key for key in devlab_models.registry()['assets']}
-        args = cluster.command(plan['groups'][0], Path('/gufo'), None, Path('/out'), assets, 1234)
+        args = cluster.command(plan['groups'][0], Path('/bainova'), None, Path('/out'), assets, 1234)
         self.assertEqual(args[args.index('--order-seed') + 1], '1234')
         self.assertLess(args.index('--order-seed'), args.index('--'))
-        self.assertNotIn('--order-seed', cluster.command(plan['groups'][0], Path('/gufo'), None,
+        self.assertNotIn('--order-seed', cluster.command(plan['groups'][0], Path('/bainova'), None,
                                                          Path('/out'), assets))
 
     def test_benchmark_runs_only_where_flash_next_is_timed(self):
@@ -635,7 +635,7 @@ class GpuTestsTest(unittest.TestCase):
     QWEN27 = 'src/models/qwen/engine.cpp'
     # Qwen27 stands in for an LLM whose GPU tests take its pinned target and drafter.
     CTEST = {'labels': ['qwen27-gpu'], 'rules': ['private-qwen27'],
-             'environment': {'GUFO_TEST_MODEL': 'target', 'GUFO_TEST_DRAFT_MODEL': 'draft'}}
+             'environment': {'BAINOVA_TEST_MODEL': 'target', 'BAINOVA_TEST_DRAFT_MODEL': 'draft'}}
 
     def registry(self):
         data = devlab_models.registry()
@@ -651,7 +651,7 @@ class GpuTestsTest(unittest.TestCase):
         plan = self.plan(self.QWEN27)
         qwen27 = next(model for model in plan['models'] if model['id'] == 'qwen27-q4')
         self.assertEqual(qwen27['ctest']['labels'], ['qwen27-gpu'])
-        self.assertEqual(set(qwen27['ctest']['environment']), {'GUFO_TEST_MODEL', 'GUFO_TEST_DRAFT_MODEL'})
+        self.assertEqual(set(qwen27['ctest']['environment']), {'BAINOVA_TEST_MODEL', 'BAINOVA_TEST_DRAFT_MODEL'})
         # A shared change selects Qwen27's suites, not its GPU tests, outside release runs.
         shared = self.plan('src/serving/text/text_model_runner.cpp')
         self.assertTrue(any(model['id'] == 'qwen27-q4' for model in shared['models']))
@@ -670,7 +670,7 @@ class GpuTestsTest(unittest.TestCase):
         selection = next(model for model in plan['models'] if model.get('ctest'))
         args = devlab_run.ctest_args(selection, Path('/checked'), {'reranker': '/weights/reranker'}, Path('/out'))
         self.assertEqual(args[args.index('--label') + 1], 'qwen3-reranker-gpu')
-        self.assertIn('GUFO_QWEN3_RERANKER_MODEL=/weights/reranker', args)
+        self.assertIn('BAINOVA_QWEN3_RERANKER_MODEL=/weights/reranker', args)
 
     def test_a_runner_change_runs_every_model_but_no_gpu_tests(self):
         plan = self.plan('tests/functional/devlab_run.py', data=devlab_models.registry())
@@ -712,7 +712,7 @@ class GpuTestsTest(unittest.TestCase):
             with patch('devlab_run.subprocess.run', side_effect=run), \
                     patch('devlab_run.cluster.execute', side_effect=execute):
                 devlab_run.execute(plan, Path('/head'), Path('/base'), root / 'assets.json', root / 'results',
-                                   root / 'report', root / 'logs', row['id'], Path('/checked/gufo'),
+                                   root / 'report', root / 'logs', row['id'], Path('/checked/bainova'),
                                    Path('/checked'))
             summary = json.loads((root / 'report/summary.json').read_text())
         ctest = next(args for args in calls if args[1].endswith('ctest_bundle.py'))
@@ -726,8 +726,8 @@ class GpuTestsTest(unittest.TestCase):
         self.assertEqual(args[args.index('--label') + 1], 'qwen27-gpu')
         environment = [args[index + 1] for index, arg in enumerate(args) if arg == '--env']
         model = devlab_models.registry()['models']['qwen27-q4']
-        self.assertIn(f"GUFO_TEST_MODEL=/weights/{model['asset']}/{model['target']}", environment)
-        self.assertIn(f"GUFO_TEST_DRAFT_MODEL=/weights/{model['draft_asset']}/{model['draft']}", environment)
+        self.assertIn(f"BAINOVA_TEST_MODEL=/weights/{model['asset']}/{model['target']}", environment)
+        self.assertIn(f"BAINOVA_TEST_DRAFT_MODEL=/weights/{model['draft_asset']}/{model['draft']}", environment)
         item = summary['models'][0]
         self.assertEqual((item['correctness'], item['ctest']['status']), ('passed', 'passed'))
 
@@ -827,14 +827,14 @@ class TimingTest(unittest.TestCase):
                 for side, value in [('base', 100), ('head', 120), ('base', 100), ('head', 120)]]
 
     def test_generic_phase_server_does_not_require_flash_weights(self):
-        server = phases.Server(Path('/gufo'), None, Path('/log'),
-                               ['/gufo', 'serve', 'asr', '--model', '/asr'])
-        self.assertEqual(server.command[:5], ['/gufo', 'serve', 'asr', '--model', '/asr'])
+        server = phases.Server(Path('/bainova'), None, Path('/log'),
+                               ['/bainova', 'serve', 'asr', '--model', '/asr'])
+        self.assertEqual(server.command[:5], ['/bainova', 'serve', 'asr', '--model', '/asr'])
         self.assertIn('--port', server.command)
         self.assertNotIn('--mtp-model', server.command)
 
     def test_startup_uses_server_timestamps_and_ignores_loading_listener(self):
-        server = phases.Server(Path('/gufo'), None, Path('/log'), ['/gufo'])
+        server = phases.Server(Path('/bainova'), None, Path('/log'), ['/bainova'])
         server.spawned, server.ready = 10, 12
         server.events = [
             (10.1, '[server] event=listening monotonic_us=1000000'),
@@ -1016,7 +1016,7 @@ class WindowsPortabilityTest(unittest.TestCase):
 
     def test_phase_server_uses_the_portable_start_and_stop(self):
         with tempfile.TemporaryDirectory() as directory:
-            server = phases.Server(Path('/gufo'), None, Path(directory) / 'server.log', ['/gufo'])
+            server = phases.Server(Path('/bainova'), None, Path(directory) / 'server.log', ['/bainova'])
             process = SimpleNamespace(stdout=iter(()), returncode=None, poll=lambda: None,
                                       wait=unittest.mock.Mock(), kill=unittest.mock.Mock())
             with patch.object(phases, 'SERVER_POPEN', {'creationflags': 512}), \

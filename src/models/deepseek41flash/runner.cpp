@@ -8,13 +8,13 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <gufo/ext/component_cache_resources.hpp>
-#include <gufo/ext/experimental/expert_stream.hpp>
-#include <gufo/ext/gguf_identity.hpp>
-#include <gufo/ext/host.hpp>
-#include <gufo/ext/host_budget.hpp>
-#include <gufo/ext/json.hpp>
-#include <gufo/ext/text.hpp>
+#include <bainova/ext/component_cache_resources.hpp>
+#include <bainova/ext/experimental/expert_stream.hpp>
+#include <bainova/ext/gguf_identity.hpp>
+#include <bainova/ext/host.hpp>
+#include <bainova/ext/host_budget.hpp>
+#include <bainova/ext/json.hpp>
+#include <bainova/ext/text.hpp>
 #include <limits>
 #include <map>
 #include <memory>
@@ -37,10 +37,10 @@
 #include "vision/encoder.hpp"
 #include "vision/prompt.hpp"
 
-namespace gufo::models::deepseek_v41_flash {
+namespace bainova::models::deepseek_v41_flash {
 namespace {
 
-using namespace gufo::ext;
+using namespace bainova::ext;
 
 constexpr std::string_view kStateAbi = "deepseek-v4.1-flash-gfx1151-state-v1";
 
@@ -51,9 +51,9 @@ constexpr std::string_view kStateAbi = "deepseek-v4.1-flash-gfx1151-state-v1";
 // The budget is at least this much in all. One checkpoint per session leaves
 // a single session nothing to branch from: the conversation's frontier evicts
 // the checkpoint a rewritten reply or a side request would restore, and the
-// whole history prefills again. With a disk cache, Gufo also charges the disk
+// whole history prefills again. With a disk cache, Bainova also charges the disk
 // checkpoints' token lists to the RAM cache's metadata, about a tenth of the
-// budget, and they grow with the conversations on disk (gufo-org/gufo#1329).
+// budget, and they grow with the conversations on disk (bainova-org/bainova#1329).
 // 1 GiB holds those of about five 67K-token agent sessions (E128).
 constexpr std::size_t kRamFloorBytes = std::size_t{1} << 30;
 // Free memory the expert cache leaves once serving sizes it after the
@@ -66,7 +66,7 @@ constexpr std::size_t kExpertHeadroomBytes = std::size_t{2} << 30;
 // batch, and the dense kernels' scratch growing to the wide batch.
 constexpr std::uint64_t kWidePrefillMarginBytes = std::uint64_t{512} << 20;
 // Prompt-cache transfer streams besides each session's own: one capture or
-// restore batch leases at most this many. Gufo's default of 64 holds about
+// restore batch leases at most this many. Bainova's default of 64 holds about
 // 0.4 GiB more GPU memory, which streamed builds lose from the expert cache.
 constexpr std::size_t kBatchTransferStreams = 16;
 
@@ -100,7 +100,7 @@ std::vector<std::uint8_t> CompatibilityIdentity(
         "DeepSeek disk cache requires an artifact fingerprint");
   }
   std::ostringstream identity;
-  identity << "schema=gufo-text-continuation-v2\n"
+  identity << "schema=bainova-text-continuation-v2\n"
            << "model_kind=deepseek41\n"
            << "artifact_id=" << ext::kGgufIdentityScheme << ':'
            << artifact_fingerprint << '\n'
@@ -132,7 +132,7 @@ std::vector<std::uint8_t> ProcessIdentity(const void* model,
                                           std::uint32_t max_draft_tokens,
                                           std::string_view prefill_policy) {
   std::ostringstream identity;
-  identity << "schema=gufo-process-text-continuation-v1\n"
+  identity << "schema=bainova-process-text-continuation-v1\n"
            << "model_instance=" << model << '\n'
            << "context_tokens=" << max_context << '\n'
            << "dspark=" << use_dspark << '\n'
@@ -248,7 +248,7 @@ public:
         slot_(&slot),
         wide_(std::move(wide)) {}
 
-  // Gufo clears the check when the request ends (commit, cancel or
+  // Bainova clears the check when the request ends (commit, cancel or
   // invalidation), also one cancelled between prefill passes.
   void SetCancellationCheck(const CancellationCheck& is_cancelled) override {
     session_->SetCancellationCheck(is_cancelled);
@@ -1316,4 +1316,4 @@ std::shared_ptr<ext::TextModelRunner> CreateDeepSeekTextRunner(
   }
 }
 
-}  // namespace gufo::models::deepseek_v41_flash
+}  // namespace bainova::models::deepseek_v41_flash

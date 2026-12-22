@@ -1,5 +1,5 @@
-#ifndef GUFO_SERVER_SDAPI_HPP_
-#define GUFO_SERVER_SDAPI_HPP_
+#ifndef BAINOVA_SERVER_SDAPI_HPP_
+#define BAINOVA_SERVER_SDAPI_HPP_
 
 // The AUTOMATIC1111 Stable Diffusion WebUI API (`/sdapi/v1/*`) in the dialect
 // of stable-diffusion.cpp's server. It has its own request schema, responses
@@ -10,7 +10,7 @@
 
 #include "src/serving/vision/image_service.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
 struct HttpRequest;
 struct HttpResponse;
@@ -25,5 +25,5 @@ HttpResponse HandleSdapiRequest(const HttpRequest& request,
 HttpResponse HandleImageLorasRequest(const HttpRequest& request,
                                      const ImageService& service);
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 #endif

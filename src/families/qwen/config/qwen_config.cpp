@@ -6,7 +6,7 @@
 
 #include "src/formats/gguf/cpp/gguf_reader.hpp"
 
-namespace gufo::models::qwen {
+namespace bainova::models::qwen {
 
 std::optional<core::ModelConfig> ExtractQwenConfig(
     const core::GgufReader& reader, std::string* error_msg) {
@@ -123,4 +123,4 @@ std::optional<core::ModelConfig> ExtractQwenConfig(
   return config;
 }
 
-}  // namespace gufo::models::qwen
+}  // namespace bainova::models::qwen

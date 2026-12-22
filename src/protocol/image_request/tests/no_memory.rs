@@ -3,10 +3,10 @@
 //! builds fits and the next one fails; in `ALL` mode it refuses every block.
 #![allow(unsafe_code)]
 
-use gufo_ffi::testing::{OneBigBlock, armed, refuse_all};
-use gufo_image_request::{
-    GufoImageAccepted, GufoImageDecode, GufoImageHost, GufoImageLoras, GufoImageOptions,
-    GufoImageRequest, GufoImageText, gufo_image_decode,
+use bainova_ffi::testing::{OneBigBlock, armed, refuse_all};
+use bainova_image_request::{
+    BainovaImageAccepted, BainovaImageDecode, BainovaImageHost, BainovaImageLoras, BainovaImageOptions,
+    BainovaImageRequest, BainovaImageText, bainova_image_decode,
 };
 use std::ffi::{c_int, c_void};
 
@@ -26,7 +26,7 @@ unsafe extern "C" fn load(
 ) -> c_int {
     0
 }
-unsafe extern "C" fn accept(_: *mut c_void, _: *const GufoImageAccepted) -> c_int {
+unsafe extern "C" fn accept(_: *mut c_void, _: *const BainovaImageAccepted) -> c_int {
     0
 }
 unsafe extern "C" fn reject(context: *mut c_void, status: i32, message: *const u8, len: usize) {
@@ -38,25 +38,25 @@ unsafe extern "C" fn reject(context: *mut c_void, status: i32, message: *const u
     }
 }
 
-fn decode(api: i32, content_type: &[u8], body: &[u8], all: bool) -> (GufoImageDecode, String) {
-    let host = GufoImageHost {
+fn decode(api: i32, content_type: &[u8], body: &[u8], all: bool) -> (BainovaImageDecode, String) {
+    let host = BainovaImageHost {
         serves_model: Some(serves),
         load_image: Some(load),
         accept: Some(accept),
         reject: Some(reject),
     };
-    let request = GufoImageRequest {
+    let request = BainovaImageRequest {
         api,
-        content_type: GufoImageText::new(content_type),
-        body: GufoImageText::new(body),
-        loras: GufoImageLoras { names: std::ptr::null(), paths: std::ptr::null(), count: 0 },
+        content_type: BainovaImageText::new(content_type),
+        body: BainovaImageText::new(body),
+        loras: BainovaImageLoras { names: std::ptr::null(), paths: std::ptr::null(), count: 0 },
     };
-    let mut options = GufoImageOptions::default();
+    let mut options = BainovaImageOptions::default();
     let mut rejection = String::with_capacity(64);
     let status = armed(|| {
         refuse_all(all);
         // SAFETY: every pointer is valid for the call.
-        unsafe { gufo_image_decode(&request, &mut options, &host, (&raw mut rejection).cast()) }
+        unsafe { bainova_image_decode(&request, &mut options, &host, (&raw mut rejection).cast()) }
     });
     (status, rejection)
 }
@@ -68,7 +68,7 @@ fn allocation_failures_do_not_abort() {
     // answered as the exception `json::parse` threw.
     let big = "x".repeat(9 << 20);
     let body = format!(r#"{{"prompt":"{big}","user":"{big}"}}"#);
-    let rejected = |message: &str| (GufoImageDecode::Rejected, message.to_string());
+    let rejected = |message: &str| (BainovaImageDecode::Rejected, message.to_string());
     assert_eq!(decode(0, b"", body.as_bytes(), false), rejected("400 std::bad_alloc"));
     assert_eq!(
         decode(2, b"", body.as_bytes(), false),
@@ -78,12 +78,12 @@ fn allocation_failures_do_not_abort() {
     // a second one.
     let entries = vec!["0"; 600_000].join(",");
     let body = format!(r#"{{"prompt":"p","loras":[{entries}]}}"#);
-    assert_eq!(decode(0, b"", body.as_bytes(), false), (GufoImageDecode::NoMemory, String::new()));
+    assert_eq!(decode(0, b"", body.as_bytes(), false), (BainovaImageDecode::NoMemory, String::new()));
     // The multipart parser copies the boundary first.
     let form = b"--b\r\nContent-Disposition: form-data; name=\"prompt\"\r\n\r\np\r\n--b--\r\n";
     let content_type = b"multipart/form-data; boundary=b";
     assert_eq!(
         decode(1, content_type, form, true),
-        (GufoImageDecode::MultipartInternal, String::new())
+        (BainovaImageDecode::MultipartInternal, String::new())
     );
 }

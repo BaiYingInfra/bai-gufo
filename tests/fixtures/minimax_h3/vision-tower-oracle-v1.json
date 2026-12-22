@@ -1,5 +1,5 @@
 {
-  "schema": "gufo.minimax-h3-vision-tower-golden.v1",
+  "schema": "bainova.minimax-h3-vision-tower-golden.v1",
   "model_revision": "42ed227ee7df40d41602854ae760620d6eb651fe",
   "reference": "transformers Qwen3VLVisionModel @ 5.22.1",
   "image": {

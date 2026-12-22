@@ -7,7 +7,7 @@
 #include <utility>
 #include <variant>
 
-namespace gufo::models::qwen4exp {
+namespace bainova::models::qwen4exp {
 namespace {
 
 constexpr std::string_view kArchitecture = "qwen4exp";
@@ -327,4 +327,4 @@ std::optional<Config> Config::Validated(Config c, bool require_trunk,
   return c;
 }
 
-}  // namespace gufo::models::qwen4exp
+}  // namespace bainova::models::qwen4exp

@@ -14,7 +14,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "tests/extensions/fixture"
 BASE = [json.loads((FIXTURES / f"{name}.json").read_text()) for name in ("alpha", "beta", "base")]
-MODULE = ROOT / "cmake/GufoExtension.cmake"
+MODULE = ROOT / "cmake/BainovaExtension.cmake"
 DIAGNOSTICS = []
 spec = importlib.util.spec_from_file_location("extension_api", ROOT / "tools/ci/check-extension-api.py")
 api = importlib.util.module_from_spec(spec)
@@ -25,15 +25,15 @@ API_VERSION = api.version_for_root(ROOT)
 
 class ConfigureTests(unittest.TestCase):
     def configure(self, manifests, expected=None, extra=""):
-        with tempfile.TemporaryDirectory(prefix="gufo-extension-metadata-") as temp:
+        with tempfile.TemporaryDirectory(prefix="bainova-extension-metadata-") as temp:
             source = Path(temp)
             cmake = ["cmake_minimum_required(VERSION 3.21)", "project(extension_metadata NONE)",
                      'set(CMAKE_SYSTEM_NAME "Linux")', f'include("{MODULE.as_posix()}")']
             for i, manifest in enumerate(manifests):
                 path = source / f"{i}.json"
                 path.write_text(json.dumps(manifest))
-                cmake.append(f'gufo_extension(MANIFEST "{path.as_posix()}")')
-            cmake.extend(["gufo_extensions_validate()", extra])
+                cmake.append(f'bainova_extension(MANIFEST "{path.as_posix()}")')
+            cmake.extend(["bainova_extensions_validate()", extra])
             (source / "CMakeLists.txt").write_text("\n".join(cmake))
             result = subprocess.run(["cmake", "-S", str(source), "-B", str(source / "build"), "-GNinja"],
                                     text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -204,7 +204,7 @@ class ConfigureTests(unittest.TestCase):
     def test_compile_edge_identifiers(self):
         # Actual production generation, compilation and execution; CMake false
         # tokens remain valid metadata, and C++ keywords are safe namespace names.
-        with tempfile.TemporaryDirectory(prefix="gufo-extension-edges-") as temp:
+        with tempfile.TemporaryDirectory(prefix="bainova-extension-edges-") as temp:
             source = Path(temp)
             cmake = ["cmake_minimum_required(VERSION 3.21)", "project(extension_edges LANGUAGES CXX)",
                      f'include("{ROOT.as_posix()}/cmake/CompilerCache.cmake")',
@@ -229,21 +229,21 @@ class ConfigureTests(unittest.TestCase):
                                               "entry": provider_entry + "_extra"})
                 (source / f"{name}.json").write_text(json.dumps(manifest))
                 (source / f"{name}.cpp").write_text(
-                    f'#include <gufo/ext/generated/{name}_constants.hpp>\n'
-                    f'void {entry}(gufo::ext::Registry&) {{}}\n'
-                    f'void {provider_entry}(gufo::ext::Registry& r) {{'
-                    f'r.AddProvider(gufo::ext::generated::extension_{name}::kProvider_{name});}}\n'
-                    f'void {provider_entry}_extra(gufo::ext::Registry& r) {{'
-                    f'r.AddProvider(gufo::ext::generated::extension_{name}::kProvider_{name}_extra);}}\n')
-                cmake.extend([f'gufo_extension(MANIFEST "${{CMAKE_CURRENT_SOURCE_DIR}}/{name}.json")',
-                              f'gufo_extension_target(NAME {name} SOURCES {name}.cpp LINK_LIBRARIES gufo_ext_runtime)'])
+                    f'#include <bainova/ext/generated/{name}_constants.hpp>\n'
+                    f'void {entry}(bainova::ext::Registry&) {{}}\n'
+                    f'void {provider_entry}(bainova::ext::Registry& r) {{'
+                    f'r.AddProvider(bainova::ext::generated::extension_{name}::kProvider_{name});}}\n'
+                    f'void {provider_entry}_extra(bainova::ext::Registry& r) {{'
+                    f'r.AddProvider(bainova::ext::generated::extension_{name}::kProvider_{name}_extra);}}\n')
+                cmake.extend([f'bainova_extension(MANIFEST "${{CMAKE_CURRENT_SOURCE_DIR}}/{name}.json")',
+                              f'bainova_extension_target(NAME {name} SOURCES {name}.cpp LINK_LIBRARIES bainova_ext_runtime)'])
             cmake.extend(['enable_testing()', 'add_executable(edges main.cpp)',
-                          'gufo_target_extensions(edges EXTENSIONS ' + ' '.join(names) + ')',
+                          'bainova_target_extensions(edges EXTENSIONS ' + ' '.join(names) + ')',
                           'add_test(NAME edges COMMAND edges)'])
             (source / "CMakeLists.txt").write_text("\n".join(cmake))
             (source / "main.cpp").write_text(
-                '#include <gufo/ext/registry.hpp>\n'
-                'int main() { gufo::ext::Registry r; gufo::ext::RegisterBuiltExtensions(r);'
+                '#include <bainova/ext/registry.hpp>\n'
+                'int main() { bainova::ext::Registry r; bainova::ext::RegisterBuiltExtensions(r);'
                 'if (r.Providers().size() != 12) return 1;'
                 'for (const auto& p : r.Providers()) {'
                 'if (p.id.ends_with("-extra")) { if (!p.options.empty()) return 3; continue; }'
@@ -295,16 +295,16 @@ class ConfigureTests(unittest.TestCase):
         self.invalid(lambda m: m[0].update(registration_target="absent"), "missing registration target")
         self.invalid(lambda m: m[0]["targets"]["alpha_cpu"].update(role="test"), "must be a library")
         self.invalid(lambda m: m[0]["targets"]["alpha_cpu"].update(role="other"), "invalid target role")
-        self.configure(BASE, "undeclared target", "gufo_extension_target(NAME undeclared SOURCES missing.cpp)")
-        self.configure(BASE, "duplicate target definition", "set(ENGINE_ENABLE_HIP OFF)\ngufo_extension_target(NAME alpha_hip SOURCES missing.cpp)\ngufo_extension_target(NAME alpha_hip SOURCES missing.cpp)")
+        self.configure(BASE, "undeclared target", "bainova_extension_target(NAME undeclared SOURCES missing.cpp)")
+        self.configure(BASE, "duplicate target definition", "set(ENGINE_ENABLE_HIP OFF)\nbainova_extension_target(NAME alpha_hip SOURCES missing.cpp)\nbainova_extension_target(NAME alpha_hip SOURCES missing.cpp)")
 
     def test_registry_target_contracts(self):
         self.configure(BASE, "missing selected dependency",
-                       "add_custom_target(dummy)\ngufo_target_extensions(dummy EXTENSIONS alpha)")
-        self.configure(BASE, "was not defined by gufo_extension_target",
-                       "add_custom_target(dummy)\ngufo_target_extensions(dummy EXTENSIONS alpha beta base)")
+                       "add_custom_target(dummy)\nbainova_target_extensions(dummy EXTENSIONS alpha)")
+        self.configure(BASE, "was not defined by bainova_extension_target",
+                       "add_custom_target(dummy)\nbainova_target_extensions(dummy EXTENSIONS alpha beta base)")
         self.configure(BASE, "unknown extension",
-                       "add_custom_target(dummy)\ngufo_target_extensions(dummy EXTENSIONS absent)")
+                       "add_custom_target(dummy)\nbainova_target_extensions(dummy EXTENSIONS absent)")
 
     def test_options(self):
         self.invalid(lambda m: m[1]["options"][0].update(type="path"), "conflicting option types")
@@ -329,7 +329,7 @@ class ConfigureTests(unittest.TestCase):
     def test_deterministic_generation_and_exclusions(self):
         # Configure the actual production helper/targets twice in independent
         # directories without Python package discovery; no HIP compiler needed.
-        with tempfile.TemporaryDirectory(prefix="gufo-extension-registry-") as temp:
+        with tempfile.TemporaryDirectory(prefix="bainova-extension-registry-") as temp:
             directories = [Path(temp) / name for name in ("first", "second", "available")]
             for directory in directories:
                 result = subprocess.run(["cmake", "-S", str(FIXTURES), "-B", str(directory), "-GNinja",
@@ -338,7 +338,7 @@ class ConfigureTests(unittest.TestCase):
                                         text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
                 self.assertEqual(result.returncode, 0, result.stdout)
             relative = Path("extensions/extensions/extension_runtime_test")
-            files = ["extension_registry.cpp", "gufo/ext/generated/alpha_constants.hpp", "gufo/ext/generated/beta_constants.hpp"]
+            files = ["extension_registry.cpp", "bainova/ext/generated/alpha_constants.hpp", "bainova/ext/generated/beta_constants.hpp"]
             for name in files:
                 self.assertEqual((directories[0] / relative / name).read_bytes(),
                                  (directories[1] / relative / name).read_bytes(), name)
@@ -427,7 +427,7 @@ class SchemaTests(unittest.TestCase):
             with self.subTest(field=field), self.assertRaises(jsonschema.ValidationError):
                 validator.validate(invalid)
         # Every artifact key carries the key kind configure requires
-        # (gguf|safetensors|manifest|diffusers in cmake/GufoExtension.cmake).
+        # (gguf|safetensors|manifest|diffusers in cmake/BainovaExtension.cmake).
         for key in ("arbitrary:key", "gguf", "GGUF:x"):
             invalid = copy.deepcopy(broad)
             invalid["providers"][0]["keys"] = [key]

@@ -18,7 +18,7 @@ class SyncTest(unittest.TestCase):
     def test_install_update_scoping_and_failure(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            binary = root / "gufo"
+            binary = root / "bainova"
             binary.write_text(f"#!{sys.executable}\n" + '''import json, os, sys
 from pathlib import Path
 root = Path(os.environ["SYNC_FIXTURE"])
@@ -52,13 +52,13 @@ else:
                 listing.write_text(json.dumps({"models": rows}))
                 with self.assertRaisesRegex(RuntimeError, "no pinned download metadata"):
                     module.sync(str(binary), ["new"])
-                with self.assertRaisesRegex(RuntimeError, "not in gufo model list"):
+                with self.assertRaisesRegex(RuntimeError, "not in bainova model list"):
                     module.sync(str(binary), ["unknown"])
 
     def test_clean_keeps_declared_models_only_after_success(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            binary = root / "gufo"
+            binary = root / "bainova"
             binary.write_text(f"#!{sys.executable}\n" + '''import json, os, sys
 from pathlib import Path
 root = Path(os.environ["SYNC_FIXTURE"])

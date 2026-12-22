@@ -5,7 +5,7 @@
 // block selection, and full attention (WMMA). They follow the layouts and
 // operator formulas in reference.cpp.
 
-namespace gufo::models::qwen4exp::rocm {
+namespace bainova::models::qwen4exp::rocm {
 
 namespace {
 
@@ -2625,4 +2625,4 @@ bool WmmaCausalAttention(const float* q, const float* gate,
   return true;
 }
 
-}  // namespace gufo::models::qwen4exp::rocm
+}  // namespace bainova::models::qwen4exp::rocm

@@ -4,9 +4,9 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
-#include <gufo/ext/experimental/ggml_dequant.hpp>
-#include <gufo/ext/experimental/hip_utils.hpp>
-#include <gufo/ext/mapped_prefetch.hpp>
+#include <bainova/ext/experimental/ggml_dequant.hpp>
+#include <bainova/ext/experimental/hip_utils.hpp>
+#include <bainova/ext/mapped_prefetch.hpp>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -16,7 +16,7 @@
 #include "src/models/qwen/hip/dflash.hpp"
 #include "src/models/qwen/hip/mtp/detail/allocation.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 namespace {
 
 constexpr std::size_t kPackChunkBytes = 8ULL << 20;
@@ -411,5 +411,5 @@ std::shared_ptr<const QwenDFlashGpuModel> QwenDFlashGpuModel::Create(
   }
 }
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 #endif  // defined(ENGINE_ENABLE_HIP)

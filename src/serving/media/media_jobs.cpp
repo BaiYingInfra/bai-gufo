@@ -17,11 +17,11 @@
 #include "src/platform/os/publish.hpp"
 #include "src/runtime/logging/logging.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 namespace {
 
 // Marks a directory this store created, so startup removes only those.
-constexpr std::string_view kMarker = ".gufo-media-job";
+constexpr std::string_view kMarker = ".bainova-media-job";
 
 std::int64_t SystemNow() {
   return std::chrono::duration_cast<std::chrono::seconds>(
@@ -474,4 +474,4 @@ std::optional<MediaJobSnapshot> MediaJobStore::Wait(
   }
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server

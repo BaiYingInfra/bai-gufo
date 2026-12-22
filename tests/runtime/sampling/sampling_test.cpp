@@ -19,13 +19,13 @@
 
 namespace {
 
-using gufo::sampling::ConstraintVocabulary;
-using gufo::sampling::JsonConstraint;
-using gufo::sampling::ReasoningBudget;
-using gufo::sampling::SamplerState;
-using gufo::sampling::SamplingConfig;
-using gufo::sampling::TokenConstraint;
-using gufo::sampling::TokenId;
+using bainova::sampling::ConstraintVocabulary;
+using bainova::sampling::JsonConstraint;
+using bainova::sampling::ReasoningBudget;
+using bainova::sampling::SamplerState;
+using bainova::sampling::SamplingConfig;
+using bainova::sampling::TokenConstraint;
+using bainova::sampling::TokenId;
 
 void Expect(bool condition, std::string_view message) {
   if (!condition) {
@@ -208,7 +208,7 @@ void TestReasoningBudgetKeepsLiteralAnswer() {
     } else {
       sampler.Accept(std::vector<TokenId>{1, 4, 3});
     }
-    // Token 0 stands for a literal <think> inside answer/tool data. Gufo's
+    // Token 0 stands for a literal <think> inside answer/tool data. Bainova's
     // framing recognizes reasoning markup only in the initial phase.
     sampler.Accept(std::vector<TokenId>{6, 0, 1, 2, 1, 2, 1, 2});
     Expect(!sampler.ForcedToken() && sampler.Sample(Logits(6)) == 6,
@@ -216,11 +216,11 @@ void TestReasoningBudgetKeepsLiteralAnswer() {
   }
 
   const std::vector<TokenId> thinking{1};
-  Expect(gufo::sampling::BuildDistribution(Logits(1), config, {}, thinking)
+  Expect(bainova::sampling::BuildDistribution(Logits(1), config, {}, thinking)
                  .best_token() == 4,
          "distribution construction enforces an exhausted reasoning budget");
   const std::vector<TokenId> answer{1, 4, 3, 6, 0, 1, 2};
-  Expect(gufo::sampling::BuildDistribution(Logits(1), config, {}, answer)
+  Expect(bainova::sampling::BuildDistribution(Logits(1), config, {}, answer)
                  .best_token() == 1,
          "distribution construction preserves literal answer content");
 }
@@ -306,13 +306,13 @@ void TestReasoningBudgetFollowsGrammarEnd() {
              spent);
 
   const auto arguments = JsonConstraint::ToolParameters(
-      gufo::json::parse(R"({"type":"object",
+      bainova::json::parse(R"({"type":"object",
         "properties":{"value":{"type":"string","const":"42"}},
         "required":["value"],"additionalProperties":false})"),
-      true, gufo::sampling::test::TypedTaggedBlockSyntax());
+      true, bainova::sampling::test::TypedTaggedBlockSyntax());
   const auto tools = JsonConstraint::WithReasoning(JsonConstraint::WithTools(
       nullptr, {{"record", arguments}}, true, false,
-      gufo::sampling::test::TypedTaggedBlockSyntax()));
+      bainova::sampling::test::TypedTaggedBlockSyntax()));
   const std::vector<std::string> native{
       "thinking", "</think>",
       "<｜DSML｜tool_calls>\n<｜DSML｜invoke name=\"record\">\n",
@@ -325,7 +325,7 @@ void TestReasoningBudgetFollowsGrammarEnd() {
 }
 
 void TestCompactTargetContract() {
-  using gufo::sampling::LogitCandidate;
+  using bainova::sampling::LogitCandidate;
   const std::vector<float> logits{0.0F, 0.75F, -1.0F, 0.75F, 3.0F, 0.1F};
   // Deliberately unordered IDs. A frequency penalty can promote a token
   // whose raw logit is far below the original top-k.
@@ -396,7 +396,7 @@ void TestTopPOverLargeVocabularyMatchesDefinition() {
       state.Accept(strongest);
       const auto actual = state.Distribution(logits);
 
-      std::vector<gufo::sampling::Probability> sorted;
+      std::vector<bainova::sampling::Probability> sorted;
       for (std::size_t i = 0; i < kVocabulary; ++i) {
         if (!std::isfinite(logits[i]))
           continue;
@@ -447,7 +447,7 @@ void TestTopPOverLargeVocabularyMatchesDefinition() {
 }  // namespace
 
 void TestRawLogprobs() {
-  using gufo::sampling::CollectLogprobs;
+  using bainova::sampling::CollectLogprobs;
   const std::vector<float> logits{1000, 999, 998, -1000};
   const auto result = CollectLogprobs(logits, 3, 2);
   const double denominator = std::log(1.0 + std::exp(-1.0) + std::exp(-2.0));
@@ -520,7 +520,7 @@ void TestRawLogprobs() {
 // The constrained top-k fast path and the compact-candidate path must equal
 // masking the full row and sampling it without the constraint.
 void TestConstrainedTopKMatchesMaskedRow() {
-  using gufo::sampling::LogitCandidate;
+  using bainova::sampling::LogitCandidate;
   std::uint64_t rng = 0x1234567;
   const auto next = [&] {
     rng ^= rng << 13;
@@ -596,7 +596,7 @@ void TestConstrainedTopKMatchesMaskedRow() {
     if (!any || sampler.ForcedToken())
       continue;
     const auto expected = sampler.WithoutConstraint().Distribution(masked);
-    const auto same = [&](const gufo::sampling::SamplingDistribution& actual,
+    const auto same = [&](const bainova::sampling::SamplingDistribution& actual,
                           std::string_view what) {
       Expect(expected.entries().size() == actual.entries().size(), what);
       for (std::size_t i = 0; i < expected.entries().size(); ++i)
@@ -784,7 +784,7 @@ void TestLinearSampleMatchesDistribution() {
 }
 
 void TestDraftGrammarTokensStylesAndGuards() {
-  const auto schema = gufo::json::parse(R"({
+  const auto schema = bainova::json::parse(R"({
     "type": "object",
     "properties": {
       "act": {"type": "string", "enum": ["schedule", "decline"]},

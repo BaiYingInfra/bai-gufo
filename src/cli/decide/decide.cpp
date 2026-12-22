@@ -11,12 +11,12 @@
 #include <string_view>
 #include <vector>
 
-#include "gufo/ext/options.hpp"
-#include "gufo/ext/registry.hpp"
+#include "bainova/ext/options.hpp"
+#include "bainova/ext/registry.hpp"
 #include "src/formats/json/cpp/json.hpp"
 #include "src/serving/decision/decision_service.hpp"
 
-namespace gufo::cli {
+namespace bainova::cli {
 int RunDecide(const ext::Registry& registry, const DecideRequest& request) {
   const auto& [model_path, mmproj, request_path, context, jsonl,
                provider_tokens] = request;
@@ -79,4 +79,4 @@ int RunDecide(const ext::Registry& registry, const DecideRequest& request) {
     return 1;
   }
 }
-}  // namespace gufo::cli
+}  // namespace bainova::cli

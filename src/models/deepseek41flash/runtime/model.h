@@ -1,13 +1,13 @@
-#ifndef GUFO_MODELS_DEEPSEEK_V41_FLASH_RUNTIME_MODEL_H_
-#define GUFO_MODELS_DEEPSEEK_V41_FLASH_RUNTIME_MODEL_H_
+#ifndef BAINOVA_MODELS_DEEPSEEK_V41_FLASH_RUNTIME_MODEL_H_
+#define BAINOVA_MODELS_DEEPSEEK_V41_FLASH_RUNTIME_MODEL_H_
 
 #include <cstddef>
 #include <cstdint>
 #include <vector>
 
-namespace gufo::expert_stream {
+namespace bainova::expert_stream {
 class Store;
-}  // namespace gufo::expert_stream
+}  // namespace bainova::expert_stream
 
 struct ds41_tokens {
   int* v;
@@ -159,8 +159,8 @@ int ds41_engine_open(ds41_engine** out, const ds41_engine_options* options);
 void ds41_engine_close(ds41_engine* engine);
 /* Streamed engines: the expert store, which serving sizes once the sessions
  * exist; null for a resident engine. */
-gufo::expert_stream::Store* ds41_engine_expert_store(ds41_engine* engine);
-/* Without serving (gufo prompt, gufo bench, probes): sizes and fills the
+bainova::expert_stream::Store* ds41_engine_expert_store(ds41_engine* engine);
+/* Without serving (bainova prompt, bainova bench, probes): sizes and fills the
  * streamed expert cache from the memory available now, leaving headroom for
  * the sessions. True for a resident engine. */
 bool ds41_engine_fit_expert_cache(ds41_engine* engine);
@@ -418,4 +418,4 @@ void* ds41_session_dspark_ring(ds41_session* session, uint64_t* bytes);
 int ds41_session_dspark_range(const ds41_session* session, uint32_t* start, uint32_t* end);
 int ds41_session_dspark_set_range(ds41_session* session, uint32_t start, uint32_t end);
 
-#endif  // GUFO_MODELS_DEEPSEEK_V41_FLASH_RUNTIME_MODEL_H_
+#endif  // BAINOVA_MODELS_DEEPSEEK_V41_FLASH_RUNTIME_MODEL_H_

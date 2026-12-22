@@ -16,7 +16,7 @@
 #include "tests/support/hip_device_buffer.hpp"
 
 namespace {
-using gufo::test::DeviceBuffer;
+using bainova::test::DeviceBuffer;
 
 // Two experts at rank 5, which crosses the kernel's 4-wide rank chunk. Each
 // expert's factors differ, and A ([rank][in]) and B ([out][rank]) are not
@@ -96,7 +96,7 @@ void CheckIndexed() {
   const auto mapped = Reference(input, a_host, b_host, initial, experts_host,
                                 &weights_host, &map_host);
   DeviceBuffer<float> x(input), y(initial);
-  gufo::hip::LaunchIndexedLowRankAdd(
+  bainova::hip::LaunchIndexedLowRankAdd(
       x.data(), a.data(), b.data(), kMultiplier, y.data(), kRows, kIn, kOut,
       kRank, {experts.data(), weights.data(), compact_to_pair.data()}, nullptr);
   Expect(y.CopyToHost(), mapped, 1e-5, "F32");
@@ -105,7 +105,7 @@ void CheckIndexed() {
   const auto plain =
       Reference(input, a_host, b_host, initial, experts_host, nullptr, nullptr);
   DeviceBuffer<float> y_plain(initial);
-  gufo::hip::LaunchIndexedLowRankAdd(
+  bainova::hip::LaunchIndexedLowRankAdd(
       x.data(), a.data(), b.data(), kMultiplier, y_plain.data(), kRows, kIn,
       kOut, kRank, {experts.data(), nullptr, nullptr}, nullptr);
   Expect(y_plain.CopyToHost(), plain, 1e-5, "unmapped F32");
@@ -113,7 +113,7 @@ void CheckIndexed() {
   // F16 rounds each output to half precision.
   DeviceBuffer<__half> x16(std::vector<__half>(input.begin(), input.end()));
   DeviceBuffer<__half> y16(std::vector<__half>(initial.begin(), initial.end()));
-  gufo::hip::LaunchIndexedLowRankAddFp16(
+  bainova::hip::LaunchIndexedLowRankAddFp16(
       x16.data(), a.data(), b.data(), kMultiplier, y16.data(), kRows, kIn, kOut,
       kRank, {experts.data(), weights.data(), compact_to_pair.data()}, nullptr);
   Expect(y16.CopyToHost(), mapped, 2e-3, "F16");
@@ -124,7 +124,7 @@ void CheckIndexed() {
                                 {6, kRank}}) {
     bool threw = false;
     try {
-      gufo::hip::LaunchIndexedLowRankAdd(
+      bainova::hip::LaunchIndexedLowRankAdd(
           x.data(), a.data(), b.data(), 1, y.data(), kRows, in, kOut, rank,
           {experts.data(), nullptr, nullptr}, nullptr);
     } catch (const std::invalid_argument&) {
@@ -139,7 +139,7 @@ void CheckEmbedding() {
   DeviceBuffer<int> tokens({2, 0});
   DeviceBuffer<float> a({1, 2, 8, 8, -2, 3}), b({1, 2, -1, 3});
   DeviceBuffer<float> y({10, 11, 12, 13});
-  gufo::hip::LaunchEmbeddingLowRankAdd(tokens.data(), a.data(), b.data(), 0.5F,
+  bainova::hip::LaunchEmbeddingLowRankAdd(tokens.data(), a.data(), b.data(), 0.5F,
                                        y.data(), 2, 2, 2, nullptr);
   if (y.CopyToHost() != std::vector<float>{12, 16.5F, 14.5F, 15.5F})
     throw std::runtime_error("incorrect embedding update");
@@ -242,11 +242,11 @@ void CheckDenseSweep() {
         const auto launch = [&](std::uint32_t first, std::uint32_t count,
                                 float* y) {
           if (half)
-            gufo::hip::LaunchLowRankAddFp16(
+            bainova::hip::LaunchLowRankAddFp16(
                 x16_device.data() + std::size_t{first} * in, a.data(), b.data(),
                 multiplier, y, count, in, out, rank, nullptr);
           else
-            gufo::hip::LaunchLowRankAdd(
+            bainova::hip::LaunchLowRankAdd(
                 x32_device.data() + std::size_t{first} * in, a.data(), b.data(),
                 multiplier, y, count, in, out, rank, nullptr);
         };

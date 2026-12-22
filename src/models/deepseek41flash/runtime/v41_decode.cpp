@@ -466,7 +466,7 @@ private:
       const ds41_engram_tables* e = job->engine->engram;
       const ds41_tensor* table = e->table;
       const uint64_t base = table->abs_offset - e->file.shard_offset[0];
-      const gufo::platform::PlatformFile fd = e->file.shard_fd[0];
+      const bainova::platform::PlatformFile fd = e->file.shard_fd[0];
       const uint64_t row_bytes = e->row_bytes;
       const uint32_t type = table->type;
       const int64_t* rows = job->rows;
@@ -492,7 +492,7 @@ private:
             continue;
           }
           const uint64_t at = base + (uint64_t)rows[i] * row_bytes;
-          if (gufo::platform::ReadFileAt(fd, raw.data(), row_bytes, at) !=
+          if (bainova::platform::ReadFileAt(fd, raw.data(), row_bytes, at) !=
                   row_bytes ||
               !dequant_row(type, raw.data(), dst, DS41_ENGRAM_HEAD_DIM))
             job->ok.store(false, std::memory_order_relaxed);

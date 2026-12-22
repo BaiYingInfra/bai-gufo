@@ -1,16 +1,16 @@
-#ifndef GUFO_CLI_DECIDE_HPP_
-#define GUFO_CLI_DECIDE_HPP_
+#ifndef BAINOVA_CLI_DECIDE_HPP_
+#define BAINOVA_CLI_DECIDE_HPP_
 
 #include <cstddef>
 #include <filesystem>
 #include <string>
 #include <vector>
 
-#include "gufo/ext/registry.hpp"
+#include "bainova/ext/registry.hpp"
 
-namespace gufo::cli {
+namespace bainova::cli {
 
-/// `gufo decide` after its command line was read (src/cli/dispatch).
+/// `bainova decide` after its command line was read (src/cli/dispatch).
 struct DecideRequest {
   std::filesystem::path model;
   std::filesystem::path mmproj;
@@ -24,6 +24,6 @@ struct DecideRequest {
 /// Validates and answers the request; returns the exit code.
 int RunDecide(const ext::Registry& registry, const DecideRequest& request);
 
-}  // namespace gufo::cli
+}  // namespace bainova::cli
 
 #endif

@@ -1,10 +1,10 @@
-#ifndef GUFO_CORE_HIP_ADDRESS_SPACE_HPP_
-#define GUFO_CORE_HIP_ADDRESS_SPACE_HPP_
+#ifndef BAINOVA_CORE_HIP_ADDRESS_SPACE_HPP_
+#define BAINOVA_CORE_HIP_ADDRESS_SPACE_HPP_
 
 #include <cstddef>
 #include <cstdint>
 
-namespace gufo::mem {
+namespace bainova::mem {
 
 /// Device address ranges that pages are mapped into by hand (hipMemMap):
 /// state regions, the page park, pass scratch, the expert stream store and
@@ -30,6 +30,6 @@ namespace gufo::mem {
 void FreeAddresses(void* base, std::size_t bytes,
                    std::uint64_t unmapped_at) noexcept;
 
-}  // namespace gufo::mem
+}  // namespace bainova::mem
 
-#endif  // GUFO_CORE_HIP_ADDRESS_SPACE_HPP_
+#endif  // BAINOVA_CORE_HIP_ADDRESS_SPACE_HPP_

@@ -1,7 +1,7 @@
 # Qwen3.8-27B model extension.
 
-gufo_extension_target(
-  NAME gufo_qwen
+bainova_extension_target(
+  NAME bainova_qwen
   SOURCES
     continuation_layout.cpp
     oracles.cpp
@@ -25,23 +25,23 @@ gufo_extension_target(
     continuation_identity.cpp
     extension.cpp
   LINK_LIBRARIES
-    gufo_ext_runtime
-    gufo_core
-    gufo_qwen_config
-    gufo_qwen_control_tokens
-    gufo_qwen_hip_common
-    gufo_qwen_text
+    bainova_ext_runtime
+    bainova_core
+    bainova_qwen_config
+    bainova_qwen_control_tokens
+    bainova_qwen_hip_common
+    bainova_qwen_text
 )
 
-if(TARGET gufo_qwen)
-  target_include_directories(gufo_qwen PUBLIC
+if(TARGET bainova_qwen)
+  target_include_directories(bainova_qwen PUBLIC
     ${PROJECT_SOURCE_DIR}
-    ${GUFO_EXTENSION_BUILD_ROOT}
+    ${BAINOVA_EXTENSION_BUILD_ROOT}
   )
 endif()
 
-gufo_extension_target(
-  NAME gufo_qwen_hip
+bainova_extension_target(
+  NAME bainova_qwen_hip
   SOURCES
     continuation_adapter.cpp
     hip/arena.cpp
@@ -67,51 +67,51 @@ gufo_extension_target(
     drivers.cpp
     provider.cpp
   LINK_LIBRARIES
-    gufo_qwen
-    gufo_cache_hip
-    gufo::qwen_family
-    gufo_compare
+    bainova_qwen
+    bainova_cache_hip
+    bainova::qwen_family
+    bainova_compare
     hip::host
 )
 
-if(TARGET gufo_qwen_hip)
-  gufo_extension_hip_sources(gufo_qwen_hip
+if(TARGET bainova_qwen_hip)
+  bainova_extension_hip_sources(bainova_qwen_hip
     SOURCES
       hip/attention.hip
   )
-  target_compile_definitions(gufo_qwen_hip PUBLIC ENGINE_ENABLE_HIP=1)
-  target_include_directories(gufo_qwen_hip SYSTEM PUBLIC
+  target_compile_definitions(bainova_qwen_hip PUBLIC ENGINE_ENABLE_HIP=1)
+  target_include_directories(bainova_qwen_hip SYSTEM PUBLIC
     ${HIPCUB_INCLUDE_DIR}
     ${ROCPRIM_INCLUDE_DIR})
-  target_include_directories(gufo_qwen_hip PUBLIC
+  target_include_directories(bainova_qwen_hip PUBLIC
     ${PROJECT_SOURCE_DIR}
-    ${GUFO_EXTENSION_BUILD_ROOT}
+    ${BAINOVA_EXTENSION_BUILD_ROOT}
   )
 endif()
 
-if(TARGET gufo_qwen_hip)
-  add_library(gufo_qwen27b INTERFACE)
-  target_link_libraries(gufo_qwen27b INTERFACE gufo_qwen_hip)
-elseif(TARGET gufo_qwen)
-  add_library(gufo_qwen27b INTERFACE)
-  target_link_libraries(gufo_qwen27b INTERFACE gufo_qwen)
+if(TARGET bainova_qwen_hip)
+  add_library(bainova_qwen27b INTERFACE)
+  target_link_libraries(bainova_qwen27b INTERFACE bainova_qwen_hip)
+elseif(TARGET bainova_qwen)
+  add_library(bainova_qwen27b INTERFACE)
+  target_link_libraries(bainova_qwen27b INTERFACE bainova_qwen)
 endif()
 
-set(GUFO_QWEN_LIBRARIES
-  gufo_qwen27b
-  gufo_qwen_config
-  gufo_qwen_control_tokens
-  gufo_qwen_draft_vocab
-  gufo_qwen_hip_common
-  gufo_qwen_text
-  gufo_qwen_vision
+set(BAINOVA_QWEN_LIBRARIES
+  bainova_qwen27b
+  bainova_qwen_config
+  bainova_qwen_control_tokens
+  bainova_qwen_draft_vocab
+  bainova_qwen_hip_common
+  bainova_qwen_text
+  bainova_qwen_vision
   CACHE INTERNAL "Qwen libraries a test or tool links")
 
-if (ENGINE_ENABLE_HIP AND GUFO_BUILD_TOOLS)
+if (ENGINE_ENABLE_HIP AND BAINOVA_BUILD_TOOLS)
   add_executable(qwen27b_continuation_probe EXCLUDE_FROM_ALL
     ${PROJECT_SOURCE_DIR}/tests/models/qwen27b/continuation_probe.cpp)
-  target_link_libraries(qwen27b_continuation_probe PRIVATE ${GUFO_QWEN_LIBRARIES})
+  target_link_libraries(qwen27b_continuation_probe PRIVATE ${BAINOVA_QWEN_LIBRARIES})
   add_executable(qwen27b_verify_sweep EXCLUDE_FROM_ALL
     ${PROJECT_SOURCE_DIR}/tools/qwen27b/verify_sweep/sweep.hip)
-  target_link_libraries(qwen27b_verify_sweep PRIVATE ${GUFO_QWEN_LIBRARIES} hip::device)
+  target_link_libraries(qwen27b_verify_sweep PRIVATE ${BAINOVA_QWEN_LIBRARIES} hip::device)
 endif()

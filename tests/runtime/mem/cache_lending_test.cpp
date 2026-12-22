@@ -22,14 +22,14 @@
 
 namespace {
 
-using gufo::cache::ResourceCategory;
-using gufo::mem::kPageBytes;
+using bainova::cache::ResourceCategory;
+using bainova::mem::kPageBytes;
 
 constexpr std::size_t kBlock = 64 << 10;
 constexpr std::size_t kSegment = 8 * kPageBytes;  // 16 MiB
 constexpr std::size_t kSegments = 2;
 
-std::size_t FreeBytes(const gufo::cache::ResourceLedger& ledger) {
+std::size_t FreeBytes(const bainova::cache::ResourceLedger& ledger) {
   return ledger.Snapshot()
       .bytes[static_cast<std::size_t>(ResourceCategory::kBackingFree)];
 }
@@ -39,7 +39,7 @@ std::size_t FreeBytes(const gufo::cache::ResourceLedger& ledger) {
 int main() {
   if (hipSetDevice(0) != hipSuccess)
     return 1;
-  auto pool = gufo::mem::PagePool::ForDevice(0);
+  auto pool = bainova::mem::PagePool::ForDevice(0);
   if (!pool || !pool->exportable()) {
     std::puts("mem_cache_lending_test: no exportable state pages; skipped");
     return 0;
@@ -50,18 +50,18 @@ int main() {
   pool->Stop();
   const std::size_t capacity = kSegments * kSegment;
   const std::size_t metadata = (1 << 20) + capacity / kBlock * 1024;
-  gufo::cache::ResourceLedger ledger({capacity + metadata + (1 << 20),
+  bainova::cache::ResourceLedger ledger({capacity + metadata + (1 << 20),
                                       capacity + metadata, 1 << 20,
                                       capacity + metadata});
-  auto range = gufo::mem::CreateLendableRange(capacity);
+  auto range = bainova::mem::CreateLendableRange(capacity);
   assert(range);
   // The first segment takes state pages, the second pinned host pages.
   int state_segments = 1;
   int sheds = 0;
   bool may_lend = false;
-  std::vector<std::optional<gufo::hip::BackingBlock>> held;
-  auto backing = std::make_unique<gufo::hip::CommittedBackingPool>(
-      ledger, gufo::hip::BackingPoolConfig{
+  std::vector<std::optional<bainova::hip::BackingBlock>> held;
+  auto backing = std::make_unique<bainova::hip::CommittedBackingPool>(
+      ledger, bainova::hip::BackingPoolConfig{
                   capacity + metadata, kBlock, metadata, kSegment,
                   [](std::size_t) { return true; }, nullptr, range,
                   [&](std::size_t) { return state_segments-- > 0; },
@@ -114,7 +114,7 @@ int main() {
   const auto free_before = FreeBytes(ledger);
   {
     std::string error;
-    auto region = gufo::mem::Region::Create(
+    auto region = bainova::mem::Region::Create(
         {.row_bytes = 4096, .rows = state_pages * kPageBytes / 4096}, &error);
     assert(region && region->Ensure(region->shape().rows, &error));
     assert(backing->LentPages() == state_pages);

@@ -8,7 +8,7 @@ from the HF tokenizer.json (special tokens parsed) and tiktoken (plain text);
 the script cross-checks the two and reports disagreements. Rendering expectations
 come from transformers' apply_chat_template on the official chat_template.jinja,
 except where the template's Python spelling of numbers differs from Thinking
-Machines' renderer (tml-renderers), which Gufo, vLLM and SGLang follow: see
+Machines' renderer (tml-renderers), which Bainova, vLLM and SGLang follow: see
 TML_SPELLED.
 """
 import base64
@@ -205,7 +205,7 @@ IMG = {"type": "image_url", "image_url": {"url": "data:image/png;base64,AAAA"}}
 # floats positional for decimal exponents in [-5, 16), unpadded exponents with
 # a sign only in tool declarations, and the effort quantized to hundredths.
 # Checked against tml-renderers 0.5.0 Inkling2(), which refuses the integers
-# over 64 bits these cases hold (checked with 64-bit stand-ins); Gufo, like the
+# over 64 bits these cases hold (checked with 64-bit stand-ins); Bainova, like the
 # template, keeps them.
 TML_SPELLED = {
     "tool_floats": "<|message_system|>tool_declare<|content_xml|>[{\"description\":\"d\",\"name\":\"f\",\"parameters\":{\"properties\":{\"x\":{\"default\":1.0,\"maximum\":1e+21,\"minimum\":-0.5,\"multipleOf\":1e-7,\"t\":0.1,\"type\":\"number\",\"w\":123456789.12345679,\"z\":100000000000000000000}},\"type\":\"object\"},\"type\":\"function\"}]<|end_message|><|message_system|><|content_text|>Thinking effort level: 0.9<|end_message|><|message_user|><|content_text|>x<|end_message|>",

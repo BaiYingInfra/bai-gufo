@@ -1,9 +1,9 @@
-//! Installed extension modules (gufo-org/gufo#1075). The store lives in
-//! $GUFO_EXTENSIONS_DIR, else <user data>/gufo/extensions:
+//! Installed extension modules (bainova-org/bainova#1075). The store lives in
+//! $BAINOVA_EXTENSIONS_DIR, else <user data>/bainova/extensions:
 //!
 //!   installed.json                 state, replaced by a rename
 //!   <name>/source/                 pinned extension source
-//!   <name>/modules/<build-id><ext> module built for one gufo build identity
+//!   <name>/modules/<build-id><ext> module built for one bainova build identity
 //!
 //! store.cpp keeps `SourceDirectory` and `InstalledModulePath` as one-line
 //! mirrors of this layout for modules.cpp and catalog.cpp.
@@ -13,7 +13,7 @@ use crate::error::{Result, fail, parse};
 use crate::fields::{array, member_size, member_str, number, object, string};
 use crate::fs;
 use crate::host::Host;
-use gufo_json::Value;
+use bainova_json::Value;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -35,21 +35,21 @@ pub struct Installed {
     pub replace_builtin: bool,
 }
 
-/// A store directory: `$<variable>`, else `<user data>/gufo/<name>`.
+/// A store directory: `$<variable>`, else `<user data>/bainova/<name>`.
 pub fn data_directory(config: &Config, variable: &str, name: &str) -> Result<PathBuf> {
     if let Some(directory) = fs::env(variable) {
         return Ok(PathBuf::from(directory));
     }
     let unknown = b"cannot determine the user data directory; set ";
     match &config.user_data_directory {
-        Some(data) => Ok(data.join("gufo").join(name)),
+        Some(data) => Ok(data.join("bainova").join(name)),
         None => Err(fail(&[unknown, variable.as_bytes()])),
     }
 }
 
 /// The store directory.
 pub fn directory(config: &Config) -> Result<PathBuf> {
-    data_directory(config, "GUFO_EXTENSIONS_DIR", "extensions")
+    data_directory(config, "BAINOVA_EXTENSIONS_DIR", "extensions")
 }
 
 /// A store's installed.json, parsed; `None` when it does not exist.
@@ -68,7 +68,7 @@ pub fn read_state(store: &Path) -> Result<Option<Value>> {
 /// Writes `state`, compact and with a newline, to installed.json.tmp, then
 /// renames it over installed.json.
 pub fn write_state(store: &Path, state: &Value) -> Result<()> {
-    let text = gufo_json::dump(state, gufo_json::Numbers::AsParsed)? + "\n";
+    let text = bainova_json::dump(state, bainova_json::Numbers::AsParsed)? + "\n";
     fs::create_directories(store)?;
     let temporary = store.join("installed.json.tmp");
     if std::fs::write(&temporary, text.as_bytes()).is_err() {

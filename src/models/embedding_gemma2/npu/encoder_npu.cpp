@@ -16,15 +16,15 @@
 #include <thread>
 #include <utility>
 
-#include "gufo/ext/experimental/npu.hpp"
+#include "bainova/ext/experimental/npu.hpp"
 #include "src/models/embedding_gemma2/config.hpp"
 #include "src/models/embedding_gemma2/loader.hpp"
 #include "src/models/embedding_gemma2/npu/audio_npu.hpp"
 #include "src/models/embedding_gemma2/npu/vision_npu.hpp"
 #include "src/models/embedding_gemma2/tensor.hpp"
 
-namespace gufo::models::embedding_gemma2::npu {
-namespace host = gufo::npu::host;
+namespace bainova::models::embedding_gemma2::npu {
+namespace host = bainova::npu::host;
 
 namespace {
 
@@ -59,10 +59,10 @@ std::vector<float> ToFloat(const Tensor& t) {
 }  // namespace
 
 struct Encoder::Impl {
-  gufo::npu::Device device;
-  gufo::npu::BfpGemm gemm;
+  bainova::npu::Device device;
+  bainova::npu::BfpGemm gemm;
   // One per concurrent half batch (attention keys and values).
-  gufo::npu::BfpGemm::Scratch scratches[kParts];
+  bainova::npu::BfpGemm::Scratch scratches[kParts];
   // Per part: attention queries and scores (bf16), kept across layers and
   // requests: fresh large allocations fault in every page again (Windows
   // maps and unmaps each one).
@@ -126,11 +126,11 @@ struct Encoder::Impl {
 
   // The upload spec of rows [k0, k1)'s keys (pass 0, [key][dim]) or values
   // (pass 1, transposed: [dim][key]) of KV head h.
-  static gufo::npu::BfpGemm::Scratch::Spec KvSpec(
+  static bainova::npu::BfpGemm::Scratch::Spec KvSpec(
       const std::uint16_t* qkv, std::size_t row_w, std::size_t qw,
       std::size_t kv, std::size_t hd, std::size_t k0, std::size_t k1, int pass,
       std::size_t h) {
-    using Spec = gufo::npu::BfpGemm::Scratch::Spec;
+    using Spec = bainova::npu::BfpGemm::Scratch::Spec;
     const std::size_t n = k1 - k0;
     Spec spec = pass == 0 ? Spec{int(n), int(hd), nullptr, row_w, 1}
                           : Spec{int(hd), int(n), nullptr, 1, row_w};
@@ -144,7 +144,7 @@ struct Encoder::Impl {
   std::vector<float> ple_norm, final_norm;
   std::vector<Layer> layers;
   std::mutex mutex;
-  bool profile{std::getenv("GUFO_NPU_PROFILE") != nullptr};
+  bool profile{std::getenv("BAINOVA_NPU_PROFILE") != nullptr};
   ModelConfig text_only;  // the checkpoint's configuration
   std::string model_root;
   std::unique_ptr<VisionTower> vision;
@@ -198,9 +198,9 @@ struct Encoder::Impl {
     config = &loaded.config.text;
     text_only = loaded.config;
     model_root = model_dir;
-    device = gufo::npu::Device::Open();
-    gemm = gufo::npu::BfpGemm::Open(
-        device, gufo::npu::FindDesign("bfpgemm"),
+    device = bainova::npu::Device::Open();
+    gemm = bainova::npu::BfpGemm::Open(
+        device, bainova::npu::FindDesign("bfpgemm"),
         std::size_t(2048) << 20);  // the design's maximum: room for the towers
     for (auto& scratch : scratches)
       scratch = gemm.NewScratch(std::size_t(192) << 20);
@@ -243,7 +243,7 @@ struct Encoder::Impl {
   // scratch's earlier uploads first (not when it holds `shared_kv`, keys and
   // values already uploaded for spans of their rows).
   template<typename Visible>
-  void NpuAttention(gufo::npu::BfpGemm::Scratch& scratch,
+  void NpuAttention(bainova::npu::BfpGemm::Scratch& scratch,
                     AttentionBuffers& buffers, const std::uint16_t* qkv,
                     std::size_t row_w, std::size_t heads, std::size_t kv,
                     std::size_t hd, const std::vector<std::size_t>& starts,
@@ -297,7 +297,7 @@ struct Encoder::Impl {
     // Spans longer than one output group of keys (full attention over long
     // sequences) with the same keys share one upload.
     const std::size_t group_heads = heads / kv;
-    using Spec = gufo::npu::BfpGemm::Scratch::Spec;
+    using Spec = bainova::npu::BfpGemm::Scratch::Spec;
     std::vector<Spec> specs;
     std::vector<int*> slot;
     std::vector<std::pair<int*, int*>> alias;  // (target, source) after upload
@@ -365,7 +365,7 @@ struct Encoder::Impl {
                       qkv + (it.span->q0 + r) * row_w + it.head * hd, hd * 2);
       }
     });
-    std::vector<gufo::npu::BfpGemm::Epilogue> epilogues;
+    std::vector<bainova::npu::BfpGemm::Epilogue> epilogues;
     epilogues.reserve(items.size());
     for (Item& it : items) {
       std::uint16_t* scores = it.scores;
@@ -377,7 +377,7 @@ struct Encoder::Impl {
                       tile + std::size_t(i) * 128, std::size_t(w) * 2);
       });
     }
-    std::vector<gufo::npu::BfpGemm::Call> calls;
+    std::vector<bainova::npu::BfpGemm::Call> calls;
     for (std::size_t i = 0; i < items.size(); ++i)
       calls.push_back({items[i].span->keys[items[i].head / group_heads],
                        nullptr, int(items[i].span->q1 - items[i].span->q0),
@@ -407,7 +407,7 @@ struct Encoder::Impl {
     t = Clock::now();
     calls.clear();
     // PV tiles go straight to the bf16 context rows.
-    std::vector<gufo::npu::BfpGemm::Epilogue> pv_epilogues;
+    std::vector<bainova::npu::BfpGemm::Epilogue> pv_epilogues;
     pv_epilogues.reserve(items.size());
     for (Item& it : items) {
       const std::size_t q0 = it.span->q0 - row0, col = it.head * hd;
@@ -564,7 +564,7 @@ struct Encoder::Impl {
     std::atomic<bool> stop{false};
     auto part = [&](std::size_t p) {
       try {
-        const gufo::npu::host::SharePool share(unsigned(p), unsigned(parts));
+        const bainova::npu::host::SharePool share(unsigned(p), unsigned(parts));
         const auto tp = Clock::now();
         RunPart(wk, cuts[p], cuts[p + 1], int(p), coupled ? &sync : nullptr,
                 cancelled, stop);
@@ -693,7 +693,7 @@ struct Encoder::Impl {
       }
     });
     SpliceMedia(wk, r0, r1, state);
-    using Epilogue = gufo::npu::BfpGemm::Epilogue;
+    using Epilogue = bainova::npu::BfpGemm::Epilogue;
     // Output tiles copied into bf16 rows of width out_w.
     auto copy_to = [](std::uint16_t* out, std::size_t out_w) {
       return Epilogue(
@@ -717,7 +717,7 @@ struct Encoder::Impl {
     };
     {
       const Epilogue to_ple = copy_to(ple, layers_n * per_layer);
-      gemm.Run(gufo::npu::BfpGemm::Call{ple_model, state, int(rows), nullptr,
+      gemm.Run(bainova::npu::BfpGemm::Call{ple_model, state, int(rows), nullptr,
                                         nullptr, &to_ple});
     }
     // rmsnorm(x / sqrt(hidden)) = x / sqrt(mean(x^2) + eps * hidden): the
@@ -791,7 +791,7 @@ struct Encoder::Impl {
       lap(6);
       {
         const Epilogue to_qkv = copy_to(qkv16, stride);
-        gemm.Run(gufo::npu::BfpGemm::Call{w.qkv, nullptr, int(rows), nullptr,
+        gemm.Run(bainova::npu::BfpGemm::Call{w.qkv, nullptr, int(rows), nullptr,
                                           normed16, &to_qkv});
       }
       lap(0);
@@ -845,7 +845,7 @@ struct Encoder::Impl {
           SharedKv& skv = wk.shared_kv;
           skv.k0 = starts[0];
           skv.k1 = starts[1];
-          std::vector<gufo::npu::BfpGemm::Scratch::Spec> specs;
+          std::vector<bainova::npu::BfpGemm::Scratch::Spec> specs;
           for (int pass = 0; pass < 2; ++pass)
             for (std::size_t h = 0; h < kv; ++h)
               specs.push_back(KvSpec(qkv16_all, stride, qw, kv, hd, skv.k0,
@@ -913,7 +913,7 @@ struct Encoder::Impl {
       });
       lap(2);
       const Epilogue to_tmp = copy_to(tmp, hidden);
-      gemm.Run(gufo::npu::BfpGemm::Call{w.o, nullptr, int(rows), nullptr,
+      gemm.Run(bainova::npu::BfpGemm::Call{w.o, nullptr, int(rows), nullptr,
                                         context16, &to_tmp});
       lap(3);
       add_norm(tmp, w.post_attn_norm, 1.0f);
@@ -922,9 +922,9 @@ struct Encoder::Impl {
                             w.pre_ffn_norm.data(), eps);
       lap(6);
       const Epilogue ffn = gated(act16, inner, nullptr, 0);
-      gemm.Run(gufo::npu::BfpGemm::Call{w.gate_up, nullptr, int(rows), nullptr,
+      gemm.Run(bainova::npu::BfpGemm::Call{w.gate_up, nullptr, int(rows), nullptr,
                                         normed16, &ffn});
-      gemm.Run(gufo::npu::BfpGemm::Call{w.down, nullptr, int(rows), nullptr,
+      gemm.Run(bainova::npu::BfpGemm::Call{w.down, nullptr, int(rows), nullptr,
                                         act16, &to_tmp});
       lap(4);
       add_norm(tmp, w.post_ffn_norm, 1.0f);
@@ -932,9 +932,9 @@ struct Encoder::Impl {
 
       const Epilogue ple_gate =
           gated(act16, per_layer, ple + l * per_layer, layers_n * per_layer);
-      gemm.Run(gufo::npu::BfpGemm::Call{w.ple_gate, state, int(rows), nullptr,
+      gemm.Run(bainova::npu::BfpGemm::Call{w.ple_gate, state, int(rows), nullptr,
                                         nullptr, &ple_gate});
-      gemm.Run(gufo::npu::BfpGemm::Call{w.ple_proj, nullptr, int(rows), nullptr,
+      gemm.Run(bainova::npu::BfpGemm::Call{w.ple_proj, nullptr, int(rows), nullptr,
                                         act16, &to_tmp});
       lap(5);
       add_norm(tmp, w.ple_norm, w.scalar);
@@ -1018,4 +1018,4 @@ bool Encoder::EmbedMultimodal(const std::vector<EncoderSequence>& sequences,
   return true;
 }
 
-}  // namespace gufo::models::embedding_gemma2::npu
+}  // namespace bainova::models::embedding_gemma2::npu

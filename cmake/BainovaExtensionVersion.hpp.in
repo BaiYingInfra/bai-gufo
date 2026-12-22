@@ -1,0 +1,11 @@
+#pragma once
+
+#include <string_view>
+
+namespace bainova::ext {
+// Generated from api-series.json and permanent change records. Do not edit.
+inline constexpr unsigned kApiMajor = @BAINOVA_EXTENSION_API_major@;
+inline constexpr unsigned kApiMinor = @BAINOVA_EXTENSION_API_minor@;
+inline constexpr unsigned kApiRevision = @BAINOVA_EXTENSION_API_revision@;
+inline constexpr std::string_view kApiVersion = "@BAINOVA_EXTENSION_API_VERSION@";
+}  // namespace bainova::ext

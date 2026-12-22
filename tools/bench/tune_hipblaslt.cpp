@@ -216,18 +216,18 @@ int Run(std::span<const char* const> arguments) {
   HIP_CHECK(hipGetDevice(&device));
   hipDeviceProp_t properties{};
   HIP_CHECK(hipGetDeviceProperties(&properties, device));
-  if (!gufo::hip::IsRdna35(properties.gcnArchName)) {
+  if (!bainova::hip::IsRdna35(properties.gcnArchName)) {
     throw std::runtime_error(
         "tune_hipblaslt requires an RDNA 3.5 GPU (gfx1151 or gfx1150)");
   }
 
   HipStream stream;
-  gufo::hip::HipblasLtGemm gemm({
+  bainova::hip::HipblasLtGemm gemm({
       .plan_database_path = {},
       .tuning_workspace_bytes = options.workspace_bytes,
       .ignore_environment = true,
   });
-  const gufo::hip::HipblasLtTuningOptions tuning_options{
+  const bainova::hip::HipblasLtTuningOptions tuning_options{
       .warmup = options.warmup,
       .repetitions = options.repetitions,
       .max_algorithms = options.max_algorithms,
@@ -242,7 +242,7 @@ int Run(std::span<const char* const> arguments) {
           CheckedBytes(batch_size, shape.k, sizeof(std::uint16_t)));
       DeviceBuffer output(CheckedBytes(batch_size, shape.m, sizeof(float)));
 
-      gufo::hip::HipblasLtTuningResult result;
+      bainova::hip::HipblasLtTuningResult result;
       if (!gemm.TuneBf16(weights.Get(), input.Get(),
                          static_cast<float*>(output.Get()), batch_size, shape.m,
                          shape.k, tuning_options, &result, stream.Get())) {
@@ -271,7 +271,7 @@ int Run(std::span<const char* const> arguments) {
   }
   std::cout << "saved " << tuned_shapes << " plans to " << options.output_path
             << '\n';
-  std::cout << "runtime: GUFO_HIPBLASLT_PLAN_CACHE=" << options.output_path
+  std::cout << "runtime: BAINOVA_HIPBLASLT_PLAN_CACHE=" << options.output_path
             << '\n';
   return 0;
 }

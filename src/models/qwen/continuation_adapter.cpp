@@ -5,13 +5,13 @@
 #include <atomic>
 #include <cstring>
 #include <functional>
-#include <gufo/ext/snapshot_copy.hpp>
+#include <bainova/ext/snapshot_copy.hpp>
 #include <mutex>
 #include <optional>
 #include <stdexcept>
 #include <utility>
 
-namespace gufo::models::qwen {
+namespace bainova::models::qwen {
 namespace {
 using cache::Rows;
 using cache::TransferResult;
@@ -1094,4 +1094,4 @@ bool ContinuationAdapter::Invalidate(cache::Slot& slot) noexcept {
     return false;
   }
 }
-}  // namespace gufo::models::qwen
+}  // namespace bainova::models::qwen

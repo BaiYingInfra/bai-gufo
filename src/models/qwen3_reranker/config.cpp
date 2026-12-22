@@ -2,10 +2,10 @@
 
 #include <exception>
 #include <fstream>
-#include <gufo/ext/json.hpp>
+#include <bainova/ext/json.hpp>
 #include <sstream>
 
-namespace gufo::models::qwen3_reranker {
+namespace bainova::models::qwen3_reranker {
 namespace {
 
 bool ReadFile(const std::string& path, std::string* out) {
@@ -63,4 +63,4 @@ bool SupportedShape(const ModelConfig& c, std::string* why) {
   return ok;
 }
 
-}  // namespace gufo::models::qwen3_reranker
+}  // namespace bainova::models::qwen3_reranker

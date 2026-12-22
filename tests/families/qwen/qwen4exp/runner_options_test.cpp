@@ -3,7 +3,7 @@
 
 #include "src/families/qwen/qwen4exp_engine/runner.hpp"
 
-namespace qfn = gufo::models::qwen4exp;
+namespace qfn = bainova::models::qwen4exp;
 
 static_assert(qfn::DecodeConcurrencyForSessions(0) == 1);
 static_assert(qfn::DecodeConcurrencyForSessions(1) == 1);

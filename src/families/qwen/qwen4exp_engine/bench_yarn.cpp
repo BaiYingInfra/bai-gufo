@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <limits>
 
-namespace gufo::models::qwen4exp {
+namespace bainova::models::qwen4exp {
 
 std::size_t Qwen4expBenchContext(const ext::TextBenchOptions& options) {
   const auto max_or_zero = [](const std::vector<std::size_t>& values) {
@@ -32,4 +32,4 @@ bool ResolveQwen4expBenchYarn(const ext::TextBenchOptions& options,
                             options.enable_yarn, scaling, error);
 }
 
-}  // namespace gufo::models::qwen4exp
+}  // namespace bainova::models::qwen4exp

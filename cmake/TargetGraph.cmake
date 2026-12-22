@@ -6,38 +6,38 @@
 # the check also catches an edge that only appears through an intermediate
 # library. Coverage is limited to fixed names and manifest-declared libraries.
 
-set(GUFO_LINK_GRAPH_PROTECTED
-  gufo_platform
-  gufo_npu
-  gufo_logging
-  gufo_hip_host
-  gufo_cache
-  gufo_cache_hip
-  gufo_core
-  gufo_ext_runtime
-  gufo_ext_core
-  gufo_ext_cache
-  gufo_ext_hip
-  gufo_qwen_family)
-set(GUFO_LINK_GRAPH_FORBIDDEN gufo_serving gufo_http)
+set(BAINOVA_LINK_GRAPH_PROTECTED
+  bainova_platform
+  bainova_npu
+  bainova_logging
+  bainova_hip_host
+  bainova_cache
+  bainova_cache_hip
+  bainova_core
+  bainova_ext_runtime
+  bainova_ext_core
+  bainova_ext_cache
+  bainova_ext_hip
+  bainova_qwen_family)
+set(BAINOVA_LINK_GRAPH_FORBIDDEN bainova_serving bainova_http)
 
 # Link items that name a system library rather than a project target. The
 # platform leaf's and the Rust library's own lists join it, so a new OS
 # library stays classified.
-set(GUFO_LINK_GRAPH_SYSTEM_LIBS
+set(BAINOVA_LINK_GRAPH_SYSTEM_LIBS
   dl m pthread rt atomic stdc++ gcc_s uuid
   ws2_32 iphlpapi bcrypt advapi32 delayimp)
-if (DEFINED GUFO_PLATFORM_LIBS)
-  list(APPEND GUFO_LINK_GRAPH_SYSTEM_LIBS ${GUFO_PLATFORM_LIBS})
+if (DEFINED BAINOVA_PLATFORM_LIBS)
+  list(APPEND BAINOVA_LINK_GRAPH_SYSTEM_LIBS ${BAINOVA_PLATFORM_LIBS})
 endif()
-if (DEFINED GUFO_RUST_LIBS)
-  list(APPEND GUFO_LINK_GRAPH_SYSTEM_LIBS ${GUFO_RUST_LIBS})
+if (DEFINED BAINOVA_RUST_LIBS)
+  list(APPEND BAINOVA_LINK_GRAPH_SYSTEM_LIBS ${BAINOVA_RUST_LIBS})
 endif()
-list(REMOVE_DUPLICATES GUFO_LINK_GRAPH_SYSTEM_LIBS)
+list(REMOVE_DUPLICATES BAINOVA_LINK_GRAPH_SYSTEM_LIBS)
 
 # One INTERFACE_LINK_LIBRARIES entry per line, with the generated-expression
 # wrappers CMake uses for static private edges stripped off.
-function(gufo_link_graph_entry TARGET OUT)
+function(bainova_link_graph_entry TARGET OUT)
   get_target_property(interface ${TARGET} INTERFACE_LINK_LIBRARIES)
   if(interface STREQUAL "interface-NOTFOUND" OR interface STREQUAL "")
     set(${OUT} "" PARENT_SCOPE)
@@ -54,9 +54,9 @@ function(gufo_link_graph_entry TARGET OUT)
       # `::@(<id>)` and closed by `::@`. The markers carry no dependency, while
       # the target names inside them stay ordinary list items, so skipping the
       # markers hides no edge. Verified on this tree: the groups on
-      # gufo_qwen3_tts, gufo_qwen38_flash_next and
-      # gufo_qwen_image_21 still list gufo_core, gufo_logging,
-      # gufo_qwen_kernels, gufo_qwen_control_tokens and gufo_qwen_text
+      # bainova_qwen3_tts, bainova_qwen38_flash_next and
+      # bainova_qwen_image_21 still list bainova_core, bainova_logging,
+      # bainova_qwen_kernels, bainova_qwen_control_tokens and bainova_qwen_text
       # individually, and the generated report keeps each of them.
       continue()
     endif()
@@ -71,7 +71,7 @@ function(gufo_link_graph_entry TARGET OUT)
         message(FATAL_ERROR "Link graph: unclassified interface item '${item}' on ${TARGET}")
       endif()
     elseif(IS_ABSOLUTE "${item}" OR "${item}" MATCHES "^-" OR
-           "${item}" IN_LIST GUFO_LINK_GRAPH_SYSTEM_LIBS)
+           "${item}" IN_LIST BAINOVA_LINK_GRAPH_SYSTEM_LIBS)
       # Classified linker flags, absolute library paths and system libraries
       # carry no project-target dependency. Generator expressions never qualify.
       if("${item}" MATCHES "\\$<")
@@ -84,7 +84,7 @@ function(gufo_link_graph_entry TARGET OUT)
   set(${OUT} "${entries}" PARENT_SCOPE)
 endfunction()
 
-function(gufo_link_graph_closure TARGET OUT)
+function(bainova_link_graph_closure TARGET OUT)
   set(frontier "${TARGET}")
   set(seen "")
   while(frontier)
@@ -94,7 +94,7 @@ function(gufo_link_graph_closure TARGET OUT)
       continue()
     endif()
     list(APPEND seen "${current}")
-    gufo_link_graph_entry("${current}" direct)
+    bainova_link_graph_entry("${current}" direct)
     foreach(next ${direct})
       if(NOT next IN_LIST seen)
         list(APPEND frontier "${next}")
@@ -109,14 +109,14 @@ endfunction()
 # Writes ${OUTPUT} with every protected target and its closure. Model and family
 # libraries join the protected set from their own manifests, so a new library is
 # covered without editing this file.
-function(gufo_write_link_graph OUTPUT)
-  set(protected ${GUFO_LINK_GRAPH_PROTECTED})
+function(bainova_write_link_graph OUTPUT)
+  set(protected ${BAINOVA_LINK_GRAPH_PROTECTED})
   # Same rule as tools/ci/check-target-graph.py: every declared library joins
   # the protected set, wherever its manifest lives under src/.
   file(GLOB_RECURSE manifests CONFIGURE_DEPENDS
     "${PROJECT_SOURCE_DIR}/src/*/library.json")
-  # An extension that GUFO_EXTENSIONS excludes defines none of its libraries.
-  get_property(excluded GLOBAL PROPERTY GUFO_EXCLUDED_EXTENSIONS)
+  # An extension that BAINOVA_EXTENSIONS excludes defines none of its libraries.
+  get_property(excluded GLOBAL PROPERTY BAINOVA_EXCLUDED_EXTENSIONS)
   set(unselectable "")
   foreach(manifest ${manifests})
     file(READ "${manifest}" text)
@@ -146,7 +146,7 @@ function(gufo_write_link_graph OUTPUT)
     set(hip_json false)
   endif()
   set(json "{\n  \"hip\": ${hip_json},\n  \"forbidden\": [")
-  list(JOIN GUFO_LINK_GRAPH_FORBIDDEN "\", \"" forbidden)
+  list(JOIN BAINOVA_LINK_GRAPH_FORBIDDEN "\", \"" forbidden)
   string(APPEND json "\"${forbidden}\"],\n  \"targets\": {")
   set(first TRUE)
   foreach(target ${protected})
@@ -158,7 +158,7 @@ function(gufo_write_link_graph OUTPUT)
       endif()
       continue()
     endif()
-    gufo_link_graph_closure("${target}" closure)
+    bainova_link_graph_closure("${target}" closure)
     list(JOIN closure "\", \"" joined)
     if(joined STREQUAL "")
       set(entry "")

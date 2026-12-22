@@ -1,6 +1,6 @@
 #include "src/serving/api/embeddings_api.hpp"
 
-#include <gufo/embedding_request.h>
+#include <bainova/embedding_request.h>
 
 #include <bit>
 #include <charconv>
@@ -20,7 +20,7 @@
 #include "src/formats/json/cpp/json.hpp"
 #include "src/platform/ffi/cpp/rust_callback.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 namespace {
 
 constexpr std::string_view kEmbeddingsPath = "/v1/embeddings";
@@ -111,18 +111,18 @@ void TruncateAndNormalize(std::span<const float> full, std::size_t dimensions,
   }
 }
 
-static_assert(GUFO_EMBEDDING_MAX_IMAGES == EmbeddingService::kMaxImages);
-static_assert(GUFO_EMBEDDING_MAX_AUDIO == EmbeddingService::kMaxAudio);
-static_assert(GUFO_EMBEDDING_MAX_VIDEOS == EmbeddingService::kMaxVideos);
-static_assert(GUFO_EMBEDDING_MAX_IMAGE_SOFT_TOKENS == kMaxImageSoftTokens);
+static_assert(BAINOVA_EMBEDDING_MAX_IMAGES == EmbeddingService::kMaxImages);
+static_assert(BAINOVA_EMBEDDING_MAX_AUDIO == EmbeddingService::kMaxAudio);
+static_assert(BAINOVA_EMBEDDING_MAX_VIDEOS == EmbeddingService::kMaxVideos);
+static_assert(BAINOVA_EMBEDDING_MAX_IMAGE_SOFT_TOKENS == kMaxImageSoftTokens);
 static_assert(static_cast<int>(EmbeddingPart::Type::kText) ==
-              GUFO_EMBEDDING_PART_TEXT);
+              BAINOVA_EMBEDDING_PART_TEXT);
 static_assert(static_cast<int>(EmbeddingPart::Type::kImage) ==
-              GUFO_EMBEDDING_PART_IMAGE);
+              BAINOVA_EMBEDDING_PART_IMAGE);
 static_assert(static_cast<int>(EmbeddingPart::Type::kAudio) ==
-              GUFO_EMBEDDING_PART_AUDIO);
+              BAINOVA_EMBEDDING_PART_AUDIO);
 static_assert(static_cast<int>(EmbeddingPart::Type::kVideo) ==
-              GUFO_EMBEDDING_PART_VIDEO);
+              BAINOVA_EMBEDDING_PART_VIDEO);
 
 std::string Text(const std::uint8_t* data, std::size_t len) {
   return len == 0 ? std::string()
@@ -141,7 +141,7 @@ struct Decoder {
   core::ffi::CallbackFailure failure;
 };
 
-constexpr GufoEmbeddingHost kHost{
+constexpr BainovaEmbeddingHost kHost{
     .serves_model = [](void* context, const std::uint8_t* name,
                        std::size_t len) noexcept -> int {
       return core::ffi::Call<Decoder>(context, -1, [&](Decoder& decoder) {
@@ -166,21 +166,21 @@ constexpr GufoEmbeddingHost kHost{
         return 0;
       });
     },
-    .part = [](void* context, GufoEmbeddingPart type, const std::uint8_t* value,
+    .part = [](void* context, BainovaEmbeddingPart type, const std::uint8_t* value,
                std::size_t len) noexcept -> int {
       return core::ffi::Call<Decoder>(context, -1, [&](Decoder& decoder) {
         if (decoder.inputs.empty())
           throw std::logic_error("embedding part outside an input");
         auto& content = decoder.inputs.back().content;
         switch (type) {
-          case GUFO_EMBEDDING_PART_TEXT:
-          case GUFO_EMBEDDING_PART_IMAGE:
-          case GUFO_EMBEDDING_PART_AUDIO:
-          case GUFO_EMBEDDING_PART_VIDEO:
+          case BAINOVA_EMBEDDING_PART_TEXT:
+          case BAINOVA_EMBEDDING_PART_IMAGE:
+          case BAINOVA_EMBEDDING_PART_AUDIO:
+          case BAINOVA_EMBEDDING_PART_VIDEO:
             content.push_back(
                 {static_cast<EmbeddingPart::Type>(type), Text(value, len)});
             return 0;
-          case GUFO_EMBEDDING_PART_JPEG_BASE64:
+          case BAINOVA_EMBEDDING_PART_JPEG_BASE64:
             content.push_back({EmbeddingPart::Type::kImage,
                                "data:image/jpeg;base64," + Text(value, len)});
             return 0;
@@ -205,7 +205,7 @@ HttpResponse Embed(const HttpRequest& request, EmbeddingService& service,
   // The Rust decoder checks the body and reports its inputs; the route and
   // the request option defaults go in, the decoded values come out.
   const EmbeddingRequestOptions defaults;
-  GufoEmbeddingOptions decoded{
+  BainovaEmbeddingOptions decoded{
       .native = native,
       .base64 = 0,
       .truncate = defaults.truncate,
@@ -220,18 +220,18 @@ HttpResponse Embed(const HttpRequest& request, EmbeddingService& service,
   Decoder decoder{
       .service = service, .inputs = {}, .rejection = {}, .failure = {}};
   const std::string& prompt_name = service.default_prompt_name();
-  const auto status = gufo_embedding_decode(
+  const auto status = bainova_embedding_decode(
       Bytes(request.body), request.body.size(), Bytes(prompt_name),
       prompt_name.size(), &decoded, &kHost, &decoder);
   decoder.failure.Rethrow();
   switch (status) {
-    case GUFO_EMBEDDING_ACCEPTED:
+    case BAINOVA_EMBEDDING_ACCEPTED:
       break;
-    case GUFO_EMBEDDING_REJECTED:
+    case BAINOVA_EMBEDDING_REJECTED:
       if (!decoder.rejection)
         throw std::logic_error("embedding decoder rejected without a response");
       return std::move(*decoder.rejection);
-    case GUFO_EMBEDDING_NO_MEMORY:
+    case BAINOVA_EMBEDDING_NO_MEMORY:
       throw std::bad_alloc();
     default:
       throw std::logic_error("embedding decoder failed");
@@ -326,8 +326,8 @@ HttpResponse Embed(const HttpRequest& request, EmbeddingService& service,
   response.body = std::move(body);
   response.headers = {
       {"Content-Type", "application/json"},
-      {"X-Gufo-Schema", std::string(kEmbeddingsApiSchema)},
-      {"X-Gufo-Embedding-Backend", service.backend_name()},
+      {"X-Bainova-Schema", std::string(kEmbeddingsApiSchema)},
+      {"X-Bainova-Embedding-Backend", service.backend_name()},
   };
   response.log_details =
       "model=" + service.model_id() +
@@ -356,4 +356,4 @@ HttpResponse HandleEmbeddingsApiRequest(const HttpRequest& request,
                "method_not_allowed");
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server

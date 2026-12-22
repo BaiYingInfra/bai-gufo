@@ -10,7 +10,7 @@
 #include "src/models/inkling2/draft_policy.hpp"
 
 namespace {
-using namespace gufo::models::inkling2;
+using namespace bainova::models::inkling2;
 
 bool DraftsOne(const DraftCalibration& cal, const DraftCosts& costs, float p) {
   return ChooseDraftWidth(&p, 1, cal, costs) == 1;

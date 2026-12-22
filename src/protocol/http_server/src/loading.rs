@@ -51,13 +51,13 @@ fn escape_json(s: &str) -> String {
     out
 }
 
-pub struct GufoLoadingResponder {
+pub struct BainovaLoadingResponder {
     state: Arc<Mutex<LoadingState>>,
     shutdown_tx: watch::Sender<bool>,
     thread: Mutex<Option<JoinHandle<()>>>,
 }
 
-impl GufoLoadingResponder {
+impl BainovaLoadingResponder {
     pub(crate) fn start(host: &str, port: i32) -> Option<Self> {
         if port <= 0 || port > 65535 {
             return None;
@@ -74,7 +74,7 @@ impl GufoLoadingResponder {
         let state_bg = Arc::clone(&state);
 
         let thread = std::thread::Builder::new()
-            .name("gufo-loading".to_string())
+            .name("bainova-loading".to_string())
             .spawn(move || {
                 let Ok(rt) = Builder::new_current_thread()
                     .enable_io()
@@ -159,7 +159,7 @@ impl GufoLoadingResponder {
     }
 }
 
-impl Drop for GufoLoadingResponder {
+impl Drop for BainovaLoadingResponder {
     fn drop(&mut self) {
         self.stop();
     }

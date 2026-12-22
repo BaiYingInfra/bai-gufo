@@ -17,7 +17,7 @@
 
 #include "src/runtime/sampling/sampling.hpp"
 
-namespace gufo::sampling::reference {
+namespace bainova::sampling::reference {
 
 using sampling::Probability;
 using sampling::SamplingConfig;
@@ -153,4 +153,4 @@ private:
   double maximum_{-std::numeric_limits<double>::infinity()};
 };
 
-}  // namespace gufo::sampling::reference
+}  // namespace bainova::sampling::reference

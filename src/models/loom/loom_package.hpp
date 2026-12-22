@@ -1,9 +1,9 @@
 // Serving a Loom package as it is published: the card's preset for this GPU,
 // and parameter files found by their origin when they are not at their card
-// path (the layout `gufo model install` writes: the loom-fun repository with
+// path (the layout `bainova model install` writes: the loom-fun repository with
 // each origin's files at their repository paths beside it).
-#ifndef GUFO_LOOM_PACKAGE_HPP_
-#define GUFO_LOOM_PACKAGE_HPP_
+#ifndef BAINOVA_LOOM_PACKAGE_HPP_
+#define BAINOVA_LOOM_PACKAGE_HPP_
 
 #include <algorithm>
 #include <array>
@@ -12,9 +12,9 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
-#include <gufo/ext/json.hpp>
-#include <gufo/ext/platform/fs.hpp>
-#include <gufo/ext/platform/os_info.hpp>
+#include <bainova/ext/json.hpp>
+#include <bainova/ext/platform/fs.hpp>
+#include <bainova/ext/platform/os_info.hpp>
 #include <iterator>
 #include <map>
 #include <optional>
@@ -25,7 +25,7 @@
 #include <utility>
 #include <vector>
 
-namespace gufo::loom {
+namespace bainova::loom {
 
 namespace package {
 
@@ -54,7 +54,7 @@ struct Gpu {
 // preset, serves gfx1151's `chat`, and `warning` says so. A card without
 // `chat` names its presets for its service instead (`vision-mtp`,
 // `vision-mtp-32k`, ...): it serves the first one the card lists that is not
-// a `chat-` preset for another GPU, warned; Gufo sets the rows and context
+// a `chat-` preset for another GPU, warned; Bainova sets the rows and context
 // itself, so those presets differ only in limits it overrides. Empty lets
 // Loom decide (one preset).
 inline std::string ChoosePreset(const json::Value& card, const Gpu& gpu,
@@ -146,7 +146,7 @@ inline void CheckSdk(const fs::path& root, std::string_view runtime) {
   throw std::runtime_error(
       "loom: this package is built for Loom SDK " + built +
       ", and this extension runs Loom SDK " + std::string(runtime) +
-      ". Install the model with `gufo model install` (it pins packages built "
+      ". Install the model with `bainova model install` (it pins packages built "
       "for " +
       std::string(runtime) +
       "), or fetch the package revision for it: loom-fun tags the last "
@@ -247,7 +247,7 @@ inline std::vector<ParameterFile> ParameterFiles(const json::Value& card,
 }
 
 // Where a parameter file is found when it is not at its card path: at its
-// origin's repository path in the package directory, where `gufo model
+// origin's repository path in the package directory, where `bainova model
 // install` puts it.
 inline std::optional<fs::path> Locate(const ParameterFile& file,
                                       const fs::path& root) {
@@ -323,14 +323,14 @@ inline platform::PlatformFile LockOwner(const fs::path& directory) {
   return file;
 }
 
-// Removes private package directories (gufo_loom_*) whose process ended
+// Removes private package directories (bainova_loom_*) whose process ended
 // without closing its model (a crash, a kill): their owner lock is free. A
 // directory of another user cannot be opened, so it is left alone.
 inline void RemoveStale(const fs::path& temp) {
   std::error_code error;
   for (const auto& entry : fs::directory_iterator(temp, error)) {
     const auto name = entry.path().filename().string();
-    if (!name.starts_with("gufo_loom_") || entry.is_symlink(error) ||
+    if (!name.starts_with("bainova_loom_") || entry.is_symlink(error) ||
         !entry.is_directory(error) ||
         !fs::exists(entry.path() / kOwnerLock, error))
       continue;
@@ -372,7 +372,7 @@ inline void Link(const fs::path& target, const fs::path& at) {
       "a folder on the model's drive (hard links)");
 }
 
-// Files given for a card group with Gufo's own options (--mmproj for
+// Files given for a card group with Bainova's own options (--mmproj for
 // "vision", the draft model for "draft"), each replacing that group's only
 // file. The option names say which one, for errors.
 struct Override {
@@ -432,7 +432,7 @@ inline Resolved Resolve(const std::string& path,
       list += "\n  " + item;
     throw std::runtime_error(
         "loom: the package's parameter files are missing:" + list +
-        "\nInstall the model with `gufo model install`, fetch the package with "
+        "\nInstall the model with `bainova model install`, fetch the package with "
         "loom-fetch, or download each origin's files into the package "
         "directory at their repository paths.");
   }
@@ -448,7 +448,7 @@ inline Resolved Resolve(const std::string& path,
     if (!platform::FillRandomBytes(random))
       break;
     std::string name =
-        "gufo_loom_" + std::to_string(platform::ProcessId()) + "_";
+        "bainova_loom_" + std::to_string(platform::ProcessId()) + "_";
     for (const auto byte : random) {
       name += kHex[byte >> 4];
       name += kHex[byte & 15];
@@ -501,6 +501,6 @@ inline Resolved Resolve(const std::string& path,
 
 }  // namespace package
 
-}  // namespace gufo::loom
+}  // namespace bainova::loom
 
-#endif  // GUFO_LOOM_PACKAGE_HPP_
+#endif  // BAINOVA_LOOM_PACKAGE_HPP_

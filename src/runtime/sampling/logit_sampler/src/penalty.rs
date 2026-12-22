@@ -1,11 +1,11 @@
 //! Repetition, frequency and presence penalties on single logits.
 
-use crate::types::{Error, GufoSamplingConfig, GufoSamplingPenalty, Result};
+use crate::types::{Error, BainovaSamplingConfig, BainovaSamplingPenalty, Result};
 
 /// The adjusted logit of a token with sparse penalty state. Every sampling
 /// path rounds through this one function.
 #[inline]
-pub fn penalize(logit: f64, config: &GufoSamplingConfig, penalty: &GufoSamplingPenalty) -> f64 {
+pub fn penalize(logit: f64, config: &BainovaSamplingConfig, penalty: &BainovaSamplingPenalty) -> f64 {
     let mut logit = logit;
     if penalty.repeated != 0 && config.repeat_penalty != 1.0 {
         let factor = f64::from(config.repeat_penalty);
@@ -21,8 +21,8 @@ pub fn penalize(logit: f64, config: &GufoSamplingConfig, penalty: &GufoSamplingP
 /// The penalized logit of `token`, found by binary search.
 #[inline]
 pub fn adjusted_logit(
-    config: &GufoSamplingConfig,
-    penalties: &[GufoSamplingPenalty],
+    config: &BainovaSamplingConfig,
+    penalties: &[BainovaSamplingPenalty],
     token: u32,
     logit: f32,
 ) -> f64 {
@@ -34,12 +34,12 @@ pub fn adjusted_logit(
 
 /// Walks sorted penalties alongside increasing vocabulary indices.
 pub struct Cursor<'a> {
-    penalties: &'a [GufoSamplingPenalty],
+    penalties: &'a [BainovaSamplingPenalty],
     next: usize,
 }
 
 impl<'a> Cursor<'a> {
-    pub fn new(penalties: &'a [GufoSamplingPenalty]) -> Self {
+    pub fn new(penalties: &'a [BainovaSamplingPenalty]) -> Self {
         Self { penalties, next: 0 }
     }
 
@@ -62,7 +62,7 @@ impl<'a> Cursor<'a> {
     /// The penalties in `[begin, end)`, without consuming them; later calls
     /// start at `begin`.
     #[inline]
-    pub fn within(&mut self, begin: usize, end: usize) -> &'a [GufoSamplingPenalty] {
+    pub fn within(&mut self, begin: usize, end: usize) -> &'a [BainovaSamplingPenalty] {
         self.advance(begin);
         let rest = &self.penalties[self.next..];
         &rest[..rest.iter().take_while(|penalty| (penalty.token as usize) < end).count()]
@@ -70,7 +70,7 @@ impl<'a> Cursor<'a> {
 
     /// The penalty of `index`, if any; indices must not decrease.
     #[inline]
-    pub fn at(&mut self, index: usize) -> Option<&'a GufoSamplingPenalty> {
+    pub fn at(&mut self, index: usize) -> Option<&'a BainovaSamplingPenalty> {
         self.advance(index);
         self.penalties.get(self.next).filter(|penalty| penalty.token as usize == index)
     }
@@ -79,7 +79,7 @@ impl<'a> Cursor<'a> {
     #[inline]
     pub fn adjust_finite(
         &mut self,
-        config: &GufoSamplingConfig,
+        config: &BainovaSamplingConfig,
         index: usize,
         logit: f32,
     ) -> Result<f64> {
@@ -100,8 +100,8 @@ pub fn finite(value: f64) -> Result<f64> {
 mod tests {
     use super::*;
 
-    fn config() -> GufoSamplingConfig {
-        GufoSamplingConfig {
+    fn config() -> BainovaSamplingConfig {
+        BainovaSamplingConfig {
             repeat_penalty: 2.0,
             frequency_penalty: 0.5,
             presence_penalty: 0.25,
@@ -111,19 +111,19 @@ mod tests {
 
     #[test]
     fn penalize_scales_by_sign_then_subtracts() {
-        let penalty = GufoSamplingPenalty { token: 3, generated_count: 2, repeated: 1 };
+        let penalty = BainovaSamplingPenalty { token: 3, generated_count: 2, repeated: 1 };
         assert_eq!(penalize(4.0, &config(), &penalty), 4.0 / 2.0 - 1.0 - 0.25);
         assert_eq!(penalize(-4.0, &config(), &penalty), -8.0 - 1.0 - 0.25);
-        let unrepeated = GufoSamplingPenalty { repeated: 0, ..penalty };
+        let unrepeated = BainovaSamplingPenalty { repeated: 0, ..penalty };
         assert_eq!(penalize(4.0, &config(), &unrepeated), 4.0 - 1.0 - 0.25);
     }
 
     #[test]
     fn cursor_matches_binary_search() {
         let penalties = [
-            GufoSamplingPenalty { token: 1, generated_count: 1, repeated: 0 },
-            GufoSamplingPenalty { token: 5, generated_count: 0, repeated: 1 },
-            GufoSamplingPenalty { token: 64, generated_count: 3, repeated: 1 },
+            BainovaSamplingPenalty { token: 1, generated_count: 1, repeated: 0 },
+            BainovaSamplingPenalty { token: 5, generated_count: 0, repeated: 1 },
+            BainovaSamplingPenalty { token: 64, generated_count: 3, repeated: 1 },
         ];
         let mut cursor = Cursor::new(&penalties);
         assert!(cursor.any_in(0, 2));

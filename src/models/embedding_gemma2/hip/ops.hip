@@ -8,7 +8,7 @@
 
 #include "ops.hpp"
 
-namespace gufo::models::embedding_gemma2::hip {
+namespace bainova::models::embedding_gemma2::hip {
 namespace {
 
 constexpr unsigned int kBlockThreads = 256;
@@ -637,6 +637,6 @@ bool LaunchMeanPoolNormalize(const float* projected,
   return true;
 }
 
-}  // namespace gufo::models::embedding_gemma2::hip
+}  // namespace bainova::models::embedding_gemma2::hip
 
 #endif  // defined(ENGINE_ENABLE_HIP)

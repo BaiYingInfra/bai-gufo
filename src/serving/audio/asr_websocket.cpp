@@ -1,4 +1,4 @@
-#include <gufo/realtime_voice.h>
+#include <bainova/realtime_voice.h>
 
 #include <cstdint>
 #include <exception>
@@ -18,11 +18,11 @@
 #include "src/serving/audio/audio_websocket.hpp"
 #include "src/serving/audio/voice_activity.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 namespace {
 
 // The socket and the ASR service behind one Rust transcription session
-// (include/gufo/realtime_voice.h), which owns all protocol state and the
+// (include/bainova/realtime_voice.h), which owns all protocol state and the
 // live streams and detectors it opens here.
 struct Host {
   WebSocket& socket;
@@ -44,27 +44,27 @@ const std::uint8_t* Data(std::string_view text) {
 }
 
 // Ends a runner call with its transcript (OK) or failure.
-GufoRealtimeCall Result(const GufoRealtimeRun* run, std::string_view text,
-                        GufoRealtimeCall result) {
+BainovaRealtimeCall Result(const BainovaRealtimeRun* run, std::string_view text,
+                        BainovaRealtimeCall result) {
   run->on_result(run->call, Data(text), text.size());
   return result;
 }
 
 // A runner call: text goes to Rust, a std::exception is THREW with what().
 template<class F>
-GufoRealtimeCall Run(void* context, const GufoRealtimeRun* run,
+BainovaRealtimeCall Run(void* context, const BainovaRealtimeRun* run,
                      F&& call) noexcept {
-  return Of(context).failure.Guard(GUFO_REALTIME_CALL_THREW, [&] {
+  return Of(context).failure.Guard(BAINOVA_REALTIME_CALL_THREW, [&] {
     try {
       std::string failure;
       const auto text = [run](std::string_view piece) {
         return run->on_text(run->call, Data(piece), piece.size());
       };
       const auto transcript = call(Of(context), text, &failure);
-      return transcript ? Result(run, *transcript, GUFO_REALTIME_CALL_OK)
-                        : Result(run, failure, GUFO_REALTIME_CALL_FAILED);
+      return transcript ? Result(run, *transcript, BAINOVA_REALTIME_CALL_OK)
+                        : Result(run, failure, BAINOVA_REALTIME_CALL_FAILED);
     } catch (const std::exception& exception) {
-      return Result(run, exception.what(), GUFO_REALTIME_CALL_THREW);
+      return Result(run, exception.what(), BAINOVA_REALTIME_CALL_THREW);
     }
   });
 }
@@ -79,7 +79,7 @@ VoiceActivity& Vad(void* vad) {
 
 using Transcript = std::optional<std::string>;
 
-GufoRealtimeTranscriptionHost Callbacks(Host* host) {
+BainovaRealtimeTranscriptionHost Callbacks(Host* host) {
   return {
       .context = host,
       .send_text =
@@ -107,9 +107,9 @@ GufoRealtimeTranscriptionHost Callbacks(Host* host) {
           },
       .transcribe =
           [](void* c, const std::uint8_t* pcm16, std::size_t len,
-             GufoRealtimeVoiceBytes language, GufoRealtimeVoiceBytes prompt,
+             BainovaRealtimeVoiceBytes language, BainovaRealtimeVoiceBytes prompt,
              std::size_t* chunks, std::size_t* samples,
-             const GufoRealtimeRun* run) noexcept {
+             const BainovaRealtimeRun* run) noexcept {
             return Run(
                 c, run, [&](Host& host, auto text, std::string* failure) {
                   const auto pcm = ResampleMono16k(
@@ -134,8 +134,8 @@ GufoRealtimeTranscriptionHost Callbacks(Host* host) {
                 });
           },
       .live_open =
-          [](void* c, GufoRealtimeVoiceBytes language,
-             const GufoRealtimeRun* run) noexcept {
+          [](void* c, BainovaRealtimeVoiceBytes language,
+             const BainovaRealtimeRun* run) noexcept {
             void* live = nullptr;
             (void)Run(c, run, [&](Host& host, auto, std::string* failure) {
               const std::string lang(View(language.data, language.len));
@@ -154,7 +154,7 @@ GufoRealtimeTranscriptionHost Callbacks(Host* host) {
           },
       .live_push =
           [](void* c, void* live, const float* samples, std::size_t n,
-             const GufoRealtimeRun* run) noexcept {
+             const BainovaRealtimeRun* run) noexcept {
             return Run(c, run, [&](Host&, auto text, std::string* failure) {
               return Live(live).Push(std::span(samples, n), text, failure)
                          ? Transcript{""}
@@ -162,7 +162,7 @@ GufoRealtimeTranscriptionHost Callbacks(Host* host) {
             });
           },
       .live_finish =
-          [](void* c, void* live, const GufoRealtimeRun* run) noexcept {
+          [](void* c, void* live, const BainovaRealtimeRun* run) noexcept {
             return Run(c, run, [&](Host&, auto text, std::string* failure) {
               return Live(live).Finish(text, failure)
                          ? Transcript{Live(live).text()}
@@ -172,7 +172,7 @@ GufoRealtimeTranscriptionHost Callbacks(Host* host) {
       .live_free = [](void*, void* live) noexcept { delete &Live(live); },
       .vad_open =
           [](void* c, double threshold, std::int32_t silence_duration_ms,
-             const GufoRealtimeRun* run) noexcept {
+             const BainovaRealtimeRun* run) noexcept {
             void* vad = nullptr;
             (void)Run(c, run, [&](Host&, auto, std::string*) {
               vad = new VoiceActivity(
@@ -185,11 +185,11 @@ GufoRealtimeTranscriptionHost Callbacks(Host* host) {
           },
       .vad_push =
           [](void* c, void* vad, const float* samples, std::size_t n,
-             void (*on_event)(void*, const GufoRealtimeVadEvent*),
+             void (*on_event)(void*, const BainovaRealtimeVadEvent*),
              void* events) noexcept {
             return Of(c).failure.Guard(false, [&] {
               for (const auto& event : Vad(vad).Push(std::span(samples, n))) {
-                const GufoRealtimeVadEvent out{
+                const BainovaRealtimeVadEvent out{
                     .start = event.start,
                     .noise = !event.start &&
                              event.voiced_ms < VoiceActivity::kMinSpeechMs,
@@ -226,22 +226,22 @@ HttpResponse HandleAsrWebSocket(const HttpRequest& request,
         .socket = socket, .service = service, .request_id = id, .failure = {}};
     const auto callbacks = Callbacks(&host);
     const auto model_id = service.model_id();
-    const std::unique_ptr<GufoRealtimeTranscription,
-                          decltype(&gufo_realtime_transcription_free)>
-        session(gufo_realtime_transcription_new(
+    const std::unique_ptr<BainovaRealtimeTranscription,
+                          decltype(&bainova_realtime_transcription_free)>
+        session(bainova_realtime_transcription_new(
                     Data(id), id.size(), Data(model_id), model_id.size(),
                     service.supports_live(), &callbacks),
-                &gufo_realtime_transcription_free);
-    auto status = session ? gufo_realtime_transcription_start(session.get())
-                          : GUFO_REALTIME_VOICE_INTERNAL;
+                &bainova_realtime_transcription_free);
+    auto status = session ? bainova_realtime_transcription_start(session.get())
+                          : BAINOVA_REALTIME_VOICE_INTERNAL;
     std::string raw;
-    while (status == GUFO_REALTIME_VOICE_OK && socket.Receive(&raw))
-      status = gufo_realtime_transcription_handle(session.get(), Data(raw),
+    while (status == BAINOVA_REALTIME_VOICE_OK && socket.Receive(&raw))
+      status = bainova_realtime_transcription_handle(session.get(), Data(raw),
                                                   raw.size());
     host.failure.Rethrow();
-    if (status == GUFO_REALTIME_VOICE_INTERNAL)
+    if (status == BAINOVA_REALTIME_VOICE_INTERNAL)
       socket.Close(1011);
   });
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server

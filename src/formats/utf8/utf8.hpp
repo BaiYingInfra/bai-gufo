@@ -1,11 +1,11 @@
-#ifndef GUFO_CORE_UTF8_HPP_
-#define GUFO_CORE_UTF8_HPP_
+#ifndef BAINOVA_CORE_UTF8_HPP_
+#define BAINOVA_CORE_UTF8_HPP_
 
 #include <cstddef>
 #include <string>
 #include <string_view>
 
-namespace gufo::core {
+namespace bainova::core {
 
 // Token pieces can split a Unicode scalar or contain malformed byte fallback
 // output. JSON events must contain complete UTF-8; incomplete valid prefixes
@@ -72,6 +72,6 @@ private:
   std::string pending_;
 };
 
-}  // namespace gufo::core
+}  // namespace bainova::core
 
-#endif  // GUFO_CORE_UTF8_HPP_
+#endif  // BAINOVA_CORE_UTF8_HPP_

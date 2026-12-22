@@ -10,7 +10,7 @@
 #include "src/runtime/hip/copy_engine.hpp"
 #include "src/runtime/mem/remap_barrier.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 namespace {
 void Check(hipError_t status) {
   if (status != hipSuccess)
@@ -380,4 +380,4 @@ std::unique_ptr<TransferStream> TransferPool::TryAcquire(bool on_engine) {
   return nullptr;
 }
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip

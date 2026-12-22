@@ -26,7 +26,7 @@
 #include <hip/hip_runtime.h>
 #endif
 
-namespace gufo::cli {
+namespace bainova::cli {
 
 namespace {
 
@@ -147,10 +147,10 @@ diagnostics::DiagnosticReport CollectDiagnostics(
           std::to_string(inventory.gpu.hip_device_index);
     }
 
-    if (gufo::hip::IsRdna35(inventory.gpu.architecture)) {
+    if (bainova::hip::IsRdna35(inventory.gpu.architecture)) {
       check.status = diagnostics::DiagnosticStatus::kPass;
       check.message = std::string(
-          gufo::hip::Rdna35MarketingName(inventory.gpu.architecture));
+          bainova::hip::Rdna35MarketingName(inventory.gpu.architecture));
       // Inference opens HIP device 0. When the RDNA 3.5 part is enumerable but
       // sits at another index — a discrete AMD GPU in the same machine is
       // first in ROCr order — the run would land on the wrong device.
@@ -158,14 +158,14 @@ diagnostics::DiagnosticReport CollectDiagnostics(
         // HIP enumerates devices but none is this card, so inference would
         // run on another GPU.
         check.status = diagnostics::DiagnosticStatus::kWarn;
-        check.message = std::string(gufo::hip::Rdna35MarketingName(
+        check.message = std::string(bainova::hip::Rdna35MarketingName(
                             inventory.gpu.architecture)) +
                         " is " + inventory.gpu.availability;
       } else if (inventory.gpu.hip_device_index > 0) {
         check.status = diagnostics::DiagnosticStatus::kWarn;
         check.message =
             std::string(
-                gufo::hip::Rdna35MarketingName(inventory.gpu.architecture)) +
+                bainova::hip::Rdna35MarketingName(inventory.gpu.architecture)) +
             " is HIP device " + std::to_string(inventory.gpu.hip_device_index) +
             "; inference uses device 0, run with ROCR_VISIBLE_DEVICES=" +
             std::to_string(inventory.gpu.hip_device_index);
@@ -377,12 +377,12 @@ int RunDiagnose(const DiagnoseOptions& options) {
 
 #if defined(ENGINE_ENABLE_HIP)
 static bool IsHipRequired() {
-  const char* val = std::getenv("GUFO_REQUIRE_HIP");
+  const char* val = std::getenv("BAINOVA_REQUIRE_HIP");
   if (!val) {
-    val = std::getenv("GUFO_REQUIRE_GPU");
+    val = std::getenv("BAINOVA_REQUIRE_GPU");
   }
   if (!val) {
-    val = std::getenv("GUFO_REQUIRE_GFX1151");
+    val = std::getenv("BAINOVA_REQUIRE_GFX1151");
   }
   return val && std::string_view(val) != "0" &&
          std::string_view(val) != "false";
@@ -443,4 +443,4 @@ int RunProbe() {
   return 0;
 }
 
-}  // namespace gufo::cli
+}  // namespace bainova::cli

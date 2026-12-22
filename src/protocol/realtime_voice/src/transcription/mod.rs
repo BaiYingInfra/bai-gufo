@@ -13,13 +13,13 @@ mod turns;
 use std::ffi::c_void;
 use std::ptr::NonNull;
 
-use gufo_json::{Limits, Object, Value, parse_value};
+use bainova_json::{Limits, Object, Value, parse_value};
 
 use crate::session::{
     Shared, VadSettings, check_members, format_json_error, member_str, num_i64,
     previous_item_value, push_member,
 };
-pub(crate) use ffi::GufoRealtimeVadEvent as VadEvent;
+pub(crate) use ffi::BainovaRealtimeVadEvent as VadEvent;
 
 /// A live stream or a voice activity detector of the host.
 pub(crate) type Handle = NonNull<c_void>;

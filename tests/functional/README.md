@@ -12,7 +12,7 @@ sampling from the package's logits). Devlab runs it on Linux and Windows for
 `loom-qwen3.5-2b` when `src/models/loom` changes; it has no timing arms.
 
 ```sh
-python3 tests/functional/family_smoke.py loom --binary build/release/gufo   --model <loom-fun/unsloth-Qwen3.5-2B-loom snapshot>   --checkpoint <unsloth/Qwen3.5-2B-GGUF snapshot>
+python3 tests/functional/family_smoke.py loom --binary build/release/bainova   --model <loom-fun/unsloth-Qwen3.5-2B-loom snapshot>   --checkpoint <unsloth/Qwen3.5-2B-GGUF snapshot>
 ```
 
 ## Embedding, ASR, TTS, image and rerank service checks
@@ -28,27 +28,27 @@ Build the production binary with `cmake --preset release` and
 
 ```sh
 nix develop -c python3 tests/functional/model_services.py embedding \
-  --binary build/release/gufo --model models/embeddinggemma-2 \
+  --binary build/release/bainova --model models/embeddinggemma-2 \
   --output artifacts/model-services/embedding-1
 
 nix develop -c python3 tests/functional/model_services.py asr \
-  --binary build/release/gufo --model models/audio/Qwen3-ASR-1.7B \
+  --binary build/release/bainova --model models/audio/Qwen3-ASR-1.7B \
   --output artifacts/model-services/asr-1
 
 nix develop -c python3 tests/functional/model_services.py tts \
-  --binary build/release/gufo --model models/audio/Qwen3-TTS-12Hz-1.7B-Base \
+  --binary build/release/bainova --model models/audio/Qwen3-TTS-12Hz-1.7B-Base \
   --variant base \
-  --asr-binary /path/to/pinned/gufo --asr-model models/audio/Qwen3-ASR-1.7B \
+  --asr-binary /path/to/pinned/bainova --asr-model models/audio/Qwen3-ASR-1.7B \
   --output artifacts/model-services/tts-base-1
 
 nix develop -c python3 tests/functional/model_services.py image \
-  --binary build/release/gufo --model models/Qwen-Image-2.1 \
+  --binary build/release/bainova --model models/Qwen-Image-2.1 \
   --lora voxel=models/loras/Qwen-Image-2.1-Voxel-Style-3000.safetensors \
   --lora clay=models/loras/Qwen-Image-2.1-Clay-Sculpture-Style-3000.safetensors \
   --lora-default clay:0.5 --output artifacts/model-services/image-1
 
 nix develop -c python3 tests/functional/model_services.py rerank \
-  --binary build/release/gufo --model models/Qwen3-Reranker-0.6B \
+  --binary build/release/bainova --model models/Qwen3-Reranker-0.6B \
   --output artifacts/model-services/rerank-1
 ```
 
@@ -136,10 +136,10 @@ Qwen 27B deep-history recovery uses separate, explicitly selected workloads:
 
 ```sh
 python3 tests/functional/deep_peers_qwen.py \
-  --binary /path/to/production/gufo --model /path/to/qwen27b.gguf \
+  --binary /path/to/production/bainova --model /path/to/qwen27b.gguf \
   --mode ar --source-revision BUILD_SHA --expect-component --out /tmp/qwen-deep
 python3 tests/functional/over_ram_qwen.py \
-  --binary /path/to/production/gufo --model /path/to/qwen27b.gguf \
+  --binary /path/to/production/bainova --model /path/to/qwen27b.gguf \
   --mode dflash2 --draft /path/to/dflash2.gguf \
   --source-revision BUILD_SHA --expect-component --out /tmp/qwen-over-ram
 ```
@@ -167,7 +167,7 @@ serves a short cached peer, then verifies retained work and resumed output:
 ```sh
 nix develop -c python3 tests/functional/qwen_prefill_cancel.py \
   --output /tmp/qwen-prefill-cancel -- \
-  /path/to/production/gufo serve llm --model /path/to/qwen27b.gguf \
+  /path/to/production/bainova serve llm --model /path/to/qwen27b.gguf \
   --speculative dflash2 --dflash-model /path/to/draft.gguf
 ```
 
@@ -188,7 +188,7 @@ server byte for byte, with every restore on a multiple of four:
 ```sh
 nix develop -c python3 tests/functional/cache_alignment_qwen38.py \
   --output /tmp/cache-alignment -- \
-  /path/to/production/gufo serve llm --model /path/to/flash-next.gguf
+  /path/to/production/bainova serve llm --model /path/to/flash-next.gguf
 ```
 
 Add `--mtp-model /path/to/mtp.gguf` before `--` for the MTP mode. The test owns
@@ -202,7 +202,7 @@ greedy reply must equal the same request on a fresh server without a cache:
 ```sh
 nix develop -c python3 tests/functional/cache_document_qwen38.py \
   --output /tmp/cache-document --min-cached 12288 -- \
-  /path/to/production/gufo serve llm --model /path/to/flash-next.gguf \
+  /path/to/production/bainova serve llm --model /path/to/flash-next.gguf \
   --context 65536
 ```
 
@@ -219,7 +219,7 @@ sampled verification and its complete-vocabulary fallbacks:
 ```sh
 nix develop -c python3 tests/functional/prompt_lookup.py \
   --output /tmp/prompt-lookup -- \
-  /path/to/production/gufo serve llm --model /path/to/model.gguf \
+  /path/to/production/bainova serve llm --model /path/to/model.gguf \
   --speculative mtp --mtp-model /path/to/mtp.gguf
 ```
 
@@ -272,7 +272,7 @@ the same source input when comparing revisions. These are public substitutes
 for PR #613's private cases; they do not reproduce the author's exact prompts.
 Run the existing Pi `edit` and `creation` cases for real tool execution, too.
 
-`embeddings.py` checks EmbeddingGemma 2 through the OpenAI SDK against a running `gufo serve embedding`.  It covers the fixture probes against sentence-transformers float32 vectors, input order, base64 and float encodings, Matryoshka `dimensions`, concurrent identical requests, the error shapes, `"truncate": true`, whose vector must equal that of the longest prefix that fits the token limit, and `prompt_name`, whose vector must equal that of the same prompt written by the client.  It is standalone and outside `--suite all`:
+`embeddings.py` checks EmbeddingGemma 2 through the OpenAI SDK against a running `bainova serve embedding`.  It covers the fixture probes against sentence-transformers float32 vectors, input order, base64 and float encodings, Matryoshka `dimensions`, concurrent identical requests, the error shapes, `"truncate": true`, whose vector must equal that of the longest prefix that fits the token limit, and `prompt_name`, whose vector must equal that of the same prompt written by the client.  It is standalone and outside `--suite all`:
 
 ```sh
 nix develop -c python3 tests/functional/embeddings.py \
@@ -287,7 +287,7 @@ and restore the same reply after a restart:
 ```sh
 nix develop -c python3 tests/functional/cache_startup.py \
   --output /tmp/cache-startup-mtp -- \
-  /path/to/production/gufo serve llm --model /path/to/model.gguf \
+  /path/to/production/bainova serve llm --model /path/to/model.gguf \
   --speculative mtp --mtp-model /path/to/mtp.gguf --context 8192
 ```
 
@@ -299,7 +299,7 @@ Commands, startup times, request timings, responses and logs
 remain in the output directory. This check stays outside hosted model CI.
 
 The cluster workflow uses [impact.json](impact.json) to select suites from changed
-paths. Inspect a plan locally without running Gufo:
+paths. Inspect a plan locally without running Bainova:
 
 ```sh
 python3 tests/functional/impact.py --model flash-next-q4 \
@@ -416,7 +416,7 @@ them and the environment variables that point them at its pinned weights:
 
 ```json
 {"ctest": {"labels": ["qwen3-reranker-gpu"], "rules": ["rerank"],
-           "environment": {"GUFO_QWEN3_RERANKER_MODEL": "asset"}}}
+           "environment": {"BAINOVA_QWEN3_RERANKER_MODEL": "asset"}}}
 ```
 
 `target` and `draft` name the model's target and draft files in its pinned
@@ -430,7 +430,7 @@ arguments, labels, timeout, skip code and environment from CTest. Tests that run
 an interpreter from the source tree stay with the CPU checks; any other CTest
 property is refused at build time. Fixture files named by the tests'
 compile definitions are copied beside them; tests open them through
-`tests/support/source_path.hpp` (link `gufo_test_source_path`), which maps the
+`tests/support/source_path.hpp` (link `bainova_test_source_path`), which maps the
 compiled source root to the bundle's copy. On Devlab, the model's job runs the
 labels before its suites (`devlab_run.py --ctest-bundle`), one test at a time in
 CTest order, and reports each test; a failure fails the model's correctness, and
@@ -443,11 +443,11 @@ nix build --impure --file tools/ci/linux-checked.nix --argstr labels qwen3-reran
 python3 tools/ci/linux_artifact.py pack --package result-checked \
   --revision "$(git rev-parse HEAD)" --output bundle/checked
 python3 tools/ci/ctest_bundle.py run --bundle bundle/checked --label qwen3-reranker-gpu \
-  --output reranker-results --env GUFO_QWEN3_RERANKER_MODEL=/models/Qwen3-Reranker-0.6B
+  --output reranker-results --env BAINOVA_QWEN3_RERANKER_MODEL=/models/Qwen3-Reranker-0.6B
 ```
 
 The large Linux runtime is archived separately and cached under
-`$HF_HOME/gufo/runtimes` by SHA-256. Cache hits are hash-checked and unpacked
+`$HF_HOME/bainova/runtimes` by SHA-256. Cache hits are hash-checked and unpacked
 locally; changed toolchains get a new content hash. Ordinary builds transfer
 only the two small executable packages. Windows PRs and manual dispatches use
 the same adaptive downloader and run device and per-family model smoke checks.
@@ -461,12 +461,12 @@ checkpoints. It does not need mounted models or audio. `devlab_models.py`
 downloads only selected assets and necessary drafts/projectors/evaluator weights
 from fixed Hugging Face revisions while the hosted bundle builds and downloads.
 Linux and Windows inherit the runner's Hugging Face mirror and transfer settings.
-Model files and download metadata live under `$HF_HOME/gufo/models`, keyed by
+Model files and download metadata live under `$HF_HOME/bainova/models`, keyed by
 asset and revision, outside the disposable runner workspace. Without `HF_HOME`,
 the workflows use the user's standard `.cache/huggingface` directory. Cleanup
 preserves the models; logs report existing required files and download duration.
 The authorized controller checkout contains the English voice fixture. TTS uses
-the main Gufo binary and a pinned ASR checkpoint as its intelligibility
+the main Bainova binary and a pinned ASR checkpoint as its intelligibility
 evaluator. Missing downloads or fixtures fail visibly.
 
 The plan's `shards` split the work into GPU jobs, one device each:
@@ -555,7 +555,7 @@ server must answer all three after the listener handoff:
 ```sh
 nix develop -c python3 tests/functional/startup_loading.py \
   --output /tmp/startup-loading -- \
-  /path/to/production/gufo serve llm --model /path/to/model.gguf \
+  /path/to/production/bainova serve llm --model /path/to/model.gguf \
   --cache-disk /tmp/startup-loading-disk
 ```
 
@@ -573,7 +573,7 @@ nix develop -c cmake --build --preset cpu-test --target device_loss_faults
 python3 tests/functional/device_loss.py \
   --fault-library build/cpu-test/libdevice_loss_faults.so \
   --output /tmp/device-loss-check -- \
-  /path/to/production/gufo serve llm --model /path/to/model.gguf \
+  /path/to/production/bainova serve llm --model /path/to/model.gguf \
   --sessions 2 --context 4096 --think off --speculative off
 ```
 
@@ -596,7 +596,7 @@ write without loading weights.
 nix develop -c python3 tests/functional/run.py \
   --record-baseline --output /tmp/api-baseline --sampling-preset qwen38 \
   --suite tools --suite sampling-defaults --suite batch -- \
-  /path/to/baseline/gufo serve llm --model /path/to/model.gguf \
+  /path/to/baseline/bainova serve llm --model /path/to/model.gguf \
   --mmproj /path/to/mmproj.gguf --sessions 4
 ```
 
@@ -797,7 +797,7 @@ controls and 128px image controls. It uses only the Python standard library:
 
 ```sh
 python3 tests/functional/image_history.py --output /tmp/image-history-main -- \
-  /path/to/production/gufo serve llm --model /path/to/model.gguf \
+  /path/to/production/bainova serve llm --model /path/to/model.gguf \
   --mmproj /path/to/mmproj.gguf --sessions 1 --context 32768 \
   --cache-ram-bytes 8589934592 --think off
 ```
@@ -932,7 +932,7 @@ and continues the compacted conversation. Cold controls run after every warm
 request. The seed is a genuine model reply; tool calls/results and the summary
 are deterministic client-authored fixtures. This covers compaction mechanics,
 not a real client's summary generation or retention under RAM/disk pressure.
-The [card 01 results](https://github.com/gufo-org/gufo/blob/0fb50ce436044a9687c78635e7afbc2bb65fc6f4/docs/cache-redesign/cards/01-functional-coverage.md#results)
+The [card 01 results](https://github.com/bainova-org/bainova/blob/0fb50ce436044a9687c78635e7afbc2bb65fc6f4/docs/cache-redesign/cards/01-functional-coverage.md#results)
 record all scenario families.
 
 Run `cache-transforms` with a roomy RAM budget in its own invocation. Its
@@ -963,7 +963,7 @@ nix develop -c cmake --preset cpu-test
 nix develop -c cmake --build --preset cpu-test --target cache_disk_faults
 nix develop -c python3 tests/functional/cache_lifecycle.py \
   --output /tmp/cache-lifecycle --fault-library build/cpu-test/libcache_disk_faults.so -- \
-  /path/to/production/gufo serve llm --model /path/to/model.gguf \
+  /path/to/production/bainova serve llm --model /path/to/model.gguf \
   --context 32768 --sessions 1 --think off --speculative off
 ```
 
@@ -1011,7 +1011,7 @@ expired recomputation budget and publication before that budget expires:
 ```sh
 nix develop -c python3 tests/functional/publication_wait.py \
   --output /tmp/publication-wait --fault-library build/cpu-test/libcache_disk_faults.so -- \
-  /path/to/production/gufo serve llm --model /path/to/flash-next.gguf \
+  /path/to/production/bainova serve llm --model /path/to/flash-next.gguf \
   --mtp-model /path/to/mtp.gguf --speculative mtp --sessions 1 --context 65536
 ```
 
@@ -1042,7 +1042,7 @@ alone. For example:
 nix develop -c python3 tests/functional/publication_wait.py \
   --case reclaim --output /tmp/publication-reclaim \
   --fault-library build/cpu-test/libcache_disk_faults.so -- \
-  /path/to/production/gufo serve llm --model /path/to/flash-next.gguf \
+  /path/to/production/bainova serve llm --model /path/to/flash-next.gguf \
   --mtp-model /path/to/mtp.gguf --speculative mtp --sessions 1 --context 65536
 ```
 

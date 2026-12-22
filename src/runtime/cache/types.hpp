@@ -1,10 +1,10 @@
-#ifndef GUFO_CACHE_TYPES_HPP_
-#define GUFO_CACHE_TYPES_HPP_
+#ifndef BAINOVA_CACHE_TYPES_HPP_
+#define BAINOVA_CACHE_TYPES_HPP_
 
 #include <cstddef>
 #include <cstdint>
 
-namespace gufo::cache {
+namespace bainova::cache {
 
 using Token = std::uint32_t;
 using Rows = std::uint64_t;
@@ -80,6 +80,6 @@ struct Capabilities {
   bool shared_restore{false};
 };
 
-}  // namespace gufo::cache
+}  // namespace bainova::cache
 
 #endif

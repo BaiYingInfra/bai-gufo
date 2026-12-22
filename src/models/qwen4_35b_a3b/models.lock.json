@@ -26,7 +26,7 @@
       },
       "dflash2": {
         "source": {
-          "hf": "gufo-org/Qwen4-35B-A3B-DFlash2-GGUF",
+          "hf": "bainova-org/Qwen4-35B-A3B-DFlash2-GGUF",
           "revision": "66d7eb473e4a26ce6331e7cf78a2551b439e341a"
         },
         "include": [
@@ -101,7 +101,7 @@
       },
       "dflash2": {
         "source": {
-          "hf": "gufo-org/Qwen4-35B-A3B-DFlash2-GGUF",
+          "hf": "bainova-org/Qwen4-35B-A3B-DFlash2-GGUF",
           "revision": "66d7eb473e4a26ce6331e7cf78a2551b439e341a"
         },
         "include": [

@@ -1,18 +1,18 @@
-#ifndef GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_CONTINUATION_ADAPTER_HPP_
-#define GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_CONTINUATION_ADAPTER_HPP_
+#ifndef BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_CONTINUATION_ADAPTER_HPP_
+#define BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_CONTINUATION_ADAPTER_HPP_
 
-#include <gufo/ext/adapter.hpp>
-#include <gufo/ext/transfer_pool.hpp>
+#include <bainova/ext/adapter.hpp>
+#include <bainova/ext/transfer_pool.hpp>
 
 #include "src/families/qwen/qwen4exp_engine/continuation_layout.hpp"
 #include "src/families/qwen/qwen4exp_engine/engine.hpp"
 
-namespace gufo::mem {
+namespace bainova::mem {
 class PagePark;
 class Region;
-}  // namespace gufo::mem
+}  // namespace bainova::mem
 
-namespace gufo::models::qwen4exp {
+namespace bainova::models::qwen4exp {
 
 // The caller supplies the complete artifact/tokenizer/template identity. The
 // adapter adds its state ABI, context and execution policy. Slots own public
@@ -97,14 +97,14 @@ private:
                                      bool loading) const;
   [[nodiscard]] void* RowData(State&, const ContinuationComponent&) const;
   // The demand-mapped region that holds a K/V component's rows, or null.
-  [[nodiscard]] gufo::mem::Region* KvRegion(State&,
+  [[nodiscard]] bainova::mem::Region* KvRegion(State&,
                                             const ContinuationComponent&) const;
   void CopyNativeKeys(const rocm::Session&, const ContinuationComponent&,
                       cache::Rows first, cache::Rows end, std::span<std::byte>,
-                      gufo::hip::TransferStream&) const;
+                      bainova::hip::TransferStream&) const;
   [[nodiscard]] cache::Completion Transfer(
       State&, bool load, cache::Stream&,
-      const std::function<void(gufo::hip::TransferStream&)>&);
+      const std::function<void(bainova::hip::TransferStream&)>&);
   std::shared_ptr<Model> model_;
   core::SessionMode mode_;
   std::uint32_t context_;
@@ -112,7 +112,7 @@ private:
   std::vector<cache::ComponentDescriptor> descriptors_;
   cache::Identity identity_;
   // Where the cache keeps the session pages it shares; null where it copies.
-  std::shared_ptr<gufo::mem::PagePark> park_;
+  std::shared_ptr<bainova::mem::PagePark> park_;
 };
-}  // namespace gufo::models::qwen4exp
+}  // namespace bainova::models::qwen4exp
 #endif

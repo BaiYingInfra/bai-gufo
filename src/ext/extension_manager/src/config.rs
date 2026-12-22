@@ -1,4 +1,4 @@
-//! What the command knows about the gufo running it (`GufoExtensionConfig`).
+//! What the command knows about the bainova running it (`BainovaExtensionConfig`).
 
 use std::path::PathBuf;
 

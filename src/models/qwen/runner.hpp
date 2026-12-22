@@ -3,23 +3,23 @@
 #include <memory>
 #include <string>
 
-#include "gufo/ext/text.hpp"
+#include "bainova/ext/text.hpp"
 #include "src/models/qwen/dflash_policy.hpp"
 
-namespace gufo::core {
+namespace bainova::core {
 struct ModelConfig;
 }
 
-namespace gufo::hip {
+namespace bainova::hip {
 class QwenGpuModel;
 class QwenDFlashGpuModel;
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 
-namespace gufo::speculative {
+namespace bainova::speculative {
 struct SpeculativeOptions;
-}  // namespace gufo::speculative
+}  // namespace bainova::speculative
 
-namespace gufo::models::qwen {
+namespace bainova::models::qwen {
 
 #if defined(ENGINE_ENABLE_HIP)
 /// Widest fully fitting verifier, or the widest shared fit. The claim uses the
@@ -39,4 +39,4 @@ std::shared_ptr<ext::TextModelRunner> CreateQwenTextRunner(
     std::string artifact_fingerprint, std::string draft_artifact_fingerprint);
 #endif
 
-}  // namespace gufo::models::qwen
+}  // namespace bainova::models::qwen

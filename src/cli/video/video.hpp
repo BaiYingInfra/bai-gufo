@@ -1,5 +1,5 @@
-#ifndef GUFO_CLI_VIDEO_HPP_
-#define GUFO_CLI_VIDEO_HPP_
+#ifndef BAINOVA_CLI_VIDEO_HPP_
+#define BAINOVA_CLI_VIDEO_HPP_
 
 #include <filesystem>
 #include <optional>
@@ -7,7 +7,7 @@
 
 #include "src/ext/video.hpp"
 
-namespace gufo::cli {
+namespace bainova::cli {
 
 struct VideoCliOptions {
   ext::VideoRequest request;
@@ -27,7 +27,7 @@ struct VideoOverrides {
   bool no_mux = false;
 };
 
-/// `gufo video` after its command line was read (src/cli/dispatch).
+/// `bainova video` after its command line was read (src/cli/dispatch).
 struct VideoArguments {
   VideoCliOptions options;
   VideoOverrides overrides;
@@ -44,6 +44,6 @@ struct VideoArguments {
 /// `print_usage` when the usage follows what it printed.
 [[nodiscard]] int RunVideo(VideoArguments arguments, bool* print_usage);
 
-}  // namespace gufo::cli
+}  // namespace bainova::cli
 
-#endif  // GUFO_CLI_VIDEO_HPP_
+#endif  // BAINOVA_CLI_VIDEO_HPP_

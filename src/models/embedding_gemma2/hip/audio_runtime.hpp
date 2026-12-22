@@ -1,5 +1,5 @@
-#ifndef GUFO_MODELS_EMBEDDING_GEMMA2_HIP_AUDIO_RUNTIME_HPP_
-#define GUFO_MODELS_EMBEDDING_GEMMA2_HIP_AUDIO_RUNTIME_HPP_
+#ifndef BAINOVA_MODELS_EMBEDDING_GEMMA2_HIP_AUDIO_RUNTIME_HPP_
+#define BAINOVA_MODELS_EMBEDDING_GEMMA2_HIP_AUDIO_RUNTIME_HPP_
 #include <hip/hip_runtime.h>
 
 #include <memory>
@@ -7,7 +7,7 @@
 
 #include "audio_processor.hpp"
 
-namespace gufo::models::embedding_gemma2::hip {
+namespace bainova::models::embedding_gemma2::hip {
 // Float32 audio tower with checkpoint BF16 weights widened once at load. Owned
 // by the text runtime and invoked only while its scheduler owns the device.
 class AudioRuntime {
@@ -26,5 +26,5 @@ private:
   struct Impl;
   std::unique_ptr<Impl> impl_;
 };
-}  // namespace gufo::models::embedding_gemma2::hip
+}  // namespace bainova::models::embedding_gemma2::hip
 #endif

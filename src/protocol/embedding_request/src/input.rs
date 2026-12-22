@@ -3,8 +3,8 @@
 //! whole request is accepted.
 
 use crate::error::{Outcome, bad_request};
-use crate::{GufoEmbeddingPart, Host, MAX_AUDIO, MAX_IMAGES, MAX_VIDEOS};
-use gufo_json::{Object, Value};
+use crate::{BainovaEmbeddingPart, Host, MAX_AUDIO, MAX_IMAGES, MAX_VIDEOS};
+use bainova_json::{Object, Value};
 
 /// llama.cpp's default multimodal marker in a `prompt_string`. Its server can
 /// randomize the marker and report it in /props; clients that cannot read
@@ -15,7 +15,7 @@ pub const MAX_INPUTS: usize = 2048;
 /// The accepted inputs, as parts borrowed from the body.
 #[derive(Debug, Default)]
 pub struct Draft<'a> {
-    parts: Vec<(GufoEmbeddingPart, &'a str)>,
+    parts: Vec<(BainovaEmbeddingPart, &'a str)>,
     /// Where each input's parts end in `parts`.
     ends: Vec<usize>,
     images: usize,
@@ -64,14 +64,14 @@ impl<'a> Draft<'a> {
         Ok(draft)
     }
 
-    fn part(&mut self, kind: GufoEmbeddingPart, value: &'a str) -> Outcome<()> {
+    fn part(&mut self, kind: BainovaEmbeddingPart, value: &'a str) -> Outcome<()> {
         self.parts.try_reserve(1)?;
         self.parts.push((kind, value));
         Ok(())
     }
 
     /// The parts of the input being read.
-    fn current(&self) -> &[(GufoEmbeddingPart, &'a str)] {
+    fn current(&self) -> &[(BainovaEmbeddingPart, &'a str)] {
         &self.parts[self.ends.last().copied().unwrap_or(0)..]
     }
 
@@ -81,7 +81,7 @@ impl<'a> Draft<'a> {
                 if value.is_empty() {
                     return bad_request("empty_input", "'input' must not contain empty strings");
                 }
-                self.part(GufoEmbeddingPart::Text, value)?;
+                self.part(BainovaEmbeddingPart::Text, value)?;
             }
             Value::Object(object) if native && object.get("prompt_string").is_some() => {
                 self.prompt(object)?;
@@ -128,7 +128,7 @@ impl<'a> Draft<'a> {
         let start = self.parts.len();
         for (index, segment) in prompt.split(MEDIA_MARKER).enumerate() {
             if !segment.is_empty() {
-                self.part(GufoEmbeddingPart::Text, segment)?;
+                self.part(BainovaEmbeddingPart::Text, segment)?;
             }
             let Some(file) = files.get(index) else {
                 break;
@@ -140,11 +140,11 @@ impl<'a> Draft<'a> {
             if looks_like_audio(file) {
                 count(&mut self.audio, MAX_AUDIO, "too_many_audio", "audio clips")?;
                 // The audio reader takes raw base64; the decoder checks the bytes.
-                self.part(GufoEmbeddingPart::Audio, file)?;
+                self.part(BainovaEmbeddingPart::Audio, file)?;
             } else {
                 count(&mut self.images, MAX_IMAGES, "too_many_images", "images")?;
                 // The image reader identifies PNG, JPEG and WebP by their bytes.
-                self.part(GufoEmbeddingPart::JpegBase64, file)?;
+                self.part(BainovaEmbeddingPart::JpegBase64, file)?;
             }
         }
         if self.parts.len() == start {
@@ -179,7 +179,7 @@ impl<'a> Draft<'a> {
         let pair = part.len() == 2;
         match kind {
             "text" => match part.get("text") {
-                Some(Value::String(value)) if pair => self.part(GufoEmbeddingPart::Text, value),
+                Some(Value::String(value)) if pair => self.part(BainovaEmbeddingPart::Text, value),
                 _ => invalid("text parts require a 'text' string"),
             },
             "image_url" => {
@@ -191,7 +191,7 @@ impl<'a> Draft<'a> {
                     return invalid("image parts require 'image_url': {'url': '...'}");
                 };
                 count(&mut self.images, MAX_IMAGES, "too_many_images", "images")?;
-                self.part(GufoEmbeddingPart::Image, url)
+                self.part(BainovaEmbeddingPart::Image, url)
             }
             "input_video" => {
                 let source = match part.get("input_video") {
@@ -204,7 +204,7 @@ impl<'a> Draft<'a> {
                     _ => return invalid("video parts require an 'input_video' object"),
                 };
                 count(&mut self.videos, MAX_VIDEOS, "too_many_videos", "videos")?;
-                self.part(GufoEmbeddingPart::Video, source)
+                self.part(BainovaEmbeddingPart::Video, source)
             }
             "input_audio" => {
                 // Match llama.cpp: data takes precedence; format is ignored and
@@ -219,7 +219,7 @@ impl<'a> Draft<'a> {
                     _ => return invalid("audio parts require an 'input_audio' object"),
                 };
                 count(&mut self.audio, MAX_AUDIO, "too_many_audio", "audio clips")?;
-                self.part(GufoEmbeddingPart::Audio, source)
+                self.part(BainovaEmbeddingPart::Audio, source)
             }
             _ => bad_request(
                 "unsupported_input",
@@ -240,9 +240,9 @@ impl<'a> Draft<'a> {
             if let Some((prefix, requested)) = prefix {
                 let has_text = parts
                     .iter()
-                    .any(|(kind, value)| *kind == GufoEmbeddingPart::Text && !value.is_empty());
+                    .any(|(kind, value)| *kind == BainovaEmbeddingPart::Text && !value.is_empty());
                 if *requested || has_text {
-                    host.part(GufoEmbeddingPart::Text, prefix)?;
+                    host.part(BainovaEmbeddingPart::Text, prefix)?;
                 }
             }
             for (kind, value) in parts {
@@ -274,7 +274,7 @@ fn media_source<'a>(
 
 /// Whether a base64 `multimodal_data` file looks like audio, as llama.cpp's
 /// mtmd helper decides (`is_audio_file`): WAV, MP3 (an ID3 tag or an MPEG
-/// sync word) or FLAC. Ogg, which Gufo's audio decoder also reads, is sniffed
+/// sync word) or FLAC. Ogg, which Bainova's audio decoder also reads, is sniffed
 /// too. Anything else, including undecodable base64, goes to the image reader.
 pub fn looks_like_audio(base64: &str) -> bool {
     fn digit(byte: u8) -> Option<u32> {

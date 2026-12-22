@@ -1,6 +1,6 @@
 Probe GPU availability.
 
-Usage: gufo probe
+Usage: bainova probe
 
 Options:
   -h, --help  Print help

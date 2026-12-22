@@ -1,11 +1,11 @@
-// Gufo's component cache over Loom rows: named device checkpoints, or
+// Bainova's component cache over Loom rows: named device checkpoints, or
 // portable checkpoint images when a disk tier is configured.
-#ifndef GUFO_LOOM_CACHE_HPP_
-#define GUFO_LOOM_CACHE_HPP_
+#ifndef BAINOVA_LOOM_CACHE_HPP_
+#define BAINOVA_LOOM_CACHE_HPP_
 
 #include "loom_model.hpp"
 
-namespace gufo::loom {
+namespace bainova::loom {
 
 // ---------------------------------------------------------------- cache ---
 
@@ -25,8 +25,8 @@ public:
   }
   [[nodiscard]] bool IsValid() const noexcept override { return true; }
   [[nodiscard]] std::uint32_t row() const { return row_; }
-  // Tokens Gufo counts as consumed, and the prompt token still deferred
-  // (consumed by Gufo's count, not yet by the Loom row).
+  // Tokens Bainova counts as consumed, and the prompt token still deferred
+  // (consumed by Bainova's count, not yet by the Loom row).
   std::size_t position{0};
   std::int64_t deferred{-1};
   // A restore in progress loaded its checkpoint.
@@ -53,7 +53,7 @@ private:
 };
 
 // The one component: the row endpoint, held on device by a Loom checkpoint
-// and named in Gufo's cache by {checkpoint id, deferred token}.
+// and named in Bainova's cache by {checkpoint id, deferred token}.
 inline constexpr cache::ComponentId kEndpoint{1};
 inline const cache::ComponentDescriptor kEndpointDescriptor{
     .id = kEndpoint,
@@ -73,7 +73,7 @@ inline constexpr std::size_t kImageHeaderBytes = 64;
 struct ImageHeader {
   std::uint32_t magic;
   std::uint32_t loom_position;
-  std::uint64_t position;  // Gufo's count (includes a deferred token)
+  std::uint64_t position;  // Bainova's count (includes a deferred token)
   std::int64_t deferred;
   std::uint32_t source_position;
   std::int32_t token;
@@ -81,7 +81,7 @@ struct ImageHeader {
 };
 static_assert(sizeof(ImageHeader) <= kImageHeaderBytes);
 
-// Rows are equal slices of the image's page bytes, small enough for Gufo's
+// Rows are equal slices of the image's page bytes, small enough for Bainova's
 // disk staging buffer (one token's slice of a page when it divides evenly).
 inline constexpr std::size_t kMaxImageRowBytes = std::size_t{512} << 10;
 struct ImageLayout {
@@ -131,7 +131,7 @@ struct Endpoint {
 };
 
 // Owns the bytes of one cache payload; the checkpoint they name lives as
-// long as Gufo keeps the payload.
+// long as Bainova keeps the payload.
 struct EndpointPayload {
   std::shared_ptr<LoomModel> model;
   std::array<std::byte, kMarkerBytes> bytes{};
@@ -502,6 +502,6 @@ public:
   }
 };
 
-}  // namespace gufo::loom
+}  // namespace bainova::loom
 
-#endif  // GUFO_LOOM_CACHE_HPP_
+#endif  // BAINOVA_LOOM_CACHE_HPP_

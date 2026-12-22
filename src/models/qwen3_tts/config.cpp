@@ -3,15 +3,15 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
-#include <gufo/ext/json.hpp>
+#include <bainova/ext/json.hpp>
 #include <sstream>
 #include <string>
 #include <string_view>
 
-namespace gufo::models::qwen3_tts {
+namespace bainova::models::qwen3_tts {
 namespace {
 
-namespace json = gufo::json;
+namespace json = bainova::json;
 
 const json::Value* FindPath(const json::Value& root,
                             std::initializer_list<std::string_view> path) {
@@ -360,4 +360,4 @@ bool LoadSpeechTokenizerConfigFromPath(const std::string& model_dir,
   }
 }
 
-}  // namespace gufo::models::qwen3_tts
+}  // namespace bainova::models::qwen3_tts

@@ -15,13 +15,13 @@
 
 namespace {
 
-using gufo::mem::kPageBytes;
-using gufo::mem::RegionPageBytes;
-using gufo::mem::RegionShape;
-using gufo::mem::RegionSpanBytes;
-using gufo::mem::StateBytes;
-using gufo::mem::StateDeclaration;
-using gufo::mem::StateKind;
+using bainova::mem::kPageBytes;
+using bainova::mem::RegionPageBytes;
+using bainova::mem::RegionShape;
+using bainova::mem::RegionSpanBytes;
+using bainova::mem::StateBytes;
+using bainova::mem::StateDeclaration;
+using bainova::mem::StateKind;
 
 constexpr std::size_t kMiB = std::size_t{1} << 20;
 
@@ -107,7 +107,7 @@ void TestAccountAgreesWithPages() {
   (void)state.Context(compressed, 4);
   (void)state.Whole({.row_bytes = 256, .rows = 1251});
   (void)state.Fixed(4096);
-  gufo::mem::StateAccount account(state.margin_tokens());
+  bainova::mem::StateAccount account(state.margin_tokens());
   for (const auto& b : state.buffers()) {
     if (b.kind == StateKind::kContext)
       account.AddRegion(b.shape, b.tokens_per_row, [](std::size_t) {});

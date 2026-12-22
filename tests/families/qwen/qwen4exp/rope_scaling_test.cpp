@@ -21,7 +21,7 @@
 #include "src/families/qwen/qwen4exp_model/weights.hpp"
 #include "tests/families/qwen/qwen4exp/rope_scaling_golden.hpp"
 
-namespace qfn = gufo::models::qwen4exp;
+namespace qfn = bainova::models::qwen4exp;
 
 namespace {
 

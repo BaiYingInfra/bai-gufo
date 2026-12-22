@@ -1,6 +1,6 @@
 Serve EmbeddingGemma 2 text, image and audio embeddings.
 
-Usage: gufo serve embedding [OPTIONS]
+Usage: bainova serve embedding [OPTIONS]
 
 Options:
   -h, --help  Print help

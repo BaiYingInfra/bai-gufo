@@ -1,8 +1,8 @@
 // The MiniMax H3 video job service for C++ callers. The queue, the job
-// directories and recovery run in Rust (include/gufo/video_jobs.h); this
+// directories and recovery run in Rust (include/bainova/video_jobs.h); this
 // side keeps the provider, the runner and each job's prompt.
-#ifndef GUFO_SERVER_VIDEO_JOBS_HPP_
-#define GUFO_SERVER_VIDEO_JOBS_HPP_
+#ifndef BAINOVA_SERVER_VIDEO_JOBS_HPP_
+#define BAINOVA_SERVER_VIDEO_JOBS_HPP_
 
 #include <chrono>
 #include <cstddef>
@@ -17,7 +17,7 @@
 
 #include "src/ext/video.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
 enum class VideoJobStatus : std::uint8_t {
   kQueued,
@@ -147,6 +147,6 @@ private:
   std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 
-#endif  // GUFO_SERVER_VIDEO_JOBS_HPP_
+#endif  // BAINOVA_SERVER_VIDEO_JOBS_HPP_

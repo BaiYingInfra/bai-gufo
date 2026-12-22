@@ -8,7 +8,7 @@
 #include <hip/hip_runtime.h>
 #endif
 
-namespace gufo::server {
+namespace bainova::server {
 namespace {
 
 // The driver's architecture string, such as "gfx1151:xnack-", or empty when
@@ -35,4 +35,4 @@ cache::Identity OnThisDevice(const cache::Adapter& adapter) {
   return cache::WithDeviceArch(adapter.CompatibilityIdentity(), arch);
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server

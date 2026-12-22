@@ -1,9 +1,9 @@
-#include <gufo/ext/experimental/hip_utils.hpp>
+#include <bainova/ext/experimental/hip_utils.hpp>
 
 #include "src/families/qwen/qwen4exp_engine/rocm/executor.hpp"
 #include "src/families/qwen/qwen4exp_engine/rocm/executor_internal.hpp"
 
-namespace gufo::models::qwen4exp::rocm {
+namespace bainova::models::qwen4exp::rocm {
 
 // Executor's passes: running and capturing a forward pass, rollback,
 // snapshots and the MTP verification passes.
@@ -85,7 +85,7 @@ bool Executor::Run(Session& session, std::uint64_t key, bool graph,
         return false;
       }
       const bool instantiated =
-          Check(gufo::hip::InstantiateGraph(&exec, captured),
+          Check(bainova::hip::InstantiateGraph(&exec, captured),
                 "graph instantiate", error_msg);
       (void)hipGraphDestroy(captured);
       if (!instantiated) {
@@ -1757,7 +1757,7 @@ bool Executor::RestoreSnapshot(Session& session,
   // recording them, just as they would in a fresh execution slot.
   std::erase_if(session.warmed_,
                 [&](const auto key) { return !session.graphs_.contains(key); });
-  std::unique_ptr<gufo::hip::SnapshotTransfer> fork_transfer;
+  std::unique_ptr<bainova::hip::SnapshotTransfer> fork_transfer;
   const auto upload = [&](void* device, const std::uint8_t* source,
                           std::uint64_t bytes, const char* what,
                           hipMemcpyKind kind = hipMemcpyHostToDevice) {
@@ -1993,7 +1993,7 @@ bool Executor::GreedyMtpPredictions(std::span<ArgmaxCandidate> predictions,
         reinterpret_cast<PenaltyArgmaxCandidate*>(s_.mtp_scratch_ids),
         s_.mtp_argmax, rows, vocab, stream_);
   } else {
-    gufo::hip::LaunchBatchedGPUArgmax(
+    bainova::hip::LaunchBatchedGPUArgmax(
         VerificationLogits(), s_.mtp_ids, rows, vocab,
         {reinterpret_cast<float*>(s_.mtp_scratch_ids),
          MtpCandidateWorkspaceSize(vocab)},
@@ -2479,4 +2479,4 @@ bool Executor::MtpBody(Session& session, std::uint32_t n, std::uint32_t pos,
                  draft_subset ? &session : nullptr, error_msg);
 }
 
-}  // namespace gufo::models::qwen4exp::rocm
+}  // namespace bainova::models::qwen4exp::rocm

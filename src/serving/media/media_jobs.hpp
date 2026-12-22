@@ -1,5 +1,5 @@
-#ifndef GUFO_SERVING_MEDIA_MEDIA_JOBS_HPP_
-#define GUFO_SERVING_MEDIA_MEDIA_JOBS_HPP_
+#ifndef BAINOVA_SERVING_MEDIA_MEDIA_JOBS_HPP_
+#define BAINOVA_SERVING_MEDIA_MEDIA_JOBS_HPP_
 
 // A job store that is not tied to one capability: create, status, files,
 // delete, TTL expiry and waiting, one directory per job and one worker.
@@ -19,7 +19,7 @@
 
 #include "src/formats/json/cpp/json.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
 enum class MediaJobStatus : std::uint8_t {
   kQueued,
@@ -152,6 +152,6 @@ private:
   std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 
-#endif  // GUFO_SERVING_MEDIA_MEDIA_JOBS_HPP_
+#endif  // BAINOVA_SERVING_MEDIA_MEDIA_JOBS_HPP_

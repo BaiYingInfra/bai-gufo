@@ -1,5 +1,5 @@
-#ifndef GUFO_SERVER_ASR_SERVICE_HPP_
-#define GUFO_SERVER_ASR_SERVICE_HPP_
+#ifndef BAINOVA_SERVER_ASR_SERVICE_HPP_
+#define BAINOVA_SERVER_ASR_SERVICE_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -10,10 +10,10 @@
 #include <string_view>
 #include <vector>
 
-#include "gufo/ext/asr.hpp"
+#include "bainova/ext/asr.hpp"
 #include "src/serving/audio/realtime_audio.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
 struct AsrServiceOptions {
   using Runner = std::function<bool(const ext::TranscriptionRequest&,
@@ -84,6 +84,6 @@ private:
   std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 
-#endif  // GUFO_SERVER_ASR_SERVICE_HPP_
+#endif  // BAINOVA_SERVER_ASR_SERVICE_HPP_

@@ -4,13 +4,13 @@
 mod decode;
 mod orientation;
 
-use gufo_ffi::guard_or;
+use bainova_ffi::guard_or;
 
 use decode::Error;
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
-pub enum GufoJpegStatus {
+pub enum BainovaJpegStatus {
     Ok = 0,
     Invalid = 1,
     Internal = 2,
@@ -18,22 +18,22 @@ pub enum GufoJpegStatus {
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
-pub struct GufoJpegInfo {
+pub struct BainovaJpegInfo {
     pub width: u32,
     pub height: u32,
     pub orientation: u32,
 }
 
-fn status(result: Result<(), Error>) -> GufoJpegStatus {
+fn status(result: Result<(), Error>) -> BainovaJpegStatus {
     match result {
-        Ok(()) => GufoJpegStatus::Ok,
-        Err(Error::Invalid) => GufoJpegStatus::Invalid,
-        Err(Error::Internal) => GufoJpegStatus::Internal,
+        Ok(()) => BainovaJpegStatus::Ok,
+        Err(Error::Invalid) => BainovaJpegStatus::Invalid,
+        Err(Error::Internal) => BainovaJpegStatus::Internal,
     }
 }
 
-/// Opaque to C. Holds a JPEG opened by `gufo_jpeg_open` until it is decoded.
-pub struct GufoJpegDecoder {
+/// Opaque to C. Holds a JPEG opened by `bainova_jpeg_open` until it is decoded.
+pub struct BainovaJpegDecoder {
     jpeg: Option<decode::Jpeg<'static>>,
 }
 
@@ -43,13 +43,13 @@ pub struct GufoJpegDecoder {
 /// `decoder` and `out` point to writable values.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_jpeg_open(
+pub unsafe extern "C" fn bainova_jpeg_open(
     bytes: *const u8,
     len: usize,
-    decoder: *mut *mut GufoJpegDecoder,
-    out: *mut GufoJpegInfo,
-) -> GufoJpegStatus {
-    guard_or(GufoJpegStatus::Internal, || {
+    decoder: *mut *mut BainovaJpegDecoder,
+    out: *mut BainovaJpegInfo,
+) -> BainovaJpegStatus {
+    guard_or(BainovaJpegStatus::Internal, || {
         // SAFETY: the caller upholds the contract above; `as_mut` rejects nulls.
         let (Some(decoder), Some(out)) = (unsafe { decoder.as_mut() }, unsafe { out.as_mut() })
         else {
@@ -58,39 +58,39 @@ pub unsafe extern "C" fn gufo_jpeg_open(
         *decoder = std::ptr::null_mut();
         // SAFETY: the caller keeps the bytes readable and unchanged until the
         // decoder that borrows them is closed, so `'static` never outlives them.
-        let bytes = unsafe { gufo_ffi::input(bytes, len) }?;
+        let bytes = unsafe { bainova_ffi::input(bytes, len) }?;
         Some(status(decode::open(bytes).map(|jpeg| {
             let (width, height) = jpeg.size();
-            *out = GufoJpegInfo { width, height, orientation: orientation::of(bytes) };
-            *decoder = Box::into_raw(Box::new(GufoJpegDecoder { jpeg: Some(jpeg) }));
+            *out = BainovaJpegInfo { width, height, orientation: orientation::of(bytes) };
+            *decoder = Box::into_raw(Box::new(BainovaJpegDecoder { jpeg: Some(jpeg) }));
         })))
     })
 }
 
 /// # Safety
-/// `decoder` comes from `gufo_jpeg_open` and is not closed. `rgb` points to
+/// `decoder` comes from `bainova_jpeg_open` and is not closed. `rgb` points to
 /// `rgb_len` writable bytes, or `rgb_len` is 0, and does not overlap the JPEG
 /// bytes.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_jpeg_decode_rgb8(
-    decoder: *mut GufoJpegDecoder,
+pub unsafe extern "C" fn bainova_jpeg_decode_rgb8(
+    decoder: *mut BainovaJpegDecoder,
     rgb: *mut u8,
     rgb_len: usize,
-) -> GufoJpegStatus {
-    guard_or(GufoJpegStatus::Internal, || {
+) -> BainovaJpegStatus {
+    guard_or(BainovaJpegStatus::Internal, || {
         // SAFETY: the caller upholds the contract above; `as_mut` rejects null.
         let decoder = unsafe { decoder.as_mut() }?;
         // A decoder decodes once.
         let jpeg = decoder.jpeg.take()?;
         // SAFETY: the caller supplies an exclusive writable output buffer.
-        let rgb = unsafe { gufo_ffi::output(rgb, rgb_len) }?;
+        let rgb = unsafe { bainova_ffi::output(rgb, rgb_len) }?;
         Some(status(jpeg.decode_rgb8(rgb)))
     })
 }
 
-gufo_ffi::export_free! {
+bainova_ffi::export_free! {
     /// Frees a handle; null is a no-op.
-    /// `handle` comes from `gufo_jpeg_open`.
-    gufo_jpeg_close(GufoJpegDecoder)
+    /// `handle` comes from `bainova_jpeg_open`.
+    bainova_jpeg_close(BainovaJpegDecoder)
 }

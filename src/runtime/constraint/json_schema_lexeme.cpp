@@ -1,6 +1,6 @@
 #include "src/runtime/constraint/json_schema_lexeme.hpp"
 
-#include <gufo/json_schema.h>
+#include <bainova/json_schema.h>
 
 #include <algorithm>
 #include <array>
@@ -17,7 +17,7 @@
 #include "src/runtime/constraint/json_schema_regex.hpp"
 #include "src/runtime/constraint/json_schema_regex_cache.hpp"
 
-namespace gufo::sampling {
+namespace bainova::sampling {
 namespace {
 
 class WhitespaceLexeme final : public JsonSchemaLexeme {
@@ -45,7 +45,7 @@ public:
   bool CacheTransitions() const override { return true; }
 };
 
-// The Rust compiler checks numbers exactly (include/gufo/json_schema.h): the
+// The Rust compiler checks numbers exactly (include/bainova/json_schema.h): the
 // bounds and multipleOf are decimal, never floating point, so 0.3 is a
 // multiple of 0.1.
 class NumberLexeme final : public JsonSchemaLexeme {
@@ -56,8 +56,8 @@ public:
         schema, {"minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum",
                  "multipleOf"});
     detail::JsonSchemaCall call;
-    GufoJsonSchemaNumber* number = nullptr;
-    const auto status = gufo_json_schema_number_new(
+    BainovaJsonSchemaNumber* number = nullptr;
+    const auto status = bainova_json_schema_number_new(
         keywords.data(), integer ? 1 : 0, kMaxJsonNumberDigits,
         detail::JsonSchemaCall::Reason, &call, &number);
     number_.reset(number);
@@ -69,28 +69,28 @@ public:
     const auto text = value.dump();
     detail::JsonSchemaCall call;
     std::uint8_t accepted = 0;
-    call.Check(gufo_json_schema_number_accept(
+    call.Check(bainova_json_schema_number_accept(
         number_.get(), reinterpret_cast<const std::uint8_t*>(text.data()),
         text.size(), &accepted, detail::JsonSchemaCall::Reason, &call));
     return accepted != 0;
   }
   Match Check(std::string_view bytes) const override {
     std::uint8_t found = 0;
-    if (gufo_json_schema_number_check(
+    if (bainova_json_schema_number_check(
             number_.get(), reinterpret_cast<const std::uint8_t*>(bytes.data()),
-            bytes.size(), &found) != GUFO_JSON_SCHEMA_COMPLETE)
+            bytes.size(), &found) != BAINOVA_JSON_SCHEMA_COMPLETE)
       throw std::logic_error("JSON number matcher failed");
-    return {(found & GUFO_JSON_SCHEMA_PREFIX) != 0,
-            (found & GUFO_JSON_SCHEMA_MATCH) != 0};
+    return {(found & BAINOVA_JSON_SCHEMA_PREFIX) != 0,
+            (found & BAINOVA_JSON_SCHEMA_MATCH) != 0};
   }
 
 private:
   struct Free {
-    void operator()(GufoJsonSchemaNumber* number) const {
-      gufo_json_schema_number_free(number);
+    void operator()(BainovaJsonSchemaNumber* number) const {
+      bainova_json_schema_number_free(number);
     }
   };
-  std::unique_ptr<GufoJsonSchemaNumber, Free> number_;
+  std::unique_ptr<BainovaJsonSchemaNumber, Free> number_;
 };
 
 class StringLexeme final : public JsonSchemaLexeme {
@@ -120,7 +120,7 @@ public:
     const detail::JsonSchemaKeywords<4, false> keywords(
         schema, {"minLength", "maxLength", "pattern", "format"});
     detail::JsonSchemaCall call;
-    call.Check(gufo_json_schema_string(keywords.data(), &minimum_, &maximum_,
+    call.Check(bainova_json_schema_string(keywords.data(), &minimum_, &maximum_,
                                        detail::JsonSchemaCall::Output,
                                        detail::JsonSchemaCall::Reason, &call));
     const auto& patterns = call.outputs;
@@ -691,7 +691,7 @@ json::Value JsonSchemaLexeme::IntersectMultipleOf(const json::Value& a,
                                                   const json::Value& b) {
   const detail::JsonSchemaKeywords<2> keywords({&a, &b});
   detail::JsonSchemaCall call;
-  call.Check(gufo_json_schema_multiple_of(
+  call.Check(bainova_json_schema_multiple_of(
       keywords.data(), keywords.data() + 1, detail::JsonSchemaCall::Output,
       detail::JsonSchemaCall::Reason, &call));
   const auto& common = call.outputs.at(0);
@@ -700,7 +700,7 @@ json::Value JsonSchemaLexeme::IntersectMultipleOf(const json::Value& a,
   std::uint8_t equal = 0;
   if (result.is_number() && std::isfinite(result.as_double())) {
     const auto text = result.dump();
-    call.Check(gufo_json_schema_number_equal(
+    call.Check(bainova_json_schema_number_equal(
         reinterpret_cast<const std::uint8_t*>(text.data()), text.size(),
         reinterpret_cast<const std::uint8_t*>(common.data()), common.size(),
         &equal, detail::JsonSchemaCall::Reason, &call));
@@ -715,7 +715,7 @@ json::Value JsonSchemaLexeme::IntersectMultipleOf(const json::Value& a,
 json::Value JsonSchemaLexeme::Format(std::string_view format) {
   detail::JsonSchemaCall call;
   std::uint32_t cap = UINT32_MAX;
-  call.Check(gufo_json_schema_format(
+  call.Check(bainova_json_schema_format(
       reinterpret_cast<const std::uint8_t*>(format.data()), format.size(), &cap,
       detail::JsonSchemaCall::Output, detail::JsonSchemaCall::Reason, &call));
   auto schema = json::Value::object();
@@ -728,4 +728,4 @@ std::shared_ptr<const JsonSchemaLexeme> JsonSchemaLexeme::Number(
     const json::Value& schema, bool integer) {
   return std::make_shared<NumberLexeme>(schema, integer);
 }
-}  // namespace gufo::sampling
+}  // namespace bainova::sampling

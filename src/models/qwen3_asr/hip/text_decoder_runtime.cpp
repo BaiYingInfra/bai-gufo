@@ -14,8 +14,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
-#include <gufo/ext/experimental/weight_upload.hpp>
-#include <gufo/ext/mapped_prefetch.hpp>
+#include <bainova/ext/experimental/weight_upload.hpp>
+#include <bainova/ext/mapped_prefetch.hpp>
 #include <limits>
 #include <memory>
 #include <ranges>
@@ -31,7 +31,7 @@
 #include "src/models/qwen3_asr/hip/text_ops.hpp"
 #include "src/models/qwen3_asr/loader.hpp"
 
-namespace gufo::models::qwen3_asr::hip {
+namespace bainova::models::qwen3_asr::hip {
 namespace {
 
 constexpr std::uint32_t kAudioPadToken = 151676;
@@ -179,7 +179,7 @@ private:
     const bool copied = [&] {
       std::string error;
       auto upload =
-          gufo::hip::WeightUpload::Create(model.WeightUploadRegions(), &error);
+          bainova::hip::WeightUpload::Create(model.WeightUploadRegions(), &error);
       return upload && upload->CopyMapped(host_, size_, device_, &error) &&
              upload->Finish(&error);
     }();
@@ -1665,11 +1665,11 @@ std::size_t TextDecoderHipRuntime::VocabSize() const noexcept {
   return impl_->model.config.text.vocab_size;
 }
 
-}  // namespace gufo::models::qwen3_asr::hip
+}  // namespace bainova::models::qwen3_asr::hip
 
 #else
 
-namespace gufo::models::qwen3_asr::hip {
+namespace bainova::models::qwen3_asr::hip {
 
 TextDecoderHipRuntime::~TextDecoderHipRuntime() = default;
 
@@ -1754,6 +1754,6 @@ std::size_t TextDecoderHipRuntime::VocabSize() const noexcept {
   return 0U;
 }
 
-}  // namespace gufo::models::qwen3_asr::hip
+}  // namespace bainova::models::qwen3_asr::hip
 
 #endif

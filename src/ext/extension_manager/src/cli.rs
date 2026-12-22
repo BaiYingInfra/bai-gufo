@@ -1,4 +1,4 @@
-//! The clap command lines of `gufo extension` and `gufo model`: help on
+//! The clap command lines of `bainova extension` and `bainova model`: help on
 //! standard output, usage errors on standard error with exit status 2.
 
 use crate::error::Result;
@@ -7,10 +7,10 @@ use clap::error::ErrorKind;
 use clap::{ArgMatches, Command};
 use std::ffi::OsString;
 
-/// A command with subcommands, as `gufo <name>` reads it.
+/// A command with subcommands, as `bainova <name>` reads it.
 pub(crate) fn command(name: &'static str, about: &'static str, after: &'static str) -> Command {
     Command::new(name)
-        .bin_name(format!("gufo {name}"))
+        .bin_name(format!("bainova {name}"))
         .about(about)
         .after_help(after)
         .no_binary_name(true)
@@ -41,7 +41,7 @@ pub(crate) fn matches(
     args: &[&[u8]],
 ) -> Result<std::result::Result<ArgMatches, i32>> {
     let args: Vec<OsString> = args.iter().map(|arg| os_string(arg)).collect();
-    // An option may repeat, the last one winning, as everywhere in gufo.
+    // An option may repeat, the last one winning, as everywhere in bainova.
     let command =
         command.args_override_self(true).mut_subcommands(|sub| sub.args_override_self(true));
     match command.try_get_matches_from(args) {

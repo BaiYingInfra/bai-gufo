@@ -8,7 +8,7 @@
 
 #include "src/families/qwen/kernels/ops/token.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 
 __global__ void RoPEKernel(float* __restrict__ q, float* __restrict__ k,
                            std::uint32_t num_heads, std::uint32_t num_kv_heads,
@@ -160,5 +160,5 @@ void LaunchRoPE(float* q, float* k, std::uint32_t num_heads,
       rope);
 }
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 #endif

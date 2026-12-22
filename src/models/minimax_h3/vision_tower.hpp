@@ -1,5 +1,5 @@
-#ifndef GUFO_MODELS_MINIMAX_H3_VISION_TOWER_HPP_
-#define GUFO_MODELS_MINIMAX_H3_VISION_TOWER_HPP_
+#ifndef BAINOVA_MODELS_MINIMAX_H3_VISION_TOWER_HPP_
+#define BAINOVA_MODELS_MINIMAX_H3_VISION_TOWER_HPP_
 
 // Qwen3-VL vision tower for MiniMax H3 FL2VA keyframe conditioning
 // (upstream issue #177). The tower is the `model.visual.*` stack inside the
@@ -11,7 +11,7 @@
 // src/models/qwen_image_21/hip/pipeline.cpp (EncodeVision, lines 57-136);
 // this implementation is model-private to minimax_h3 and never links
 // qwen_image_21. local://h3-fl2va-reference.md Part 4 and
-// local://gufo-h3-internals.md §3 are the authoritative feature contract.
+// local://bainova-h3-internals.md §3 are the authoritative feature contract.
 
 #include <cstdint>
 #include <string>
@@ -19,7 +19,7 @@
 
 #include "src/models/minimax_h3/runtime.hpp"
 
-namespace gufo::minimax_h3 {
+namespace bainova::minimax_h3 {
 
 // One keyframe prepared for the vision tower. `pixel_values` holds
 // grid_h * grid_w rows of 3 * temporal_patch(2) * 16 * 16 = 1536 float32
@@ -48,6 +48,6 @@ struct KeyframeVision {
                                 std::vector<std::uint16_t>* deepstack,
                                 std::string* error = nullptr);
 
-}  // namespace gufo::minimax_h3
+}  // namespace bainova::minimax_h3
 
-#endif  // GUFO_MODELS_MINIMAX_H3_VISION_TOWER_HPP_
+#endif  // BAINOVA_MODELS_MINIMAX_H3_VISION_TOWER_HPP_

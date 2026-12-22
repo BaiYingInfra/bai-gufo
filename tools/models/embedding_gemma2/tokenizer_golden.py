@@ -120,7 +120,7 @@ def cases():
         ("indent", "if x:\n    if y:\n        return 1\n"),
         ("url", "https://huggingface.co/google/embeddinggemma-300m/blob/main/README.md"),
         ("url_query", "http://example.com:8080/search?q=a+b&lang=en#top"),
-        ("email_path", "mail me at someone@example.org or see /usr/local/bin/gufo"),
+        ("email_path", "mail me at someone@example.org or see /usr/local/bin/bainova"),
         ("code_python", CODE[0]),
         ("code_cpp", CODE[1]),
         ("code_sql", CODE[2]),

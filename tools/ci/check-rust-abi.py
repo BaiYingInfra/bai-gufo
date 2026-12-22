@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check each component's C header against the Rust items that mirror it.
 
-For every Rust component header src/**/<component>/include/gufo/*.h, this compares:
+For every Rust component header src/**/<component>/include/bainova/*.h, this compares:
   - struct typedefs with their #[repr(C)] Rust struct: field names, order and
     types;
   - enum typedefs with their #[repr] Rust enum, if any: ordered (name, value)
@@ -27,8 +27,8 @@ ROOT = Path(__file__).resolve().parents[2]
 
 # (header file name, C name) -> reason. The unit test fails on stale entries.
 EXEMPT = {
-    ('metrics.h', 'GufoMetricsWriteFn'):
-        'gufo-metrics keeps it private as `WriteFn`; gufo_metrics_render compares it by signature',
+    ('metrics.h', 'BainovaMetricsWriteFn'):
+        'bainova-metrics keeps it private as `WriteFn`; bainova_metrics_render compares it by signature',
 }
 
 C_TYPES = {
@@ -183,7 +183,7 @@ def parse_header(path):
     def where(match):
         return f'{path}:{line_of(text, match.start())}'
 
-    for match in re.finditer(r'^\s*#\s*define\s+(GUFO_\w+)\s+(.+)$', text, re.M):
+    for match in re.finditer(r'^\s*#\s*define\s+(BAINOVA_\w+)\s+(.+)$', text, re.M):
         value = c_int_value(match.group(2).strip())
         if value is not None:
             header['constants'][match.group(1)] = (value, where(match))
@@ -217,7 +217,7 @@ def parse_header(path):
     for start, end in consumed:
         rest[start:end] = ' ' * (end - start)
     rest = ''.join(rest)
-    for match in re.finditer(r'([^;{}]*?)\b(gufo_\w+)\s*\(([^;]*?)\)\s*;', rest, re.S):
+    for match in re.finditer(r'([^;{}]*?)\b(bainova_\w+)\s*\(([^;]*?)\)\s*;', rest, re.S):
         header['exports'][match.group(2)] = (
             (c_parameters(match.group(3)), c_type(match.group(1))), f'{path}:{line_of(rest, match.start(2))}')
     return header
@@ -302,7 +302,7 @@ def parse_crate(crate):
             docs = re.search(r'((?:^[ \t]*(?:///[^\n]*|#\[[^\n]*\])\n)+)\Z', raw[:raw.rfind('\n', 0, match.start(2)) + 1]
                              if '\n' in raw[:match.start(2)] else '', re.M)
             if docs:
-                first = re.search(r'///\s*`(Gufo\w+)`', docs.group(1))
+                first = re.search(r'///\s*`(Bainova\w+)`', docs.group(1))
                 if first:
                     crate.mirrors[first.group(1)] = name
         for match in re.finditer(r'^(?:pub(?:\([^)]*\))?\s+)?type\s+(\w+)\s*=\s*([^;]+);', text, re.M):
@@ -505,7 +505,7 @@ def compare(root, workspace, inferred):
     errors, used = [], set()
     c_exports = {}
 
-    headers = (p for p in root.glob('src/**/include/gufo/*.h')
+    headers = (p for p in root.glob('src/**/include/bainova/*.h')
                if not p.relative_to(root).as_posix().startswith(('src/models/', 'src/families/')))
     for path in sorted(headers):
         crate = next((c for c in workspace.crates.values() if c.directory == path.parents[2]), None)
@@ -561,7 +561,7 @@ def compare(root, workspace, inferred):
                 continue
             if not definition or definition[0] != 'enum':
                 # Rust reads it as a raw integer; a const named after an
-                # enumerator's tail (GUFO_CHAT_ROLE_USER -> ROLE_USER) holds it.
+                # enumerator's tail (BAINOVA_CHAT_ROLE_USER -> ROLE_USER) holds it.
                 for enumerator, value in entries:
                     parts = enumerator.split('_')
                     tails = ('_'.join(parts[k:]) for k in range(1, len(parts)))

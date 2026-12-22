@@ -1,5 +1,5 @@
-//! `extension_run`: the whole `gufo extension` command over a C host, and
-//! the argument and status handling `model_run` shares. `gufo-cli` calls
+//! `extension_run`: the whole `bainova extension` command over a C host, and
+//! the argument and status handling `model_run` shares. `bainova-cli` calls
 //! these from Rust with the host C++ lends it.
 
 use super::host::Callbacks;
@@ -7,7 +7,7 @@ use super::types::*;
 use crate::command;
 use crate::config::Config;
 use crate::error::{Error, Result};
-use gufo_ffi::guard;
+use bainova_ffi::guard;
 
 /// The decoded configuration and host of a run, or the status that ends it.
 ///
@@ -15,15 +15,15 @@ use gufo_ffi::guard;
 /// As for `extension_run`.
 pub unsafe fn decode<'a>(
     args: &[&[u8]],
-    config: *const GufoExtensionConfig,
-    host: *const GufoExtensionHost,
-) -> std::result::Result<(Config, &'a GufoExtensionHost), GufoExtensionStatus> {
+    config: *const BainovaExtensionConfig,
+    host: *const BainovaExtensionHost,
+) -> std::result::Result<(Config, &'a BainovaExtensionHost), BainovaExtensionStatus> {
     // SAFETY: the caller passes valid values or null.
     let (Some(config), Some(table)) = (unsafe { config.as_ref() }, unsafe { host.as_ref() }) else {
-        return Err(GufoExtensionStatus::Internal);
+        return Err(BainovaExtensionStatus::Internal);
     };
     // SAFETY: the caller guarantees the configuration's byte ranges.
-    let config = unsafe { config.decode() }.ok_or(GufoExtensionStatus::Internal)?;
+    let config = unsafe { config.decode() }.ok_or(BainovaExtensionStatus::Internal)?;
     #[cfg(test)]
     if args.iter().any(|arg| *arg == b"--test-panic") {
         panic!("test panic");
@@ -38,11 +38,11 @@ pub unsafe fn decode<'a>(
 /// As for `extension_run`.
 pub unsafe fn run(
     args: &[&[u8]],
-    config: *const GufoExtensionConfig,
-    host: *const GufoExtensionHost,
+    config: *const BainovaExtensionConfig,
+    host: *const BainovaExtensionHost,
     command: fn(&mut Callbacks, &Config, &[&[u8]]) -> Result<i32>,
-) -> (GufoExtensionStatus, i32) {
-    guard((GufoExtensionStatus::Internal, 1), || {
+) -> (BainovaExtensionStatus, i32) {
+    guard((BainovaExtensionStatus::Internal, 1), || {
         // SAFETY: as the caller guarantees.
         let (config, table) = match unsafe { decode(args, config, host) } {
             Ok(decoded) => decoded,
@@ -50,16 +50,16 @@ pub unsafe fn run(
         };
         let mut callbacks = Callbacks::new(table, config.user_cache_directory.clone());
         match command(&mut callbacks, &config, args) {
-            Ok(code) => (GufoExtensionStatus::Ok, code),
-            Err(Error::Stopped) => (GufoExtensionStatus::Stopped, 1),
-            Err(Error::NoMemory) => (GufoExtensionStatus::NoMemory, 1),
+            Ok(code) => (BainovaExtensionStatus::Ok, code),
+            Err(Error::Stopped) => (BainovaExtensionStatus::Stopped, 1),
+            Err(Error::NoMemory) => (BainovaExtensionStatus::NoMemory, 1),
             // Only a failed write of `Error: …` leaves a message here.
-            Err(Error::Message(_) | Error::Internal) => (GufoExtensionStatus::Internal, 1),
+            Err(Error::Message(_) | Error::Internal) => (BainovaExtensionStatus::Internal, 1),
         }
     })
 }
 
-/// Runs `gufo extension` with `args` (after `extension`): `Ok` with the exit
+/// Runs `bainova extension` with `args` (after `extension`): `Ok` with the exit
 /// code 0, 1 or 2 after the command printed its own `Error: ...`, else the
 /// status that ended it.
 ///
@@ -69,9 +69,9 @@ pub unsafe fn run(
 /// context until this returns.
 pub unsafe fn extension_run(
     args: &[&[u8]],
-    config: *const GufoExtensionConfig,
-    host: *const GufoExtensionHost,
-) -> (GufoExtensionStatus, i32) {
+    config: *const BainovaExtensionConfig,
+    host: *const BainovaExtensionHost,
+) -> (BainovaExtensionStatus, i32) {
     // SAFETY: as the caller guarantees.
     unsafe { run(args, config, host, |h, c, a| command::run(h, c, a)) }
 }

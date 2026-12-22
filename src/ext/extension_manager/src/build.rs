@@ -34,8 +34,8 @@ pub fn build(
     let (build, name) = (target.build, target.name.as_bytes());
     fs::remove_all(build)?;
     let profile = sdk.profile();
-    let directories = [b"-DGUFO_EXTENSION_DIRS=", fs::bytes(target.source)].concat();
-    let modules = [b"-DGUFO_EXTENSION_MODULES=", name].concat();
+    let directories = [b"-DBAINOVA_EXTENSION_DIRS=", fs::bytes(target.source)].concat();
+    let modules = [b"-DBAINOVA_EXTENSION_MODULES=", name].concat();
     let make_program = [b"-DCMAKE_MAKE_PROGRAM=", &tools.make_program[..]].concat();
     let mut configure: Vec<&[u8]> = vec![
         b"-S",
@@ -53,10 +53,10 @@ pub fn build(
         configure.push(&make_program);
     }
     run(host, tools, &configure, &[b"configuring extension ", name])?;
-    let module_target = [b"gufo_ext_module_", name].concat();
+    let module_target = [b"bainova_ext_module_", name].concat();
     let arguments: &[&[u8]] = &[b"--build", fs::bytes(build), b"--target", &module_target];
     run(host, tools, arguments, &[b"building extension ", name])?;
-    let file = fs::path(&[b"gufo-ext-", name, config.module_suffix.as_bytes()].concat());
+    let file = fs::path(&[b"bainova-ext-", name, config.module_suffix.as_bytes()].concat());
     let built = build.join("extension-modules").join(file);
     if let Some(parent) = target.module.parent() {
         fs::create_directories(parent)?;

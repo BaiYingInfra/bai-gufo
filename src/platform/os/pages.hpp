@@ -1,12 +1,12 @@
-#ifndef GUFO_CORE_PLATFORM_PAGES_HPP_
-#define GUFO_CORE_PLATFORM_PAGES_HPP_
+#ifndef BAINOVA_CORE_PLATFORM_PAGES_HPP_
+#define BAINOVA_CORE_PLATFORM_PAGES_HPP_
 
 #include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <string>
 
-namespace gufo::platform {
+namespace bainova::platform {
 
 struct SharedTempMapping {
   void* data = nullptr;
@@ -96,6 +96,6 @@ void CloseDeviceFile(std::intptr_t handle) noexcept;
 /// as the device runtime left the range.
 void UnmapDeviceFileAt(void* address, std::size_t bytes) noexcept;
 
-}  // namespace gufo::platform
+}  // namespace bainova::platform
 
-#endif  // GUFO_CORE_PLATFORM_PAGES_HPP_
+#endif  // BAINOVA_CORE_PLATFORM_PAGES_HPP_

@@ -11,7 +11,7 @@
 #include "src/platform/crypto/sha256.hpp"
 #include "src/runtime/model/prompt_too_long.hpp"
 
-namespace gufo::models::qwen::vision {
+namespace bainova::models::qwen::vision {
 namespace {
 constexpr std::uint32_t kResizeFactor = kPatchSize * kMergeSize;
 constexpr std::uint32_t kMinPixels = 65536;
@@ -445,4 +445,4 @@ std::optional<Prompt> Realign(const Prompt& prompt,
   }
   return out;
 }
-}  // namespace gufo::models::qwen::vision
+}  // namespace bainova::models::qwen::vision

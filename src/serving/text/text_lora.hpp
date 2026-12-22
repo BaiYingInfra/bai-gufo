@@ -1,9 +1,9 @@
 #pragma once
 #include <mutex>
 
-#include "gufo/ext/text.hpp"
+#include "bainova/ext/text.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
 struct ResolvedLora {
   std::vector<ext::TextLoraScale> scales;
@@ -77,4 +77,4 @@ private:
   LoraSnapshot selection_;
   std::shared_ptr<const LoraCacheInputs> inputs_;
 };
-}  // namespace gufo::server
+}  // namespace bainova::server

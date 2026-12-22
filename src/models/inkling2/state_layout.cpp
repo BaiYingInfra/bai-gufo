@@ -4,15 +4,15 @@
 
 #include <algorithm>
 #include <cstring>
-#include <gufo/ext/snapshot_copy.hpp>
-#include <gufo/ext/transfer_pool.hpp>
+#include <bainova/ext/snapshot_copy.hpp>
+#include <bainova/ext/transfer_pool.hpp>
 #include <shared_mutex>
 #include <stdexcept>
 #include <string>
 
 #include "src/models/inkling2/engine.hpp"
 
-namespace gufo::models::inkling2 {
+namespace bainova::models::inkling2 {
 
 DraftShape DraftShape::Of(const Drafter* drafter) {
   DraftShape d;
@@ -363,4 +363,4 @@ void SessionStateAccess::DraftIn(Session& s, const StateMeta& m) {
   s.draft_.f_pos = static_cast<std::size_t>(m.draft_f_pos);
 }
 
-}  // namespace gufo::models::inkling2
+}  // namespace bainova::models::inkling2

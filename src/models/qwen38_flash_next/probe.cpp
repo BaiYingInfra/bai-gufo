@@ -8,7 +8,7 @@
 
 #include "src/models/qwen38_flash_next/traits.hpp"
 
-namespace gufo::models::qwen38_flash_next {
+namespace bainova::models::qwen38_flash_next {
 
 bool ProbeFlashNextGguf(const core::GgufReader& reader) {
   const auto architecture =
@@ -88,4 +88,4 @@ bool ProbeFlashNext(std::string_view model_root) {
   }
 }
 
-}  // namespace gufo::models::qwen38_flash_next
+}  // namespace bainova::models::qwen38_flash_next

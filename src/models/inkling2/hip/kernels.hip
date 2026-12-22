@@ -12,7 +12,7 @@
 
 #include "src/models/inkling2/hip/kernels.hpp"
 
-namespace gufo::models::inkling2::hip {
+namespace bainova::models::inkling2::hip {
 namespace {
 
 constexpr int kWave = 32;      // gfx11 runs wave32
@@ -943,4 +943,4 @@ void Softcap(hipStream_t s, float* x, std::int64_t n, float cap) {
   Check(hipGetLastError(), "softcap");
 }
 
-}  // namespace gufo::models::inkling2::hip
+}  // namespace bainova::models::inkling2::hip

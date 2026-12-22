@@ -1,6 +1,6 @@
 /* Device setup and resident weight upload for the V4.1 runtime: weight spans
  * are allocated once (device heap or managed memory, see
- * gufo::hip::WeightAllocator) and filled from the GGUF shard files. */
+ * bainova::hip::WeightAllocator) and filled from the GGUF shard files. */
 
 #include <hip/hip_runtime.h>
 #include <inttypes.h>
@@ -15,18 +15,18 @@
 
 #include "mmq/ds41_mmq.h"
 #include "resident_api.h"
-#include <gufo/ext/host.hpp>
-#include <gufo/ext/experimental/arch.hpp>
-#include <gufo/ext/experimental/managed_alloc.hpp>
-#include <gufo/ext/platform/os_info.hpp>
-#include <gufo/ext/experimental/weight_upload.hpp>
+#include <bainova/ext/host.hpp>
+#include <bainova/ext/experimental/arch.hpp>
+#include <bainova/ext/experimental/managed_alloc.hpp>
+#include <bainova/ext/platform/os_info.hpp>
+#include <bainova/ext/experimental/weight_upload.hpp>
 
 #define DS41_GPU_LOG_PREFIX "ds41: ROCm "
 
 namespace {
 
 struct ModelShard {
-  gufo::platform::PlatformFile file;
+  bainova::platform::PlatformFile file;
   const uint8_t* data;
   uint64_t offset;
   uint64_t size;
@@ -46,12 +46,12 @@ uint64_t g_model_registered_size;
 uint64_t g_model_resident_weight_bytes;
 /* Placement for this model load, decided once from the registered weight size
  * against the device heap. */
-std::unique_ptr<gufo::hip::WeightAllocator> g_model_weight_alloc;
+std::unique_ptr<bainova::hip::WeightAllocator> g_model_weight_alloc;
 bool g_model_has_shards;
 const void* g_model_fd_host_base;
 std::vector<ModelShard> g_model_shards;
 int g_model_cache_full;
-std::unique_ptr<gufo::hip::WeightUpload> g_model_uploader;
+std::unique_ptr<bainova::hip::WeightUpload> g_model_uploader;
 std::vector<ModelRange> g_model_ranges;
 std::vector<void*> g_model_allocations;
 std::unordered_map<uint64_t, size_t> g_model_range_by_offset;
@@ -64,7 +64,7 @@ int g_model_load_progress_tty;
 int hip_ok(hipError_t err, const char* what) {
   if (err == hipSuccess)
     return 1;
-  gufo::server::Logger::LogFormatted(gufo::server::LogLevel::kError, "ds4",
+  bainova::server::Logger::LogFormatted(bainova::server::LogLevel::kError, "ds4",
                                      "%s failed: %s", what,
                                      hipGetErrorString(err));
   return 0;
@@ -87,12 +87,12 @@ void hip_model_load_progress_note(uint64_t cached_bytes) {
   const double now = hip_wall_sec();
   if (!g_model_load_progress_started) {
     g_model_load_progress_started = 1;
-    g_model_load_progress_tty = gufo::platform::StderrIsTerminal();
+    g_model_load_progress_tty = bainova::platform::StderrIsTerminal();
     g_model_load_progress_next = (g_model_load_progress_tty ? 2ull : 16ull) *
                                  1024ull * 1024ull * 1024ull;
     g_model_load_progress_last = now;
-    gufo::server::Logger::LogFormatted(
-        gufo::server::LogLevel::kInfo, "ds4",
+    bainova::server::Logger::LogFormatted(
+        bainova::server::LogLevel::kInfo, "ds4",
         "loading model tensors into device cache");
   }
 
@@ -104,7 +104,7 @@ void hip_model_load_progress_note(uint64_t cached_bytes) {
 
   // One milestone line per step instead of an in-place carriage return: the
   // shared logger owns the line format and applies the level threshold.
-  gufo::server::Logger::LogFormatted(gufo::server::LogLevel::kInfo, "ds4",
+  bainova::server::Logger::LogFormatted(bainova::server::LogLevel::kInfo, "ds4",
                                      "loading model tensors %.2f GiB cached",
                                      (double)cached_bytes / 1073741824.0);
   g_model_load_progress_last = now;
@@ -127,7 +127,7 @@ void hip_model_load_progress_note(uint64_t cached_bytes) {
  * scratch tensors. Oversized weights therefore go wholly to managed memory,
  * leaving the heap for session state.
  *
- * gufo::hip::WeightAllocator makes the decision and allocates coarse-grain
+ * bainova::hip::WeightAllocator makes the decision and allocates coarse-grain
  * managed memory, so the GPU caches weight pages the way it caches hipMalloc
  * memory. */
 uint64_t hip_model_weight_bytes() {
@@ -135,19 +135,19 @@ uint64_t hip_model_weight_bytes() {
                                        : g_model_registered_size;
 }
 
-gufo::hip::WeightAllocator* hip_model_weight_allocator() {
+bainova::hip::WeightAllocator* hip_model_weight_allocator() {
   if (!g_model_weight_alloc) {
     g_model_weight_alloc =
-        std::make_unique<gufo::hip::WeightAllocator>(hip_model_weight_bytes());
-    if (g_model_weight_alloc->placement() == gufo::hip::Placement::kManaged) {
+        std::make_unique<bainova::hip::WeightAllocator>(hip_model_weight_bytes());
+    if (g_model_weight_alloc->placement() == bainova::hip::Placement::kManaged) {
       // A heap far below system memory usually means the GTT limit kept its
       // default of half the RAM. Managed weights are pageable system memory:
       // the kernel may swap them, and later device allocations (the DSpark
       // drafter, session scratch) find the heap too small.
       size_t free_b = 0, total_b = 0;
       (void)hipMemGetInfo(&free_b, &total_b);
-      gufo::server::Logger::LogFormatted(
-          gufo::server::LogLevel::kWarn, "ds4",
+      bainova::server::Logger::LogFormatted(
+          bainova::server::LogLevel::kWarn, "ds4",
           "weights (%.2f GiB) do not fit the GPU memory heap (%.2f GiB free "
           "of %.2f GiB) above its %.2f GiB dispatch reserve; placing them in "
           "pageable managed memory, where the kernel may swap them and later "
@@ -157,7 +157,7 @@ gufo::hip::WeightAllocator* hip_model_weight_allocator() {
           "amdgpu.gttsize=126976 on a 128 GB Strix Halo",
           (double)hip_model_weight_bytes() / 1073741824.0,
           (double)free_b / 1073741824.0, (double)total_b / 1073741824.0,
-          (double)gufo::hip::kDispatchReserve / 1073741824.0);
+          (double)bainova::hip::kDispatchReserve / 1073741824.0);
     }
   }
   return g_model_weight_alloc.get();
@@ -201,15 +201,15 @@ const char* hip_model_range_ptr_from_fd(const void* model_map, uint64_t offset,
   }
   std::string error;
   if (!g_model_uploader) {
-    std::vector<gufo::core::GgufMappedRegion> regions;
+    std::vector<bainova::core::GgufMappedRegion> regions;
     for (const ModelShard& shard : g_model_shards) {
-      regions.push_back(gufo::core::GgufMappedRegion{
+      regions.push_back(bainova::core::GgufMappedRegion{
           .data = shard.data,
           .size = static_cast<size_t>(shard.size),
           .file_descriptor = shard.file,
       });
     }
-    g_model_uploader = gufo::hip::WeightUpload::Create(regions, &error);
+    g_model_uploader = bainova::hip::WeightUpload::Create(regions, &error);
   }
   uint32_t shard = 0;
   while (shard < g_model_shards.size() &&
@@ -331,13 +331,13 @@ extern "C" int ds41_gpu_init(void) {
     /* Native MMQ runs on both RDNA 3.5 parts and sizes its grids from the
      * device's CU count; this only selects the device-info initialisation
      * and the log line. */
-    rdna35 = gufo::hip::IsRdna35(prop.gcnArchName);
-    gufo::server::Logger::LogFormatted(gufo::server::LogLevel::kInfo, "ds4",
+    rdna35 = bainova::hip::IsRdna35(prop.gcnArchName);
+    bainova::server::Logger::LogFormatted(bainova::server::LogLevel::kInfo, "ds4",
                                        "backend initialized on %s (%s)",
                                        prop.name, prop.gcnArchName);
   }
   const bool mmq_ready = rdna35 && ds41_mmq_init(dev) == 0;
-  gufo::server::Logger::LogFormatted(gufo::server::LogLevel::kInfo, "ds4",
+  bainova::server::Logger::LogFormatted(bainova::server::LogLevel::kInfo, "ds4",
                                      "native MMQ %s",
                                      mmq_ready ? "enabled" : "unavailable");
   return 1;
@@ -378,7 +378,7 @@ extern "C" const void* ds41_gpu_model_ptr(const void* model_map,
 }
 
 extern "C" int ds41_gpu_set_model_shards(
-    const gufo::platform::PlatformFile* files, const uint8_t* const* data,
+    const bainova::platform::PlatformFile* files, const uint8_t* const* data,
     const uint64_t* offsets, const uint64_t* sizes, uint32_t count) {
   if (!files || !data || !offsets || !sizes || count == 0)
     return 0;

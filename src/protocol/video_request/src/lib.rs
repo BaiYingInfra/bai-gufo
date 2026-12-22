@@ -1,8 +1,8 @@
 //! Decodes `POST /v1/videos` bodies (JSON or multipart) into the values C++
 //! builds a `VideoJobRequest` from, with the checks, check order and error
 //! messages of the C++ decoder it replaces (`CreateVideo` in src/cli/serve/
-//! video_api.cpp at Gufo 0.37). The checks that need the provider's preset
-//! stay in C++. See include/gufo/video_request.h.
+//! video_api.cpp at Bainova 0.37). The checks that need the provider's preset
+//! stay in C++. See include/bainova/video_request.h.
 #![deny(unsafe_code)]
 #![deny(clippy::undocumented_unsafe_blocks)]
 
@@ -10,13 +10,13 @@ mod body;
 mod form;
 mod options;
 
-pub use gufo_ffi::Text as GufoVideoText;
+pub use bainova_ffi::Text as BainovaVideoText;
 use std::borrow::Cow;
 use std::ffi::{c_int, c_void};
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum GufoVideoDecode {
+pub enum BainovaVideoDecode {
     Accepted = 0,
     Rejected = 1,
     NoMemory = 2,
@@ -26,22 +26,22 @@ pub enum GufoVideoDecode {
 }
 
 #[repr(C)]
-pub struct GufoVideoRequest {
-    pub content_type: GufoVideoText,
-    pub body: GufoVideoText,
+pub struct BainovaVideoRequest {
+    pub content_type: BainovaVideoText,
+    pub body: BainovaVideoText,
 }
 
-/// Borrowed; the keyframe sources are `GufoVideoKeyframe`.
+/// Borrowed; the keyframe sources are `BainovaVideoKeyframe`.
 #[repr(C)]
-pub struct GufoVideoAccepted {
-    pub model: GufoVideoText,
-    pub prompt: GufoVideoText,
-    pub size: GufoVideoText,
-    pub seconds: GufoVideoText,
-    pub preset: GufoVideoText,
-    pub output_format: GufoVideoText,
-    pub first_frame: GufoVideoText,
-    pub last_frame: GufoVideoText,
+pub struct BainovaVideoAccepted {
+    pub model: BainovaVideoText,
+    pub prompt: BainovaVideoText,
+    pub size: BainovaVideoText,
+    pub seconds: BainovaVideoText,
+    pub preset: BainovaVideoText,
+    pub output_format: BainovaVideoText,
+    pub first_frame: BainovaVideoText,
+    pub last_frame: BainovaVideoText,
     pub seed: u64,
     pub duration_frames: i32,
     pub frames: i32,
@@ -53,20 +53,20 @@ pub struct GufoVideoAccepted {
 type Bytes = *const u8;
 type NormalizeModel = unsafe extern "C" fn(*mut c_void, Bytes, usize) -> c_int;
 type Frames =
-    unsafe extern "C" fn(*mut c_void, Bytes, usize, *mut i32, *mut GufoVideoText) -> c_int;
-type Accept = unsafe extern "C" fn(*mut c_void, *const GufoVideoAccepted) -> c_int;
+    unsafe extern "C" fn(*mut c_void, Bytes, usize, *mut i32, *mut BainovaVideoText) -> c_int;
+type Accept = unsafe extern "C" fn(*mut c_void, *const BainovaVideoAccepted) -> c_int;
 type Reject = unsafe extern "C" fn(*mut c_void, i32, Bytes, usize, Bytes, usize);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GufoVideoHost {
+pub struct BainovaVideoHost {
     pub normalize_model: Option<NormalizeModel>,
     pub duration_frames: Option<Frames>,
     pub accept: Option<Accept>,
     pub reject: Option<Reject>,
 }
 
-/// As `GufoVideoDecode`.
+/// As `BainovaVideoDecode`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Failure {
     /// A status (400, or 415 for a body that is neither JSON nor a form),
@@ -101,7 +101,7 @@ pub trait Host {
     /// The frame count, or the provider's message for a 400.
     fn duration_frames(&mut self, seconds: &[u8]) -> Outcome<Result<i32, Vec<u8>>>;
     /// Takes the decoded request, borrowed from the body during the call.
-    fn accept(&mut self, accepted: &GufoVideoAccepted) -> Outcome<()>;
+    fn accept(&mut self, accepted: &BainovaVideoAccepted) -> Outcome<()>;
 }
 
 /// Decodes `body`, read as a form when `content_type` names one; on
@@ -111,7 +111,7 @@ pub fn decode(content_type: &[u8], body: &[u8], host: &mut impl Host) -> Outcome
         return body::decode(form::Fields::Form(&fields), host);
     }
     match form::json(content_type, body)? {
-        gufo_json::Value::Object(object) => body::decode(form::Fields::Json(&object), host),
+        bainova_json::Value::Object(object) => body::decode(form::Fields::Json(&object), host),
         _ => bad_request("invalid_body", "request body must be a JSON object"),
     }
 }
@@ -121,13 +121,13 @@ pub fn decode(content_type: &[u8], body: &[u8], host: &mut impl Host) -> Outcome
 #[derive(Clone, Copy)]
 struct Callbacks(NormalizeModel, Frames, Accept, *mut c_void);
 
-// SAFETY (every call below): the caller of `gufo_video_decode` allows calling
+// SAFETY (every call below): the caller of `bainova_video_decode` allows calling
 // its callbacks with the context until it returns, and each pointer passed
 // outlives the call.
 #[allow(unsafe_code)]
 impl Host for Callbacks {
     fn normalize_model(&mut self, name: &[u8]) -> Outcome<bool> {
-        let (Self(call, _, _, context), name) = (*self, GufoVideoText::new(name));
+        let (Self(call, _, _, context), name) = (*self, BainovaVideoText::new(name));
         // SAFETY: see the impl.
         match unsafe { call(context, name.data, name.len) } {
             0 => Ok(false),
@@ -137,7 +137,7 @@ impl Host for Callbacks {
     }
 
     fn duration_frames(&mut self, seconds: &[u8]) -> Outcome<Result<i32, Vec<u8>>> {
-        let (Self(_, call, _, context), seconds) = (*self, GufoVideoText::new(seconds));
+        let (Self(_, call, _, context), seconds) = (*self, BainovaVideoText::new(seconds));
         let (mut frames, mut error) = (0, seconds);
         // SAFETY: see the impl; `frames` and `error` outlive the call.
         match unsafe { call(context, seconds.data, seconds.len, &mut frames, &mut error) } {
@@ -148,7 +148,7 @@ impl Host for Callbacks {
         }
     }
 
-    fn accept(&mut self, accepted: &GufoVideoAccepted) -> Outcome<()> {
+    fn accept(&mut self, accepted: &BainovaVideoAccepted) -> Outcome<()> {
         let Self(_, _, call, context) = *self;
         // SAFETY: see the impl.
         match unsafe { call(context, accepted) } {
@@ -159,7 +159,7 @@ impl Host for Callbacks {
 }
 
 /// Decodes `request`, reporting through `host`. See
-/// include/gufo/video_request.h.
+/// include/bainova/video_request.h.
 ///
 /// # Safety
 /// Each range in `request` points to its length in readable bytes, unchanged
@@ -167,13 +167,13 @@ impl Host for Callbacks {
 /// values; each callback may be called with `context` until this returns.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_video_decode(
-    request: *const GufoVideoRequest,
-    host: *const GufoVideoHost,
+pub unsafe extern "C" fn bainova_video_decode(
+    request: *const BainovaVideoRequest,
+    host: *const BainovaVideoHost,
     context: *mut c_void,
-) -> GufoVideoDecode {
-    use GufoVideoDecode as Status;
-    gufo_ffi::guard(Status::Internal, || {
+) -> BainovaVideoDecode {
+    use BainovaVideoDecode as Status;
+    bainova_ffi::guard(Status::Internal, || {
         // SAFETY: the caller passes valid pointers, or null, and each range.
         let (Some(request), Some(&host)) = (unsafe { (request.as_ref(), host.as_ref()) }) else {
             return Status::Internal;
@@ -194,7 +194,7 @@ pub unsafe extern "C" fn gufo_video_decode(
             Ok(()) => Status::Accepted,
             Err(Failure::Rejected(status, code, message)) => {
                 let (c, m) = (code.as_bytes(), &message[..]);
-                let (c, m) = (GufoVideoText::new(c), GufoVideoText::new(m));
+                let (c, m) = (BainovaVideoText::new(c), BainovaVideoText::new(m));
                 // SAFETY: the caller allows calling `reject` with `context`.
                 unsafe { reject(context, status, c.data, c.len, m.data, m.len) };
                 Status::Rejected

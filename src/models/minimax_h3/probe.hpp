@@ -7,7 +7,7 @@
 
 #include "src/ext/video.hpp"
 
-namespace gufo::models::minimax_h3 {
+namespace bainova::models::minimax_h3 {
 
 [[nodiscard]] bool ProbeMinimaxH3(std::string_view model_root);
 [[nodiscard]] bool ResolveMinimaxH3Artifacts(
@@ -30,4 +30,4 @@ namespace gufo::models::minimax_h3 {
                                          std::string_view prompt_sha256);
 [[nodiscard]] std::string TelemetryJson(const ext::VideoTelemetry& telemetry);
 
-}  // namespace gufo::models::minimax_h3
+}  // namespace bainova::models::minimax_h3

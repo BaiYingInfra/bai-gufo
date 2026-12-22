@@ -2,7 +2,7 @@
 
 use crate::block::{SKIP_BLOCK, portable_block_maximum};
 use crate::penalty::{Cursor, finite, penalize};
-use crate::types::{Error, GufoSamplingConfig, GufoSamplingPenalty, Result};
+use crate::types::{Error, BainovaSamplingConfig, BainovaSamplingPenalty, Result};
 
 /// The first token with the largest penalized logit. A `mask` (as long as
 /// the row) removes tokens whose byte is zero. A block that cannot exceed
@@ -10,8 +10,8 @@ use crate::types::{Error, GufoSamplingConfig, GufoSamplingPenalty, Result};
 /// earlier token.
 pub fn greedy(
     logits: &[f32],
-    config: &GufoSamplingConfig,
-    penalties: &[GufoSamplingPenalty],
+    config: &BainovaSamplingConfig,
+    penalties: &[BainovaSamplingPenalty],
     mask: Option<&[u8]>,
 ) -> Result<u32> {
     #[cfg(target_arch = "x86_64")]
@@ -32,8 +32,8 @@ pub fn greedy(
 #[target_feature(enable = "avx")]
 fn greedy_avx(
     logits: &[f32],
-    config: &GufoSamplingConfig,
-    penalties: &[GufoSamplingPenalty],
+    config: &BainovaSamplingConfig,
+    penalties: &[BainovaSamplingPenalty],
     mask: Option<&[u8]>,
 ) -> Result<u32> {
     use crate::block::avx::full_block_maximum;
@@ -55,8 +55,8 @@ fn greedy_avx(
 #[inline(always)]
 fn scan(
     logits: &[f32],
-    config: &GufoSamplingConfig,
-    penalties: &[GufoSamplingPenalty],
+    config: &BainovaSamplingConfig,
+    penalties: &[BainovaSamplingPenalty],
     mask: Option<&[u8]>,
     block_max: impl Fn(&[f32]) -> f32,
 ) -> Result<u32> {
@@ -127,22 +127,22 @@ fn scan(
 mod tests {
     use super::*;
     use crate::penalty::adjusted_logit;
-    use crate::types::GufoSamplingPenalty as Penalty;
+    use crate::types::BainovaSamplingPenalty as Penalty;
 
     #[test]
     fn keeps_the_first_of_equal_maxima_and_applies_penalties() {
         let mut logits = vec![0.0f32; 200];
         logits[70] = 5.0;
         logits[150] = 5.0;
-        let config = GufoSamplingConfig::default();
+        let config = BainovaSamplingConfig::default();
         assert_eq!(greedy(&logits, &config, &[], None), Ok(70));
-        let config = GufoSamplingConfig { presence_penalty: 1.0, ..Default::default() };
+        let config = BainovaSamplingConfig { presence_penalty: 1.0, ..Default::default() };
         let penalties = [Penalty { token: 70, generated_count: 1, repeated: 0 }];
         assert_eq!(greedy(&logits, &config, &penalties, None), Ok(150));
         let mut mask = vec![1u8; 200];
         mask[70] = 0;
         mask[150] = 0;
-        assert_eq!(greedy(&logits, &GufoSamplingConfig::default(), &[], Some(&mask)), Ok(0));
+        assert_eq!(greedy(&logits, &BainovaSamplingConfig::default(), &[], Some(&mask)), Ok(0));
         let empty = [f32::NAN; 3];
         assert_eq!(greedy(&empty, &config, &[], None), Err(Error::NoFiniteLogits));
     }
@@ -150,7 +150,7 @@ mod tests {
     /// The unskipped scan: every token in order, as before block skipping.
     fn reference(
         logits: &[f32],
-        config: &GufoSamplingConfig,
+        config: &BainovaSamplingConfig,
         penalties: &[Penalty],
         mask: Option<&[u8]>,
     ) -> Result<u32> {
@@ -170,7 +170,7 @@ mod tests {
     /// Every selection path, with the CPU's own first.
     fn variants(
         logits: &[f32],
-        config: &GufoSamplingConfig,
+        config: &BainovaSamplingConfig,
         penalties: &[Penalty],
         mask: Option<&[u8]>,
     ) -> Vec<Result<u32>> {
@@ -197,19 +197,19 @@ mod tests {
             state
         };
         let configs = [
-            GufoSamplingConfig::default(),
-            GufoSamplingConfig {
+            BainovaSamplingConfig::default(),
+            BainovaSamplingConfig {
                 repeat_penalty: 1.1,
                 presence_penalty: 0.5,
                 frequency_penalty: 0.5,
                 ..Default::default()
             },
             // A large penalty that lifts negative logits above the rest.
-            GufoSamplingConfig { repeat_penalty: 1e30, ..Default::default() },
+            BainovaSamplingConfig { repeat_penalty: 1e30, ..Default::default() },
             // Divides a positive repeated logit by zero: `NonFinitePenalty`.
-            GufoSamplingConfig { repeat_penalty: 0.0, ..Default::default() },
+            BainovaSamplingConfig { repeat_penalty: 0.0, ..Default::default() },
             // Scales a repeated zero logit by infinity: NaN, also refused.
-            GufoSamplingConfig { repeat_penalty: f32::INFINITY, ..Default::default() },
+            BainovaSamplingConfig { repeat_penalty: f32::INFINITY, ..Default::default() },
         ];
         for round in 0..3000 {
             let n = 1 + (next() % 400) as usize;

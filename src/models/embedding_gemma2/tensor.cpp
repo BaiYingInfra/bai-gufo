@@ -3,7 +3,7 @@
 #include <limits>
 #include <utility>
 
-namespace gufo::models::embedding_gemma2 {
+namespace bainova::models::embedding_gemma2 {
 
 std::size_t DTypeSize(DType dtype) noexcept {
   switch (dtype) {
@@ -42,4 +42,4 @@ bool TensorStore::Add(Tensor tensor) {
   return tensors_.emplace(name, std::move(tensor)).second;
 }
 
-}  // namespace gufo::models::embedding_gemma2
+}  // namespace bainova::models::embedding_gemma2

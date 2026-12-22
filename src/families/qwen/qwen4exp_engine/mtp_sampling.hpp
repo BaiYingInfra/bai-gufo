@@ -1,16 +1,16 @@
-#ifndef GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_MTP_SAMPLING_HPP_
-#define GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_MTP_SAMPLING_HPP_
+#ifndef BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_MTP_SAMPLING_HPP_
+#define BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_MTP_SAMPLING_HPP_
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdint>
-#include <gufo/ext/sampling.hpp>
+#include <bainova/ext/sampling.hpp>
 #include <optional>
 #include <span>
 #include <stdexcept>
 
-namespace gufo::models::qwen4exp {
+namespace bainova::models::qwen4exp {
 
 enum class DraftDecision { kAccept, kReject, kStop };
 
@@ -264,6 +264,6 @@ DraftDecision VerifyDraft(std::span<const float> logits, std::int32_t draft,
   return DraftDecision::kAccept;
 }
 
-}  // namespace gufo::models::qwen4exp
+}  // namespace bainova::models::qwen4exp
 
 #endif

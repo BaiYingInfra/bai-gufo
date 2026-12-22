@@ -7,7 +7,7 @@
 #include "src/models/qwen38_flash_next/kernels/rocm/model_ops.hpp"
 #include "src/models/qwen38_flash_next/traits.hpp"
 
-namespace gufo::models::qwen38_flash_next {
+namespace bainova::models::qwen38_flash_next {
 
 std::shared_ptr<ext::TextModelRunner> CreateQwenFlashNextTextRunner(
     const ext::TextRunnerOptions& options, std::string* error) {
@@ -25,4 +25,4 @@ std::shared_ptr<ext::TextModelRunner> CreateQwenFlashNextTextRunner(
                                             std::move(weights), error);
 }
 
-}  // namespace gufo::models::qwen38_flash_next
+}  // namespace bainova::models::qwen38_flash_next

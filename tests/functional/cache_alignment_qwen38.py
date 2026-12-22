@@ -13,7 +13,7 @@ byte-identical to B on a fresh server, in the loaded mode (pass --mtp-model
 for MTP), and restore on a multiple of four.
 
   python3 tests/functional/cache_alignment_qwen38.py --output DIR \\
-    [--mtp-model MTP.gguf] -- build/release/gufo serve llm --model M.gguf
+    [--mtp-model MTP.gguf] -- build/release/bainova serve llm --model M.gguf
 """
 
 import argparse
@@ -73,10 +73,10 @@ def request(port, messages, max_tokens, artifact):
             "content": message.get("content") or "",
             "prompt_tokens": usage["prompt_tokens"],
             "cached_tokens": usage["cached_tokens"],
-            "disk_hit": usage["gufo"]["cache_disk_hit"],
+            "disk_hit": usage["bainova"]["cache_disk_hit"],
             "draft_tokens": usage["draft_tokens"],
             "draft_tokens_accepted": usage["draft_tokens_accepted"],
-            "checkpoint_ids": usage["gufo"]["component_cache"][
+            "checkpoint_ids": usage["bainova"]["component_cache"][
                 "captured_checkpoint_ids"]}
 
 
@@ -90,7 +90,7 @@ def main():
     args = parser.parse_args()
     command = args.command[1:] if args.command[:1] == ["--"] else args.command
     if len(command) < 3 or command[1:3] != ["serve", "llm"]:
-        parser.error("pass a production gufo serve llm command after --")
+        parser.error("pass a production bainova serve llm command after --")
     for flag in ("--host", "--port", "--cache-disk", "--served-model-name",
                  "--speculative", "--mtp-model"):
         if option(command, flag) is not None:

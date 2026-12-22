@@ -1,5 +1,5 @@
-#ifndef GUFO_MODELS_EMBEDDING_GEMMA2_HIP_BLAS_HPP_
-#define GUFO_MODELS_EMBEDDING_GEMMA2_HIP_BLAS_HPP_
+#ifndef BAINOVA_MODELS_EMBEDDING_GEMMA2_HIP_BLAS_HPP_
+#define BAINOVA_MODELS_EMBEDDING_GEMMA2_HIP_BLAS_HPP_
 
 #include <cstddef>
 #include <memory>
@@ -8,7 +8,7 @@
 #include <hip/hip_runtime.h>
 #include <hipblas/hipblas.h>
 
-namespace gufo::models::embedding_gemma2::hip {
+namespace bainova::models::embedding_gemma2::hip {
 
 /// Y[tokens, m] = X_bf16[tokens, k] * W_bf16[m, k]^T with a float32 result.
 /// Throws std::runtime_error when hipBLAS rejects the call.
@@ -58,7 +58,7 @@ private:
   std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace gufo::models::embedding_gemma2::hip
+}  // namespace bainova::models::embedding_gemma2::hip
 #endif
 
-#endif  // GUFO_MODELS_EMBEDDING_GEMMA2_HIP_BLAS_HPP_
+#endif  // BAINOVA_MODELS_EMBEDDING_GEMMA2_HIP_BLAS_HPP_

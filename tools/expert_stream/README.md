@@ -1,6 +1,6 @@
 # Expert-stream trace tools
 
-The experimental expert store (`<gufo/ext/experimental/expert_stream.hpp>`)
+The experimental expert store (`<bainova/ext/experimental/expert_stream.hpp>`)
 writes a binary routing trace when `Policy::trace_path` is set. Extensions
 expose it through their own switch (the deepseek41 extension:
 `DS41_EXPERT_TRACE=PATH`). These tools replay a trace offline, so
@@ -29,7 +29,7 @@ top-k. Prefetch policies need router predictions in the trace
 
 ## Format, version 2
 
-Little-endian, packed. The file starts with the 8 bytes `GUFOXTRC` and a
+Little-endian, packed. The file starts with the 8 bytes `NOVAXTRC` and a
 `u32` version (2). Records follow, each a one-byte tag:
 
 `S`, before the first prepare: the cache as seeded. Another follows before

@@ -17,12 +17,12 @@
 
 namespace {
 
-namespace qwen3_asr = gufo::models::qwen3_asr;
-using gufo::server::AsrService;
-using gufo::server::AsrServiceOptions;
-using gufo::server::HandleAudioAsrApiRequest;
-using gufo::server::HttpRequest;
-using gufo::server::HttpResponse;
+namespace qwen3_asr = bainova::models::qwen3_asr;
+using bainova::server::AsrService;
+using bainova::server::AsrServiceOptions;
+using bainova::server::HandleAudioAsrApiRequest;
+using bainova::server::HttpRequest;
+using bainova::server::HttpResponse;
 
 [[noreturn]] void Fail(const std::string& message) {
   std::cerr << "FAIL qwen3_asr_audio_api_test: " << message << '\n';
@@ -122,7 +122,7 @@ std::string Multipart(std::string response_format = "json",
                       std::string_view extra_field = {},
                       std::string_view stream = {},
                       std::string_view file = {}) {
-  constexpr std::string_view boundary = "gufo-test-boundary";
+  constexpr std::string_view boundary = "bainova-test-boundary";
   std::string body;
   const auto append = [&](std::string_view name, std::string_view value,
                           std::string_view filename = {}) {
@@ -144,7 +144,7 @@ std::string Multipart(std::string response_format = "json",
   append("file", file.empty() ? std::string_view(wav) : file, "sample.wav");
   append("model", "qwen3-asr");
   append("language", "en");
-  append("prompt", "Names: Gufo.");
+  append("prompt", "Names: Bainova.");
   append("response_format", response_format);
   append("max_tokens", "42");
   append("temperature", "0");
@@ -161,7 +161,7 @@ std::string Multipart(std::string response_format = "json",
 
 HttpResponse Send(AsrService& service, std::string body,
                   std::string content_type =
-                      "multipart/form-data; boundary=gufo-test-boundary") {
+                      "multipart/form-data; boundary=bainova-test-boundary") {
   return HandleAudioAsrApiRequest(
       HttpRequest{
           .method = "POST",
@@ -190,17 +190,17 @@ void TestJsonRequest() {
                 std::string::npos,
         "valid multipart request returns OpenAI JSON");
   Check(runner.calls == 1 && runner.wav_bytes == 0U &&
-            runner.pcm_samples == 1600U && runner.context == "Names: Gufo." &&
+            runner.pcm_samples == 1600U && runner.context == "Names: Bainova." &&
             runner.language == std::optional<std::string>("en") &&
             runner.maximum_tokens == 42U,
         "multipart fields reach the model contract");
-  Check(HasHeader(response, "X-Gufo-ASR-Backend", "native-hip"),
+  Check(HasHeader(response, "X-Bainova-ASR-Backend", "native-hip"),
         "native backend is exposed");
   Check(response.log_details.find("encoder_ms=") != std::string::npos &&
             response.log_details.find("decoder_ms=") != std::string::npos &&
             response.log_details.find("A native transcript.") ==
                 std::string::npos &&
-            response.log_details.find("Names: Gufo.") == std::string::npos,
+            response.log_details.find("Names: Bainova.") == std::string::npos,
         "transcription diagnostics report work without transcript or context");
 }
 
@@ -358,9 +358,9 @@ void TestServeDecodeMatchesQwen3() {
   put(stereo, 40, static_cast<std::uint32_t>(noise.size()));
   const std::vector<std::pair<std::string, std::string>> inputs = {
       {"stereo 44.1 kHz WAV", stereo},
-      {"MP3", ReadFixture(std::string(GUFO_QWEN3_ASR_SPEECH_FIXTURES) +
+      {"MP3", ReadFixture(std::string(BAINOVA_QWEN3_ASR_SPEECH_FIXTURES) +
                           "/clear-english-voice.mp3")},
-      {"Ogg Vorbis", ReadFixture(std::string(GUFO_AUDIO_DECODE_FIXTURES) +
+      {"Ogg Vorbis", ReadFixture(std::string(BAINOVA_AUDIO_DECODE_FIXTURES) +
                                  "/vorbis-first.ogg")},
   };
   FakeRunner runner;

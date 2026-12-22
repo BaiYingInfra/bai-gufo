@@ -2,13 +2,13 @@
 #include <algorithm>
 #include <chrono>
 #include <functional>
-#include <gufo/ext/experimental/hip_utils.hpp>
+#include <bainova/ext/experimental/hip_utils.hpp>
 #include <stdexcept>
 #include <thread>
 
 #include "src/models/qwen/hip/executor.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 void QwenGpuExecutor::CheckPrefillCancellation() const {
   if (cancellation_check_ && cancellation_check_())
     throw QwenPrefillCancelled();
@@ -114,5 +114,5 @@ tokenization::TokenId QwenGpuExecutor::ForwardPromptBatch(
   return next_token;
 }
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 #endif  // defined(ENGINE_ENABLE_HIP)

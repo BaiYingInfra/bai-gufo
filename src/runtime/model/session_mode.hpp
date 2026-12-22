@@ -1,11 +1,11 @@
-#ifndef GUFO_CORE_SESSION_MODE_HPP_
-#define GUFO_CORE_SESSION_MODE_HPP_
+#ifndef BAINOVA_CORE_SESSION_MODE_HPP_
+#define BAINOVA_CORE_SESSION_MODE_HPP_
 
-namespace gufo::core {
+namespace bainova::core {
 
 /// Per-session execution choice, independent of resident model capabilities.
 enum class SessionMode { kAutoregressive, kSpeculative };
 
-}  // namespace gufo::core
+}  // namespace bainova::core
 
-#endif  // GUFO_CORE_SESSION_MODE_HPP_
+#endif  // BAINOVA_CORE_SESSION_MODE_HPP_

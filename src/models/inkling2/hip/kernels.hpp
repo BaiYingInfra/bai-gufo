@@ -10,7 +10,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace gufo::models::inkling2::hip {
+namespace bainova::models::inkling2::hip {
 
 // ggml tensor type ids (the values stored in a GGUF).
 enum GgmlTypeId : int {
@@ -101,4 +101,4 @@ void MoeCombine(hipStream_t s, const float* y, const float* wts, float* out,
                 int dim, int t_count, int n_used);
 void Softcap(hipStream_t s, float* x, std::int64_t n, float cap);
 
-}  // namespace gufo::models::inkling2::hip
+}  // namespace bainova::models::inkling2::hip

@@ -7,7 +7,7 @@
 // through one HipblasLtGemm with no serialization around the library call,
 // then the widest shape is checked for finite, correct output.
 //
-// GUFO_ENTRY_STRESS_INSTANCES selects how many HipblasLtGemm objects share
+// BAINOVA_ENTRY_STRESS_INSTANCES selects how many HipblasLtGemm objects share
 // the storm (default 1, so all threads share one plan cache; setting it to
 // kThreadCount gives every thread its own instance, which removes the
 // application-side plan sharing and leaves only concurrent library entry).
@@ -65,14 +65,14 @@ std::size_t BatchForShape(std::size_t shape) {
 // the maximum exercises concurrent library entry with no shared
 // application-side state.
 std::size_t InstanceCount() {
-  const char* value = std::getenv("GUFO_ENTRY_STRESS_INSTANCES");
+  const char* value = std::getenv("BAINOVA_ENTRY_STRESS_INSTANCES");
   if (value == nullptr) {
     return 1;
   }
   char* end = nullptr;
   const unsigned long long parsed = std::strtoull(value, &end, 10);
   Expect(end != value && parsed >= 1 && parsed <= kThreadCount,
-         "GUFO_ENTRY_STRESS_INSTANCES is 1.." + std::to_string(kThreadCount) +
+         "BAINOVA_ENTRY_STRESS_INSTANCES is 1.." + std::to_string(kThreadCount) +
              " (got: " + std::string(value) + ")");
   return static_cast<std::size_t>(parsed);
 }
@@ -134,16 +134,16 @@ int main() {
   }
 
   // ignore_environment closes the persisted plan database even when the host
-  // exports GUFO_HIPBLASLT_PLAN_CACHE, so every shape in the storm below is
+  // exports BAINOVA_HIPBLASLT_PLAN_CACHE, so every shape in the storm below is
   // cold and resolves through the heuristic path.
   const std::size_t instances = InstanceCount();
-  std::vector<std::unique_ptr<gufo::hip::HipblasLtGemm>> gemms;
+  std::vector<std::unique_ptr<bainova::hip::HipblasLtGemm>> gemms;
   gemms.reserve(instances);
   for (std::size_t instance = 0; instance < instances; ++instance) {
-    gufo::hip::HipblasLtGemmOptions options;
+    bainova::hip::HipblasLtGemmOptions options;
     options.ignore_environment = true;
     gemms.push_back(
-        std::make_unique<gufo::hip::HipblasLtGemm>(std::move(options)));
+        std::make_unique<bainova::hip::HipblasLtGemm>(std::move(options)));
   }
 
   DeviceBuffers buffers(kMaxBatch);
@@ -183,7 +183,7 @@ int main() {
           // interleave instead of serializing by luck.
           const std::size_t index = (shape + thread * 3 + round) % kShapeCount;
           const std::size_t batch = BatchForShape(index);
-          gufo::hip::HipblasLtDispatchInfo info;
+          bainova::hip::HipblasLtDispatchInfo info;
           const bool ok =
               gemm.RunBf16(buffers.a_bf16, buffers.x_bf16, output.y, batch,
                            kMatrixM, kMatrixK, nullptr, &info);

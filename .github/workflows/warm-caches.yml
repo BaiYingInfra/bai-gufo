@@ -32,7 +32,7 @@ permissions: {}
 jobs:
   warm:
     name: Warm check compiler caches
-    if: github.repository == 'gufo-org/gufo' && github.ref == 'refs/heads/main'
+    if: github.repository == 'bainova-org/bainova' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -50,44 +50,44 @@ jobs:
       - name: Restore compiler cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: /tmp/gufo-ccache
-          key: gufo-ccache-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.lock') }}-${{ steps.ccache-key.outputs.epoch-week }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: /tmp/bainova-ccache
+          key: bainova-ccache-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.lock') }}-${{ steps.ccache-key.outputs.epoch-week }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            gufo-ccache-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.lock') }}-
+            bainova-ccache-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.lock') }}-
 
       - name: Restore Rust compiler cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: /tmp/gufo-rust-cache
-          key: gufo-rust-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.lock', 'rust-toolchain.toml') }}-${{ hashFiles('Cargo.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: /tmp/bainova-rust-cache
+          key: bainova-rust-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.lock', 'rust-toolchain.toml') }}-${{ hashFiles('Cargo.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            gufo-rust-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.lock', 'rust-toolchain.toml') }}-${{ hashFiles('Cargo.lock') }}-
-            gufo-rust-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.lock', 'rust-toolchain.toml') }}-
+            bainova-rust-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.lock', 'rust-toolchain.toml') }}-${{ hashFiles('Cargo.lock') }}-
+            bainova-rust-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.lock', 'rust-toolchain.toml') }}-
 
       - name: Prepare compiler cache
         shell: bash
         run: |
-          mkdir -p /tmp/gufo-ccache
-          chmod -R a+rwX /tmp/gufo-ccache
-          chmod 1777 /tmp/gufo-ccache
-          mkdir -p /tmp/gufo-rust-cache
+          mkdir -p /tmp/bainova-ccache
+          chmod -R a+rwX /tmp/bainova-ccache
+          chmod 1777 /tmp/bainova-ccache
+          mkdir -p /tmp/bainova-rust-cache
           # The checks publish Rust objects with rsync --ignore-existing and
           # never delete, and the restore survives Cargo.lock changes. Past
           # 1 GiB, start over: this run then saves only what main compiles.
-          if (( $(du -sb /tmp/gufo-rust-cache | cut -f1) > 1073741824 )); then
+          if (( $(du -sb /tmp/bainova-rust-cache | cut -f1) > 1073741824 )); then
             echo "::notice::Rust compiler cache over 1 GiB; clearing it"
-            rm -rf /tmp/gufo-rust-cache/objects-v1
+            rm -rf /tmp/bainova-rust-cache/objects-v1
           fi
-          chmod -R a+rwX /tmp/gufo-rust-cache
-          chmod 1777 /tmp/gufo-rust-cache
+          chmod -R a+rwX /tmp/bainova-rust-cache
+          chmod 1777 /tmp/bainova-rust-cache
 
       # A revision that compiles nothing new, such as a docs change or the
       # nightly run, keeps the previous entry instead of saving a copy.
       - name: Snapshot restored compiler caches
         continue-on-error: true
         run: |
-          python3 tools/ci/cache_growth.py snapshot /tmp/gufo-ccache "$RUNNER_TEMP/cache-growth/ccache.json"
-          python3 tools/ci/cache_growth.py snapshot /tmp/gufo-rust-cache "$RUNNER_TEMP/cache-growth/rust.json"
+          python3 tools/ci/cache_growth.py snapshot /tmp/bainova-ccache "$RUNNER_TEMP/cache-growth/ccache.json"
+          python3 tools/ci/cache_growth.py snapshot /tmp/bainova-rust-cache "$RUNNER_TEMP/cache-growth/rust.json"
 
       # Dependencies come from Cachix, pull-only; the check variants build.
       - name: Install Nix
@@ -95,9 +95,9 @@ jobs:
         with:
           determinate: false
           extra-conf: |
-            extra-substituters = https://gufo.cachix.org
-            extra-trusted-public-keys = gufo.cachix.org-1:rfZe3n4lHINgyoACKzs5EthIZmBNvEyCCtufUpth0PE=
-            extra-sandbox-paths = /tmp/gufo-ccache /tmp/gufo-rust-cache
+            extra-substituters = https://bainova.cachix.org
+            extra-trusted-public-keys = bainova.cachix.org-1:rfZe3n4lHINgyoACKzs5EthIZmBNvEyCCtufUpth0PE=
+            extra-sandbox-paths = /tmp/bainova-ccache /tmp/bainova-rust-cache
 
       # Stop below the job limit so the saves below keep a slow run's work.
       # --keep-going: a failing variant must not stop the other's warm-up.
@@ -113,22 +113,22 @@ jobs:
         id: growth
         if: always() && contains(fromJSON('["success", "failure", "cancelled"]'), steps.compile.outcome)
         run: |
-          echo "ccache-$(python3 tools/ci/cache_growth.py check /tmp/gufo-ccache "$RUNNER_TEMP/cache-growth/ccache.json")" >> "$GITHUB_OUTPUT"
-          echo "rust-$(python3 tools/ci/cache_growth.py check /tmp/gufo-rust-cache "$RUNNER_TEMP/cache-growth/rust.json")" >> "$GITHUB_OUTPUT"
+          echo "ccache-$(python3 tools/ci/cache_growth.py check /tmp/bainova-ccache "$RUNNER_TEMP/cache-growth/ccache.json")" >> "$GITHUB_OUTPUT"
+          echo "rust-$(python3 tools/ci/cache_growth.py check /tmp/bainova-rust-cache "$RUNNER_TEMP/cache-growth/rust.json")" >> "$GITHUB_OUTPUT"
 
       - name: Save compiler cache
         if: always() && contains(fromJSON('["success", "failure", "cancelled"]'), steps.compile.outcome) && steps.growth.outputs.ccache-save != 'false'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: /tmp/gufo-ccache
-          key: gufo-ccache-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.lock') }}-${{ steps.ccache-key.outputs.epoch-week }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: /tmp/bainova-ccache
+          key: bainova-ccache-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.lock') }}-${{ steps.ccache-key.outputs.epoch-week }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Save Rust compiler cache
         if: always() && contains(fromJSON('["success", "failure", "cancelled"]'), steps.compile.outcome) && steps.growth.outputs.rust-save != 'false'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: /tmp/gufo-rust-cache
-          key: gufo-rust-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.lock', 'rust-toolchain.toml') }}-${{ hashFiles('Cargo.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: /tmp/bainova-rust-cache
+          key: bainova-rust-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.lock', 'rust-toolchain.toml') }}-${{ hashFiles('Cargo.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
 
   # Keep only main's newest entry of each per-run cache.
   prune-caches:

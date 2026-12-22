@@ -17,7 +17,7 @@ import ctest_bundle
 
 
 STORE = Path('/nix/store')
-# RDNA 3.5 parts Gufo supports, mirroring src/runtime/hip/arch.hpp. Tensile and
+# RDNA 3.5 parts Bainova supports, mirroring src/runtime/hip/arch.hpp. Tensile and
 # hipBLASLt libraries carry the target architecture in their file name, and the
 # ROCm closure also holds kernels for other GPUs (gfx942, gfx1030, gfx1101).
 # Keep the kernels for either supported part and drop the rest: a package built
@@ -81,8 +81,8 @@ def launcher(directory, name, loader, libraries, environment, depth=1):
     """A script in directory that runs libexec/name; depth is directory's distance from the bundle root."""
     script = directory / name
     # Use shell builtins only before invoking the bundled ELF loader. The
-    # loader's --library-path applies to Gufo and dlopen, without leaking a
-    # newer libc through LD_LIBRARY_PATH into host programs spawned by Gufo.
+    # loader's --library-path applies to Bainova and dlopen, without leaking a
+    # newer libc through LD_LIBRARY_PATH into host programs spawned by Bainova.
     text = '#!/bin/sh\nset -eu\n'
     text += 'here=$(CDPATH= cd -- "${0%/*}" && pwd -P)\n'
     text += f'root=$(CDPATH= cd -- "$here/{"/".join([".."] * depth)}" && pwd -P)\n'
@@ -97,26 +97,26 @@ def launcher(directory, name, loader, libraries, environment, depth=1):
 
 def pack(package, revision, destination):
     package = package.resolve(strict=True)
-    version = output(str(package / 'bin/gufo'), '--version')
+    version = output(str(package / 'bin/bainova'), '--version')
     if not version.splitlines()[0].endswith(f'({revision[:7]})'):
         raise ValueError(f'Package revision mismatch: {version}; expected {revision}')
     root = destination.parent
     closure = [Path(path) for path in output('nix-store', '--query', '--requisites', str(package)).splitlines()]
     destination.mkdir(parents=True, exist_ok=False)
     (destination / 'libexec').mkdir()
-    executable = package / 'bin/.gufo-wrapped'
+    executable = package / 'bin/.bainova-wrapped'
     if not executable.is_file():
-        executable = package / 'bin/gufo'
+        executable = package / 'bin/bainova'
     if executable.read_bytes()[:4] != b'\x7fELF':
         raise ValueError('Production package does not contain an ELF executable')
-    shutil.copy2(executable, destination / 'libexec/gufo')
+    shutil.copy2(executable, destination / 'libexec/bainova')
     copy_share(package / 'share', destination / 'share')
-    # Gufo's own runtime modules (lib/gufo: the XRT module, loaded on first
-    # NPU use). The bundled loader is the process image, so Gufo finds them
+    # Bainova's own runtime modules (lib/bainova: the XRT module, loaded on first
+    # NPU use). The bundled loader is the process image, so Bainova finds them
     # by name through its --library-path.
-    modules = package / 'lib/gufo'
+    modules = package / 'lib/bainova'
     if modules.is_dir():
-        copy_share(modules, destination / 'lib/gufo')
+        copy_share(modules, destination / 'lib/bainova')
     for dependency in closure:
         if dependency == package:
             continue
@@ -125,7 +125,7 @@ def pack(package, revision, destination):
                 copy_runtime(library, root)
     # Preserve the production package's patched ROCr precedence, then use only
     # the pinned closure's libraries. No libraries come from the GPU host.
-    wrapper = (package / 'bin/gufo').read_text()
+    wrapper = (package / 'bin/bainova').read_text()
     patched = re.search(r"LD_LIBRARY_PATH='(/nix/store/[^']+)'", wrapper)
     if not patched:
         raise ValueError('Production package does not select its patched ROCr runtime')
@@ -160,7 +160,7 @@ def pack(package, revision, destination):
                           and any(path.is_relative_to(runtime_path(dep, root)) for dep in closure)})
     libraries = [preferred] + [path for path in linked if path != preferred]
     if modules.is_dir():
-        libraries.append(destination.relative_to(root).as_posix() + '/lib/gufo')
+        libraries.append(destination.relative_to(root).as_posix() + '/lib/bainova')
     libraries += [path for path in directories if path not in libraries]
     environment = {}
     for dependency in closure:
@@ -179,35 +179,35 @@ def pack(package, revision, destination):
     for name in ('ffmpeg', 'ffprobe'):
         shutil.copy2(ffmpeg[0] / 'bin' / name, destination / 'libexec' / name)
         launcher(destination, name, loader, libraries, {})
-        environment['GUFO_' + name.upper()] = destination.relative_to(root).as_posix() + '/' + name
-    # The bundled loader is the process image, so Gufo cannot find its NPU
+        environment['BAINOVA_' + name.upper()] = destination.relative_to(root).as_posix() + '/' + name
+    # The bundled loader is the process image, so Bainova cannot find its NPU
     # designs beside the executable; point it at the copied share directory.
-    if (destination / 'share/gufo/npu').is_dir():
-        environment['GUFO_NPU_DESIGNS'] = destination.relative_to(root).as_posix() + '/share/gufo/npu'
-    launcher(destination, 'gufo', loader, libraries, environment)
-    (destination / 'gufo-server').symlink_to('gufo')
+    if (destination / 'share/bainova/npu').is_dir():
+        environment['BAINOVA_NPU_DESIGNS'] = destination.relative_to(root).as_posix() + '/share/bainova/npu'
+    launcher(destination, 'bainova', loader, libraries, environment)
+    (destination / 'bainova-server').symlink_to('bainova')
     checksums = {}
     if tests:
-        # tests/<name> runs tests/libexec/<name> with Gufo's runtime environment.
+        # tests/<name> runs tests/libexec/<name> with Bainova's runtime environment.
         (destination / 'tests/libexec').mkdir(parents=True)
         for test in tests:
             shutil.copy2(test, destination / 'tests/libexec' / test.name)
             launcher(destination / 'tests', test.name, loader, libraries, environment, depth=2)
             with test.open('rb') as file:
                 checksums[test.name] = hashlib.file_digest(file, 'sha256').hexdigest()
-    executable = destination / 'libexec/gufo'
+    executable = destination / 'libexec/bainova'
     with executable.open('rb') as file:
         digest = hashlib.file_digest(file, 'sha256').hexdigest()
     # Harnesses hash the executable entry point; retain the actual ELF identity
     # in that entry point even when only the compiled binary changes.
-    script = destination / 'gufo'
-    script.write_text(script.read_text().replace('set -eu\n', f'# Gufo ELF SHA-256: {digest}\nset -eu\n', 1))
+    script = destination / 'bainova'
+    script.write_text(script.read_text().replace('set -eu\n', f'# Bainova ELF SHA-256: {digest}\nset -eu\n', 1))
     manifest = {'schema': 2, 'revision': revision, 'version': version, 'sha256': digest,
                 'loader': loader, 'libraries': libraries}
     if checksums:
         manifest['tests'] = checksums
-    npu = destination / 'share/gufo/npu'
-    if (package / 'share/gufo/npu/npu-artifacts.txt').is_file():
+    npu = destination / 'share/bainova/npu'
+    if (package / 'share/bainova/npu/npu-artifacts.txt').is_file():
         manifest['npu_artifacts'] = read_manifest(npu / 'npu-artifacts.txt')
         check_artifacts(npu, manifest['npu_artifacts'])
     (destination / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
@@ -219,20 +219,20 @@ def verify(source, revision):
     if manifest['schema'] != 2 or manifest['revision'] != revision:
         raise ValueError('Artifact does not match the authorized revision')
     if 'npu_artifacts' in manifest:
-        npu = source / 'share/gufo/npu'
+        npu = source / 'share/bainova/npu'
         check_artifacts(npu, manifest['npu_artifacts'])
         if read_manifest(npu / 'npu-artifacts.txt') != manifest['npu_artifacts']:
             raise ValueError('Bundled NPU manifest differs from the package')
-    with (source / 'libexec/gufo').open('rb') as file:
+    with (source / 'libexec/bainova').open('rb') as file:
         if hashlib.file_digest(file, 'sha256').hexdigest() != manifest['sha256']:
             raise ValueError('Linux binary checksum mismatch')
-    version = output(str(source / 'gufo'), '--version')
+    version = output(str(source / 'bainova'), '--version')
     if version != manifest['version'] or not version.splitlines()[0].endswith(f'({revision[:7]})'):
         raise ValueError('Linux binary has the wrong revision')
     root = source.parent
     linked = output(str(root / manifest['loader']), '--library-path',
                     ':'.join(str(root / path) for path in manifest['libraries']),
-                    '--list', str(source / 'libexec/gufo'))
+                    '--list', str(source / 'libexec/bainova'))
     if '=> /nix/store/' in linked or 'not found' in linked:
         raise ValueError('Linux binary depends on an unbundled runtime library')
     for name, expected in manifest.get('tests', {}).items():
@@ -240,7 +240,7 @@ def verify(source, revision):
             if hashlib.file_digest(file, 'sha256').hexdigest() != expected:
                 raise ValueError(f'Test executable {name} checksum mismatch')
     tests = [source / 'tests/libexec' / name for name in sorted(manifest.get('tests', {}))]
-    for module in [*sorted((source / 'lib/gufo').glob('*.so')), *tests]:
+    for module in [*sorted((source / 'lib/bainova').glob('*.so')), *tests]:
         linked = output(str(root / manifest['loader']), '--library-path',
                         ':'.join(str(root / path) for path in manifest['libraries']),
                         '--list', str(module))

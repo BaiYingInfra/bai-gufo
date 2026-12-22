@@ -7,7 +7,7 @@ use crate::block::{BlockMax, SKIP_BLOCK};
 use crate::penalty::{Cursor, finite, penalize};
 use crate::selected::{Allowed, filter, normalize_selected};
 use crate::types::{
-    Error, GufoSamplingConfig, GufoSamplingPenalty, GufoSamplingProbability, Result, Worst, better,
+    Error, BainovaSamplingConfig, BainovaSamplingPenalty, BainovaSamplingProbability, Result, Worst, better,
     with_capacity,
 };
 
@@ -15,10 +15,10 @@ use crate::types::{
 /// normalized. Only tokens that could enter the heap are queried.
 pub fn constrained_top_k(
     logits: &[f32],
-    config: &GufoSamplingConfig,
-    penalties: &[GufoSamplingPenalty],
+    config: &BainovaSamplingConfig,
+    penalties: &[BainovaSamplingPenalty],
     allowed: &mut impl Allowed,
-) -> Result<Vec<GufoSamplingProbability>> {
+) -> Result<Vec<BainovaSamplingProbability>> {
     if config.top_k <= 0 {
         return Err(Error::Internal);
     }
@@ -88,7 +88,7 @@ fn offer(
     index: usize,
     value: f64,
 ) {
-    let entry = Worst(GufoSamplingProbability { token: index as u32, value });
+    let entry = Worst(BainovaSamplingProbability { token: index as u32, value });
     if heap.len() < limit {
         heap.push(entry);
     } else if let Some(mut slot) = heap.peek_mut() {
@@ -137,11 +137,11 @@ mod tests {
             .map(|(&logit, &allowed)| if allowed != 0 { logit } else { f32::NEG_INFINITY })
             .collect();
         let penalties = [
-            GufoSamplingPenalty { token: 2, generated_count: 1, repeated: 1 },
-            GufoSamplingPenalty { token: 1000, generated_count: 0, repeated: 1 },
+            BainovaSamplingPenalty { token: 2, generated_count: 1, repeated: 1 },
+            BainovaSamplingPenalty { token: 1000, generated_count: 0, repeated: 1 },
         ];
         for top_k in [1, 5, 40] {
-            let config = GufoSamplingConfig {
+            let config = BainovaSamplingConfig {
                 temperature: 0.7,
                 top_k,
                 top_p: 0.9,

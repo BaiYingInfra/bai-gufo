@@ -87,7 +87,7 @@ fn sends_the_eval_headers() {
     assert_eq!(result.status_code, 404);
     assert!(request.starts_with("post /v1/chat http/1.1\r\n"), "{request}");
     for header in [
-        "user-agent: gufo-eval/1\r\n",
+        "user-agent: bainova-eval/1\r\n",
         "accept: application/json\r\n",
         "content-type: application/json\r\n",
         "authorization: bearer token\r\n",

@@ -9,7 +9,7 @@
 #include "src/runtime/hip/detail/dispatch_telemetry.hpp"
 #include "src/families/qwen/kernels/ops/attention.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 
 __global__ void WriteKVCachePtrKernel(
     const float* __restrict__ k, const float* __restrict__ v,
@@ -324,5 +324,5 @@ void LaunchAttention(const float* q, const float* k, const float* v,
   }
 }
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 #endif  // defined(ENGINE_ENABLE_HIP)

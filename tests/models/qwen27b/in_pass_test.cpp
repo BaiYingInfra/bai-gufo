@@ -7,7 +7,7 @@
 // its frontier published.
 //
 // qwen27b_in_pass_test [MODEL.gguf [DFLASH.gguf]]
-// Without arguments, GUFO_QWEN27B_MODEL and GUFO_QWEN27B_DFLASH_MODEL name
+// Without arguments, BAINOVA_QWEN27B_MODEL and BAINOVA_QWEN27B_DFLASH_MODEL name
 // the weights; the test is skipped without a target model and runs AR only
 // without a draft.
 
@@ -23,7 +23,7 @@
 #include <string>
 #include <vector>
 
-#include "gufo/ext/transfer_pool.hpp"
+#include "bainova/ext/transfer_pool.hpp"
 #include "src/models/qwen/runner.hpp"
 #include "src/runtime/cache/adapter.hpp"
 #include "src/runtime/cache/component_resources.hpp"
@@ -31,8 +31,8 @@
 #include "src/runtime/sampling/sampling.hpp"
 
 namespace {
-namespace cache = gufo::cache;
-namespace ext = gufo::ext;
+namespace cache = bainova::cache;
+namespace ext = bainova::ext;
 using Token = ext::TextRunnerToken;
 
 constexpr std::uint32_t kContext = 8192;
@@ -81,7 +81,7 @@ struct Checkpoint {
 };
 
 Checkpoint Capture(cache::Adapter& adapter, cache::Slot& slot,
-                   gufo::hip::TransferPool& pool) {
+                   bainova::hip::TransferPool& pool) {
   Checkpoint checkpoint{adapter.Positions(slot), {}};
   checkpoint.bytes.resize(adapter.Components().size());
   for (std::size_t i = 0; i < checkpoint.bytes.size(); ++i) {
@@ -104,7 +104,7 @@ Checkpoint Capture(cache::Adapter& adapter, cache::Slot& slot,
 }
 
 void Load(cache::Adapter& adapter, cache::Slot& slot,
-          const Checkpoint& checkpoint, gufo::hip::TransferPool& pool) {
+          const Checkpoint& checkpoint, bainova::hip::TransferPool& pool) {
   adapter.BeginRestore(slot, checkpoint.positions);
   for (std::size_t i = 0; i < checkpoint.bytes.size(); ++i) {
     const auto& descriptor = adapter.Components()[i];
@@ -157,7 +157,7 @@ struct NullGuard final : cache::MutationGuard {
 
 std::vector<Token> Greedy(const ext::TextModelRunner& runner,
                           ext::TextRunnerState& state, std::size_t count) {
-  gufo::sampling::SamplerState sampler;
+  bainova::sampling::SamplerState sampler;
   std::vector<Token> tokens;
   while (tokens.size() < count) {
     const auto step = runner.DecodeStep(state, count - tokens.size(), sampler);
@@ -180,7 +180,7 @@ std::shared_ptr<ext::TextModelRunner> Create(const std::string& model,
     options.speculative.draft_model_path = draft;
   }
   std::string error;
-  auto runner = gufo::models::qwen::CreateQwenTextRunner(options, &error);
+  auto runner = bainova::models::qwen::CreateQwenTextRunner(options, &error);
   if (!runner)
     throw std::runtime_error(error);
   return runner;
@@ -196,7 +196,7 @@ void Check(const std::string& name, const ext::TextModelRunner& runner) {
       {kUnlimited, kUnlimited, kUnlimited, kUnlimited});
   const auto resources = runner.CreateComponentCacheResources(ledger, 0);
   auto& adapter = *resources->adapter;
-  gufo::hip::TransferPool pool(4);
+  bainova::hip::TransferPool pool(4);
   NullGuard source_guard, reference_guard;
   auto source = adapter.CreateSlot(source_guard);
   auto reference = adapter.CreateSlot(reference_guard);
@@ -355,7 +355,7 @@ void Check(const std::string& name, const ext::TextModelRunner& runner) {
   constexpr std::size_t kFrontier = kBoundaries[0];
   Require(runner.Prefill(*a, first(kFrontier), 0, kBudget).decode_ready,
           "short prompt incomplete");
-  gufo::sampling::SamplerState sampler;
+  bainova::sampling::SamplerState sampler;
   const auto published = runner.SelectNext(*a, sampler).token;
   runner.PreparePrefixReuse(*a, first(kFrontier));
   std::vector<Token> continued(prompt.begin(), prompt.begin() + 100);
@@ -391,10 +391,10 @@ int main(int argc, char** argv) {
     model = argv[1];
     draft = argc > 2 ? argv[2] : "";
   } else {
-    const char* target = std::getenv("GUFO_QWEN27B_MODEL");
-    const char* head = std::getenv("GUFO_QWEN27B_DFLASH_MODEL");
+    const char* target = std::getenv("BAINOVA_QWEN27B_MODEL");
+    const char* head = std::getenv("BAINOVA_QWEN27B_DFLASH_MODEL");
     if (!target || !*target) {
-      std::cerr << "GUFO_QWEN27B_MODEL is not set; skipping\n";
+      std::cerr << "BAINOVA_QWEN27B_MODEL is not set; skipping\n";
       return 77;
     }
     model = target;

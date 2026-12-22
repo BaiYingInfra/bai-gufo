@@ -58,9 +58,9 @@ void operator delete(void* memory, std::size_t) noexcept {
   std::free(memory);
 }
 
-using namespace gufo;
-using namespace gufo::server;
-using namespace gufo::cache::testing;
+using namespace bainova;
+using namespace bainova::server;
+using namespace bainova::cache::testing;
 namespace {
 
 struct State final : TextRunnerState {
@@ -450,7 +450,7 @@ void ConcurrentBoundedTransfers() {
 }
 
 void BoundedTransferDiskProgress() {
-  const TemporaryDirectory temp("gufo-bounded-transfers-test");
+  const TemporaryDirectory temp("bainova-bounded-transfers-test");
   const TextRunnerDiskCacheOptions disk{.directory = temp.path(),
                                         .capacity_bytes = 1 << 20};
   std::vector<TextRunnerToken> prompt(80);
@@ -852,7 +852,7 @@ void HostPressureReleasesRamCache() {
 // restart; a grid within the question's reach stays in RAM only.
 void PersistedGridServesAnotherQuestionAfterRestart() {
   const auto run = [](std::size_t length, std::size_t diverge) {
-    const TemporaryDirectory temp("gufo-component-grid-disk-test");
+    const TemporaryDirectory temp("bainova-component-grid-disk-test");
     const TextRunnerDiskCacheOptions disk{.directory = temp.path().string(),
                                           .capacity_bytes = 1 << 30,
                                           .min_checkpoint_step_tokens = 1};
@@ -1303,7 +1303,7 @@ void SharedRowsNeedNoBackingAndRestoreInPlace() {
   }
   // The disk writer reads shared rows through a stream, never the address:
   // a device page has no host view. A restart restores what it wrote.
-  const TemporaryDirectory temp("gufo-component-shared-disk-test");
+  const TemporaryDirectory temp("bainova-component-shared-disk-test");
   const TextRunnerDiskCacheOptions disk{.directory = temp.path().string(),
                                         .capacity_bytes = 1 << 30,
                                         .min_checkpoint_step_tokens = 1};
@@ -1703,7 +1703,7 @@ void DiskRestorePreparesCaptureBacking() {
       return resources;
     }
   };
-  const TemporaryDirectory temp("gufo-component-prepare-capture-test");
+  const TemporaryDirectory temp("bainova-component-prepare-capture-test");
   const TextRunnerDiskCacheOptions disk{.directory = temp.path().string(),
                                         .capacity_bytes = 1 << 20,
                                         .staging_capacity_bytes = 1 << 12,
@@ -2051,7 +2051,7 @@ void PromptReuseCanBeDisabledPerRequest() {
   retained.Invalidate();
 }
 void StableChatPrefixSurvivesInterruptedFraming() {
-  const TemporaryDirectory temp("gufo-component-stable-test");
+  const TemporaryDirectory temp("bainova-component-stable-test");
   const TextRunnerDiskCacheOptions disk{.directory = temp.path().string(),
                                         .capacity_bytes = 1 << 20,
                                         .staging_capacity_bytes = 1 << 12,
@@ -2168,7 +2168,7 @@ void GeneratedFrontierKeepsTheCurrentRetryUnderPressure() {
   repeated->Invalidate();
 }
 void OptionalFrontiersLeaveTheNextPromptACompleteCapture() {
-  const TemporaryDirectory temp("gufo-frontier-headroom-test");
+  const TemporaryDirectory temp("bainova-frontier-headroom-test");
   for (bool disk_on : {false, true}) {
     auto runner = std::make_shared<Runner>();
     runner->private_blocks = 2;
@@ -2360,7 +2360,7 @@ void FullLedgerReclaimsForTheLiveFrontier() {
 // frontier's tokens cost as many bytes as its rows, so the live record and the
 // idle worker's frontier write are refused too, and the next turn prefills.
 void FullLedgerRefusesTheDiskWriteNotTheReply() {
-  const TemporaryDirectory temp("gufo-full-ledger-persist");
+  const TemporaryDirectory temp("bainova-full-ledger-persist");
   const TextRunnerDiskCacheOptions disk{.directory = temp.path().string(),
                                         .capacity_bytes = 1 << 20,
                                         .min_checkpoint_step_tokens = 1};
@@ -2404,7 +2404,7 @@ void FullLedgerRefusesTheDiskWriteNotTheReply() {
 }
 void GeneratedFrontierSurvivesReassignmentAndRestart() {
   for (const bool disk_on : {false, true}) {
-    const TemporaryDirectory temp("gufo-generated-frontier");
+    const TemporaryDirectory temp("bainova-generated-frontier");
     const auto disk = disk_on ? std::optional<TextRunnerDiskCacheOptions>(
                                     {.directory = temp.path().string(),
                                      .capacity_bytes = 1 << 20,
@@ -2452,7 +2452,7 @@ void GeneratedFrontierSurvivesReassignmentAndRestart() {
   }
 }
 void FullChatCheckpointRestoresWithoutSuffixPrefill() {
-  const TemporaryDirectory temp("gufo-component-full-test");
+  const TemporaryDirectory temp("bainova-component-full-test");
   const TextRunnerDiskCacheOptions disk{.directory = temp.path().string(),
                                         .capacity_bytes = 1 << 20,
                                         .staging_capacity_bytes = 1 << 12,
@@ -2736,7 +2736,7 @@ void ReusedConversationOutlivesOneUseRequests() {
   assert(turn(conversation) == 16);
 }
 void RestartAndCorruption() {
-  const TemporaryDirectory temp("gufo-component-serving-test");
+  const TemporaryDirectory temp("bainova-component-serving-test");
   const std::filesystem::path directory = temp.path();
   const TextRunnerDiskCacheOptions disk{.directory = directory.string(),
                                         .capacity_bytes = 1 << 20,
@@ -2964,7 +2964,7 @@ void FragmentedBackingKeepsCompletePrompt() {
   runner->adapter->Append(restored_state.slot, {&next, 1}, {&next, 1});
 }
 void DiskBudgetEvictsAnUnpinnedConversation() {
-  const TemporaryDirectory temp("gufo-component-budget-test");
+  const TemporaryDirectory temp("bainova-component-budget-test");
   const std::filesystem::path directory = temp.path();
   const TextRunnerDiskCacheOptions disk{.directory = directory.string(),
                                         .capacity_bytes = 1024,
@@ -3051,7 +3051,7 @@ std::uintmax_t ManagedBytes(const std::filesystem::path& directory) {
   return bytes;
 }
 void UnpersistedRequestStaysOffDisk() {
-  const TemporaryDirectory temp("gufo-component-unpersisted-test");
+  const TemporaryDirectory temp("bainova-component-unpersisted-test");
   const std::filesystem::path directory = temp.path();
   const TextRunnerDiskCacheOptions disk{.directory = directory.string(),
                                         .capacity_bytes = 1 << 20,
@@ -3099,7 +3099,7 @@ void UnpersistedRequestStaysOffDisk() {
 void UnpersistedOverRamCaptureIsRefused() {
   // A checkpoint larger than the RAM budget would be staged for disk only.
   // A request that stays off disk refuses it instead.
-  const TemporaryDirectory temp("gufo-component-unpersisted-over-ram-test");
+  const TemporaryDirectory temp("bainova-component-unpersisted-over-ram-test");
   const std::filesystem::path directory = temp.path();
   const TextRunnerDiskCacheOptions disk{.directory = directory.string(),
                                         .capacity_bytes = 1 << 20,
@@ -3132,7 +3132,7 @@ void UnpersistedOverRamCaptureIsRefused() {
   std::filesystem::remove_all(directory);
 }
 void UncapturedRequestReusesWithoutCapturing() {
-  const TemporaryDirectory temp("gufo-component-uncaptured-test");
+  const TemporaryDirectory temp("bainova-component-uncaptured-test");
   const std::filesystem::path directory = temp.path();
   const TextRunnerDiskCacheOptions disk{.directory = directory.string(),
                                         .capacity_bytes = 1 << 20,
@@ -3239,7 +3239,7 @@ void UncapturedRequestSkipsPromptCheckpoints() {
   auto branch = prompt;
   branch.back() = 999;
   for (const bool capture : {true, false}) {
-    const TemporaryDirectory temp("gufo-component-uncaptured-prompt-test");
+    const TemporaryDirectory temp("bainova-component-uncaptured-prompt-test");
     const std::filesystem::path directory = temp.path();
     const TextRunnerDiskCacheOptions disk{.directory = directory.string(),
                                           .capacity_bytes = 1 << 20,
@@ -3301,7 +3301,7 @@ void UncapturedRequestKeepsAnotherConversationsLiveFrontier() {
 void DiskMetadataAllowanceRetiresOlderConversations() {
   // Over the allowance, each publication retires older disk checkpoints
   // instead of filling the ledger, and never itself (#1329).
-  const TemporaryDirectory temp("gufo-component-metadata-allowance-test");
+  const TemporaryDirectory temp("bainova-component-metadata-allowance-test");
   const std::filesystem::path directory = temp.path();
   const TextRunnerDiskCacheOptions disk{.directory = directory.string(),
                                         .capacity_bytes = 1 << 20,
@@ -3407,7 +3407,7 @@ void DiskMetadataAllowanceRetiresOlderConversations() {
   assert(ManagedBytes(directory) == 0);
 }
 void LoweredDiskBudgetEvictsOldestAtStartup() {
-  const TemporaryDirectory temp("gufo-component-lowered-budget-test");
+  const TemporaryDirectory temp("bainova-component-lowered-budget-test");
   const std::filesystem::path directory = temp.path();
   TextRunnerDiskCacheOptions disk{.directory = directory.string(),
                                   .capacity_bytes = 1 << 20,
@@ -3452,7 +3452,7 @@ void LoweredDiskBudgetEvictsOldestAtStartup() {
   std::filesystem::remove_all(directory);
 }
 void OrphansLeaveBeforeCheckpoints() {
-  const TemporaryDirectory temp("gufo-component-orphan-test");
+  const TemporaryDirectory temp("bainova-component-orphan-test");
   const std::filesystem::path directory = temp.path();
   TextRunnerDiskCacheOptions disk{.directory = directory.string(),
                                   .capacity_bytes = 1 << 20,
@@ -3523,7 +3523,7 @@ void LoraRestoreUsesEveryImageBoundary() {
                "lookup");
     }
   };
-  const TemporaryDirectory temp("gufo-text-lora-restore");
+  const TemporaryDirectory temp("bainova-text-lora-restore");
   const TextRunnerDiskCacheOptions disk{.directory = temp.path().string(),
                                         .capacity_bytes = 1 << 20};
   ChatRequest request;
@@ -3585,7 +3585,7 @@ void LoraRestoreUsesEveryImageBoundary() {
          !stock.Inputs(nullptr));
 }
 void WarmDiskReadsOnlyDiskCheckpoints() {
-  const TemporaryDirectory temp("gufo-component-warm-test");
+  const TemporaryDirectory temp("bainova-component-warm-test");
   const TextRunnerDiskCacheOptions disk{.directory = temp.path().string(),
                                         .capacity_bytes = 1 << 20};
   const std::vector<TextRunnerToken> prompt{10, 11, 12, 13, 14, 15, 16, 17, 18};
@@ -3621,7 +3621,7 @@ void WarmDiskReadsOnlyDiskCheckpoints() {
   (void)restored.Commit();
 }
 void StagingIsInternal() {
-  const TemporaryDirectory temp("gufo-component-staging-test");
+  const TemporaryDirectory temp("bainova-component-staging-test");
   const std::filesystem::path directory = temp.path();
   // The legacy option is ignored: even a value below one four-byte row
   // still writes and restores through the internal staging buffer.
@@ -3664,7 +3664,7 @@ void StagingCountsAgainstRamCeiling() {
       return resources;
     }
   };
-  const TemporaryDirectory temp("gufo-component-ceiling-test");
+  const TemporaryDirectory temp("bainova-component-ceiling-test");
   const std::filesystem::path directory = temp.path();
   // Pinned staging and RAM share the ceiling: an explicit 4 MiB beside the
   // internal staging commits the 3 MiB the ceiling leaves, whatever the
@@ -3742,7 +3742,7 @@ void PinnedSlotBytesCountOnce() {
   assert(refused);
   // Staging shares the ceiling: with 1 MiB more than staging above the
   // 4 MiB, the limit is 3 MiB.
-  const TemporaryDirectory temp("gufo-component-pinned-test");
+  const TemporaryDirectory temp("bainova-component-pinned-test");
   const std::filesystem::path directory = temp.path();
   {
     const TextRunnerDiskCacheOptions disk{.directory = directory.string(),
@@ -3829,7 +3829,7 @@ void RecoveredManifestStorageCountsOnce() {
       return resources;
     }
   };
-  const TemporaryDirectory temp("gufo-component-recovered-grant-test");
+  const TemporaryDirectory temp("bainova-component-recovered-grant-test");
   const TextRunnerDiskCacheOptions disk{.directory = temp.path(),
                                         .capacity_bytes = 1 << 20,
                                         .min_checkpoint_step_tokens = 1};
@@ -4002,7 +4002,7 @@ void DiskDirectoryHasOneOwner() {
       return resources;
     }
   };
-  const TemporaryDirectory temp("gufo-component-owner-test");
+  const TemporaryDirectory temp("bainova-component-owner-test");
   const std::filesystem::path directory = temp.path();
   const TextRunnerDiskCacheOptions disk{.directory = directory.string(),
                                         .capacity_bytes = 1 << 20,
@@ -4030,7 +4030,7 @@ void DiskDirectoryHasOneOwner() {
   std::filesystem::remove_all(directory);
 }
 void GridDoesNotSuppressFirstDiskPrompt() {
-  const TemporaryDirectory temp("gufo-component-spacing-test");
+  const TemporaryDirectory temp("bainova-component-spacing-test");
   const std::filesystem::path directory = temp.path();
   const TextRunnerDiskCacheOptions disk{.directory = directory.string(),
                                         .capacity_bytes = 1 << 20,
@@ -4074,7 +4074,7 @@ void PublishedResidentCheckpointKeepsDiskStep() {
   // A published checkpoint that is still resident restores from RAM, so its
   // lookup candidate carries no disk description. The next capture within
   // the step must still be refused.
-  const TemporaryDirectory temp("gufo-component-step-test");
+  const TemporaryDirectory temp("bainova-component-step-test");
   const std::filesystem::path directory = temp.path();
   const TextRunnerDiskCacheOptions disk{.directory = directory.string(),
                                         .capacity_bytes = 1 << 20,
@@ -4115,7 +4115,7 @@ void PublishedResidentCheckpointKeepsDiskStep() {
   std::filesystem::remove_all(directory);
 }
 void NearTailDiskBranchSurvivesRestart() {
-  const TemporaryDirectory temp("gufo-component-branch-test");
+  const TemporaryDirectory temp("bainova-component-branch-test");
   const std::filesystem::path directory = temp.path();
   const TextRunnerDiskCacheOptions disk{.directory = directory.string(),
                                         .capacity_bytes = 1 << 20,
@@ -4175,7 +4175,7 @@ void UnbackedDeepRowsSurviveDiskRestart() {
       return resources;
     }
   };
-  const TemporaryDirectory temp("gufo-component-deep-test");
+  const TemporaryDirectory temp("bainova-component-deep-test");
   const std::filesystem::path directory = temp.path();
   const TextRunnerDiskCacheOptions disk{.directory = directory.string(),
                                         .capacity_bytes = 1 << 20,
@@ -4350,7 +4350,7 @@ void WindowRowsReuseAndBranches(bool private_state) {
 // deeper inherits the parent's second window chunk as its first, and both
 // restore with the window a continuation reads.
 void WindowedDeepRowsSurviveDiskRestart(bool private_state) {
-  const TemporaryDirectory temp("gufo-component-window-test");
+  const TemporaryDirectory temp("bainova-component-window-test");
   const std::filesystem::path directory = temp.path();
   const TextRunnerDiskCacheOptions disk{.directory = directory.string(),
                                         .capacity_bytes = 1 << 20,
@@ -4430,7 +4430,7 @@ void OverRamCaptureStagesPrivateStateUnderPressure(bool protect) {
   // from the live slot, but its private state is staged in RAM backing, and
   // two retained checkpoints fill that backing. Wide chunks keep the capture
   // metadata within RAM.
-  const TemporaryDirectory temp("gufo-component-over-ram-test");
+  const TemporaryDirectory temp("bainova-component-over-ram-test");
   const std::filesystem::path directory = temp.path();
   const TextRunnerDiskCacheOptions disk{.directory = directory.string(),
                                         .capacity_bytes = 1 << 20,
@@ -4805,7 +4805,7 @@ void RetokenizedAnswerContinuesTheLiveFrontier() {
     // After a restart the frontier is durable only, and its tokens live only
     // in the index tree: alignment rebuilds them for one callback and must
     // keep its own copy of the selection (#1329).
-    const TemporaryDirectory temp("gufo-durable-frontier");
+    const TemporaryDirectory temp("bainova-durable-frontier");
     const TextRunnerDiskCacheOptions disk{.directory = temp.path().string(),
                                           .capacity_bytes = 1 << 20,
                                           .min_checkpoint_step_tokens = 2048};
@@ -4843,7 +4843,7 @@ void RetokenizedAnswerContinuesTheLiveFrontier() {
         for (const bool longer : {false, true}) {
           const RequestLora& own = adapted ? active : stock;
           const RequestLora& other = adapted ? stock : active;
-          const TemporaryDirectory temp("gufo-durable-selection");
+          const TemporaryDirectory temp("bainova-durable-selection");
           const TextRunnerDiskCacheOptions disk{
               .directory = temp.path().string(),
               .capacity_bytes = 1 << 20,
@@ -4891,7 +4891,7 @@ void RetokenizedAnswerContinuesTheLiveFrontier() {
     for (const bool adapted : {false, true}) {
       const RequestLora& own = adapted ? active : stock;
       const RequestLora& other = adapted ? stock : active;
-      const TemporaryDirectory temp("gufo-durable-deep");
+      const TemporaryDirectory temp("bainova-durable-deep");
       const TextRunnerDiskCacheOptions disk{.directory = temp.path().string(),
                                             .capacity_bytes = 1 << 23,
                                             .min_checkpoint_step_tokens = 2048};
@@ -4933,7 +4933,7 @@ void RetokenizedAnswerContinuesTheLiveFrontier() {
     // frontier restores from disk.
     TextLoraRegistry registry(*runner, {{{"a", 1}}, false});
     const RequestLora own(registry.Admit({}), nullptr);
-    const TemporaryDirectory temp("gufo-durable-pressure");
+    const TemporaryDirectory temp("bainova-durable-pressure");
     const TextRunnerDiskCacheOptions disk{.directory = temp.path().string(),
                                           .capacity_bytes = 1 << 22,
                                           .min_checkpoint_step_tokens = 2048};
@@ -5741,7 +5741,7 @@ void RamCacheOffAllowsLargeDiskIndexMetadata() {
     }
   };
   for (const std::size_t ram : {std::size_t{1}, std::size_t{2} << 30}) {
-    const TemporaryDirectory temp("gufo-component-off-disk-metadata-test");
+    const TemporaryDirectory temp("bainova-component-off-disk-metadata-test");
     const TextRunnerDiskCacheOptions disk{.directory = temp.path().string(),
                                           .capacity_bytes = 1 << 20};
     auto runner = std::make_shared<AccountingRunner>();
@@ -5773,7 +5773,7 @@ void RamCacheOffAllowsLargeDiskIndexMetadata() {
 // With a disk cache the off RAM cache keeps no checkpoint in RAM and commits
 // only the backing disk captures copy through.
 void RamCacheOffWithDiskCommitsOnlyStagingBacking() {
-  const TemporaryDirectory temp("gufo-component-off-disk-test");
+  const TemporaryDirectory temp("bainova-component-off-disk-test");
   const TextRunnerDiskCacheOptions disk{.directory = temp.path().string(),
                                         .capacity_bytes = 1 << 20,
                                         .min_checkpoint_step_tokens = 1};
@@ -5830,7 +5830,7 @@ void RamCacheOffWithDiskCommitsOnlyStagingBacking() {
 // still loads, and the disk cache persists and restores.
 void HostBelowReserveRefusesUnlessRamCacheOff() {
   constexpr std::size_t kPin = 512 << 10;
-  const TemporaryDirectory temp("gufo-component-host-short-test");
+  const TemporaryDirectory temp("bainova-component-host-short-test");
   const TextRunnerDiskCacheOptions disk{.directory = temp.path().string(),
                                         .capacity_bytes = 1 << 20,
                                         .min_checkpoint_step_tokens = 1};
@@ -5879,7 +5879,7 @@ void HostBelowReserveRefusesUnlessRamCacheOff() {
     // Through the pool, as serving builds it. A host with nothing above its
     // reserve reports a ceiling of 0, also before the slots allocate; the
     // cache's own metadata must still fit to report it, or to serve off.
-    const TemporaryDirectory pool_temp("gufo-component-host-zero-test");
+    const TemporaryDirectory pool_temp("bainova-component-host-zero-test");
     const TextRunnerDiskCacheOptions pool_disk{
         .directory = pool_temp.path().string(),
         .capacity_bytes = 1 << 20,
@@ -5963,7 +5963,7 @@ void TrimmedRamBudgetIsReported() {
 // caller logs a failed capture. With the RAM cache on it goes to RAM.
 void RamCacheOffRefusesCapturesWithinTheDiskStep() {
   for (const bool enabled : {true, false}) {
-    const TemporaryDirectory temp("gufo-component-off-step-test");
+    const TemporaryDirectory temp("bainova-component-off-step-test");
     const TextRunnerDiskCacheOptions disk{.directory = temp.path().string(),
                                           .capacity_bytes = 1 << 20};
     auto runner = std::make_shared<Runner>();
@@ -6232,7 +6232,7 @@ void SharedStateReclaimWaitsForDiskWrites() {
   auto& ledger = mem::StateLedger::Process();
   assert(ledger.ChargedBytes() == 0 && ledger.PromiseCap() == 0);
   ledger.SetPromiseCap(7 * kPage);
-  const TemporaryDirectory temp("gufo-component-shared-state-test");
+  const TemporaryDirectory temp("bainova-component-shared-state-test");
   const TextRunnerDiskCacheOptions disk{.directory = temp.path().string(),
                                         .capacity_bytes = 1 << 20,
                                         .staging_capacity_bytes = 8,
@@ -6365,7 +6365,7 @@ void DiskOnlyCaptureRefusalsNameTheirSite() {
   for (const auto& c : {Case{true, false, "over_budget", "not_persisted"},
                         Case{false, false, "ram_off", "not_persisted"},
                         Case{true, true, "over_budget", "other"}}) {
-    const TemporaryDirectory temp("gufo-component-disk-only-site-test");
+    const TemporaryDirectory temp("bainova-component-disk-only-site-test");
     const TextRunnerDiskCacheOptions disk{.directory = temp.path().string(),
                                           .capacity_bytes = 1 << 20,
                                           .min_checkpoint_step_tokens = 1};
@@ -6419,7 +6419,7 @@ void DiskOnlyCaptureRefusalsNameTheirSite() {
 // `disk_step` and asks the disk for nothing.
 void RamRefusalNamesRamOrDiskStep() {
   for (const bool disk_on : {false, true}) {
-    const TemporaryDirectory temp("gufo-component-ram-site-test");
+    const TemporaryDirectory temp("bainova-component-ram-site-test");
     const auto disk = disk_on ? std::optional<TextRunnerDiskCacheOptions>(
                                     {.directory = temp.path().string(),
                                      .capacity_bytes = 1 << 20,
@@ -6479,7 +6479,7 @@ void RamRefusalNamesRamOrDiskStep() {
 // queue full of them refuses a later prompt capture, and the event says so.
 // Invalidation then retires the queued branch points' sources.
 void DiskCaptureQueueRefusalIsLogged() {
-  const TemporaryDirectory temp("gufo-component-queue-refused-test");
+  const TemporaryDirectory temp("bainova-component-queue-refused-test");
   const TextRunnerDiskCacheOptions disk{.directory = temp.path().string(),
                                         .capacity_bytes = 1 << 20,
                                         .min_checkpoint_step_tokens = 1};
@@ -6560,7 +6560,7 @@ void OverBudgetCaptureReclaimsForItsMetadata() {
   // checkpoint to reclaim.
   std::size_t requested = 0;
   {
-    const TemporaryDirectory temp("gufo-component-metadata-size-test");
+    const TemporaryDirectory temp("bainova-component-metadata-size-test");
     const TextRunnerDiskCacheOptions disk{.directory = temp.path().string(),
                                           .capacity_bytes = 1 << 28,
                                           .min_checkpoint_step_tokens = 1};
@@ -6590,7 +6590,7 @@ void OverBudgetCaptureReclaimsForItsMetadata() {
     requested = std::stoul(lines[0].substr(at + 31));
     assert(requested);
   }
-  const TemporaryDirectory temp("gufo-component-metadata-reclaim-test");
+  const TemporaryDirectory temp("bainova-component-metadata-reclaim-test");
   const TextRunnerDiskCacheOptions disk{.directory = temp.path().string(),
                                         .capacity_bytes = 1 << 28,
                                         .min_checkpoint_step_tokens = 1};
@@ -6691,7 +6691,7 @@ void AwaitTurnWrites(TextRunnerPool& pool, const Runner& runner,
 // and the next turn diverges from the live frontier, so restoring into that
 // slot would retire the write: the turn waits for it instead.
 void OverBudgetAgentAdvancesItsDiskCheckpoint(bool at_once) {
-  const TemporaryDirectory temp("gufo-component-over-budget-agent-test");
+  const TemporaryDirectory temp("bainova-component-over-budget-agent-test");
   const TextRunnerDiskCacheOptions disk{.directory = temp.path().string(),
                                         .capacity_bytes = 1 << 28,
                                         .min_checkpoint_step_tokens = 64};
@@ -6875,7 +6875,7 @@ void InPlaceWriteWaits() {
   // 10 ms per prefilled token and free restores: worth the 5 s cap.
   static constexpr cache::CostEstimate kWorth{0.01, 0, 1e12, 1e12};
   const auto run = [](Next next, cache::CostEstimate cost) {
-    const TemporaryDirectory temp("gufo-component-write-wait-test");
+    const TemporaryDirectory temp("bainova-component-write-wait-test");
     const TextRunnerDiskCacheOptions disk{.directory = temp.path().string(),
                                           .capacity_bytes = 1 << 24,
                                           .min_checkpoint_step_tokens = 1};
@@ -7181,7 +7181,7 @@ void CaptureInheritsFromQueuedWrite() {
     (void)lease->Commit({}, {}, frontier);
     assert(lease->Metrics().disk_queued_bytes);
   };
-  const TemporaryDirectory temp("gufo-component-pending-inherit-test");
+  const TemporaryDirectory temp("bainova-component-pending-inherit-test");
   const TextRunnerDiskCacheOptions disk{.directory = temp.path().string(),
                                         .capacity_bytes = 1 << 24,
                                         .min_checkpoint_step_tokens = 1};
@@ -7234,7 +7234,7 @@ RequestLora TestSelection(std::uint8_t identity) {
 // including after restart. A stock turn whose inputs carry the selection's
 // input bytes is another conversation.
 void ReadOnlySelectionRestoresItsOwnPrefix() {
-  const TemporaryDirectory temp("gufo-read-only-selection");
+  const TemporaryDirectory temp("bainova-read-only-selection");
   const TextRunnerDiskCacheOptions disk{.directory = temp.path().string(),
                                         .capacity_bytes = 1 << 20,
                                         .min_checkpoint_step_tokens = 1};
@@ -7285,7 +7285,7 @@ void ReadOnlySelectionRestoresItsOwnPrefix() {
 // conversation's write is held reading, selections that nothing holds or
 // retains still leave, so ever new scales do not grow the cache's metadata.
 void QueuedWriteKeepsNoOtherPartition() {
-  const TemporaryDirectory temp("gufo-component-partition-write");
+  const TemporaryDirectory temp("bainova-component-partition-write");
   const TextRunnerDiskCacheOptions disk{.directory = temp.path().string(),
                                         .capacity_bytes = 1 << 24,
                                         .min_checkpoint_step_tokens = 1};
@@ -7331,7 +7331,7 @@ void QueuedWriteKeepsNoOtherPartition() {
 // more beside it) nor stock inputs carrying its input bytes see it, while its
 // own selection does, also by checkpoint ID.
 void QueuedWriteServesOnlyItsSelection() {
-  const TemporaryDirectory temp("gufo-component-partition-pending");
+  const TemporaryDirectory temp("bainova-component-partition-pending");
   const TextRunnerDiskCacheOptions disk{.directory = temp.path().string(),
                                         .capacity_bytes = 1 << 20,
                                         .min_checkpoint_step_tokens = 1};
@@ -7396,7 +7396,7 @@ void ForeignWriteWaitsAsAnotherConversation() {
   const auto selection = TestSelection(1);
   // The arrival's wait line from `tokens=` up to its duration.
   const auto run = [&](bool adapted) {
-    const TemporaryDirectory temp("gufo-component-foreign-write-wait");
+    const TemporaryDirectory temp("bainova-component-foreign-write-wait");
     const TextRunnerDiskCacheOptions disk{.directory = temp.path().string(),
                                           .capacity_bytes = 1 << 24,
                                           .min_checkpoint_step_tokens = 1};
@@ -7482,7 +7482,7 @@ void UnjoinedWriteStaysUntracked() {
   bool unjoined = false;
   for (std::size_t n = 0;; ++n) {
     assert(n < 256);
-    const TemporaryDirectory temp("gufo-component-unjoined-write");
+    const TemporaryDirectory temp("bainova-component-unjoined-write");
     const TextRunnerDiskCacheOptions disk{.directory = temp.path().string(),
                                           .capacity_bytes = 1 << 24,
                                           .min_checkpoint_step_tokens = 1};
@@ -7620,7 +7620,7 @@ void InPlaceWriteWaitsForOtherConversations() {
     // costs about 0.33 s to restore. The wait then stops, far within its
     // limit of about 15 s, and the conversation's next turn restores the
     // shallower.
-    const TemporaryDirectory temp("gufo-component-write-wait-recheck-test");
+    const TemporaryDirectory temp("bainova-component-write-wait-recheck-test");
     const TextRunnerDiskCacheOptions disk{.directory = temp.path().string(),
                                           .capacity_bytes = 1 << 24,
                                           .min_checkpoint_step_tokens = 1};
@@ -7701,7 +7701,7 @@ void InPlaceWriteWaitsForOtherConversations() {
     // write publishes only after that cap has passed, and the deeper one is
     // held from then on: its cap counts from the wait's start, so the
     // recheck ends the wait at the publication.
-    const TemporaryDirectory temp("gufo-component-write-wait-mixed-test");
+    const TemporaryDirectory temp("bainova-component-write-wait-mixed-test");
     const TextRunnerDiskCacheOptions disk{.directory = temp.path().string(),
                                           .capacity_bytes = 1 << 24,
                                           .min_checkpoint_step_tokens = 1};
@@ -7804,7 +7804,7 @@ void InPlaceWriteWaitsForOtherConversations() {
     // the prefix write publishes, the writes behind it are held, and the
     // branch's write is the deepest left but two writes back: the recheck's
     // now-or-next rule drops it, and the wait stops at the publication.
-    const TemporaryDirectory temp("gufo-component-write-wait-backlog-test");
+    const TemporaryDirectory temp("bainova-component-write-wait-backlog-test");
     const TextRunnerDiskCacheOptions disk{.directory = temp.path().string(),
                                           .capacity_bytes = 1 << 24,
                                           .min_checkpoint_step_tokens = 1};
@@ -7895,7 +7895,7 @@ void InPlaceWriteWaitsForOtherConversations() {
     // this one's slot: it waits only for the shallower write, next in line,
     // and runs out at its 21 ms limit. Both queued writes are discarded
     // before they start, so they evict nothing.
-    const TemporaryDirectory temp("gufo-component-write-wait-retire-test");
+    const TemporaryDirectory temp("bainova-component-write-wait-retire-test");
     const TextRunnerDiskCacheOptions disk{.directory = temp.path().string(),
                                           .capacity_bytes = 1 << 24,
                                           .min_checkpoint_step_tokens = 1};

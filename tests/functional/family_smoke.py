@@ -1,17 +1,17 @@
-"""One quick real-model check per model family against an owned gufo process.
+"""One quick real-model check per model family against an owned bainova process.
 
 Standard library only, so a runner without pip packages (the Windows Devlab
-host) can run it next to a downloaded gufo bundle:
+host) can run it next to a downloaded bainova bundle:
 
     python tests/functional/family_smoke.py embedding \
-        --binary gufo.exe --model <embeddinggemma-2 snapshot>
+        --binary bainova.exe --model <embeddinggemma-2 snapshot>
 
-Each family runs gufo once and checks one property against a committed
+Each family runs bainova once and checks one property against a committed
 reference: EmbeddingGemma 2 vectors against sentence-transformers goldens,
 Qwen3-ASR against a reviewed transcript, Qwen3-TTS speech back through
 Qwen3-ASR, a Qwen LLM on one greedy arithmetic answer through
-`gufo prompt`, and a Loom package on the same answer and one forced tool call
-through `gufo serve llm`. The broader suites (embeddings.py, asr_service.py, ...) stay
+`bainova prompt`, and a Loom package on the same answer and one forced tool call
+through `bainova serve llm`. The broader suites (embeddings.py, asr_service.py, ...) stay
 the quality gate.
 """
 
@@ -93,7 +93,7 @@ def cosine(a, b):
 
 @contextmanager
 def server(binary, service, model, extra, log_path, timeout):
-    """Starts `gufo serve <service>` on a free port; yields its URL once ready."""
+    """Starts `bainova serve <service>` on a free port; yields its URL once ready."""
     port = free_port()
     url = f"http://127.0.0.1:{port}"
     command = [str(binary), "serve", service, "--model", str(model), *extra,
@@ -226,7 +226,7 @@ def check_tts(args):
 
 
 def check_llm(args):
-    # gufo prompt streams the weights once; it fits hosts whose OS memory
+    # bainova prompt streams the weights once; it fits hosts whose OS memory
     # pool is smaller than the serve path's host copy.
     command = [str(args.binary), "prompt", "--model", str(args.model),
                "--prompt", "What is 6 times 7? Answer with the number only.",
@@ -236,7 +236,7 @@ def check_llm(args):
     log_path = args.log_dir / "llm-prompt.log"
     result = subprocess.run(command, capture_output=True, timeout=args.startup_timeout)
     log_path.write_bytes(result.stdout + b"\n--- stderr ---\n" + result.stderr)
-    assert result.returncode == 0, f"gufo prompt exited with {result.returncode}; see {log_path}"
+    assert result.returncode == 0, f"bainova prompt exited with {result.returncode}; see {log_path}"
     answer = result.stdout.decode("utf-8", errors="replace").strip()
     print(f"  answer: {answer!r}")
     assert re.search(r"\b42\b", answer), "the greedy answer does not contain 42"
@@ -259,7 +259,7 @@ def link_tree(source, dest):
 
 def check_loom(args):
     # The package and its GGUF as downloaded separately, linked into the
-    # layout `gufo model install` writes: each origin's files at their
+    # layout `bainova model install` writes: each origin's files at their
     # repository paths in the package directory.
     package = args.log_dir / "loom-package"
     shutil.rmtree(package, ignore_errors=True)

@@ -1,4 +1,4 @@
-// Differential test of gufo::crypto SHA-256 against OpenSSL's EVP_sha256,
+// Differential test of bainova::crypto SHA-256 against OpenSSL's EVP_sha256,
 // the implementation it replaced.
 #include "src/platform/crypto/sha256.hpp"
 
@@ -22,7 +22,7 @@
 
 namespace {
 
-using gufo::crypto::Sha256Hasher;
+using bainova::crypto::Sha256Hasher;
 using Digest = std::array<std::uint8_t, 32>;
 
 void Expect(bool condition, std::string_view message) {
@@ -109,7 +109,7 @@ void Compare(std::span<const std::uint8_t> bytes, std::mt19937_64& random,
   }
   Expect(hasher.Finish() == Reference(bytes),
          "digest of " + std::to_string(bytes.size()) + " bytes");
-  Expect(gufo::crypto::Sha256Hex(bytes) == Hex(Reference(bytes)),
+  Expect(bainova::crypto::Sha256Hex(bytes) == Hex(Reference(bytes)),
          "Sha256Hex of " + std::to_string(bytes.size()) + " bytes");
   ++counts.messages;
   counts.bytes += bytes.size();
@@ -167,7 +167,7 @@ int main() {
   }
 
   const auto path = std::filesystem::temp_directory_path() /
-                    ("gufo-sha256-test-" + std::to_string(random()));
+                    ("bainova-sha256-test-" + std::to_string(random()));
   for (const std::size_t size : {std::size_t{0}, 8 * kMiB + 1}) {
     {
       std::ofstream output(path, std::ios::binary | std::ios::trunc);
@@ -175,11 +175,11 @@ int main() {
                    static_cast<std::streamsize>(size));
       Expect(static_cast<bool>(output), "write the temporary file");
     }
-    Expect(gufo::crypto::Sha256FileHex(path) == Hex(Reference(all.first(size))),
+    Expect(bainova::crypto::Sha256FileHex(path) == Hex(Reference(all.first(size))),
            "Sha256FileHex of " + std::to_string(size) + " bytes");
   }
   std::filesystem::remove(path);
-  Expect(Throws([&] { static_cast<void>(gufo::crypto::Sha256FileHex(path)); },
+  Expect(Throws([&] { static_cast<void>(bainova::crypto::Sha256FileHex(path)); },
                 "cannot open file for SHA-256"),
          "Sha256FileHex of a missing file throws");
 

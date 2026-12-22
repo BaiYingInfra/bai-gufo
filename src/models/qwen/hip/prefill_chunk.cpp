@@ -1,8 +1,8 @@
 #if defined(ENGINE_ENABLE_HIP)
 #include <algorithm>
 #include <cstdlib>
-#include <gufo/ext/experimental/dispatch_telemetry.hpp>
-#include <gufo/ext/experimental/hip_utils.hpp>
+#include <bainova/ext/experimental/dispatch_telemetry.hpp>
+#include <bainova/ext/experimental/hip_utils.hpp>
 #include <stdexcept>
 
 #include "src/families/qwen/hip_common/attention_policy.hpp"
@@ -11,7 +11,7 @@
 #include "src/families/qwen/kernels/ops/prefill_fp16.hpp"
 #include "src/models/qwen/hip/executor.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 namespace {
 bool UseQwen27bFp16Prefill(const models::QwenModelWeights& weights,
                            std::size_t batch) {
@@ -48,7 +48,7 @@ bool UseQwen27bFp16Prefill(const models::QwenModelWeights& weights,
 }  // namespace
 
 double QwenGpuExecutor::PrefillPassCost(std::size_t rows) const {
-  // Measured on gfx1151 at depth 2048 (gufo-org/gufo#1178): every pass reads
+  // Measured on gfx1151 at depth 2048 (bainova-org/bainova#1178): every pass reads
   // all weights once, about 120 ms, and each row then costs about 2.25 ms,
   // or 1.80 ms on the FP16 route of a large low-bit pass.
   return 120.0 + static_cast<double>(rows) *
@@ -827,5 +827,5 @@ void QwenGpuExecutor::CommitVerificationChunk(
                false);
 }
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 #endif  // defined(ENGINE_ENABLE_HIP)

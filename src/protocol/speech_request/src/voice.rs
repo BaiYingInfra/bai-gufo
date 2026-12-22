@@ -2,8 +2,8 @@
 //! preset or the reference audio.
 
 use crate::{Conditioning, Host, Outcome, REQUIRED, UNSUPPORTED, bad_request, reject};
-use gufo_json::Value;
-use gufo_json::access::member_str;
+use bainova_json::Value;
+use bainova_json::access::member_str;
 
 pub struct Voice<'a> {
     pub speaker: &'a [u8],

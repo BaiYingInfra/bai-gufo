@@ -71,26 +71,26 @@ void operator delete(void* memory, std::size_t) noexcept {
 
 namespace {
 
-using gufo::server::ChatRequest;
-using gufo::server::TextDecodeSelection;
-using gufo::server::TextDecodeStep;
-using gufo::server::TextExecutionPlan;
-using gufo::server::TextExecutionPlanKind;
-using gufo::server::TextGenerationError;
-using gufo::server::TextGenerationErrorCode;
-using gufo::server::TextGenerationScheduler;
-using gufo::server::TextModelRunner;
-using gufo::server::TextPrefillStep;
-using gufo::server::TextRequestMetadata;
-using gufo::server::TextRequestPhase;
-using gufo::server::TextRunnerAdvance;
-using gufo::server::TextRunnerCapabilities;
-using gufo::server::TextRunnerDescriptor;
-using gufo::server::TextRunnerPool;
-using gufo::server::TextRunnerResourceClaim;
-using gufo::server::TextRunnerState;
-using gufo::server::TextRunnerToken;
-using gufo::server::TextSchedulerPolicy;
+using bainova::server::ChatRequest;
+using bainova::server::TextDecodeSelection;
+using bainova::server::TextDecodeStep;
+using bainova::server::TextExecutionPlan;
+using bainova::server::TextExecutionPlanKind;
+using bainova::server::TextGenerationError;
+using bainova::server::TextGenerationErrorCode;
+using bainova::server::TextGenerationScheduler;
+using bainova::server::TextModelRunner;
+using bainova::server::TextPrefillStep;
+using bainova::server::TextRequestMetadata;
+using bainova::server::TextRequestPhase;
+using bainova::server::TextRunnerAdvance;
+using bainova::server::TextRunnerCapabilities;
+using bainova::server::TextRunnerDescriptor;
+using bainova::server::TextRunnerPool;
+using bainova::server::TextRunnerResourceClaim;
+using bainova::server::TextRunnerState;
+using bainova::server::TextRunnerToken;
+using bainova::server::TextSchedulerPolicy;
 
 constexpr auto kTestTimeout = std::chrono::seconds{5};
 
@@ -102,7 +102,7 @@ void Expect(bool condition, std::string_view message) {
 }
 
 void TestPublicationWaitUsesRecentSubstantialPrefill() {
-  using gufo::server::detail::PublicationWaitEstimate;
+  using bainova::server::detail::PublicationWaitEstimate;
   PublicationWaitEstimate estimate;
   Expect(!estimate.Limit(55000),
          "an uncalibrated model must not park admission");
@@ -149,9 +149,9 @@ struct Event {
 };
 
 struct FakeControl {
-  gufo::sampling::TextModelPreset sampling_preset{
-      gufo::sampling::TextModelPreset::kUnspecified};
-  std::optional<gufo::sampling::TextSamplingDefaults> sampling_defaults;
+  bainova::sampling::TextModelPreset sampling_preset{
+      bainova::sampling::TextModelPreset::kUnspecified};
+  std::optional<bainova::sampling::TextSamplingDefaults> sampling_defaults;
   void Log(Event event) {
     const std::lock_guard<std::mutex> lock(mutex);
     events.push_back(event);
@@ -261,10 +261,10 @@ struct FakeControl {
   bool prefix_reuse{true};
   bool preview_first_token{false};
   std::atomic<unsigned> previews{0};
-  std::optional<gufo::ext::TextSchedulingProfile> scheduling;
+  std::optional<bainova::ext::TextSchedulingProfile> scheduling;
   // Without `scheduling`, an unsplit profile of this many pass tokens, the
   // scheduler's prompt unit: passes beside decoders take one unit.
-  std::size_t unit_tokens{gufo::sched::kPrefillUnitTokens};
+  std::size_t unit_tokens{bainova::sched::kPrefillUnitTokens};
   // Optional gate after a prefill enters and before it updates state.
   std::function<void(TextRunnerToken)> before_prefill;
   // Runs on the scheduler thread before each yield of a layered pass.
@@ -305,8 +305,8 @@ struct FakeControl {
   std::optional<std::size_t> shared_full_sessions;
   std::size_t shared_fixed_bytes{0};
   std::mutex accounts_mutex;
-  std::map<const void*, std::shared_ptr<gufo::mem::StateAccount>> accounts;
-  std::shared_ptr<gufo::mem::StateAccount> AccountFor(const void* slot);
+  std::map<const void*, std::shared_ptr<bainova::mem::StateAccount>> accounts;
+  std::shared_ptr<bainova::mem::StateAccount> AccountFor(const void* slot);
   [[nodiscard]] bool Retains() const {
     return snapshots || bool(snapshot_callback) ||
            bool(labeled_snapshot_callback);
@@ -314,22 +314,22 @@ struct FakeControl {
 };
 
 // 1,024 tokens per 2 MiB page.
-constexpr std::size_t kFakeStateRowBytes = gufo::mem::kPageBytes / 1024;
+constexpr std::size_t kFakeStateRowBytes = bainova::mem::kPageBytes / 1024;
 
-std::shared_ptr<gufo::mem::StateAccount> FakeControl::AccountFor(
+std::shared_ptr<bainova::mem::StateAccount> FakeControl::AccountFor(
     const void* slot) {
   if (!shared_full_sessions)
     return nullptr;
   const std::lock_guard lock(accounts_mutex);
   auto& account = accounts[slot];
   if (!account) {
-    account = std::make_shared<gufo::mem::StateAccount>();
-    const gufo::mem::RegionShape shape{.row_bytes = kFakeStateRowBytes,
+    account = std::make_shared<bainova::mem::StateAccount>();
+    const bainova::mem::RegionShape shape{.row_bytes = kFakeStateRowBytes,
                                        .rows = max_context};
     // Trimming unmaps what the rows no longer need, as a region does.
     account->AddRegion(
         shape, 1, [raw = account.get(), shape](std::size_t rows) {
-          const auto keep = gufo::mem::RegionPageBytes(shape, rows);
+          const auto keep = bainova::mem::RegionPageBytes(shape, rows);
           const auto mapped = raw->mapped_bytes();
           if (mapped > keep)
             raw->OnUnmap(mapped - keep);
@@ -346,16 +346,16 @@ struct FakeFrontier {
   std::optional<TextRunnerToken> frontier;
 };
 
-class ObservedAdapter final : public gufo::cache::testing::FakeAdapter {
+class ObservedAdapter final : public bainova::cache::testing::FakeAdapter {
 public:
   explicit ObservedAdapter(std::shared_ptr<FakeControl> control)
       : FakeAdapter(64), control_(std::move(control)) {}
-  std::unique_ptr<gufo::cache::Slot> CreateSlot(
-      gufo::cache::MutationGuard& guard) override {
+  std::unique_ptr<bainova::cache::Slot> CreateSlot(
+      bainova::cache::MutationGuard& guard) override {
     control_->states_created.fetch_add(1, std::memory_order_relaxed);
     return FakeAdapter::CreateSlot(guard);
   }
-  bool Invalidate(gufo::cache::Slot& slot) noexcept override {
+  bool Invalidate(bainova::cache::Slot& slot) noexcept override {
     // Assigning a cold slot also resets it; only discarded work counts.
     bool executed = true;
     try {
@@ -366,20 +366,20 @@ public:
       control_->RecordInvalidation();
     return FakeAdapter::Invalidate(slot);
   }
-  gufo::cache::Completion CopyRowsIn(gufo::cache::Slot& slot,
-                                     gufo::cache::ComponentId id,
-                                     gufo::cache::Rows first,
-                                     gufo::cache::Rows end,
+  bainova::cache::Completion CopyRowsIn(bainova::cache::Slot& slot,
+                                     bainova::cache::ComponentId id,
+                                     bainova::cache::Rows first,
+                                     bainova::cache::Rows end,
                                      std::span<const std::byte> bytes,
-                                     gufo::cache::Stream& stream) override {
+                                     bainova::cache::Stream& stream) override {
     if (first == 0 && control_->restore_callback)
       control_->restore_callback();
     return FakeAdapter::CopyRowsIn(slot, id, first, end, bytes, stream);
   }
-  gufo::cache::Completion CapturePrivatePiece(
-      const gufo::cache::Slot& slot, gufo::cache::ComponentId id,
+  bainova::cache::Completion CapturePrivatePiece(
+      const bainova::cache::Slot& slot, bainova::cache::ComponentId id,
       std::size_t offset, std::span<std::byte> bytes,
-      gufo::cache::Stream& stream) override {
+      bainova::cache::Stream& stream) override {
     if (offset == 0 && control_->snapshot_callback)
       control_->snapshot_callback();
     if (offset == 0 && control_->labeled_snapshot_callback)
@@ -393,14 +393,14 @@ private:
 
 class FakeState final : public TextRunnerState, public FakeFrontier {
 public:
-  FakeState(gufo::cache::testing::FakeAdapter& adapter, gufo::cache::Slot& slot)
+  FakeState(bainova::cache::testing::FakeAdapter& adapter, bainova::cache::Slot& slot)
       : adapter(adapter), slot(slot) {}
 
   void Invalidate() noexcept override {
     (void)adapter.Invalidate(slot);
     static_cast<FakeFrontier&>(*this) = {};
   }
-  [[nodiscard]] std::shared_ptr<gufo::mem::StateAccount> state_account()
+  [[nodiscard]] std::shared_ptr<bainova::mem::StateAccount> state_account()
       const override {
     return account;
   }
@@ -415,9 +415,9 @@ public:
       throw std::runtime_error("state memory exhausted");
   }
 
-  gufo::cache::testing::FakeAdapter& adapter;
-  gufo::cache::Slot& slot;
-  std::shared_ptr<gufo::mem::StateAccount> account;
+  bainova::cache::testing::FakeAdapter& adapter;
+  bainova::cache::Slot& slot;
+  std::shared_ptr<bainova::mem::StateAccount> account;
   // Executor selection survives lease facade destruction.
   const int* installed_delta{};
   int AdapterDelta() const { return installed_delta ? *installed_delta : 0; }
@@ -467,7 +467,7 @@ public:
         .sampling_defaults = control_->sampling_defaults,
         .sampling_preset = control_->sampling_preset,
         .scheduling =
-            control_->scheduling.value_or(gufo::ext::TextSchedulingProfile{
+            control_->scheduling.value_or(bainova::ext::TextSchedulingProfile{
                 .pass_tokens = control_->unit_tokens}),
     };
   }
@@ -525,17 +525,17 @@ public:
     return {static_cast<TextRunnerToken>(text.size())};
   }
 
-  [[nodiscard]] std::shared_ptr<const gufo::sampling::ConstraintVocabulary>
+  [[nodiscard]] std::shared_ptr<const bainova::sampling::ConstraintVocabulary>
   BuildConstraintVocabulary() const override {
     if (!control_->structured_output)
       return TextModelRunner::BuildConstraintVocabulary();
     if (control_->vocabulary_failure)
       throw std::runtime_error("vocabulary build failed");
     control_->vocabulary_builds.fetch_add(1, std::memory_order_relaxed);
-    return std::make_shared<gufo::sampling::ConstraintVocabulary>(
+    return std::make_shared<bainova::sampling::ConstraintVocabulary>(
         256, [&pieces = control_->constraint_pieces](std::uint32_t id) {
           const auto found = pieces.find(id);
-          return gufo::sampling::ConstraintVocabulary::Piece{
+          return bainova::sampling::ConstraintVocabulary::Piece{
               found != pieces.end() ? found->second
                                     : std::string(1, static_cast<char>(id)),
               false};
@@ -548,7 +548,7 @@ public:
   }
 
   void SetPromptContext(TextRunnerState& state,
-                        std::shared_ptr<const gufo::server::TextPromptContext>
+                        std::shared_ptr<const bainova::server::TextPromptContext>
                             context) const override {
     if (!control_->accepts_prompt_context)
       TextModelRunner::SetPromptContext(state, std::move(context));
@@ -567,10 +567,10 @@ public:
     return text;
   }
 
-  [[nodiscard]] std::unique_ptr<gufo::server::ComponentCacheResources>
-  CreateComponentCacheResources(gufo::cache::ResourceLedger& ledger,
+  [[nodiscard]] std::unique_ptr<bainova::server::ComponentCacheResources>
+  CreateComponentCacheResources(bainova::cache::ResourceLedger& ledger,
                                 std::size_t) const override {
-    return gufo::server::testing::MakeFakeCacheResources(
+    return bainova::server::testing::MakeFakeCacheResources(
         ledger, std::make_unique<ObservedAdapter>(control_),
         {.private_blocks = 512,
          .row_backing_bytes = 1024,
@@ -578,9 +578,9 @@ public:
          .restore_beside_decode = control_->restore_beside_decode});
   }
   [[nodiscard]] std::unique_ptr<TextRunnerState> BindComponentState(
-      gufo::cache::Adapter& adapter, gufo::cache::Slot& slot) const override {
+      bainova::cache::Adapter& adapter, bainova::cache::Slot& slot) const override {
     auto state = std::make_unique<FakeState>(
-        dynamic_cast<gufo::cache::testing::FakeAdapter&>(adapter), slot);
+        dynamic_cast<bainova::cache::testing::FakeAdapter&>(adapter), slot);
     state->account = control_->AccountFor(&slot);
     Recall(*state);
     return state;
@@ -665,13 +665,13 @@ public:
 
   [[nodiscard]] TextDecodeSelection SelectNext(
       TextRunnerState& state,
-      gufo::sampling::SamplerState& sampler) const override {
+      bainova::sampling::SamplerState& sampler) const override {
     const auto& fake = RequireFakeState(state);
     if (!fake.frontier.has_value()) {
       throw std::logic_error("scheduler fake has no frontier");
     }
     auto probabilities = sampler.config().logprobs
-                             ? std::optional(gufo::sampling::TokenLogprobs{
+                             ? std::optional(bainova::sampling::TokenLogprobs{
                                    {*fake.frontier, -0.25}, {}})
                              : std::nullopt;
     if (control_->stop_after && fake.decode_count >= *control_->stop_after)
@@ -708,7 +708,7 @@ public:
 
   [[nodiscard]] std::optional<TextDecodeSelection> PreviewFirstToken(
       TextRunnerState& state,
-      gufo::sampling::SamplerState& sampler) const override {
+      bainova::sampling::SamplerState& sampler) const override {
     if (!control_->preview_first_token)
       return std::nullopt;
     control_->previews.fetch_add(1);
@@ -769,7 +769,7 @@ public:
 
   [[nodiscard]] TextDecodeStep DecodeStep(
       TextRunnerState& state, std::size_t max_tokens,
-      gufo::sampling::SamplerState& sampler) const override {
+      bainova::sampling::SamplerState& sampler) const override {
     if (!control_->multi_token_decode &&
         !control_->constrained_multi_token_decode) {
       return TextModelRunner::DecodeStep(state, max_tokens, sampler);
@@ -802,7 +802,7 @@ public:
   }
 
   [[nodiscard]] std::vector<TextDecodeStep> DecodeBatch(
-      std::span<const gufo::server::TextRunnerDecode> decodes) const override {
+      std::span<const bainova::server::TextRunnerDecode> decodes) const override {
     auto steps = TextModelRunner::DecodeBatch(decodes);
     const auto width = std::min(control_->actual_batch_width, decodes.size());
     for (auto& step : steps) {
@@ -865,19 +865,19 @@ private:
 };
 
 class AdapterRunner final : public FakeRunner,
-                            public gufo::ext::TextLoraCapability {
+                            public bainova::ext::TextLoraCapability {
 public:
   using FakeRunner::FakeRunner;
-  gufo::ext::TextLoraCapability* TextLora() override { return this; }
+  bainova::ext::TextLoraCapability* TextLora() override { return this; }
   std::vector<std::size_t> finalized;
   void FinalizeRegistration(std::size_t sessions) override {
     finalized.push_back(sessions);
   }
-  struct Handle : gufo::ext::TextLoraHandle {
+  struct Handle : bainova::ext::TextLoraHandle {
     int delta;
     explicit Handle(int d) : delta(d) {}
   };
-  gufo::ext::TextLoraRegistration Register(const std::string& path) override {
+  bainova::ext::TextLoraRegistration Register(const std::string& path) override {
     if (path != "a" && path != "b")
       throw std::invalid_argument("unrecognized fake adapter");
     return {std::make_shared<Handle>(path == "a" ? 10 : 20),
@@ -888,13 +888,13 @@ public:
             {2, 4, 16}};
   }
   std::unique_ptr<TextRunnerState> BindComponentState(
-      gufo::cache::Adapter& adapter, gufo::cache::Slot& slot) const override {
+      bainova::cache::Adapter& adapter, bainova::cache::Slot& slot) const override {
     auto state = FakeRunner::BindComponentState(adapter, slot);
     RequireFakeState(*state).installed_delta = &slot_deltas_[&slot];
     return state;
   }
   void Install(TextRunnerState& state,
-               std::shared_ptr<const gufo::ext::TextLoraSelection> selection)
+               std::shared_ptr<const bainova::ext::TextLoraSelection> selection)
       const override {
     int delta = 0;
     if (selection)
@@ -921,7 +921,7 @@ public:
   }
 
 private:
-  mutable std::map<const gufo::cache::Slot*, int> slot_deltas_;
+  mutable std::map<const bainova::cache::Slot*, int> slot_deltas_;
 };
 
 std::unique_ptr<TextGenerationScheduler> MakeScheduler(
@@ -1170,7 +1170,7 @@ void TestReadOnlyRequestRetainsNothing() {
 }
 
 void TestParkedFollowersReserveVisibleSessions() {
-  namespace metrics = gufo::server::testing;
+  namespace metrics = bainova::server::testing;
   auto control = SharedPrefixControl(true);
   control->block_prefill_label = 1;
   std::binary_semaphore entered(0), release(0);
@@ -1305,7 +1305,7 @@ void TestRunnerCanSkipUnusedFinalAdvance() {
 // A retained frontier covers a capped reply in both decode modes, so the next
 // turn continues the same executed history and prefills only its own tokens.
 void TestRetainedCappedReplyExecutesFinalToken() {
-  using Finish = gufo::server::TextGenerationBackend::FinishReason;
+  using Finish = bainova::server::TextGenerationBackend::FinishReason;
   for (const bool multi : {false, true}) {
     auto control = std::make_shared<FakeControl>();
     control->final_token_advance_required = false;
@@ -1350,7 +1350,7 @@ void TestRunnerCanReuseExactIncrementalText() {
 // effective limits and sampling, the cache outcome and the raw output.
 void TestGenerationTraceRecordsPromptAndOutput() {
   namespace fs = std::filesystem;
-  using gufo::server::Trace;
+  using bainova::server::Trace;
   auto control = std::make_shared<FakeControl>();
   control->incremental_text_is_exact = true;
   auto scheduler = MakeScheduler(control, 1);
@@ -1359,11 +1359,11 @@ void TestGenerationTraceRecordsPromptAndOutput() {
          "an unarmed trace decodes no prompt");
 
   const auto path = fs::temp_directory_path() /
-                    ("gufo-scheduler-trace-" +
-                     std::to_string(gufo::platform::ProcessId()) + ".jsonl");
+                    ("bainova-scheduler-trace-" +
+                     std::to_string(bainova::platform::ProcessId()) + ".jsonl");
   fs::remove(path);
   Expect(!Trace::Open(path.string()).has_value(), "trace file opens");
-  gufo::sampling::SamplingConfig sampling;
+  bainova::sampling::SamplingConfig sampling;
   sampling.temperature = 0.7F;
   sampling.top_k = 4;
   sampling.seed = 9;
@@ -1387,11 +1387,11 @@ void TestGenerationTraceRecordsPromptAndOutput() {
   Trace::Close();
   Expect(failed, "the injected runner failure reaches the consumer");
 
-  std::vector<gufo::json::Value> records;
+  std::vector<bainova::json::Value> records;
   {
     std::ifstream input(path);
     for (std::string line; std::getline(input, line);) {
-      records.push_back(gufo::json::parse(line));
+      records.push_back(bainova::json::parse(line));
     }
   }
   fs::remove(path);
@@ -1457,10 +1457,10 @@ void TestConstrainedMultiTokenDecodeRoutesGreedyConstrainedRequests() {
   // The fake decodes 100, 101, ... after prompt {1}: spell "{}".
   control->constraint_pieces = {{100, "{"}, {101, "}"}};
   auto scheduler = MakeScheduler(control, 1);
-  gufo::sampling::SamplingConfig constrained;
+  bainova::sampling::SamplingConfig constrained;
   constrained.constraint = scheduler->runner().BindConstraint(
-      gufo::sampling::JsonConstraint::Compile(
-          gufo::json::parse(
+      bainova::sampling::JsonConstraint::Compile(
+          bainova::json::parse(
               R"({"type":"object","properties":{},"additionalProperties":false})"),
           false));
 
@@ -1503,10 +1503,10 @@ void TestPreviewedTokensJoinPlainBatch() {
     }
   };
   auto scheduler = MakeScheduler(control, 2, 2);
-  gufo::sampling::SamplingConfig constrained;
+  bainova::sampling::SamplingConfig constrained;
   constrained.constraint = scheduler->runner().BindConstraint(
-      gufo::sampling::JsonConstraint::Compile(
-          gufo::json::parse(
+      bainova::sampling::JsonConstraint::Compile(
+          bainova::json::parse(
               R"({"type":"object","properties":{},"additionalProperties":false})"),
           false));
 
@@ -1526,7 +1526,7 @@ void TestPreviewedTokensJoinPlainBatch() {
 // logprobs, so the plain batch completes the request without publishing them
 // again.
 void TestPreviewedStopsJoinPlainBatch() {
-  using Finish = gufo::server::TextGenerationBackend::FinishReason;
+  using Finish = bainova::server::TextGenerationBackend::FinishReason;
   auto control = std::make_shared<FakeControl>();
   control->max_context = 4096;
   control->structured_output = true;
@@ -1543,11 +1543,11 @@ void TestPreviewedStopsJoinPlainBatch() {
     }
   };
   auto scheduler = MakeScheduler(control, 2, 2);
-  gufo::sampling::SamplingConfig constrained;
+  bainova::sampling::SamplingConfig constrained;
   constrained.logprobs = 2;
   constrained.constraint = scheduler->runner().BindConstraint(
-      gufo::sampling::JsonConstraint::Compile(
-          gufo::json::parse(
+      bainova::sampling::JsonConstraint::Compile(
+          bainova::json::parse(
               R"({"type":"object","properties":{},"additionalProperties":false})"),
           false));
 
@@ -1568,7 +1568,7 @@ void TestPreviewedStopsJoinPlainBatch() {
 }
 
 void TestRequestTotalsDoNotNeedAConsumer() {
-  namespace metrics = gufo::server::testing;
+  namespace metrics = bainova::server::testing;
   const auto wait_terminal =
       [](const TextGenerationScheduler::Request& request) {
         const auto deadline =
@@ -1583,7 +1583,7 @@ void TestRequestTotalsDoNotNeedAConsumer() {
     auto control = std::make_shared<FakeControl>();
     control->snapshots = true;
     auto scheduler = MakeScheduler(control, 1);
-    gufo::server::RecordServerMetrics(
+    bainova::server::RecordServerMetrics(
         scheduler->Submit({1, 10}, 1, 0.0F).Wait());
     const auto cached_before = metrics::TotalCachedPromptTokens();
     // Never waited on, like a stream whose first write fails.
@@ -1593,7 +1593,7 @@ void TestRequestTotalsDoNotNeedAConsumer() {
            "a finished request counts before anyone reads it");
     abandoned = {};
     const auto consumed = scheduler->Submit({1, 10, 100, 11}, 1, 0.0F).Wait();
-    gufo::server::RecordServerMetrics(consumed);
+    bainova::server::RecordServerMetrics(consumed);
     Expect(metrics::TotalCachedPromptTokens() - cached_before ==
                3 + consumed.cached_prompt_tokens,
            "reading the result does not count it again");
@@ -1729,7 +1729,7 @@ void TestBatchDeviceLossFailsSuccessfulPeers() {
 
 void TestModelOwnedBatchMetrics() {
   for (const std::size_t actual_width : {1U, 2U}) {
-    namespace metrics = gufo::server::testing;
+    namespace metrics = bainova::server::testing;
     const auto prompt_before = metrics::TotalPromptTokens();
     const auto generated_before = metrics::TotalGenTokens();
     const auto rounds_before = metrics::TotalDraftRounds();
@@ -1753,7 +1753,7 @@ void TestModelOwnedBatchMetrics() {
       Expect(result.draft_rounds == 4,
              "each batched request reports its own verification rounds");
       Expect(result.token_metrics_recorded, "scheduled tokens counted live");
-      gufo::server::RecordServerMetrics(result);
+      bainova::server::RecordServerMetrics(result);
     }
     Expect(metrics::TotalPromptTokens() - prompt_before == 2 &&
                metrics::TotalGenTokens() - generated_before == 24 &&
@@ -1763,14 +1763,14 @@ void TestModelOwnedBatchMetrics() {
 }
 
 void TestRequestLatencyMetrics() {
-  namespace metrics = gufo::server::testing;
-  constexpr auto kQueue = "gufo_request_queue_seconds";
-  constexpr auto kFirstToken = "gufo_time_to_first_token_seconds";
-  constexpr auto kE2e = "gufo_e2e_request_latency_seconds";
-  constexpr auto kTpot = "gufo_time_per_output_token_seconds";
-  constexpr auto kItl = "gufo_inter_token_latency_seconds";
-  constexpr auto kPrefill = "gufo_request_prefill_time_seconds";
-  constexpr auto kDecode = "gufo_request_decode_time_seconds";
+  namespace metrics = bainova::server::testing;
+  constexpr auto kQueue = "bainova_request_queue_seconds";
+  constexpr auto kFirstToken = "bainova_time_to_first_token_seconds";
+  constexpr auto kE2e = "bainova_e2e_request_latency_seconds";
+  constexpr auto kTpot = "bainova_time_per_output_token_seconds";
+  constexpr auto kItl = "bainova_inter_token_latency_seconds";
+  constexpr auto kPrefill = "bainova_request_prefill_time_seconds";
+  constexpr auto kDecode = "bainova_request_decode_time_seconds";
   const auto queue_count = metrics::HistogramCount(kQueue);
   const auto queue_sum = metrics::HistogramSum(kQueue);
   const auto first_count = metrics::HistogramCount(kFirstToken);
@@ -1837,17 +1837,17 @@ void TestRequestLatencyMetrics() {
 }
 
 void TestRequestDistributionMetrics() {
-  namespace metrics = gufo::server::testing;
-  constexpr auto kPrompt = "gufo_request_prompt_tokens";
-  constexpr auto kGenerated = "gufo_request_generation_tokens";
-  constexpr auto kN = "gufo_request_params_n";
-  constexpr auto kMax = "gufo_request_params_max_tokens";
-  constexpr auto kLogical = "gufo_prompt_tokens_total";
-  constexpr auto kQueries = "gufo_prefix_cache_queries_total";
-  constexpr auto kHits = "gufo_prefix_cache_hits_total";
+  namespace metrics = bainova::server::testing;
+  constexpr auto kPrompt = "bainova_request_prompt_tokens";
+  constexpr auto kGenerated = "bainova_request_generation_tokens";
+  constexpr auto kN = "bainova_request_params_n";
+  constexpr auto kMax = "bainova_request_params_max_tokens";
+  constexpr auto kLogical = "bainova_prompt_tokens_total";
+  constexpr auto kQueries = "bainova_prefix_cache_queries_total";
+  constexpr auto kHits = "bainova_prefix_cache_hits_total";
   constexpr auto kLength =
-      "gufo_request_success_total{finished_reason=\"length\"}";
-  constexpr auto kStop = "gufo_request_success_total{finished_reason=\"stop\"}";
+      "bainova_request_success_total{finished_reason=\"length\"}";
+  constexpr auto kStop = "bainova_request_success_total{finished_reason=\"stop\"}";
   const auto prompt_count = metrics::HistogramCount(kPrompt);
   const auto prompt_sum = metrics::HistogramSum(kPrompt);
   const auto generated_count = metrics::HistogramCount(kGenerated);
@@ -1894,7 +1894,7 @@ void TestRequestDistributionMetrics() {
   Expect(metrics::Unsigned(kLength) - length == 1 &&
              metrics::Unsigned(kStop) - stop == 2,
          "each successful request contributes its engine finish reason");
-  Expect(metrics::Unsigned("gufo_request_preemptions_total") == 0,
+  Expect(metrics::Unsigned("bainova_request_preemptions_total") == 0,
          "ordinary scheduling exposes an initial zero preemption counter");
 }
 
@@ -2176,7 +2176,7 @@ std::vector<std::vector<TextRunnerToken>> AdvancesPerYield(
 
 void TestRunnerWithoutProfileIsRejected() {
   auto control = std::make_shared<FakeControl>();
-  control->scheduling = gufo::ext::TextSchedulingProfile{};
+  control->scheduling = bainova::ext::TextSchedulingProfile{};
   bool rejected = false;
   try {
     (void)MakeScheduler(control, 2);
@@ -2185,9 +2185,9 @@ void TestRunnerWithoutProfileIsRejected() {
                std::string_view::npos;
   }
   Expect(rejected, "a runner without a scheduling profile is rejected");
-  for (auto profile : {gufo::ext::TextSchedulingProfile{.pass_tokens = 4,
+  for (auto profile : {bainova::ext::TextSchedulingProfile{.pass_tokens = 4,
                                                         .max_layer_groups = 0},
-                       gufo::ext::TextSchedulingProfile{
+                       bainova::ext::TextSchedulingProfile{
                            .pass_tokens = 4, .max_yield_decode_width = 0}}) {
     control->scheduling = profile;
     rejected = false;
@@ -2203,7 +2203,7 @@ void TestRunnerWithoutProfileIsRejected() {
 void TestLayeredPrefillDecodesBetweenGroups() {
   auto control = std::make_shared<FakeControl>();
   control->scheduling =
-      gufo::ext::TextSchedulingProfile{.pass_tokens = 4, .max_layer_groups = 3};
+      bainova::ext::TextSchedulingProfile{.pass_tokens = 4, .max_layer_groups = 3};
   control->block_advance_label = 1;
   auto scheduler = MakeScheduler(control, 2, 1);
 
@@ -2247,7 +2247,7 @@ void TestLayeredPrefillDecodesBetweenGroups() {
 void TestOnePassPromptPrefillsBeforeLongerPeer() {
   auto control = std::make_shared<FakeControl>();
   control->scheduling =
-      gufo::ext::TextSchedulingProfile{.pass_tokens = 4, .max_layer_groups = 3};
+      bainova::ext::TextSchedulingProfile{.pass_tokens = 4, .max_layer_groups = 3};
   control->block_advance_label = 1;
   auto scheduler = MakeScheduler(control, 3, 2);
 
@@ -2276,7 +2276,7 @@ void TestOnePassPromptPrefillsBeforeLongerPeer() {
 void TestLayeredPrefillTimeExcludesYieldRounds() {
   auto control = std::make_shared<FakeControl>();
   control->scheduling =
-      gufo::ext::TextSchedulingProfile{.pass_tokens = 4, .max_layer_groups = 3};
+      bainova::ext::TextSchedulingProfile{.pass_tokens = 4, .max_layer_groups = 3};
   control->yield_advance_delay = std::chrono::milliseconds(25);
   control->block_advance_label = 1;
   auto scheduler = MakeScheduler(control, 2, 1);
@@ -2299,7 +2299,7 @@ void TestLayeredPrefillAloneRunsUnsplit() {
   // of the profile's width, so an arrival waits for one. Neither yields.
   for (const auto capacity : {1U, 2U}) {
     auto control = std::make_shared<FakeControl>();
-    control->scheduling = gufo::ext::TextSchedulingProfile{
+    control->scheduling = bainova::ext::TextSchedulingProfile{
         .pass_tokens = 4, .max_layer_groups = 3};
     auto scheduler = MakeScheduler(control, capacity, 2);
     const auto result =
@@ -2316,7 +2316,7 @@ void TestLayeredPrefillAloneRunsUnsplit() {
 void TestDecoderFinishesInsideYield() {
   auto control = std::make_shared<FakeControl>();
   control->scheduling =
-      gufo::ext::TextSchedulingProfile{.pass_tokens = 8, .max_layer_groups = 4};
+      bainova::ext::TextSchedulingProfile{.pass_tokens = 8, .max_layer_groups = 4};
   control->block_advance_label = 1;
   auto scheduler = MakeScheduler(control, 2, 2);
 
@@ -2346,7 +2346,7 @@ void TestOrdinaryAdapterRound() {
   std::size_t remaining = 0;
   auto take = [&](auto eligible) {
     std::vector<int> batch;
-    gufo::server::detail::TakeCompatibleDecoders(
+    bainova::server::detail::TakeCompatibleDecoders(
         rows, remaining, rows.size(), batch, eligible,
         [](int a, int b) { return a % 2 == b % 2; },
         [](std::size_t) { return std::size_t{2}; });
@@ -2369,7 +2369,7 @@ void TestOrdinaryAdapterRound() {
   Expect(take([](int r) { return r == 7; }) == std::vector<int>{7} &&
              remaining == 4,
          "new due arrival does not consume an outstanding turn");
-  gufo::server::detail::RetireStoppedDecoders(
+  bainova::server::detail::RetireStoppedDecoders(
       rows, remaining, rows.size(), [](int r) { return r == 3 || r == 6; });
   Expect(take(any) == std::vector<int>{1, 5} &&
              take(any) == std::vector<int>{4} && remaining == 0,
@@ -2377,7 +2377,7 @@ void TestOrdinaryAdapterRound() {
 }
 
 void TestOrdinaryAdapterTurnsOnRunner() {
-  using namespace gufo;
+  using namespace bainova;
   auto control = std::make_shared<FakeControl>();
   control->supports_batched_advance = true;
   control->max_batch_width = 2;
@@ -2423,7 +2423,7 @@ void TestOrdinaryAdapterTurnsOnRunner() {
 // A caller without an adapter snapshot runs stock on a slot an adapted
 // request used before.
 void TestRequestWithoutSnapshotClearsSelection() {
-  using namespace gufo;
+  using namespace bainova;
   auto control = std::make_shared<FakeControl>();
   auto runner = std::make_shared<AdapterRunner>(control);
   server::TextLoraRegistry registry(*runner, {{{"a", 1}}, false});
@@ -2442,7 +2442,7 @@ void TestRequestWithoutSnapshotClearsSelection() {
 // A chat whose prompt preparation fails at start prepares again when waited,
 // with the selection admitted at its start.
 void TestDeferredChatKeepsItsSelection() {
-  using namespace gufo;
+  using namespace bainova;
   for (const bool inherit : {true, false}) {
     auto control = std::make_shared<FakeControl>();
     auto runner = std::make_shared<AdapterRunner>(control);
@@ -2474,10 +2474,10 @@ void TestStockSchedulerWithIdleRegistration() {
     control->supports_batched_advance = true;
     control->block_prefill_label = 1;
     auto runner = std::make_shared<AdapterRunner>(control);
-    gufo::ext::TextLoraOptions options;
+    bainova::ext::TextLoraOptions options;
     if (registered)
       options.files.push_back({"a", 0});
-    gufo::server::TextLoraRegistry registry(*runner, options);
+    bainova::server::TextLoraRegistry registry(*runner, options);
     TextGenerationScheduler scheduler(
         std::make_shared<TextRunnerPool>(runner, 3));
     std::array<unsigned, 3> polls{};
@@ -2521,16 +2521,16 @@ void TestSharedPrefixWaitKeepsSelectionsApart() {
     control->block_prefill_label = 1;
     control->accepts_prompt_context = true;
     auto runner = std::make_shared<AdapterRunner>(control);
-    gufo::ext::TextLoraOptions options;
+    bainova::ext::TextLoraOptions options;
     options.files.push_back({"a", 1});
-    gufo::server::TextLoraRegistry registry(*runner, options);
+    bainova::server::TextLoraRegistry registry(*runner, options);
     TextGenerationScheduler scheduler(
         std::make_shared<TextRunnerPool>(runner, 4));
     const auto prompt = SharedPrompt(1200, 7000, 100);
     TextRequestMetadata leader_metadata{};
     leader_metadata.lora = registry.Admit({});
     const auto leader_inputs =
-        gufo::server::RequestLora(leader_metadata.lora, nullptr);
+        bainova::server::RequestLora(leader_metadata.lora, nullptr);
     auto leader =
         scheduler.Submit(prompt, 2, 0.f, {}, false, std::move(leader_metadata));
     control->WaitForPrefill(1);
@@ -2538,7 +2538,7 @@ void TestSharedPrefixWaitKeepsSelectionsApart() {
     if (same_selection) {
       follower_metadata.lora = registry.Admit({});
     } else {
-      auto context = std::make_shared<gufo::ext::TextPromptContext>();
+      auto context = std::make_shared<bainova::ext::TextPromptContext>();
       context->cache_identity = leader_inputs.Inputs(nullptr)->cache_identity;
       follower_metadata.prompt_context = std::move(context);
     }
@@ -2559,7 +2559,7 @@ void TestSharedPrefixWaitKeepsSelectionsApart() {
 }
 
 void TestIncompatibleFormationDoesNotDelayDecoder() {
-  using namespace gufo;
+  using namespace bainova;
   auto control = std::make_shared<FakeControl>();
   control->multi_token_decode = true;
   control->supports_batched_advance = true;
@@ -2590,7 +2590,7 @@ void TestIncompatibleFormationDoesNotDelayDecoder() {
 }
 
 void TestIncompatibleSingletonsKeepSpeculation() {
-  using namespace gufo;
+  using namespace bainova;
   auto control = std::make_shared<FakeControl>();
   control->multi_token_decode = true;
   control->batched_multi_token_decode = true;
@@ -2614,7 +2614,7 @@ void TestIncompatibleSingletonsKeepSpeculation() {
 }
 
 void TestAdapterYieldRound() {
-  using namespace gufo;
+  using namespace bainova;
   auto control = std::make_shared<FakeControl>();
   control->unit_tokens = 2;
   control->scheduling = ext::TextSchedulingProfile{
@@ -2671,7 +2671,7 @@ void TestAdapterYieldRound() {
 // selection prefills before that decoder's first step, ahead of an older long
 // prompt of another one, and joins its first batch.
 void TestGroupedBatchFormsAroundNextPrefill() {
-  using namespace gufo;
+  using namespace bainova;
   auto control = std::make_shared<FakeControl>();
   control->unit_tokens = 2;
   control->multi_token_decode = true;
@@ -2708,7 +2708,7 @@ void TestGroupedBatchFormsAroundNextPrefill() {
 }
 
 void TestAdapterCapacityFinalization() {
-  using namespace gufo;
+  using namespace bainova;
   auto runner =
       std::make_shared<AdapterRunner>(std::make_shared<FakeControl>());
   server::InferenceBackend backend;
@@ -2726,7 +2726,7 @@ void TestAdapterCapacityFinalization() {
 }
 
 void TestSharedBenchWithAndWithoutAdapters() {
-  using namespace gufo;
+  using namespace bainova;
   for (bool adapted : {false, true}) {
     auto control = std::make_shared<FakeControl>();
     control->max_context = 8;
@@ -2796,7 +2796,7 @@ void TestSharedBenchWithAndWithoutAdapters() {
 
 std::string GeneratedContent(const std::string& response, std::string_view path,
                              bool streaming = false) {
-  using gufo::json::parse;
+  using bainova::json::parse;
   if (!streaming) {
     auto body = parse(response.substr(response.find("\r\n\r\n") + 4));
     if (path == "/v1/messages")
@@ -2835,7 +2835,7 @@ std::string GeneratedContent(const std::string& response, std::string_view path,
 }
 
 void TestLoraHttp() {
-  using namespace gufo;
+  using namespace bainova;
   auto control = std::make_shared<FakeControl>();
   auto backend = std::make_shared<server::InferenceBackend>();
   auto runner = std::make_shared<AdapterRunner>(control);
@@ -2960,7 +2960,7 @@ void TestLoraHttp() {
 
 void TestLayeredPrefillBatchesDecodersPerRound(std::size_t width) {
   auto control = std::make_shared<FakeControl>();
-  control->scheduling = gufo::ext::TextSchedulingProfile{
+  control->scheduling = bainova::ext::TextSchedulingProfile{
       .pass_tokens = 8, .max_layer_groups = 3, .max_yield_decode_width = width};
   control->supports_batched_advance = true;
   control->block_advance_label = 1;
@@ -2992,7 +2992,7 @@ void TestLayeredPrefillBatchesDecodersPerRound(std::size_t width) {
 void TestPromptCancelledInsideYield() {
   auto control = std::make_shared<FakeControl>();
   control->scheduling =
-      gufo::ext::TextSchedulingProfile{.pass_tokens = 4, .max_layer_groups = 3};
+      bainova::ext::TextSchedulingProfile{.pass_tokens = 4, .max_layer_groups = 3};
   control->block_advance_label = 1;
   auto scheduler = MakeScheduler(control, 2, 2);
 
@@ -3021,7 +3021,7 @@ void TestFinishedCaptureRejoinsYields() {
   control->max_context = 4096;
   control->preview_first_token = true;
   control->scheduling =
-      gufo::ext::TextSchedulingProfile{.pass_tokens = 8, .max_layer_groups = 3};
+      bainova::ext::TextSchedulingProfile{.pass_tokens = 8, .max_layer_groups = 3};
   control->block_advance_label = 1;
   control->block_prefill_label = 3;
   // The second capture (B's prompt) is held until the test releases it.
@@ -3069,7 +3069,7 @@ void TestWholePromptRunnerIgnoresLayerGroups() {
   auto control = std::make_shared<FakeControl>();
   control->incremental_prefill = false;
   control->scheduling =
-      gufo::ext::TextSchedulingProfile{.pass_tokens = 4, .max_layer_groups = 3};
+      bainova::ext::TextSchedulingProfile{.pass_tokens = 4, .max_layer_groups = 3};
   control->block_advance_label = 1;
   auto scheduler = MakeScheduler(control, 2, 1);
 
@@ -3495,7 +3495,7 @@ void TestFifoReplacementAdmissionWithOneSlot() {
 }
 
 void TestServerMetricsAreLive() {
-  namespace metrics = gufo::server::testing;
+  namespace metrics = bainova::server::testing;
   const auto prompt_before = metrics::TotalPromptTokens();
   const auto generated_before = metrics::TotalGenTokens();
   const auto processing_before = metrics::RequestsProcessing();
@@ -3525,8 +3525,8 @@ void TestServerMetricsAreLive() {
     Expect(active_result.token_metrics_recorded &&
                queued_result.token_metrics_recorded,
            "scheduler results identify live token accounting");
-    gufo::server::RecordServerMetrics(active_result);
-    gufo::server::RecordServerMetrics(queued_result);
+    bainova::server::RecordServerMetrics(active_result);
+    bainova::server::RecordServerMetrics(queued_result);
     Expect(metrics::TotalPromptTokens() - prompt_before == 4,
            "HTTP completion does not count the prompt again");
     Expect(metrics::TotalGenTokens() - generated_before == 4,
@@ -3538,7 +3538,7 @@ void TestServerMetricsAreLive() {
 }
 
 void TestMetricsDuringCacheAdmission() {
-  namespace metrics = gufo::server::testing;
+  namespace metrics = bainova::server::testing;
   for (const bool cancel : {false, true}) {
     const auto processing_before = metrics::RequestsProcessing();
     const auto deferred_before = metrics::RequestsDeferred();
@@ -3594,7 +3594,7 @@ void TestMetricsDuringCacheAdmission() {
   }
   auto scheduler = MakeScheduler(std::make_shared<FakeControl>(), 1);
   TextRequestMetadata metadata;
-  metadata.prompt_context = std::make_shared<gufo::server::TextPromptContext>();
+  metadata.prompt_context = std::make_shared<bainova::server::TextPromptContext>();
   bool failed = false;
   try {
     (void)scheduler->Submit({3}, 1, 0.0F, {}, false, metadata).Wait();
@@ -3609,7 +3609,7 @@ void TestMetricsDuringCacheAdmission() {
 }
 
 void TestSessionStatesFollowAdmittedRequests() {
-  namespace metrics = gufo::server::testing;
+  namespace metrics = bainova::server::testing;
   const auto processing_before = metrics::RequestsProcessing();
   auto control = std::make_shared<FakeControl>();
   control->block_advance_label = 1;
@@ -3850,7 +3850,7 @@ void TestHostShortfallRefusesAdmission() {
   auto pool = std::make_shared<TextRunnerPool>(std::move(runner), 1);
   std::atomic<std::uint64_t> available{64 * gib};
   pool->SetHostSampler([&] {
-    return gufo::ext::HostMemorySample{.available = available.load()};
+    return bainova::ext::HostMemorySample{.available = available.load()};
   });
   auto scheduler = std::make_unique<TextGenerationScheduler>(pool);
   Expect(
@@ -3874,14 +3874,14 @@ void TestHostShortfallRefusesAdmission() {
   Expect(refused, "a host deep below its reserve refuses with 503");
   // State promised to sessions is not memory in use: it never refuses.
   pool->SetHostSampler([&] {
-    return gufo::ext::HostMemorySample{.available = 20 * gib,
+    return bainova::ext::HostMemorySample{.available = 20 * gib,
                                        .outstanding = 30 * gib};
   });
   Expect(
       scheduler->Submit({5, 50}, 2, 0.0F).Wait().tokens == ExpectedTokens(5, 2),
       "promised state alone does not refuse admission");
   pool->SetHostSampler([&] {
-    return gufo::ext::HostMemorySample{.available = available.load()};
+    return bainova::ext::HostMemorySample{.available = available.load()};
   });
   available = 64 * gib;
   Expect(
@@ -3895,7 +3895,7 @@ void TestIdleDeviceProbe() {
   control->idle_probe_status = Status::kPending;
   TextSchedulerPolicy policy{.device_probe_interval =
                                  std::chrono::milliseconds(10)};
-  const auto before = gufo::server::testing::DeviceLostTotal();
+  const auto before = bainova::server::testing::DeviceLostTotal();
   auto scheduler = MakeScheduler(control, 1, {}, policy);
   {
     std::unique_lock lock(control->mutex);
@@ -3905,7 +3905,7 @@ void TestIdleDeviceProbe() {
         "an idle scheduler submits/polls without generation or HTTP traffic");
   }
   Expect(!scheduler->device_lost(), "pending probe is inconclusive");
-  Expect(gufo::server::testing::DeviceLostTotal() == before,
+  Expect(bainova::server::testing::DeviceLostTotal() == before,
          "pending probes do not count as losses");
   control->block_prefill_label = 1;
   auto request = scheduler->Submit({1}, 2, 0.0F);
@@ -3924,13 +3924,13 @@ void TestIdleDeviceProbe() {
     std::this_thread::sleep_for(std::chrono::milliseconds(1));
   Expect(scheduler->device_lost(), "idle probe loss is fatal and sticky");
   scheduler.reset();
-  Expect(gufo::server::testing::DeviceLostTotal() == before + 1,
+  Expect(bainova::server::testing::DeviceLostTotal() == before + 1,
          "confirmed idle loss increments the counter once");
 }
 
 void TestStallMonitor() {
   const auto stall_timeout = std::chrono::milliseconds(500);
-  const auto before = gufo::server::testing::DeviceLostTotal();
+  const auto before = bainova::server::testing::DeviceLostTotal();
   {
     auto control = std::make_shared<FakeControl>();
     control->block_prefill_label = 1;
@@ -3963,7 +3963,7 @@ void TestStallMonitor() {
     std::this_thread::sleep_for(std::chrono::milliseconds(1));
   Expect(scheduler->device_lost(),
          "a work unit that never returns is reported as a lost device");
-  Expect(gufo::server::testing::DeviceLostTotal() == before + 1,
+  Expect(bainova::server::testing::DeviceLostTotal() == before + 1,
          "a stall increments the loss counter once");
   bool rejected = false;
   try {
@@ -4040,7 +4040,7 @@ void TestDeviceLossIsStickyAndReported() {
       lost = error.code() == TextGenerationErrorCode::kDeviceLost &&
              error.http_status() == 503 &&
              std::string_view(error.stable_code()) == "device_lost" &&
-             std::string_view(error.what()) == gufo::server::kDeviceLostMessage;
+             std::string_view(error.what()) == bainova::server::kDeviceLostMessage;
     }
     Expect(lost, message);
   };
@@ -4078,7 +4078,7 @@ void TestDeviceLossIsStickyAndReported() {
 }
 
 void TestStopSequenceChunkBoundaries() {
-  using gufo::server::StopSequenceFilter;
+  using bainova::server::StopSequenceFilter;
   const auto check = [](std::vector<std::string> stops, std::string text,
                         std::string expected, std::string matched) {
     // Include single-byte token pieces and every two-piece boundary.
@@ -4112,7 +4112,7 @@ void TestStopSequenceChunkBoundaries() {
 }
 
 void TestStopSequencesPreserveExecutedState() {
-  using Finish = gufo::server::TextGenerationBackend::FinishReason;
+  using Finish = bainova::server::TextGenerationBackend::FinishReason;
   for (const bool multi : {false, true}) {
     for (const bool preview : {false, true}) {
       for (const bool first : {false, true}) {
@@ -4128,13 +4128,13 @@ void TestStopSequencesPreserveExecutedState() {
         TextGenerationScheduler::RequestMetadata metadata;
         metadata.stop_sequences = {"<STOP>"};
         std::string streamed;
-        gufo::sampling::SamplingConfig config;
+        bainova::sampling::SamplingConfig config;
         config.logprobs = 2;
         std::size_t logprob_tokens = 0;
         auto request =
             scheduler->Submit({1, 10}, 8, config, {}, true, metadata);
         const auto result =
-            request.Wait([&](const gufo::server::TokenPiece& piece) {
+            request.Wait([&](const bainova::server::TokenPiece& piece) {
               streamed += piece.text;
               logprob_tokens += piece.logprobs != nullptr;
               return true;
@@ -4165,7 +4165,7 @@ void TestStopSequencesPreserveExecutedState() {
 }
 
 void TestStopPrefixFlushAndBatchIsolation() {
-  using Finish = gufo::server::TextGenerationBackend::FinishReason;
+  using Finish = bainova::server::TextGenerationBackend::FinishReason;
   for (const bool multi : {false, true}) {
     auto control = std::make_shared<FakeControl>();
     control->incremental_text_is_exact = true;
@@ -4212,7 +4212,7 @@ void TestStopPrefixFlushAndBatchIsolation() {
 // or the token limit, counting a final token that was never advanced, and
 // through the stop-sequence filter.
 void TestHeldTextEndsTheReply() {
-  using Finish = gufo::server::TextGenerationBackend::FinishReason;
+  using Finish = bainova::server::TextGenerationBackend::FinishReason;
   for (const bool multi : {false, true}) {
     for (const bool final_advance : {true, false}) {
       const auto make = [&] {
@@ -4290,7 +4290,7 @@ void TestCancellationWithBufferedStopPrefix() {
     Expect(
         result.cancelled &&
             result.finish_reason ==
-                gufo::server::TextGenerationBackend::FinishReason::kCancelled &&
+                bainova::server::TextGenerationBackend::FinishReason::kCancelled &&
             streamed.find("<ST") == std::string::npos,
         "cancellation does not flush a buffered stop prefix");
     const auto replacement = scheduler->Submit({2}, 3, 0.0F).Wait();
@@ -4576,7 +4576,7 @@ void TestCapturedPrefillResumesBeforeRepeatedPeerPrefill() {
     // Keep the production prompt unit and a model pass wider than it, which
     // a lone prompt keeps while a session is free. The peer is longer than
     // that unit, so it has another turn after the held prefill.
-    control->scheduling = gufo::ext::TextSchedulingProfile{.pass_tokens = 4096};
+    control->scheduling = bainova::ext::TextSchedulingProfile{.pass_tokens = 4096};
     auto scheduler = MakeScheduler(control, older_waiter ? 3 : 2);
     auto first =
         scheduler->Submit(std::vector<TextRunnerToken>(2200, 1), 3, 0.0F);
@@ -4745,8 +4745,8 @@ void TestStructuredOutputIsPreparedBeforeServing() {
                   "prepare_ms=") != std::string::npos &&
              log.find(" rss_delta_kib=") != std::string::npos,
          "preparation reports its time and memory");
-  const auto grammar = gufo::sampling::JsonConstraint::Compile(
-      gufo::json::parse(
+  const auto grammar = bainova::sampling::JsonConstraint::Compile(
+      bainova::json::parse(
           R"({"type":"object","properties":{},"additionalProperties":false})"),
       false);
   const auto binding = scheduler->runner().BindConstraint(grammar);
@@ -4814,11 +4814,11 @@ void TestProgressLoggingIsOptInAndBounded() {
 }
 
 void TestAdmissionLoggingIsDebugTierOnly() {
-  const auto run = [](gufo::server::LogLevel level) {
+  const auto run = [](bainova::server::LogLevel level) {
     auto control = std::make_shared<FakeControl>();
     control->block_advance_label = 1;
-    const auto previous_level = gufo::server::Logger::Level();
-    gufo::server::Logger::SetLevel(level);
+    const auto previous_level = bainova::server::Logger::Level();
+    bainova::server::Logger::SetLevel(level);
     std::ostringstream output;
     auto* previous = std::clog.rdbuf(output.rdbuf());
     bool rejected = false;
@@ -4844,16 +4844,16 @@ void TestAdmissionLoggingIsDebugTierOnly() {
       (void)queued.Wait();
     }
     std::clog.rdbuf(previous);
-    gufo::server::Logger::SetLevel(previous_level);
+    bainova::server::Logger::SetLevel(previous_level);
     Expect(rejected, "admission logging still rejects a full pending queue");
     return output.str();
   };
 
-  Expect(run(gufo::server::LogLevel::kInfo).find("event=admission") ==
+  Expect(run(bainova::server::LogLevel::kInfo).find("event=admission") ==
              std::string::npos,
          "admission detail is silent at the default level");
 
-  const auto output = run(gufo::server::LogLevel::kDebug);
+  const auto output = run(bainova::server::LogLevel::kDebug);
   Expect(output.find("[DEBUG] [scheduler] event=admitted") != std::string::npos,
          "debug tier records the admission decision");
   Expect(output.find(" client_id=queued-client queued=1") != std::string::npos,
@@ -4864,7 +4864,7 @@ void TestAdmissionLoggingIsDebugTierOnly() {
 }
 
 void TestPromptProgressPrecedesStreamedTokens() {
-  using gufo::server::TextGenerationBackend;
+  using bainova::server::TextGenerationBackend;
   auto control = std::make_shared<FakeControl>();
   control->prefill_capacity = 2;
   control->snapshots = true;
@@ -4960,7 +4960,7 @@ void TestStreamStartPrecedesPrefill() {
     std::binary_semaphore started(0);
     auto consume = std::async(std::launch::async, [&] {
       return queued.Wait({}, {}, [&] {
-        Expect(queued.phase() == gufo::server::TextRequestPhase::kQueued,
+        Expect(queued.phase() == bainova::server::TextRequestPhase::kQueued,
                "a queued stream starts before admission");
         ++starts;
         started.release();
@@ -5072,7 +5072,7 @@ void TestRetryDuringCancelledStreamAlignsToItsFrontier() {
 // aligned to its frontier (#1154), as does one that moves its image after the
 // replayed answer (#1539); any other context keeps the rendered tokens.
 void TestPromptContextAllowsFrontierAlignment() {
-  struct Context final : gufo::server::TextPromptContext {
+  struct Context final : bainova::server::TextPromptContext {
     bool independent{false};
     // A movable image at this position, or none.
     std::size_t image{0};
@@ -5080,7 +5080,7 @@ void TestPromptContextAllowsFrontierAlignment() {
       return independent;
     }
     [[nodiscard]] std::shared_ptr<const TextPromptContext> Realigned(
-        std::span<const gufo::server::TextRunnerToken>, std::size_t,
+        std::span<const bainova::server::TextRunnerToken>, std::size_t,
         std::size_t seam, std::size_t aligned_seam) const override {
       if (image == 0 || image < seam)
         return nullptr;
@@ -5127,7 +5127,7 @@ void TestPromptContextAllowsFrontierAlignment() {
 // continues the frontier sampled with the same selection. Stock and another
 // scale computed other states and keep the rendered tokens.
 void TestAdapterSelectionKeepsFrontierAlignment() {
-  using namespace gufo;
+  using namespace bainova;
   for (const float scale : {1.0F, 0.5F, 0.0F}) {
     auto control = std::make_shared<FakeControl>();
     control->snapshots = true;
@@ -5163,11 +5163,11 @@ void TestIgnoreEosIsRequestScoped() {
   auto control = std::make_shared<FakeControl>();
   control->eos_after = 0;
   auto scheduler = MakeScheduler(control, 1);
-  gufo::sampling::SamplingConfig sampling;
+  bainova::sampling::SamplingConfig sampling;
   const auto normal = scheduler->Submit({1}, 4, sampling).Wait();
   Expect(normal.tokens.empty() &&
              normal.finish_reason ==
-                 gufo::server::TextGenerationBackend::FinishReason::kStop,
+                 bainova::server::TextGenerationBackend::FinishReason::kStop,
          "normal request stops at EOS");
   TextGenerationScheduler::RequestMetadata metadata;
   metadata.stop_at_eos = false;
@@ -5175,12 +5175,12 @@ void TestIgnoreEosIsRequestScoped() {
       scheduler->Submit({2}, 4, sampling, {}, false, metadata).Wait();
   Expect(ignored.tokens.size() == 4 &&
              ignored.finish_reason ==
-                 gufo::server::TextGenerationBackend::FinishReason::kLength,
+                 bainova::server::TextGenerationBackend::FinishReason::kLength,
          "ignore-EOS request reaches its exact token limit");
   const auto restored = scheduler->Submit({3}, 4, sampling).Wait();
   Expect(restored.tokens.empty() &&
              restored.finish_reason ==
-                 gufo::server::TextGenerationBackend::FinishReason::kStop,
+                 bainova::server::TextGenerationBackend::FinishReason::kStop,
          "reused runner restores EOS stopping for the next request");
 }
 
@@ -5209,14 +5209,14 @@ void TestTokenLogprobs() {
       control->preview_first_token = preview;
       control->stop_after = 3;
       auto scheduler = MakeScheduler(control, 2);
-      gufo::sampling::SamplingConfig config;
+      bainova::sampling::SamplingConfig config;
       config.logprobs = 2;
       auto request = scheduler->Submit({1, 10, 11}, 8, config, {}, true);
       auto peer =
-          scheduler->Submit({2, 20, 21}, 2, gufo::sampling::SamplingConfig{});
-      std::vector<gufo::sampling::TokenId> observed;
+          scheduler->Submit({2, 20, 21}, 2, bainova::sampling::SamplingConfig{});
+      std::vector<bainova::sampling::TokenId> observed;
       const auto result =
-          request.Wait([&](const gufo::server::TokenPiece& piece) {
+          request.Wait([&](const bainova::server::TokenPiece& piece) {
             Expect(piece.logprobs != nullptr,
                    "every selected token carries metadata");
             observed.push_back(piece.logprobs->entries.front().id);
@@ -5236,7 +5236,7 @@ void TestTokenLogprobs() {
       auto cancelled = scheduler->Submit({3, 30, 31}, 8, config, {}, true);
       std::size_t delivered = 0;
       const auto cancelled_result =
-          cancelled.Wait([&](const gufo::server::TokenPiece& piece) {
+          cancelled.Wait([&](const bainova::server::TokenPiece& piece) {
             Expect(piece.logprobs != nullptr,
                    "cancelled stream retains delivered metadata");
             ++delivered;
@@ -5262,7 +5262,7 @@ void TestTokenLogprobs() {
       policy.max_output_bytes_per_request = 32;
     }
     auto scheduler = MakeScheduler(control, 1, {}, policy);
-    gufo::sampling::SamplingConfig config;
+    bainova::sampling::SamplingConfig config;
     config.logprobs = 0;
     bool failed = false;
     std::size_t scored = 0;
@@ -5281,15 +5281,15 @@ void TestTokenLogprobs() {
 
 #if defined(ENGINE_ENABLE_HIP)
 void TestBackendPreservesModelSamplingPreset() {
-  using gufo::sampling::TextModelPreset;
+  using bainova::sampling::TextModelPreset;
   for (const auto preset : {TextModelPreset::kQwen38}) {
     auto control = std::make_shared<FakeControl>();
     control->sampling_preset = preset;
-    gufo::server::InferenceBackend backend;
+    bainova::server::InferenceBackend backend;
     std::string error;
     Expect(backend.load(std::make_shared<FakeRunner>(control), &error), error);
     Expect(backend.sampling_defaults().provider ==
-               gufo::sampling::PresetDefaults(preset),
+               bainova::sampling::PresetDefaults(preset),
            "loading an extension preserves its sampling preset");
     for (const bool thinking : {false, true}) {
       const auto defaults = backend.sampling_defaults().Resolve(thinking);
@@ -5301,11 +5301,11 @@ void TestBackendPreservesModelSamplingPreset() {
               defaults.presence_penalty == (qwen_off ? 1.5F : 0.0F),
           "omitted sampling settings use the model's thinking preset");
     }
-    gufo::sampling::SamplingConfig configured;
+    bainova::sampling::SamplingConfig configured;
     configured.temperature = 0.25F;
     backend.set_sampling_defaults(32, configured, {.temperature = true});
     const auto defaults = backend.sampling_defaults();
-    Expect(defaults.provider == gufo::sampling::PresetDefaults(preset) &&
+    Expect(defaults.provider == bainova::sampling::PresetDefaults(preset) &&
                defaults.max_tokens == 32 &&
                defaults.Resolve(true).temperature == 0.25F &&
                defaults.Resolve(true).top_p == 0.95F,
@@ -5317,7 +5317,7 @@ void TestBackendRejectsInvalidSamplingDefaults() {
   auto control = std::make_shared<FakeControl>();
   control->sampling_defaults.emplace();
   control->sampling_defaults->thinking_disabled.temperature = -1.0F;
-  gufo::server::InferenceBackend backend;
+  bainova::server::InferenceBackend backend;
   std::string error;
   Expect(!backend.load(std::make_shared<FakeRunner>(control), &error) &&
              !error.empty(),
@@ -5326,15 +5326,15 @@ void TestBackendRejectsInvalidSamplingDefaults() {
 #endif
 
 void TestReasoningTokenCount() {
-  using State = gufo::server::TextGenerationBackend::InitialOutputState;
+  using State = bainova::server::TextGenerationBackend::InitialOutputState;
   using Pieces = std::vector<std::string>;
-  const gufo::ext::ReasoningMarkup markup{"<a>\n", "</a>"};
+  const bainova::ext::ReasoningMarkup markup{"<a>\n", "</a>"};
   const auto count = [&markup](const Pieces& pieces, State initial) {
-    std::vector<gufo::tokenization::TokenId> tokens(pieces.size());
+    std::vector<bainova::tokenization::TokenId> tokens(pieces.size());
     std::iota(tokens.begin(), tokens.end(), 0);
-    return gufo::server::CountReasoningTokens(
+    return bainova::server::CountReasoningTokens(
         tokens, initial, markup,
-        [&pieces](gufo::tokenization::TokenId token) { return pieces[token]; });
+        [&pieces](bainova::tokenization::TokenId token) { return pieces[token]; });
   };
   Expect(count({"x", "y", "</a>", "z"}, State::kThought) == 2,
          "output inside reasoning counts to the close");
@@ -5371,7 +5371,7 @@ void TestReasoningTokenCount() {
       text += piece;
       ends.push_back(text.size());
     }
-    return gufo::server::CountReasoningTokens(text, ends, initial, markup);
+    return bainova::server::CountReasoningTokens(text, ends, initial, markup);
   };
   Expect(in_text({"<a>\nx", "y", "", "</a>z"}, State::kAuto) == 2,
          "emitted reasoning counts the tokens that carry it");
@@ -5392,7 +5392,7 @@ std::vector<TextRunnerToken> LabeledPrompt(TextRunnerToken label,
 // context. Requests past it wait in arrival order, and run as earlier ones
 // end and their state is reclaimed.
 void TestSharedStateWaitsInOrder() {
-  constexpr std::size_t kPage = gufo::mem::kPageBytes;
+  constexpr std::size_t kPage = bainova::mem::kPageBytes;
   auto control = std::make_shared<FakeControl>();
   control->max_context = 16384;  // 16 pages at full context
   control->shared_full_sessions = 2;
@@ -5435,8 +5435,8 @@ void TestSharedStateWaitsInOrder() {
          "waits are counted");
   scheduler.reset();
   control->accounts.clear();
-  Expect(gufo::mem::StateLedger::Process().ChargedBytes() == 0 &&
-             gufo::mem::StateLedger::Process().PromiseCap() == 0,
+  Expect(bainova::mem::StateLedger::Process().ChargedBytes() == 0 &&
+             bainova::mem::StateLedger::Process().PromiseCap() == 0,
          "sessions return their charges and the cap ends with the pool");
 }
 
@@ -5445,7 +5445,7 @@ void TestSharedStateWaitsInOrder() {
 // admits its next turn without deadlocking in state_wait, and an uncached
 // request on the same prefix reclaims the unused frontier.
 void TestSharedStateContinuesOverHalfCapFrontier() {
-  constexpr std::size_t kPage = gufo::mem::kPageBytes;
+  constexpr std::size_t kPage = bainova::mem::kPageBytes;
   auto control = std::make_shared<FakeControl>();
   control->max_context = 16384;  // 16 pages at full context
   control->shared_full_sessions = 1;
@@ -5502,8 +5502,8 @@ void TestSharedStateContinuesOverHalfCapFrontier() {
 
   scheduler.reset();
   control->accounts.clear();
-  Expect(gufo::mem::StateLedger::Process().ChargedBytes() == 0 &&
-             gufo::mem::StateLedger::Process().PromiseCap() == 0,
+  Expect(bainova::mem::StateLedger::Process().ChargedBytes() == 0 &&
+             bainova::mem::StateLedger::Process().PromiseCap() == 0,
          "ledger returns to zero after over-half-cap continuation test");
 }
 
@@ -5516,7 +5516,7 @@ void TestAdaptedTurnContinuesItsLiveFrontier() {
   control->shared_full_sessions = 1;
   control->snapshots = true;
   auto runner = std::make_shared<AdapterRunner>(control);
-  gufo::server::TextLoraRegistry registry(*runner, {{{"a", 1}}, false});
+  bainova::server::TextLoraRegistry registry(*runner, {{{"a", 1}}, false});
   auto scheduler = std::make_unique<TextGenerationScheduler>(
       std::make_shared<TextRunnerPool>(runner, 3));
   TextRequestMetadata metadata{};
@@ -5542,8 +5542,8 @@ void TestAdaptedTurnContinuesItsLiveFrontier() {
 
   scheduler.reset();
   control->accounts.clear();
-  Expect(gufo::mem::StateLedger::Process().ChargedBytes() == 0 &&
-             gufo::mem::StateLedger::Process().PromiseCap() == 0,
+  Expect(bainova::mem::StateLedger::Process().ChargedBytes() == 0 &&
+             bainova::mem::StateLedger::Process().PromiseCap() == 0,
          "ledger returns to zero after the adapted continuation test");
 }
 
@@ -5552,7 +5552,7 @@ void TestAdaptedTurnContinuesItsLiveFrontier() {
 // continuations, branches, cold prompts, cache_prompt=false requests, and
 // cancellations, asserting ledger conservation and zero deadlocks.
 void TestSharedStateRandomizedProperty() {
-  constexpr std::size_t kPage = gufo::mem::kPageBytes;
+  constexpr std::size_t kPage = bainova::mem::kPageBytes;
   auto control = std::make_shared<FakeControl>();
   control->max_context = 16384;
   control->shared_fixed_bytes = 8 * kPage;
@@ -5560,7 +5560,7 @@ void TestSharedStateRandomizedProperty() {
   control->snapshots = true;
   auto scheduler = MakeScheduler(control, 4, /*ram_cache_bytes=*/0);
   const auto shared = scheduler->SharedStateSnapshot();
-  const std::size_t cap = gufo::mem::StateLedger::Process().PromiseCap();
+  const std::size_t cap = bainova::mem::StateLedger::Process().PromiseCap();
   Expect(shared && cap == 16 * kPage, "property test cap is 16 pages");
 
   std::mt19937 rng(1673U);
@@ -5574,12 +5574,12 @@ void TestSharedStateRandomizedProperty() {
 
   const auto drain_some = [&](std::size_t keep_max) {
     while (inflight.size() > keep_max) {
-      Expect(gufo::mem::StateLedger::Process().ChargedBytes() <= cap,
+      Expect(bainova::mem::StateLedger::Process().ChargedBytes() <= cap,
              "charged bytes never exceed PromiseCap during drain");
       auto item = std::move(inflight.front());
       inflight.erase(inflight.begin());
       const auto res = item.handle.Wait();
-      Expect(gufo::mem::StateLedger::Process().ChargedBytes() <= cap,
+      Expect(bainova::mem::StateLedger::Process().ChargedBytes() <= cap,
              "charged bytes never exceed PromiseCap after Wait");
       if (!res.cancelled && !res.tokens.empty()) {
         auto next = std::move(item.prompt);
@@ -5595,7 +5595,7 @@ void TestSharedStateRandomizedProperty() {
   };
 
   for (int step = 0; step < 1000; ++step) {
-    Expect(gufo::mem::StateLedger::Process().ChargedBytes() <= cap,
+    Expect(bainova::mem::StateLedger::Process().ChargedBytes() <= cap,
            "charged bytes stay within PromiseCap before step");
     const std::uint32_t mode = rng() % 10;
     std::vector<TextRunnerToken> prompt;
@@ -5633,8 +5633,8 @@ void TestSharedStateRandomizedProperty() {
 
   scheduler.reset();
   control->accounts.clear();
-  Expect(gufo::mem::StateLedger::Process().ChargedBytes() == 0 &&
-             gufo::mem::StateLedger::Process().PromiseCap() == 0,
+  Expect(bainova::mem::StateLedger::Process().ChargedBytes() == 0 &&
+             bainova::mem::StateLedger::Process().PromiseCap() == 0,
          "1,000-step property test leaves zero charged bytes");
 }
 
@@ -5643,9 +5643,9 @@ void TestSharedStateRandomizedProperty() {
 // most recently admitted is stopped with memory_pressure and the older one
 // finishes.
 void TestSharedStatePausesThenPreempts() {
-  constexpr auto kPreemptions = "gufo_request_preemptions_total";
-  const auto before = gufo::server::testing::Unsigned(kPreemptions);
-  constexpr std::size_t kPage = gufo::mem::kPageBytes;
+  constexpr auto kPreemptions = "bainova_request_preemptions_total";
+  const auto before = bainova::server::testing::Unsigned(kPreemptions);
+  constexpr std::size_t kPage = bainova::mem::kPageBytes;
   auto control = std::make_shared<FakeControl>();
   control->max_context = 32768;  // 32 pages at full context
   control->shared_fixed_bytes = 8 * kPage;
@@ -5676,10 +5676,10 @@ void TestSharedStatePausesThenPreempts() {
   const auto after = scheduler->SharedStateSnapshot();
   Expect(after && after->pauses >= 2 && after->preemptions == 1,
          "both requests paused before one was stopped");
-  Expect(gufo::server::testing::Unsigned(kPreemptions) - before == 1,
+  Expect(bainova::server::testing::Unsigned(kPreemptions) - before == 1,
          "only the stopped request increments the process preemption counter");
   scheduler.reset();
-  Expect(gufo::server::testing::Unsigned(kPreemptions) - before == 1,
+  Expect(bainova::server::testing::Unsigned(kPreemptions) - before == 1,
          "stopping the scheduler preserves the process preemption counter");
 }
 
@@ -5835,7 +5835,7 @@ int main() {
   TestPublicationWaitUsesRecentSubstantialPrefill();
   // Log assertions in this binary match the plain "[LEVEL] [component]" text
   // captured from a redirected sink; a TTY stderr would tint the level tag.
-  gufo::platform::SetEnv("NO_COLOR", "1");
+  bainova::platform::SetEnv("NO_COLOR", "1");
   TestProgressLoggingIsOptInAndBounded();
   TestStructuredOutputIsPreparedBeforeServing();
   TestAdmissionLoggingIsDebugTierOnly();
@@ -5865,7 +5865,7 @@ int main() {
         Expect(b.tokens.size() == (limit == 0 || limit > 253 ? 253 : limit),
                "concurrent requests have independent context budgets");
         Expect(a.finish_reason ==
-                   gufo::server::TextGenerationBackend::FinishReason::kLength,
+                   bainova::server::TextGenerationBackend::FinishReason::kLength,
                "exhausted context is reported as length");
       };
       run(0, 254);
@@ -5876,14 +5876,14 @@ int main() {
       const auto stopped = scheduler->Submit({3}, 0, 0.0F).Wait();
       Expect(stopped.tokens.size() == 150 &&
                  stopped.finish_reason ==
-                     gufo::server::TextGenerationBackend::FinishReason::kStop,
+                     bainova::server::TextGenerationBackend::FinishReason::kStop,
              "unlimited default passes 128 tokens and still respects EOS");
       for (const std::size_t size : {256, 257}) {
         bool rejected = false;
         try {
           (void)scheduler->Submit(std::vector<TextRunnerToken>(size, 1), 0,
                                   0.0F);
-        } catch (const gufo::core::PromptTooLong& error) {
+        } catch (const bainova::core::PromptTooLong& error) {
           rejected = true;
           Expect(error.tokens() == size && error.maximum() == 255,
                  "the rejection reports the prompt and accepted sizes");
@@ -5992,8 +5992,8 @@ int main() {
   TestHostShortfallRefusesAdmission();
   TestStallMonitor();
   Expect(
-      gufo::server::testing::RequestsProcessing() == 0 &&
-          gufo::server::testing::RequestsDeferred() == 0,
+      bainova::server::testing::RequestsProcessing() == 0 &&
+          bainova::server::testing::RequestsDeferred() == 0,
       "all success, failure, cancellation and shutdown paths balance gauges");
   std::cout << "All text generation scheduler tests passed\n";
   return 0;

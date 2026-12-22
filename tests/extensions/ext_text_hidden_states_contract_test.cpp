@@ -1,6 +1,6 @@
 // Text hidden-state encoding contract, as an external consumer sees it.
 //
-// Links only `gufo_ext_runtime` and includes only <gufo/ext/...>, like an
+// Links only `bainova_ext_runtime` and includes only <bainova/ext/...>, like an
 // image extension that uses a registered text model as its frozen encoder.
 // Numerical evidence for the Qwen adapter lives in
 // tests/models/qwen/hip/text_hidden_states_test.cpp.
@@ -8,7 +8,7 @@
 #include <cstddef>
 #include <cstdio>
 #include <functional>
-#include <gufo/ext/text.hpp>
+#include <bainova/ext/text.hpp>
 #include <memory>
 #include <optional>
 #include <span>
@@ -20,11 +20,11 @@
 
 namespace {
 
-using gufo::ext::TextHiddenStateEncoding;
-using gufo::ext::TextHiddenStateRequest;
-using gufo::ext::TextHiddenStates;
-using gufo::ext::TextHiddenStateStatus;
-using gufo::ext::TextRunnerToken;
+using bainova::ext::TextHiddenStateEncoding;
+using bainova::ext::TextHiddenStateRequest;
+using bainova::ext::TextHiddenStates;
+using bainova::ext::TextHiddenStateStatus;
+using bainova::ext::TextRunnerToken;
 
 int failures = 0;
 
@@ -37,20 +37,20 @@ void Expect(bool condition, const char* what) {
 
 // The smallest complete text runner: every required operation and nothing
 // else, so the hidden-state methods keep their defaults.
-class PlainRunner : public gufo::ext::TextModelRunner {
+class PlainRunner : public bainova::ext::TextModelRunner {
 public:
-  [[nodiscard]] gufo::ext::TextRunnerDescriptor Descriptor() const override {
-    gufo::ext::TextRunnerDescriptor descriptor;
+  [[nodiscard]] bainova::ext::TextRunnerDescriptor Descriptor() const override {
+    bainova::ext::TextRunnerDescriptor descriptor;
     descriptor.model_id = "plain";
     descriptor.state_abi = "plain";
     descriptor.max_context = 8;
     return descriptor;
   }
-  [[nodiscard]] gufo::ext::TextRunnerResourceClaim ResourceClaim()
+  [[nodiscard]] bainova::ext::TextRunnerResourceClaim ResourceClaim()
       const override {
     return {};
   }
-  [[nodiscard]] std::vector<gufo::ext::TextExecutionPlan> SupportedPlans()
+  [[nodiscard]] std::vector<bainova::ext::TextExecutionPlan> SupportedPlans()
       const override {
     return {{}};
   }
@@ -59,41 +59,41 @@ public:
     return std::vector<TextRunnerToken>(text.size(), 1);
   }
   [[nodiscard]] std::optional<std::vector<TextRunnerToken>> RenderAndTokenize(
-      const gufo::ext::ChatRequest&) const override {
+      const bainova::ext::ChatRequest&) const override {
     return std::nullopt;
   }
   [[nodiscard]] std::string Decode(
       std::span<const TextRunnerToken>) const override {
     return {};
   }
-  [[nodiscard]] std::unique_ptr<gufo::ext::ComponentCacheResources>
-  CreateComponentCacheResources(gufo::cache::ResourceLedger&,
+  [[nodiscard]] std::unique_ptr<bainova::ext::ComponentCacheResources>
+  CreateComponentCacheResources(bainova::cache::ResourceLedger&,
                                 std::size_t) const override {
     throw std::logic_error("not used");
   }
-  [[nodiscard]] std::unique_ptr<gufo::ext::TextRunnerState> BindComponentState(
-      gufo::cache::Adapter&, gufo::cache::Slot&) const override {
+  [[nodiscard]] std::unique_ptr<bainova::ext::TextRunnerState> BindComponentState(
+      bainova::cache::Adapter&, bainova::cache::Slot&) const override {
     throw std::logic_error("not used");
   }
-  void ReconcileComponentState(gufo::ext::TextRunnerState&,
+  void ReconcileComponentState(bainova::ext::TextRunnerState&,
                                std::size_t) const override {
     throw std::logic_error("not used");
   }
-  [[nodiscard]] gufo::ext::TextPrefillStep Prefill(
-      gufo::ext::TextRunnerState&, std::span<const TextRunnerToken>,
+  [[nodiscard]] bainova::ext::TextPrefillStep Prefill(
+      bainova::ext::TextRunnerState&, std::span<const TextRunnerToken>,
       std::size_t, std::size_t) const override {
     throw std::logic_error("not used");
   }
-  [[nodiscard]] gufo::ext::TextDecodeSelection SelectNext(
-      gufo::ext::TextRunnerState&,
-      gufo::sampling::SamplerState&) const override {
+  [[nodiscard]] bainova::ext::TextDecodeSelection SelectNext(
+      bainova::ext::TextRunnerState&,
+      bainova::sampling::SamplerState&) const override {
     throw std::logic_error("not used");
   }
-  void Advance(gufo::ext::TextRunnerState&, TextRunnerToken) const override {
+  void Advance(bainova::ext::TextRunnerState&, TextRunnerToken) const override {
     throw std::logic_error("not used");
   }
   [[nodiscard]] std::size_t CheckpointPosition(
-      const gufo::ext::TextRunnerState&) const override {
+      const bainova::ext::TextRunnerState&) const override {
     return 0;
   }
 };
@@ -137,8 +137,8 @@ public:
   }
 };
 
-std::shared_ptr<gufo::ext::TextModelRunner> CreateEncoder(
-    const gufo::ext::TextRunnerOptions&, std::string*) {
+std::shared_ptr<bainova::ext::TextModelRunner> CreateEncoder(
+    const bainova::ext::TextRunnerOptions&, std::string*) {
   return std::make_shared<EncoderRunner>();
 }
 
@@ -161,9 +161,9 @@ void CheckUnsupportedIsNotAFailure() {
 }
 
 void CheckLayoutOrderAndOwnership() {
-  gufo::ext::RegisterTextProvider(
+  bainova::ext::RegisterTextProvider(
       {.id = "test-hidden-encoder", .create = &CreateEncoder});
-  const auto* provider = gufo::ext::FindTextProvider("test-hidden-encoder");
+  const auto* provider = bainova::ext::FindTextProvider("test-hidden-encoder");
   Expect(provider != nullptr && provider->create != nullptr,
          "an encoder is created through the public provider factory");
   if (provider == nullptr || provider->create == nullptr)

@@ -13,14 +13,14 @@
 #include <utility>
 #include <vector>
 
-#include "gufo/ext/registry.hpp"
+#include "bainova/ext/registry.hpp"
 #include "src/serving/audio/asr_service.hpp"
 #include "src/serving/audio/audio_buffer.hpp"
 #include "src/serving/audio/tts_service.hpp"
 #include "src/serving/launch/serve_launch_context.hpp"
 #include "src/serving/launch/serve_process.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 namespace {
 
 std::optional<std::string> ReadTextFile(const std::filesystem::path& path) {
@@ -218,4 +218,4 @@ std::optional<ServeResult> LaunchSpeechServer(ServeLaunchContext& context,
   return std::nullopt;
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server

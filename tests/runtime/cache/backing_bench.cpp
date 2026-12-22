@@ -9,7 +9,7 @@
 #include "src/runtime/hip/transfer_pool.hpp"
 
 using Clock = std::chrono::steady_clock;
-using namespace gufo;
+using namespace bainova;
 namespace {
 void Check(hipError_t status) {
   if (status != hipSuccess)

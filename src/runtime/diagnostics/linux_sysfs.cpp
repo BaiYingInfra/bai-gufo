@@ -11,7 +11,7 @@
 
 #include "src/platform/os/os_info.hpp"
 
-namespace gufo::diagnostics {
+namespace bainova::diagnostics {
 
 namespace {
 
@@ -332,4 +332,4 @@ std::optional<GttInfo> LinuxSysfs::QueryGtt() const {
   return std::nullopt;
 }
 
-}  // namespace gufo::diagnostics
+}  // namespace bainova::diagnostics

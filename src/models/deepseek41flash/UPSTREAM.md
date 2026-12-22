@@ -8,7 +8,7 @@ GSQ-RCO builds.
 
 ## Origin
 
-The package started as a copy of Gufo's `src/models/deepseek_v4_flash`
+The package started as a copy of Bainova's `src/models/deepseek_v4_flash`
 engine, which is adapted from DS4 commit
 `84cc882352757baf628a1776badf7cc54d584e28` ([LICENSE.ds4](LICENSE.ds4)). The
 V4 graph, session and kernel layer have since been replaced and removed; the
@@ -18,13 +18,13 @@ from it. The V4 engine itself stays unchanged.
 
 ## Layout
 
-- `engine.hpp` and `engine.cpp` are the Gufo-owned C++20 API that product code
+- `engine.hpp` and `engine.cpp` are the Bainova-owned C++20 API that product code
   uses for model loading, tokenization, request sessions, snapshots, logits
   and cancellation.
 - `runtime/` holds the V4.1 decoder (`v41_decode.cpp`), request sessions and
   the DSpark policy (`v41_session.cpp`), the drafter (`v41_dspark.cpp`), SSD
   expert streaming (the DeepSeek layout and policy, in `expert_store.cpp`,
-  for Gufo's experimental expert store), GGUF loading and the tokenizer.
+  for Bainova's experimental expert store), GGUF loading and the tokenizer.
 - `kernels/rocm/` holds every V4.1 kernel (`ds41_v41.h` lists them) and the
   vendored llama.cpp quantized matrix-vector kernels in `mmq/`
   ([VENDOR.md](kernels/rocm/mmq/VENDOR.md)).

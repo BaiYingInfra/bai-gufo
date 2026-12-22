@@ -9,7 +9,7 @@
 
 #include "runtime/model_data_internal.h"
 
-namespace gufo::models::deepseek_v41_flash {
+namespace bainova::models::deepseek_v41_flash {
 namespace {
 
 constexpr std::size_t kErrorCapacity = 512;
@@ -313,7 +313,7 @@ void Model::ReleaseWideScratch() const {
   ds41_engine_release_wide(engine_);
 }
 
-gufo::expert_stream::Store* Model::ExpertStore() const noexcept {
+bainova::expert_stream::Store* Model::ExpertStore() const noexcept {
   return ds41_engine_expert_store(engine_);
 }
 
@@ -597,4 +597,4 @@ bool SessionSnapshot::CopyTo(
   return true;
 }
 
-}  // namespace gufo::models::deepseek_v41_flash
+}  // namespace bainova::models::deepseek_v41_flash

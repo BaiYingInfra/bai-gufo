@@ -14,8 +14,8 @@ use crate::message::{historical, role_from};
 use crate::reasoning;
 use crate::responses::compatible;
 use crate::tool_choice::parse_tool_controls;
-use gufo_json::access::member_str;
-use gufo_json::{Object, Value};
+use bainova_json::access::member_str;
+use bainova_json::{Object, Value};
 
 /// A `tool_addition` or `tool_removal` block of a Messages system turn.
 fn is_tool_change(block: &Value) -> bool {
@@ -424,7 +424,7 @@ pub fn decode(text: &[u8], defaults: &Defaults, host: &mut impl Host) -> Outcome
     Ok(draft)
 }
 
-/// `GUFO_CHAT_FRAGMENT_ANTHROPIC_TOOLS`.
+/// `BAINOVA_CHAT_FRAGMENT_ANTHROPIC_TOOLS`.
 pub fn decode_tools(text: &[u8], draft: &mut Draft, host: &mut impl Host) -> Outcome<()> {
     let mut body = parse_body(text)?;
     tool_controls(&mut body, draft, host)

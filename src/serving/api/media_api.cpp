@@ -25,7 +25,7 @@
 #include "src/serving/api/api_routes.hpp"
 #include "src/serving/api/multipart.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 namespace {
 
 namespace experimental = ext::experimental;
@@ -156,13 +156,13 @@ Form ReadForm(const HttpRequest& request) {
       content_type, request.body, {.max_fields = 64, .unique_names = true},
       [&form](const MultipartField& field) {
         const std::string name(field.name);
-        // `gufo` is JSON whether sent as text or as a file part
-        // (`curl -F gufo=@options.json`); an upload would never be read.
-        if (name == "gufo") {
+        // `bainova` is JSON whether sent as text or as a file part
+        // (`curl -F bainova=@options.json`); an upload would never be read.
+        if (name == "bainova") {
           try {
             form.fields[name] = json::parse(field.content);
           } catch (const std::exception&) {
-            Reject("gufo", "gufo must be a JSON object", "invalid_type");
+            Reject("bainova", "bainova must be a JSON object", "invalid_type");
           }
         } else if (field.has_filename) {
           form.uploads.emplace(name, std::string(field.content));
@@ -320,17 +320,17 @@ experimental::MediaAudio DecodeAudioField(const std::string& name,
   }
 }
 
-// Declared request options from the `gufo` object.
+// Declared request options from the `bainova` object.
 ext::ParsedOptions RequestOptions(
     const Form& form, const experimental::MediaRequestOptions& specs) {
   ext::ParsedOptions options;
-  const auto* object = form.fields.find("gufo");
+  const auto* object = form.fields.find("bainova");
   if (object == nullptr || object->is_null())
     return options;
   if (!object->is_object())
-    Reject("gufo", "gufo must be a JSON object", "invalid_type");
+    Reject("bainova", "bainova must be a JSON object", "invalid_type");
   for (const auto& [name, value] : object->members()) {
-    const std::string param = "gufo." + name;
+    const std::string param = "bainova." + name;
     const auto spec = std::ranges::find(specs, name, &ext::OptionSpec::name);
     if (spec == specs.end())
       Reject(param, "this model does not accept '" + param + "'",
@@ -500,15 +500,15 @@ json::Value JobJson(const MediaJobSnapshot& job) {
     error["message"] = job.error_message;
     root["error"] = std::move(error);
   }
-  auto gufo = job.metadata.is_object() ? job.metadata : json::Value::object();
-  gufo["phase"] = job.phase;
-  gufo["completed"] = static_cast<double>(job.completed);
-  gufo["total"] = static_cast<double>(job.total);
+  auto bainova = job.metadata.is_object() ? job.metadata : json::Value::object();
+  bainova["phase"] = job.phase;
+  bainova["completed"] = static_cast<double>(job.completed);
+  bainova["total"] = static_cast<double>(job.total);
   auto files = json::Value::array();
   for (const auto& [name, type] : job.files)
     files.push_back(name);
-  gufo["files"] = std::move(files);
-  root["gufo"] = std::move(gufo);
+  bainova["files"] = std::move(files);
+  root["bainova"] = std::move(bainova);
   return root;
 }
 
@@ -672,21 +672,21 @@ constexpr std::string_view kMusicFields[] = {"model",
                                              "video_id",
                                              "image",
                                              "response_format",
-                                             "gufo"};
+                                             "bainova"};
 constexpr std::string_view kSoundEffectFields[] = {
     "model", "prompt",   "negative_prompt", "duration",
     "seed",  "steps",    "guidance",        "reference_audio",
     "video", "video_id", "image",           "response_format",
-    "gufo"};
+    "bainova"};
 constexpr std::string_view kImageUpscaleFields[] = {"model", "image", "scale",
-                                                    "response_format", "gufo"};
+                                                    "response_format", "bainova"};
 constexpr std::string_view kVideoUpscaleFields[] = {
-    "model", "video", "video_id", "scale", "gufo"};
+    "model", "video", "video_id", "scale", "bainova"};
 constexpr std::string_view kVideoInterpolateFields[] = {
-    "model", "video", "video_id", "fps", "multiplier", "gufo"};
+    "model", "video", "video_id", "fps", "multiplier", "bainova"};
 constexpr std::string_view kObjectFields[] = {
     "model", "prompt",   "image",           "seed",
-    "steps", "guidance", "response_format", "gufo"};
+    "steps", "guidance", "response_format", "bainova"};
 
 HttpResponse CreateAudio(const HttpRequest& request, MediaService& service,
                          const Route& route) {
@@ -845,11 +845,11 @@ HttpResponse UpscaleImageRoute(const HttpRequest& request,
   auto body = json::Value::object();
   body["created"] = static_cast<long long>(std::time(nullptr));
   body["data"] = std::move(data);
-  auto gufo = json::Value::object();
-  gufo["size"] =
+  auto bainova = json::Value::object();
+  bainova["size"] =
       std::to_string(upscaled.width) + "x" + std::to_string(upscaled.height);
-  gufo["scale"] = factor;
-  body["gufo"] = std::move(gufo);
+  bainova["scale"] = factor;
+  body["bainova"] = std::move(bainova);
   return JsonResponse(200, body);
 }
 
@@ -1103,8 +1103,8 @@ json::Value OptionsJson(const experimental::MediaRequestOptions& options) {
 }  // namespace
 
 json::Value MediaModelJson(const MediaService& service) {
-  auto gufo = json::Value::object();
-  gufo["experimental"] = true;
+  auto bainova = json::Value::object();
+  bainova["experimental"] = true;
   auto routes = json::Value::array();
   auto fields = json::Value::object();
   switch (service.capability()) {
@@ -1136,21 +1136,21 @@ json::Value MediaModelJson(const MediaService& service) {
                 ? "required"
                 : "optional";
       fields["response_format"] = "optional";
-      gufo["duration"] =
+      bainova["duration"] =
           c.duration == experimental::AudioDurationControl::kExact ? "exact"
           : c.duration == experimental::AudioDurationControl::kMaximum
               ? "maximum"
               : "none";
       if (c.max_seconds > 0.0)
-        gufo["max_seconds"] = c.max_seconds;
+        bainova["max_seconds"] = c.max_seconds;
       auto formats = json::Value::array();
       for (const auto& format : c.score_formats)
         formats.push_back(format);
-      gufo["score_formats"] = std::move(formats);
-      gufo["score_output"] = c.score_output;
-      gufo["sample_rate"] = static_cast<double>(service.sample_rate());
-      gufo["channels"] = static_cast<double>(service.channels());
-      gufo["options"] = OptionsJson(c.request_options);
+      bainova["score_formats"] = std::move(formats);
+      bainova["score_output"] = c.score_output;
+      bainova["sample_rate"] = static_cast<double>(service.sample_rate());
+      bainova["channels"] = static_cast<double>(service.channels());
+      bainova["options"] = OptionsJson(c.request_options);
       break;
     }
     case MediaCapability::kFramePostprocess: {
@@ -1171,12 +1171,12 @@ json::Value MediaModelJson(const MediaService& service) {
       auto scales = json::Value::array();
       for (const int factor : c.upscale_factors)
         scales.push_back(factor);
-      gufo["scales"] = std::move(scales);
+      bainova["scales"] = std::move(scales);
       if (c.max_input_width > 0)
-        gufo["max_input_width"] = c.max_input_width;
+        bainova["max_input_width"] = c.max_input_width;
       if (c.max_input_height > 0)
-        gufo["max_input_height"] = c.max_input_height;
-      gufo["options"] = OptionsJson(c.request_options);
+        bainova["max_input_height"] = c.max_input_height;
+      bainova["options"] = OptionsJson(c.request_options);
       break;
     }
     case MediaCapability::kObjectGeneration: {
@@ -1191,14 +1191,14 @@ json::Value MediaModelJson(const MediaService& service) {
       auto formats = json::Value::array();
       for (const auto& format : c.formats)
         formats.push_back(format);
-      gufo["formats"] = std::move(formats);
-      gufo["options"] = OptionsJson(c.request_options);
+      bainova["formats"] = std::move(formats);
+      bainova["options"] = OptionsJson(c.request_options);
       break;
     }
   }
-  gufo["routes"] = std::move(routes);
-  gufo["fields"] = std::move(fields);
-  return gufo;
+  bainova["routes"] = std::move(routes);
+  bainova["fields"] = std::move(fields);
+  return bainova;
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server

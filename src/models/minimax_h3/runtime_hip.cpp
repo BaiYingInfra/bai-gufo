@@ -1,13 +1,13 @@
 #include <hip/hip_runtime.h>
 
 #include <cstring>
-#include <gufo/ext/experimental/arch.hpp>
+#include <bainova/ext/experimental/arch.hpp>
 #include <memory>
 #include <string>
 
 #include "src/models/minimax_h3/runtime.hpp"
 
-namespace gufo::minimax_h3 {
+namespace bainova::minimax_h3 {
 
 namespace {
 
@@ -33,7 +33,7 @@ public:
       SetHipError(error, "hipGetDeviceProperties", status);
       return false;
     }
-    if (gufo::hip::IsRdna35(properties.gcnArchName) &&
+    if (bainova::hip::IsRdna35(properties.gcnArchName) &&
         properties.integrated != 0) {
       return true;
     }
@@ -141,4 +141,4 @@ std::unique_ptr<ResidencyBackend> CreateHipResidencyBackend(
   return backend;
 }
 
-}  // namespace gufo::minimax_h3
+}  // namespace bainova::minimax_h3

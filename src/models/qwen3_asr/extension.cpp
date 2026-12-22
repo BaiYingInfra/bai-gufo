@@ -1,5 +1,5 @@
-#include <gufo/ext/asr.hpp>
-#include <gufo/ext/registry.hpp>
+#include <bainova/ext/asr.hpp>
+#include <bainova/ext/registry.hpp>
 #include <string>
 #include <string_view>
 
@@ -7,7 +7,7 @@
 #include "loader.hpp"
 #include "probe.hpp"
 
-namespace gufo::models::qwen3_asr {
+namespace bainova::models::qwen3_asr {
 
 bool ProbeQwen3Asr(std::string_view model_root) {
   return LooksLikeQwen3Asr(std::string(model_root));
@@ -30,10 +30,10 @@ bool ResolveQwen3AsrArtifacts(std::string_view model_root, std::string* error) {
   return true;
 }
 
-}  // namespace gufo::models::qwen3_asr
+}  // namespace bainova::models::qwen3_asr
 
-void qwen3_asr_register(gufo::ext::Registry& registry) {
-  using namespace gufo::models::qwen3_asr;
+void qwen3_asr_register(bainova::ext::Registry& registry) {
+  using namespace bainova::models::qwen3_asr;
   registry.AddAsrProvider({
       .id = "qwen3-asr",
       .probe = &ProbeQwen3Asr,

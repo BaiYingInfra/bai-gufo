@@ -19,7 +19,7 @@
 #include "src/runtime/constraint/json_constraint_describe.hpp"
 #include "src/runtime/constraint/json_schema_regex_cache.hpp"
 
-namespace gufo::sampling {
+namespace bainova::sampling {
 namespace {
 constexpr std::uint32_t kTerminal = 1U << 31;
 constexpr std::uint32_t kLexeme = 1U << 30;
@@ -3482,4 +3482,4 @@ std::string JsonConstraintCompiler::Describe(const JsonConstraint& grammar) {
 std::string DescribeJsonConstraint(const JsonConstraint& grammar) {
   return JsonConstraintCompiler::Describe(grammar);
 }
-}  // namespace gufo::sampling
+}  // namespace bainova::sampling

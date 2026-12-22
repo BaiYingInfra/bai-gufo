@@ -1,6 +1,6 @@
 Serve Qwen3-ASR transcription.
 
-Usage: gufo serve asr [OPTIONS]
+Usage: bainova serve asr [OPTIONS]
 
 Options:
   -h, --help  Print help

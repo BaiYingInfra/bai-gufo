@@ -6,7 +6,7 @@
 #include "src/runtime/hip/state_page_pool.hpp"
 #include "src/runtime/mem/remap_barrier.hpp"
 
-namespace gufo::mem {
+namespace bainova::mem {
 namespace {
 
 void SetError(std::string* error, std::string message) {
@@ -266,4 +266,4 @@ void ScratchArena::FinishRelease() noexcept {
   releasing_.clear();
 }
 
-}  // namespace gufo::mem
+}  // namespace bainova::mem

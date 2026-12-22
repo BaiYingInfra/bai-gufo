@@ -71,7 +71,7 @@ def violations(root: Path, project_root: Path | None = None) -> list[str]:
     return failures
 
 
-def link_violations(metadata: Path, allowed: set[str], target: str = "gufo_cache") -> list[str]:
+def link_violations(metadata: Path, allowed: set[str], target: str = "bainova_cache") -> list[str]:
     if not metadata.is_file():
         return [f"{metadata}: {target} link metadata is missing"]
     # Only the reviewed CPU dependencies may be linked. Arbitrary relay targets
@@ -134,12 +134,12 @@ class BoundaryTests(unittest.TestCase):
     def test_linked_targets_and_libraries(self):
         with tempfile.TemporaryDirectory() as tmp:
             metadata = Path(tmp) / "links.txt"
-            allowed = {"Threads::Threads", "gufo_platform"}
+            allowed = {"Threads::Threads", "bainova_platform"}
             self.assertTrue(link_violations(metadata, allowed))
-            metadata.write_text("\nThreads::Threads\ngufo_platform\n")
+            metadata.write_text("\nThreads::Threads\nbainova_platform\n")
             self.assertEqual(link_violations(metadata, allowed), [])
             self.assertEqual(len(link_violations(metadata, set())), 2)
-            for dependency in ("gufo_core", "gufo_http", "gufo_model_relay", "hip::host", "/opt/rocm/lib/libamdhip64.so"):
+            for dependency in ("bainova_core", "bainova_http", "bainova_model_relay", "hip::host", "/opt/rocm/lib/libamdhip64.so"):
                 with self.subTest(dependency=dependency):
                     metadata.write_text(dependency + "\n")
                     self.assertEqual(len(link_violations(metadata, allowed)), 1)
@@ -148,7 +148,7 @@ class BoundaryTests(unittest.TestCase):
 if __name__ == "__main__":
     root = Path(sys.argv[1])
     failures = violations(root)
-    failures.extend(link_violations(Path(sys.argv[2]), set(sys.argv[3:]), f"gufo_{root.name}"))
+    failures.extend(link_violations(Path(sys.argv[2]), set(sys.argv[3:]), f"bainova_{root.name}"))
     if failures:
         sys.exit("\n".join(failures))
     tests = unittest.main(argv=[sys.argv[0]], exit=False)

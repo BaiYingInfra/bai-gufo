@@ -12,7 +12,7 @@
 
 #include "src/formats/json/cpp/json.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 namespace {
 
 using ext::EmbeddingPart;
@@ -385,7 +385,7 @@ HttpResponse Rerank(const HttpRequest& request, RerankService& service) {
     return_documents = value->as_bool();
   }
 
-  // Gufo's own members: the instruction of an instruction-following reranker,
+  // Bainova's own members: the instruction of an instruction-following reranker,
   // and TEI's `truncate`.
   RerankRequestOptions options;
   if (const json::Value* value = Optional(root, "instruction");
@@ -488,8 +488,8 @@ HttpResponse Rerank(const HttpRequest& request, RerankService& service) {
   response.body = std::move(body);
   response.headers = {
       {"Content-Type", "application/json"},
-      {"X-Gufo-Schema", std::string(kRerankApiSchema)},
-      {"X-Gufo-Rerank-Backend", service.backend_name()},
+      {"X-Bainova-Schema", std::string(kRerankApiSchema)},
+      {"X-Bainova-Rerank-Backend", service.backend_name()},
   };
   response.log_details = "model=" + service.model_id() +
                          " documents=" + std::to_string(documents.size()) +
@@ -516,4 +516,4 @@ HttpResponse HandleRerankApiRequest(const HttpRequest& request,
                "method_not_allowed");
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server

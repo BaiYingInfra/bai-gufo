@@ -7,12 +7,12 @@
 #include <cmath>
 #include <iostream>
 
-#include "gufo/ext/experimental/device_lora.hpp"
+#include "bainova/ext/experimental/device_lora.hpp"
 #include "src/formats/gguf/cpp/gguf_reader.hpp"
 #include "tests/fixtures/text_lora.hpp"
 #include "tests/support/hip_device_buffer.hpp"
 
-namespace gufo::test::dense_lora {
+namespace bainova::test::dense_lora {
 inline void Require(bool ok, const std::string& message) {
   if (!ok)
     throw std::runtime_error(message);
@@ -225,4 +225,4 @@ inline void CheckGdnUpdate(const hip::DeviceLoraPlan& plan, const Site& site,
   Require(correct <= 1 && control > 1,
           "GDN basis mismatch or insensitive fixture");
 }
-}  // namespace gufo::test::dense_lora
+}  // namespace bainova::test::dense_lora

@@ -1,11 +1,11 @@
 //! The C++ side of a decode: the `Host` trait the decoders call, and its
-//! implementation over the C callbacks of `GufoChatHost`.
+//! implementation over the C callbacks of `BainovaChatHost`.
 
 use crate::error::{Failure, Outcome};
-use gufo_ffi::pointer;
+use bainova_ffi::pointer;
 use std::ffi::{c_int, c_void};
 
-/// `GufoChatOp`.
+/// `BainovaChatOp`.
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Op {
@@ -48,7 +48,7 @@ pub enum Op {
     Lora = 52,
 }
 
-/// `GufoChatHostField`: a C++ helper and the value it reads.
+/// `BainovaChatHostField`: a C++ helper and the value it reads.
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HostField {
@@ -62,14 +62,14 @@ pub enum HostField {
     StopSequences = 7,
 }
 
-/// `GufoChatRole`: `tokenization::ChatRole`.
+/// `BainovaChatRole`: `tokenization::ChatRole`.
 pub const ROLE_SYSTEM: i32 = 0;
 pub const ROLE_DEVELOPER: i32 = 1;
 pub const ROLE_USER: i32 = 2;
 pub const ROLE_ASSISTANT: i32 = 3;
 pub const ROLE_TOOL: i32 = 4;
 
-/// `GufoChatEffort`: `ReasoningEffort`.
+/// `BainovaChatEffort`: `ReasoningEffort`.
 pub const EFFORT_MINIMAL: u8 = 0;
 pub const EFFORT_LOW: u8 = 1;
 pub const EFFORT_MEDIUM: u8 = 2;
@@ -77,7 +77,7 @@ pub const EFFORT_HIGH: u8 = 3;
 pub const EFFORT_XHIGH: u8 = 4;
 pub const EFFORT_MAX: u8 = 5;
 
-/// `GufoChatToolChoice`: `ChatRequest::ToolChoice`.
+/// `BainovaChatToolChoice`: `ChatRequest::ToolChoice`.
 pub const TOOL_CHOICE_AUTO: i32 = 0;
 pub const TOOL_CHOICE_NONE: i32 = 1;
 pub const TOOL_CHOICE_REQUIRED: i32 = 2;
@@ -97,13 +97,13 @@ pub trait Host {
 }
 
 #[repr(C)]
-pub struct GufoChatMessage {
+pub struct BainovaChatMessage {
     pub state: *mut c_void,
     pub set: Option<unsafe extern "C" fn(state: *mut c_void, data: *const u8, len: usize)>,
 }
 
 #[repr(C)]
-pub struct GufoChatEvent {
+pub struct BainovaChatEvent {
     pub op: Op,
     pub index: u32,
     pub integer: i64,
@@ -112,7 +112,7 @@ pub struct GufoChatEvent {
 }
 
 #[repr(C)]
-pub struct GufoChatRejection {
+pub struct BainovaChatRejection {
     pub status: i32,
     pub code: *const u8,
     pub code_len: usize,
@@ -121,7 +121,7 @@ pub struct GufoChatRejection {
 }
 
 #[repr(C)]
-pub struct GufoChatHost {
+pub struct BainovaChatHost {
     pub serves_model:
         Option<unsafe extern "C" fn(context: *mut c_void, name: *const u8, len: usize) -> c_int>,
     pub read_image: Option<
@@ -130,7 +130,7 @@ pub struct GufoChatHost {
             url: *const u8,
             len: usize,
             image_id: *mut u32,
-            error: *const GufoChatMessage,
+            error: *const BainovaChatMessage,
         ) -> c_int,
     >,
     pub compile_schema: Option<
@@ -138,7 +138,7 @@ pub struct GufoChatHost {
             context: *mut c_void,
             json: *const u8,
             len: usize,
-            error: *const GufoChatMessage,
+            error: *const BainovaChatMessage,
         ) -> c_int,
     >,
     pub host_field: Option<
@@ -151,20 +151,20 @@ pub struct GufoChatHost {
         ) -> c_int,
     >,
     pub emit:
-        Option<unsafe extern "C" fn(context: *mut c_void, event: *const GufoChatEvent) -> c_int>,
+        Option<unsafe extern "C" fn(context: *mut c_void, event: *const BainovaChatEvent) -> c_int>,
     pub reject:
-        Option<unsafe extern "C" fn(context: *mut c_void, rejection: *const GufoChatRejection)>,
+        Option<unsafe extern "C" fn(context: *mut c_void, rejection: *const BainovaChatRejection)>,
 }
 
 /// Collects a helper's failure message.
 #[allow(unsafe_code)]
 unsafe extern "C" fn set_message(state: *mut c_void, data: *const u8, len: usize) {
-    gufo_ffi::guard((), || {
+    bainova_ffi::guard((), || {
         // SAFETY: `state` is the `Vec<u8>` a `Callbacks` method passed with
         // this function, alive for the callback that calls it.
         let out = unsafe { &mut *state.cast::<Option<Vec<u8>>>() };
         // SAFETY: the caller passes `len` readable bytes.
-        let bytes = unsafe { gufo_ffi::input(data, len) };
+        let bytes = unsafe { bainova_ffi::input(data, len) };
         *out = match bytes {
             Some(bytes) => {
                 let mut copy = Vec::new();
@@ -187,18 +187,18 @@ pub struct Callbacks {
         *const u8,
         usize,
         *mut u32,
-        *const GufoChatMessage,
+        *const BainovaChatMessage,
     ) -> c_int,
     compile_schema:
-        unsafe extern "C" fn(*mut c_void, *const u8, usize, *const GufoChatMessage) -> c_int,
+        unsafe extern "C" fn(*mut c_void, *const u8, usize, *const BainovaChatMessage) -> c_int,
     host_field: unsafe extern "C" fn(*mut c_void, HostField, i32, *const u8, usize) -> c_int,
-    emit: unsafe extern "C" fn(*mut c_void, *const GufoChatEvent) -> c_int,
-    reject: unsafe extern "C" fn(*mut c_void, *const GufoChatRejection),
+    emit: unsafe extern "C" fn(*mut c_void, *const BainovaChatEvent) -> c_int,
+    reject: unsafe extern "C" fn(*mut c_void, *const BainovaChatRejection),
 }
 
 impl Callbacks {
     /// `None` when a callback is missing.
-    pub fn new(host: &GufoChatHost, context: *mut c_void) -> Option<Self> {
+    pub fn new(host: &BainovaChatHost, context: *mut c_void) -> Option<Self> {
         Some(Self {
             context,
             serves_model: host.serves_model?,
@@ -212,14 +212,14 @@ impl Callbacks {
 
     #[allow(unsafe_code)]
     pub fn reject(&mut self, status: i32, code: &str, message: &str) {
-        let rejection = GufoChatRejection {
+        let rejection = BainovaChatRejection {
             status,
             code: pointer(code.as_bytes()),
             code_len: code.len(),
             message: pointer(message.as_bytes()),
             message_len: message.len(),
         };
-        // SAFETY: the caller of `gufo_chat_decode` allows calling its
+        // SAFETY: the caller of `bainova_chat_decode` allows calling its
         // callbacks with `context` until it returns; `rejection` and its
         // bytes outlive the call.
         unsafe { (self.reject)(self.context, &rejection) };
@@ -252,7 +252,7 @@ impl Host for Callbacks {
     #[allow(unsafe_code)]
     fn read_image(&mut self, url: &[u8]) -> Outcome<u32> {
         let mut message: Option<Vec<u8>> = Some(Vec::new());
-        let sink = GufoChatMessage { state: (&raw mut message).cast(), set: Some(set_message) };
+        let sink = BainovaChatMessage { state: (&raw mut message).cast(), set: Some(set_message) };
         let mut id = 0u32;
         // SAFETY: as in `reject`; `url`, `id` and `sink` (with the message it
         // writes) outlive the call.
@@ -266,7 +266,7 @@ impl Host for Callbacks {
     #[allow(unsafe_code)]
     fn compile_schema(&mut self, json: &[u8]) -> Outcome<()> {
         let mut message: Option<Vec<u8>> = Some(Vec::new());
-        let sink = GufoChatMessage { state: (&raw mut message).cast(), set: Some(set_message) };
+        let sink = BainovaChatMessage { state: (&raw mut message).cast(), set: Some(set_message) };
         // SAFETY: as in `read_image`.
         match unsafe { (self.compile_schema)(self.context, pointer(json), json.len(), &sink) } {
             0 => Ok(()),
@@ -289,7 +289,7 @@ impl Host for Callbacks {
 
     #[allow(unsafe_code)]
     fn emit(&mut self, op: Op, index: u32, integer: i64, text: &[u8]) -> Outcome<()> {
-        let event = GufoChatEvent { op, index, integer, text: pointer(text), len: text.len() };
+        let event = BainovaChatEvent { op, index, integer, text: pointer(text), len: text.len() };
         // SAFETY: as in `reject`; `event` and `text` outlive the call.
         match unsafe { (self.emit)(self.context, &event) } {
             0 => Ok(()),

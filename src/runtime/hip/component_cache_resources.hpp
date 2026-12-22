@@ -10,7 +10,7 @@
 #include "src/runtime/cache/component_resources.hpp"
 #include "src/runtime/cache/ledger.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 
 struct ComponentTransferPlan {
   std::size_t native_streams;
@@ -65,4 +65,4 @@ CreateHipComponentCacheResources(std::unique_ptr<cache::Adapter> adapter,
                                  cache::ResourceLedger& ledger,
                                  ComponentCacheHooks hooks);
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip

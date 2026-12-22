@@ -2,7 +2,7 @@
 
 // Experimental `frame_postprocess` capability: image and video upscaling and
 // frame interpolation, one frame step per call. Reach it through
-// `gufo/ext/experimental/frame_postprocess.hpp`; it may change without an
+// `bainova/ext/experimental/frame_postprocess.hpp`; it may change without an
 // extension API record until it is promoted.
 //
 // The core owns everything around the step: decoding uploads, the frame rate
@@ -15,11 +15,11 @@
 #include <string_view>
 #include <vector>
 
-#include "gufo/ext/options.hpp"
+#include "bainova/ext/options.hpp"
 #include "src/ext/image.hpp"
 #include "src/ext/media_support.hpp"
 
-namespace gufo::ext::experimental {
+namespace bainova::ext::experimental {
 
 /// Command whose manifest options reach `FramePostprocessRunnerOptions`.
 inline constexpr std::string_view kFramePostprocessServeCommand =
@@ -144,4 +144,4 @@ struct FrameScheduleEntry {
 [[nodiscard]] std::vector<FrameScheduleEntry> InterpolationSchedule(
     std::size_t source_frames, double source_fps, double target_fps);
 
-}  // namespace gufo::ext::experimental
+}  // namespace bainova::ext::experimental

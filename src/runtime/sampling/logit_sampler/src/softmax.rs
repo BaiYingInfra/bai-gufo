@@ -191,7 +191,7 @@ impl LogitRow<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::types::{GufoSamplingConfig, GufoSamplingPenalty};
+    use crate::types::{BainovaSamplingConfig, BainovaSamplingPenalty};
 
     #[test]
     fn approximations_stay_within_their_bounds() {
@@ -212,9 +212,9 @@ mod tests {
         logits[10] = 25.0;
         logits[11] = f32::NAN;
         logits[9_999] = f32::NEG_INFINITY;
-        let penalties = [GufoSamplingPenalty { token: 10, generated_count: 1, repeated: 1 }];
+        let penalties = [BainovaSamplingPenalty { token: 10, generated_count: 1, repeated: 1 }];
         for temperature in [0.3f32, 0.7, 1.0, 2.0] {
-            let config = GufoSamplingConfig {
+            let config = BainovaSamplingConfig {
                 temperature,
                 repeat_penalty: 1.1,
                 frequency_penalty: 0.2,
@@ -225,7 +225,7 @@ mod tests {
             let interval = row.approx_softmax_sum().unwrap().unwrap();
             assert!(interval.low <= exact && exact <= interval.high, "T={temperature}");
         }
-        let config = GufoSamplingConfig { temperature: 1e-5, ..Default::default() };
+        let config = BainovaSamplingConfig { temperature: 1e-5, ..Default::default() };
         let row = LogitRow::new(&logits, &config, &[]).unwrap();
         assert_eq!(row.approx_softmax_sum().unwrap(), None);
     }

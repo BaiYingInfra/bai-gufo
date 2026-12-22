@@ -6,7 +6,7 @@ use crate::error::{Result, fail, parse};
 use crate::fields::{array, get_str, member_str, object_member};
 use crate::fs;
 use crate::host::Host;
-use gufo_json::Value;
+use bainova_json::Value;
 use std::path::{Path, PathBuf};
 
 pub struct Sdk {
@@ -21,17 +21,17 @@ impl Sdk {
     }
 }
 
-/// $GUFO_SDK_DIR names an SDK packaged separately. Installed: <prefix>/bin/gufo
-/// and <prefix>/lib/gufo/sdk. Build tree: the SDK is staged beside gufo.
+/// $BAINOVA_SDK_DIR names an SDK packaged separately. Installed: <prefix>/bin/bainova
+/// and <prefix>/lib/bainova/sdk. Build tree: the SDK is staged beside bainova.
 pub fn locate(config: &Config) -> Result<Sdk> {
-    let candidates = match fs::env("GUFO_SDK_DIR") {
+    let candidates = match fs::env("BAINOVA_SDK_DIR") {
         Some(directory) => vec![PathBuf::from(directory)],
         None => {
             let executable = std::env::current_exe().map_err(|error| {
                 fail(&[b"cannot determine the executable path: ", error.to_string().as_bytes()])
             })?;
             let directory = parent(&executable);
-            vec![parent(&directory).join("lib").join("gufo").join("sdk"), directory.join("sdk")]
+            vec![parent(&directory).join("lib").join("bainova").join("sdk"), directory.join("sdk")]
         }
     };
     for candidate in candidates {
@@ -43,13 +43,13 @@ pub fn locate(config: &Config) -> Result<Sdk> {
             return Err(fail(&[
                 b"the SDK in ",
                 fs::bytes(&candidate),
-                b" belongs to another gufo build",
+                b" belongs to another bainova build",
             ]));
         }
         return Ok(Sdk { root: candidate, description });
     }
     Err(fail(&[
-        b"this gufo has no extension SDK: install it with gufo (lib/gufo/sdk) or set GUFO_SDK_DIR",
+        b"this bainova has no extension SDK: install it with bainova (lib/bainova/sdk) or set BAINOVA_SDK_DIR",
     ]))
 }
 
@@ -128,11 +128,11 @@ pub fn preflight(host: &mut impl Host, sdk: &Sdk, needs_git: bool) -> Result<Too
     if !missing.is_empty() {
         let list: String = missing.iter().map(|item| format!("\n  - {item}")).collect();
         return Err(fail(&[
-            b"missing build tooling for extension modules of this gufo:",
+            b"missing build tooling for extension modules of this bainova:",
             list.as_bytes(),
-            b"\nModules must be built with the exact toolchain and libraries gufo was built with (",
+            b"\nModules must be built with the exact toolchain and libraries bainova was built with (",
             fs::bytes(&sdk.profile()),
-            b"). Use the environment that built gufo, its `nix develop` shell or the gufo-runtime image.",
+            b"). Use the environment that built bainova, its `nix develop` shell or the bainova-runtime image.",
         ]));
     }
     Ok(Tools { cmake, generator, make_program })
@@ -161,7 +161,7 @@ mod tests {
         };
         assert_eq!(
             String::from_utf8(message).unwrap(),
-            "missing build tooling for extension modules of this gufo:\n  - CMake (cmake), version 3.27 or newer\n  - Ninja (ninja)\n  - C compiler /missing/cc\n  - HIP compiler /missing/hip\n  - ROCm device libraries /missing/rocm\n  - dependency /missing/dep\n  - Git (git)\nModules must be built with the exact toolchain and libraries gufo was built with (/sdk/profile.cmake). Use the environment that built gufo, its `nix develop` shell or the gufo-runtime image."
+            "missing build tooling for extension modules of this bainova:\n  - CMake (cmake), version 3.27 or newer\n  - Ninja (ninja)\n  - C compiler /missing/cc\n  - HIP compiler /missing/hip\n  - ROCm device libraries /missing/rocm\n  - dependency /missing/dep\n  - Git (git)\nModules must be built with the exact toolchain and libraries bainova was built with (/sdk/profile.cmake). Use the environment that built bainova, its `nix develop` shell or the bainova-runtime image."
         );
         assert_eq!(host.env, vec![(b"A".to_vec(), b"1".to_vec()), (b"B".to_vec(), b"".to_vec())]);
     }

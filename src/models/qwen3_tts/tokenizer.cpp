@@ -10,8 +10,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <fstream>
-#include <gufo/ext/families/qwen/control_tokens/control_tokens.hpp>
-#include <gufo/ext/json.hpp>
+#include <bainova/ext/families/qwen/control_tokens/control_tokens.hpp>
+#include <bainova/ext/json.hpp>
 #include <limits>
 #include <optional>
 #include <sstream>
@@ -20,7 +20,7 @@
 #include <utility>
 #include <vector>
 
-namespace gufo::models::qwen3_tts {
+namespace bainova::models::qwen3_tts {
 namespace {
 
 constexpr char kPairSeparator = '\0';
@@ -574,4 +574,4 @@ bool Tokenizer::EncodeReferencePrompt(std::string_view text,
   return Encode(prompt, ids, error);
 }
 
-}  // namespace gufo::models::qwen3_tts
+}  // namespace bainova::models::qwen3_tts

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pinned official video decoder/processor/model oracle; imports no Gufo code.
+"""Pinned official video decoder/processor/model oracle; imports no Bainova code.
 
 Run with the pinned transformers source on PYTHONPATH, in nix develop.
 Media is encoded once and retained beside the fixture so codec changes cannot

@@ -3,7 +3,7 @@
 ## Control tokens
 
 [`control_tokens/control_tokens.hpp`](control_tokens/control_tokens.hpp) owns
-shared Qwen framing spellings in `gufo::tokenization`. Inspect it when reviewing
+shared Qwen framing spellings in `bainova::tokenization`. Inspect it when reviewing
 or changing their use. Centralizing these constants does not change tokenization
 or EOS handling.
 
@@ -34,8 +34,8 @@ or EOS handling.
 
 ### Python
 
-`tools/gufo/control_tokens.py` mirrors this catalogue for the Python tools and
-tests, imported as `gufo.control_tokens`. Keep shared values identical across
+`tools/bainova/control_tokens.py` mirrors this catalogue for the Python tools and
+tests, imported as `bainova.control_tokens`. Keep shared values identical across
 the two catalogues.
 
 ## Library boundaries
@@ -44,7 +44,7 @@ Every library here is one directory with a `library.json` manifest and a
 `CMakeLists.txt`. Keep them small and purpose-named so no family library becomes
 a second core, and keep the graph acyclic:
 
-- A family library may use `gufo_core` and the libraries listed in its own
+- A family library may use `bainova_core` and the libraries listed in its own
   `depends`; it must never include a header from `src/models/**`, and `src/runtime`
   must never include one from here.
 - `depends` names the libraries whose files this library actually includes —

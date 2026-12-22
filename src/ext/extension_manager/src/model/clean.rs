@@ -1,13 +1,13 @@
-//! `gufo model clean`: what in the store no kept model needs, deleted only
+//! `bainova model clean`: what in the store no kept model needs, deleted only
 //! with `--delete`.
 //!
 //! The store holds installed.json, blobs/, downloads/ and one directory per
-//! installed model. Clean deletes only what gufo model writes there:
+//! installed model. Clean deletes only what bainova model writes there:
 //! installed models outside `--keep`, files in a kept model's directory that
 //! it does not list, `*.staging` directories, installed.json.tmp, blobs no
 //! kept model lists and partial downloads no kept model pins. Any other
 //! top-level entry is listed but never deleted; hidden ones (the store lock,
-//! locks of the tools that drive gufo) are not even listed.
+//! locks of the tools that drive bainova) are not even listed.
 
 use super::{Locked, bytes, catalog, find_installed, lock, store};
 use crate::config::Config;
@@ -269,7 +269,7 @@ pub fn clean(host: &mut impl Host, config: &Config, keep: &[&[u8]], delete: bool
     }
     // The blobs of the models removed above.
     store::collect_garbage(&directory, &installed);
-    let text = "Running gufo processes keep open files until they exit.";
+    let text = "Running bainova processes keep open files until they exit.";
     say!(host, Out, "Deleted {}. {text}\n", total(&deleted))?;
     host.write(Stream::Out, left_alone.as_bytes())?;
     Ok(status)

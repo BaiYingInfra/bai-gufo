@@ -1,5 +1,5 @@
-#ifndef GUFO_CORE_PLATFORM_PREFETCH_HPP_
-#define GUFO_CORE_PLATFORM_PREFETCH_HPP_
+#ifndef BAINOVA_CORE_PLATFORM_PREFETCH_HPP_
+#define BAINOVA_CORE_PLATFORM_PREFETCH_HPP_
 
 #include <algorithm>
 #include <atomic>
@@ -19,7 +19,7 @@
 #include <unistd.h>
 #endif
 
-namespace gufo::platform {
+namespace bainova::platform {
 #if defined(_WIN32) && !defined(__HIP_DEVICE_COMPILE__)
 namespace detail {
 
@@ -199,6 +199,6 @@ inline void ReleaseMappedRange(const void* view, std::size_t view_bytes,
                      std::min(bytes - skip, view_bytes - offset));
 }
 
-}  // namespace gufo::platform
+}  // namespace bainova::platform
 
-#endif  // GUFO_CORE_PLATFORM_PREFETCH_HPP_
+#endif  // BAINOVA_CORE_PLATFORM_PREFETCH_HPP_

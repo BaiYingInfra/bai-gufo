@@ -3,7 +3,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <gufo/ext/experimental/hip_utils.hpp>
+#include <bainova/ext/experimental/hip_utils.hpp>
 #include <stdexcept>
 #include <string_view>
 #include <vector>
@@ -14,7 +14,7 @@
 #include "src/models/qwen/hip/detail/decode_step.hpp"
 #include "src/models/qwen/hip/executor.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 namespace {
 
 constexpr std::size_t kMaxDecodeBatch = 8;
@@ -963,5 +963,5 @@ QwenGpuExecutor::ForwardVerificationBatchImpl(
   return predictions;
 }
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 #endif  // defined(ENGINE_ENABLE_HIP)

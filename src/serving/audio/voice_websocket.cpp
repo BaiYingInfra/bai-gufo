@@ -1,7 +1,7 @@
 // Spoken conversations over the OpenAI Realtime WebSocket protocol: user
 // audio is prefilled into the model while it arrives, replies stream text
 // and speech, and function tools are called between turns. The protocol state
-// machine lives in Rust (gufo-realtime-voice); this file owns the WebSocket
+// machine lives in Rust (bainova-realtime-voice); this file owns the WebSocket
 // threads, audio buffers, voice activity detection and VoiceConversation calls.
 #include <algorithm>
 #include <atomic>
@@ -18,7 +18,7 @@
 #include <thread>
 #include <vector>
 
-#include "gufo/realtime_voice.h"
+#include "bainova/realtime_voice.h"
 #include "src/runtime/logging/logging.hpp"
 #include "src/serving/api/websocket_upgrade.hpp"
 #include "src/serving/audio/asr_service.hpp"
@@ -27,7 +27,7 @@
 #include "src/serving/audio/audio_websocket.hpp"
 #include "src/serving/audio/voice_activity.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 namespace {
 constexpr std::uint32_t kRate = 24000;
 // Queued client events while a reply runs: one minute of 24 kHz PCM16 in
@@ -42,18 +42,18 @@ std::string_view View(const std::uint8_t* data, std::size_t len) noexcept {
                   : std::string_view(reinterpret_cast<const char*>(data), len);
 }
 
-std::string_view View(GufoRealtimeVoiceBytes bytes) noexcept {
+std::string_view View(BainovaRealtimeVoiceBytes bytes) noexcept {
   return View(bytes.data, bytes.len);
 }
 
-GufoRealtimeVoiceBytes Bytes(std::string_view text) noexcept {
+BainovaRealtimeVoiceBytes Bytes(std::string_view text) noexcept {
   return {text.empty() ? nullptr
                        : reinterpret_cast<const std::uint8_t*>(text.data()),
           text.size()};
 }
 
 VoiceConversation::Settings FromCSettings(
-    const GufoRealtimeVoiceSettings& raw) {
+    const BainovaRealtimeVoiceSettings& raw) {
   VoiceConversation::Settings settings;
   settings.instructions = std::string(View(raw.instructions));
   settings.audio_output = raw.audio_output;
@@ -88,7 +88,7 @@ void CopyBytes(void* ctx, const std::uint8_t* data, std::size_t len) noexcept {
   }
 }
 
-void SetError(GufoRealtimeVoiceErrorSetFn set_error, void* error_ctx,
+void SetError(BainovaRealtimeVoiceErrorSetFn set_error, void* error_ctx,
               std::string_view message) noexcept {
   const auto b = Bytes(message);
   set_error(error_ctx, b.data, b.len);
@@ -102,11 +102,11 @@ public:
         service_(service),
         id_(std::move(id)),
         conversation_(std::move(conversation)),
-        protocol_(nullptr, &gufo_realtime_voice_free) {
+        protocol_(nullptr, &bainova_realtime_voice_free) {
     const auto id_b = Bytes(id_);
     const auto model = service.model_id();
     const auto model_b = Bytes(model);
-    protocol_.reset(gufo_realtime_voice_new(id_b.data, id_b.len, model_b.data,
+    protocol_.reset(bainova_realtime_voice_new(id_b.data, id_b.len, model_b.data,
                                             model_b.len));
   }
 
@@ -114,9 +114,9 @@ public:
     if (!protocol_)
       return;
     std::thread worker([this] { Work(); });
-    if (gufo_realtime_voice_session_created(protocol_.get(), &SendOnSocket,
+    if (bainova_realtime_voice_session_created(protocol_.get(), &SendOnSocket,
                                             &socket_) ==
-        GUFO_REALTIME_VOICE_OK) {
+        BAINOVA_REALTIME_VOICE_OK) {
       Read();
     }
     {
@@ -143,10 +143,10 @@ private:
     const auto msg_b = Bytes(message);
     const auto ev_b = Bytes(client_event);
     const auto code_b = Bytes(code);
-    return gufo_realtime_voice_error(protocol_.get(), msg_b.data, msg_b.len,
+    return bainova_realtime_voice_error(protocol_.get(), msg_b.data, msg_b.len,
                                      ev_b.data, ev_b.len, code_b.data,
                                      code_b.len, &SendOnSocket,
-                                     &socket_) == GUFO_REALTIME_VOICE_OK;
+                                     &socket_) == BAINOVA_REALTIME_VOICE_OK;
   }
 
   // Reader: everything but response.cancel goes to the worker in order.
@@ -167,27 +167,27 @@ private:
         vad_.reset();
         interrupting_ = false;
       }
-      GufoRealtimeVoiceDecision decision = GUFO_REALTIME_VOICE_HANDLED;
+      BainovaRealtimeVoiceDecision decision = BAINOVA_REALTIME_VOICE_HANDLED;
       std::string pcm;
       const auto raw_b = Bytes(raw);
-      const auto status = gufo_realtime_voice_classify_client_event(
+      const auto status = bainova_realtime_voice_classify_client_event(
           protocol_.get(), raw_b.data, raw_b.len, vad_settings.has_value(),
           responding_.load(), &decision, &CopyBytes, &pcm, &SendOnSocket,
           &socket_);
-      if (status == GUFO_REALTIME_VOICE_CLOSED)
+      if (status == BAINOVA_REALTIME_VOICE_CLOSED)
         return;
-      if (status != GUFO_REALTIME_VOICE_OK) {
+      if (status != BAINOVA_REALTIME_VOICE_OK) {
         if (!SendError("internal protocol error"))
           return;
         continue;
       }
-      if (decision == GUFO_REALTIME_VOICE_HANDLED)
+      if (decision == BAINOVA_REALTIME_VOICE_HANDLED)
         continue;
-      if (decision == GUFO_REALTIME_VOICE_CANCEL) {
+      if (decision == BAINOVA_REALTIME_VOICE_CANCEL) {
         cancel_ = true;
         continue;
       }
-      if (decision == GUFO_REALTIME_VOICE_VAD_AUDIO) {
+      if (decision == BAINOVA_REALTIME_VOICE_VAD_AUDIO) {
         if (!Detect(*vad_settings, pcm))
           return;
         continue;
@@ -236,9 +236,9 @@ private:
       const auto at = std::min(bytes.size(), event.offset * 2);
       if (event.start) {
         // The client hears of the speech before the reply it interrupts ends.
-        if (gufo_realtime_voice_vad_speech_started(
+        if (bainova_realtime_voice_vad_speech_started(
                 protocol_.get(), ms(event.sample), &CopyBytes, &vad_item_,
-                &SendOnSocket, &socket_) != GUFO_REALTIME_VOICE_OK) {
+                &SendOnSocket, &socket_) != BAINOVA_REALTIME_VOICE_OK) {
           return false;
         }
         interrupting_ = settings.interrupt_response;
@@ -252,9 +252,9 @@ private:
         if (!EnqueueAudio(bytes.substr(cursor, at - cursor)))
           return SendError("too many events queued during a response");
         const auto id_b = Bytes(vad_item_);
-        if (gufo_realtime_voice_vad_speech_stopped(
+        if (bainova_realtime_voice_vad_speech_stopped(
                 protocol_.get(), id_b.data, id_b.len, ms(event.sample),
-                &SendOnSocket, &socket_) != GUFO_REALTIME_VOICE_OK) {
+                &SendOnSocket, &socket_) != BAINOVA_REALTIME_VOICE_OK) {
           return false;
         }
         // Too little speech is noise (a click, a breath): no turn.
@@ -281,8 +281,8 @@ private:
     return true;
   }
 
-  GufoRealtimeVoiceHost MakeHost() noexcept {
-    return GufoRealtimeVoiceHost{
+  BainovaRealtimeVoiceHost MakeHost() noexcept {
+    return BainovaRealtimeVoiceHost{
         .context = this,
         .send_event = &HostSendEvent,
         .configure = &HostConfigure,
@@ -307,8 +307,8 @@ private:
   }
 
   static bool HostConfigure(void* ctx,
-                            const GufoRealtimeVoiceSettings* settings,
-                            GufoRealtimeVoiceErrorSetFn set_error,
+                            const BainovaRealtimeVoiceSettings* settings,
+                            BainovaRealtimeVoiceErrorSetFn set_error,
                             void* error_ctx) noexcept {
     auto* self = static_cast<Session*>(ctx);
     try {
@@ -344,7 +344,7 @@ private:
 
   static void HostOnVadSettings(
       void* ctx, bool has_vad,
-      const GufoRealtimeVoiceVadSettings* vad) noexcept {
+      const BainovaRealtimeVoiceVadSettings* vad) noexcept {
     auto* self = static_cast<Session*>(ctx);
     const std::lock_guard lock(self->vad_mutex_);
     if (has_vad && vad) {
@@ -363,7 +363,7 @@ private:
 
   static bool HostAppendAudio(void* ctx, const std::uint8_t* pcm,
                               std::size_t len, bool record,
-                              GufoRealtimeVoiceErrorSetFn set_error,
+                              BainovaRealtimeVoiceErrorSetFn set_error,
                               void* error_ctx) noexcept {
     auto* self = static_cast<Session*>(ctx);
     try {
@@ -386,7 +386,7 @@ private:
   }
 
   static bool HostCommitAudio(void* ctx, bool* committed,
-                              GufoRealtimeVoiceErrorSetFn set_error,
+                              BainovaRealtimeVoiceErrorSetFn set_error,
                               void* error_ctx) noexcept {
     auto* self = static_cast<Session*>(ctx);
     try {
@@ -417,7 +417,7 @@ private:
     }
   }
 
-  static bool HostClearAudio(void* ctx, GufoRealtimeVoiceErrorSetFn set_error,
+  static bool HostClearAudio(void* ctx, BainovaRealtimeVoiceErrorSetFn set_error,
                              void* error_ctx) noexcept {
     auto* self = static_cast<Session*>(ctx);
     try {
@@ -440,7 +440,7 @@ private:
   }
 
   static bool HostTruncateReply(void* ctx, std::size_t samples,
-                                GufoRealtimeVoiceErrorSetFn set_error,
+                                BainovaRealtimeVoiceErrorSetFn set_error,
                                 void* error_ctx) noexcept {
     auto* self = static_cast<Session*>(ctx);
     try {
@@ -462,7 +462,7 @@ private:
 
   static bool HostAddUserText(void* ctx, const std::uint8_t* text,
                               std::size_t len,
-                              GufoRealtimeVoiceErrorSetFn set_error,
+                              BainovaRealtimeVoiceErrorSetFn set_error,
                               void* error_ctx) noexcept {
     auto* self = static_cast<Session*>(ctx);
     try {
@@ -481,9 +481,9 @@ private:
   }
 
   static bool HostAddToolOutputs(void* ctx,
-                                 const GufoRealtimeVoiceBytes* outputs,
+                                 const BainovaRealtimeVoiceBytes* outputs,
                                  std::size_t count,
-                                 GufoRealtimeVoiceErrorSetFn set_error,
+                                 BainovaRealtimeVoiceErrorSetFn set_error,
                                  void* error_ctx) noexcept {
     auto* self = static_cast<Session*>(ctx);
     try {
@@ -517,11 +517,11 @@ private:
 
   // The served model transcribes the committed turn, as a transcription
   // session would.
-  static bool HostTranscribeTurn(void* ctx, GufoRealtimeVoiceBytes language,
-                                 GufoRealtimeVoiceBytes prompt,
-                                 GufoRealtimeVoiceBytesFn on_transcript,
+  static bool HostTranscribeTurn(void* ctx, BainovaRealtimeVoiceBytes language,
+                                 BainovaRealtimeVoiceBytes prompt,
+                                 BainovaRealtimeVoiceBytesFn on_transcript,
                                  void* transcript_ctx,
-                                 GufoRealtimeVoiceErrorSetFn set_error,
+                                 BainovaRealtimeVoiceErrorSetFn set_error,
                                  void* error_ctx) noexcept {
     auto* self = static_cast<Session*>(ctx);
     try {
@@ -573,7 +573,7 @@ private:
   }
 
   static bool HostDeleteUserTurn(void* ctx,
-                                 GufoRealtimeVoiceErrorSetFn set_error,
+                                 BainovaRealtimeVoiceErrorSetFn set_error,
                                  void* error_ctx) noexcept {
     auto* self = static_cast<Session*>(ctx);
     try {
@@ -605,30 +605,30 @@ private:
         queue_.pop_front();
       }
       bool start_response = false;
-      GufoRealtimeVoiceStatus status = GUFO_REALTIME_VOICE_OK;
+      BainovaRealtimeVoiceStatus status = BAINOVA_REALTIME_VOICE_OK;
       const auto payload_b = Bytes(item.payload);
       switch (item.kind) {
         case QueueItem::Kind::kClient:
-          status = gufo_realtime_voice_handle_client_event(
+          status = bainova_realtime_voice_handle_client_event(
               protocol_.get(), payload_b.data, payload_b.len,
               conversation_->audio_open(), &host, &start_response);
           break;
         case QueueItem::Kind::kVadAudio:
-          status = gufo_realtime_voice_handle_vad_audio(
+          status = bainova_realtime_voice_handle_vad_audio(
               protocol_.get(), payload_b.data, payload_b.len,
               conversation_->audio_open(), &host);
           break;
         case QueueItem::Kind::kVadClear:
-          status = gufo_realtime_voice_handle_vad_clear(protocol_.get(), &host);
+          status = bainova_realtime_voice_handle_vad_clear(protocol_.get(), &host);
           break;
         case QueueItem::Kind::kVadCommit:
-          status = gufo_realtime_voice_handle_vad_commit(
+          status = bainova_realtime_voice_handle_vad_commit(
               protocol_.get(), payload_b.data, payload_b.len, item.respond,
               interrupting_.load(), &host, &start_response);
           break;
       }
-      if (status != GUFO_REALTIME_VOICE_OK) {
-        if (status == GUFO_REALTIME_VOICE_INTERNAL)
+      if (status != BAINOVA_REALTIME_VOICE_OK) {
+        if (status == BAINOVA_REALTIME_VOICE_INTERNAL)
           socket_.Close(1011);
         return;
       }
@@ -647,7 +647,7 @@ private:
     };
     ActiveInfo info;
     const auto capture =
-        [](void* ctx, const GufoRealtimeVoiceSettings* settings,
+        [](void* ctx, const BainovaRealtimeVoiceSettings* settings,
            const std::uint8_t* id, std::size_t id_len) noexcept {
           auto* dst = static_cast<ActiveInfo*>(ctx);
           try {
@@ -661,9 +661,9 @@ private:
     // Active before it is announced: a client may cancel on response.created.
     cancel_ = false;
     responding_ = true;
-    if (gufo_realtime_voice_response_start(protocol_.get(), capture, &info,
+    if (bainova_realtime_voice_response_start(protocol_.get(), capture, &info,
                                            &SendOnSocket, &socket_) !=
-            GUFO_REALTIME_VOICE_OK ||
+            BAINOVA_REALTIME_VOICE_OK ||
         !info.ok) {
       responding_ = false;
       return false;
@@ -677,15 +677,15 @@ private:
     };
     callbacks.on_reasoning = [&](std::string_view text) {
       const auto b = Bytes(text);
-      return sent = gufo_realtime_voice_response_reasoning(
+      return sent = bainova_realtime_voice_response_reasoning(
                         protocol_.get(), b.data, b.len, &SendOnSocket,
-                        &socket_) == GUFO_REALTIME_VOICE_OK;
+                        &socket_) == BAINOVA_REALTIME_VOICE_OK;
     };
     callbacks.on_text = [&](std::string_view text) {
       const auto b = Bytes(text);
-      return sent = gufo_realtime_voice_response_text(
+      return sent = bainova_realtime_voice_response_text(
                         protocol_.get(), b.data, b.len, &SendOnSocket,
-                        &socket_) == GUFO_REALTIME_VOICE_OK;
+                        &socket_) == BAINOVA_REALTIME_VOICE_OK;
     };
     callbacks.on_audio = [&](std::span<const float> samples) {
       // Playback on the client ends no sooner than this audio's duration
@@ -695,9 +695,9 @@ private:
                        std::int64_t(samples.size()) * 1'000'000 / kRate;
       const auto pcm = EncodePcm16(samples);
       const auto b = Bytes(pcm);
-      return sent = gufo_realtime_voice_response_audio(
+      return sent = bainova_realtime_voice_response_audio(
                         protocol_.get(), b.data, b.len, &SendOnSocket,
-                        &socket_) == GUFO_REALTIME_VOICE_OK;
+                        &socket_) == BAINOVA_REALTIME_VOICE_OK;
     };
 
     VoiceConversation::Reply reply;
@@ -722,11 +722,11 @@ private:
                      " first_audio_ms=" + std::to_string(reply.first_audio_ms) +
                      " total_ms=" + std::to_string(reply.total_ms));
 
-    std::vector<GufoRealtimeVoiceFunctionCall> c_calls;
+    std::vector<BainovaRealtimeVoiceFunctionCall> c_calls;
     c_calls.reserve(reply.calls.size());
     for (const auto& call : reply.calls)
       c_calls.push_back({Bytes(call.name), Bytes(call.arguments)});
-    const GufoRealtimeVoiceResponseOutcome outcome{
+    const BainovaRealtimeVoiceResponseOutcome outcome{
         .ok = ok,
         .cancelled = reply.cancelled,
         .incomplete = reply.incomplete,
@@ -736,16 +736,16 @@ private:
         .calls_len = c_calls.size(),
         .failure = Bytes(failure),
     };
-    return gufo_realtime_voice_response_finish(protocol_.get(), &outcome,
+    return bainova_realtime_voice_response_finish(protocol_.get(), &outcome,
                                                &SendOnSocket, &socket_) ==
-           GUFO_REALTIME_VOICE_OK;
+           BAINOVA_REALTIME_VOICE_OK;
   }
 
   WebSocket& socket_;
   AsrService& service_;
   std::string id_;
   std::unique_ptr<VoiceConversation> conversation_;
-  std::unique_ptr<GufoRealtimeVoice, void (*)(GufoRealtimeVoice*)> protocol_;
+  std::unique_ptr<BainovaRealtimeVoice, void (*)(BainovaRealtimeVoice*)> protocol_;
   std::atomic<bool> cancel_{false}, responding_{false}, stopping_{false};
   // The server hears the user speak (turn detection) and is configured to
   // interrupt a reply.
@@ -784,7 +784,7 @@ HttpResponse HandleVoiceWebSocket(const HttpRequest& request,
         auto conversation = service.CreateVoiceConversation(kRate, &failure);
         if (!conversation) {
           const auto b = Bytes(failure);
-          (void)gufo_realtime_voice_session_unavailable(b.data, b.len,
+          (void)bainova_realtime_voice_session_unavailable(b.data, b.len,
                                                         &SendOnSocket, &socket);
           socket.Close(1013);
           return;
@@ -795,4 +795,4 @@ HttpResponse HandleVoiceWebSocket(const HttpRequest& request,
       });
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server

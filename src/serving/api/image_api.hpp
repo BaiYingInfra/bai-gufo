@@ -1,5 +1,5 @@
-#ifndef GUFO_SERVER_IMAGE_API_HPP_
-#define GUFO_SERVER_IMAGE_API_HPP_
+#ifndef BAINOVA_SERVER_IMAGE_API_HPP_
+#define BAINOVA_SERVER_IMAGE_API_HPP_
 
 // The OpenAI image API: `POST /v1/images/generations` and
 // `POST /v1/images/edits`. The A1111 API is in `sdapi.hpp`; both share only
@@ -7,7 +7,7 @@
 
 #include "src/serving/vision/image_service.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
 struct HttpRequest;
 struct HttpResponse;
@@ -15,5 +15,5 @@ struct HttpResponse;
 HttpResponse HandleImageApiRequest(const HttpRequest& request,
                                    ImageService& service);
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 #endif

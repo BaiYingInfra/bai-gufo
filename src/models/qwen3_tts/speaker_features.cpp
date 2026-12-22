@@ -9,7 +9,7 @@
 #include <stdexcept>
 #include <vector>
 
-namespace gufo::models::qwen3_tts {
+namespace bainova::models::qwen3_tts {
 namespace {
 
 constexpr std::size_t kSampleRate = 24000;
@@ -166,4 +166,4 @@ SpeakerFeatures ComputeSpeakerFeatures(const AudioBuffer& audio) {
   return result;
 }
 
-}  // namespace gufo::models::qwen3_tts
+}  // namespace bainova::models::qwen3_tts

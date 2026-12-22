@@ -1,6 +1,6 @@
 """Record or check help, parse-error and exit-code parity for the CLI.
 
-Usage: cli_parity.py --record|--check <gufo> <fixture-dir>
+Usage: cli_parity.py --record|--check <bainova> <fixture-dir>
 
 Every probe runs the binary hermetically: an empty working directory, empty
 model, extension, home and XDG directories, no HOST or PORT, stdin from
@@ -108,8 +108,8 @@ class Runner:
                     if key in os.environ}
         self.env.update({
             "LC_ALL": "C",
-            "GUFO_MODELS_DIR": str(self.root / "models"),
-            "GUFO_EXTENSIONS_DIR": str(self.root / "extensions"),
+            "BAINOVA_MODELS_DIR": str(self.root / "models"),
+            "BAINOVA_EXTENSIONS_DIR": str(self.root / "extensions"),
             "HOME": str(self.root / "home"),
             "XDG_DATA_HOME": str(self.root / "data"),
             "XDG_CACHE_HOME": str(self.root / "cache"),
@@ -119,11 +119,11 @@ class Runner:
         })
 
     def run(self, argv):
-        """Run `gufo <argv>`; argv[0] is `gufo` so no path reaches the help."""
+        """Run `bainova <argv>`; argv[0] is `bainova` so no path reaches the help."""
         args = [os.fsencode(a) if isinstance(a, str) else a for a in argv]
         try:
             result = subprocess.run(
-                [b"gufo", *args], executable=self.binary, cwd=self.cwd,
+                [b"bainova", *args], executable=self.binary, cwd=self.cwd,
                 env=self.env, stdin=subprocess.DEVNULL, capture_output=True,
                 timeout=TIMEOUT_SECONDS, check=False)
         except subprocess.TimeoutExpired:
@@ -325,7 +325,7 @@ def check(runner, fixtures):
         if current != stored_helps[name]:
             diff = difflib.unified_diff(
                 stored_helps[name].splitlines(), current.splitlines(),
-                f"{name}.help.txt", f"gufo {' '.join(prefix)} --help",
+                f"{name}.help.txt", f"bainova {' '.join(prefix)} --help",
                 lineterm="")
             failures.append("\n".join(diff))
     for case, result in zip(cases, results):
@@ -353,11 +353,11 @@ def main():
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--record", action="store_true")
     mode.add_argument("--check", action="store_true")
-    parser.add_argument("gufo")
+    parser.add_argument("bainova")
     parser.add_argument("fixtures", type=Path)
     args = parser.parse_args()
-    with tempfile.TemporaryDirectory(prefix="gufo-cli-parity-") as root:
-        runner = Runner(args.gufo, root)
+    with tempfile.TemporaryDirectory(prefix="bainova-cli-parity-") as root:
+        runner = Runner(args.bainova, root)
         if args.record:
             record(runner, args.fixtures)
             return 0

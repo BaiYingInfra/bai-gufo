@@ -1,29 +1,29 @@
-#ifndef GUFO_MODELS_DEEPSEEK_V41_FLASH_RUNTIME_EXPERT_STORE_H_
-#define GUFO_MODELS_DEEPSEEK_V41_FLASH_RUNTIME_EXPERT_STORE_H_
+#ifndef BAINOVA_MODELS_DEEPSEEK_V41_FLASH_RUNTIME_EXPERT_STORE_H_
+#define BAINOVA_MODELS_DEEPSEEK_V41_FLASH_RUNTIME_EXPERT_STORE_H_
 
 #include <hip/hip_runtime_api.h>
 
 #include <cstdint>
-#include <gufo/ext/experimental/expert_stream.hpp>
+#include <bainova/ext/experimental/expert_stream.hpp>
 
 struct ds41_expert_store;
 struct ds41_model;
 struct ds41_weights;
 
-/* The statistics and overlap view of Gufo's experimental expert store
- * (gufo/ext/experimental/expert_stream.hpp). Each expert has three pieces,
+/* The statistics and overlap view of Bainova's experimental expert store
+ * (bainova/ext/experimental/expert_stream.hpp). Each expert has three pieces,
  * so an overlap's table holds the gate, up and down tables, in that order. */
-using ds41_expert_store_stats = gufo::expert_stream::Stats;
-using ds41_expert_overlap = gufo::expert_stream::Overlap;
+using ds41_expert_store_stats = bainova::expert_stream::Stats;
+using ds41_expert_overlap = bainova::expert_stream::Overlap;
 
-/* Available unified host memory, including reclaimable file cache, as Gufo
- * measures it (gufo::ext::HostAvailableBytes). */
+/* Available unified host memory, including reclaimable file cache, as Bainova
+ * measures it (bainova::ext::HostAvailableBytes). */
 uint64_t ds41_expert_available_memory();
 
 /* The model and its shard descriptors outlive the store. cache_limit_bytes
  * bounds the cache when nonzero. The cache is empty until it is sized and
  * filled: by serving once the sessions exist
- * (gufo::ext::TextRunnerExpertCacheClaim), or by
+ * (bainova::ext::TextRunnerExpertCacheClaim), or by
  * ds41_expert_store_fit_available. It is filled from histogram_path, a
  * DS41_EXPERT_HISTOGRAM_V1 text file, when that exists and parses, otherwise
  * from the built-in V4.1 ranking, then with the experts the ranking leaves
@@ -43,12 +43,12 @@ void ds41_expert_store_destroy(ds41_expert_store* store);
 bool ds41_expert_store_attach_tails(ds41_expert_store* store, const char* path);
 
 /* The underlying store, which serving sizes once the sessions exist
- * (gufo::ext::TextRunnerExpertCacheClaim). */
-gufo::expert_stream::Store* ds41_expert_store_handle(ds41_expert_store* store);
+ * (bainova::ext::TextRunnerExpertCacheClaim). */
+bainova::expert_stream::Store* ds41_expert_store_handle(ds41_expert_store* store);
 
 /* Sizes and fills the cache from the memory available now, leaving headroom
  * for the sessions and their batch scratch: for hosts without serving
- * (gufo prompt, gufo bench, probes), right after load. */
+ * (bainova prompt, bainova bench, probes), right after load. */
 bool ds41_expert_store_fit_available(ds41_expert_store* store);
 
 /* Routes are device [n_tokens][6]. The returned gate, up and down tables map
@@ -111,4 +111,4 @@ ds41_expert_store_stats ds41_expert_store_get_stats(
     const ds41_expert_store* store);
 void ds41_expert_store_log(const ds41_expert_store* store);
 
-#endif  // GUFO_MODELS_DEEPSEEK_V41_FLASH_RUNTIME_EXPERT_STORE_H_
+#endif  // BAINOVA_MODELS_DEEPSEEK_V41_FLASH_RUNTIME_EXPERT_STORE_H_

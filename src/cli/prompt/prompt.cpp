@@ -11,15 +11,15 @@
 #include <string_view>
 #include <vector>
 
-#include "gufo/ext/registry.hpp"
-#include "gufo/ext/text.hpp"
+#include "bainova/ext/registry.hpp"
+#include "bainova/ext/text.hpp"
 #include "src/cli/provider_options.hpp"
 #include "src/cli/runner_cli.hpp"
 #include "src/formats/gguf/cpp/gguf_reader.hpp"
 #include "src/runtime/sampling/sampling.hpp"
 #include "src/serving/text/speculative_settings.hpp"
 
-namespace gufo::cli {
+namespace bainova::cli {
 
 namespace {
 
@@ -245,7 +245,7 @@ int RunPrompt(const ext::Registry& registry, TextCommandLine line,
 
   if (opt.model_path.empty()) {
     std::cout
-        << "gufo prompt: prompt received: \"" << opt.prompt_text << "\"\n"
+        << "bainova prompt: prompt received: \"" << opt.prompt_text << "\"\n"
         << "(Specify --model <PATH.gguf> to execute local model generation)\n";
     return 0;
   }
@@ -264,7 +264,7 @@ int RunPrompt(const ext::Registry& registry, TextCommandLine line,
     return RunRunnerPrompt(opt, model_load_start);
   }
   std::string err;
-  auto reader_owner = gufo::core::GgufReader::OpenFile(
+  auto reader_owner = bainova::core::GgufReader::OpenFile(
       opt.model_path, &err, {.allow_unsized_tensors = true});
   if (!reader_owner) {
     std::cerr << "Error loading GGUF model '" << opt.model_path << "': " << err
@@ -272,7 +272,7 @@ int RunPrompt(const ext::Registry& registry, TextCommandLine line,
     PrintModelLoadTime(model_load_start, false);
     return 1;
   }
-  const std::shared_ptr<const gufo::core::GgufReader> reader(
+  const std::shared_ptr<const bainova::core::GgufReader> reader(
       std::move(reader_owner));
 
   const auto* provider = ext::ProbeTextProvider(*reader);
@@ -294,7 +294,7 @@ int RunPrompt(const ext::Registry& registry, TextCommandLine line,
     return 1;
   }
   // A checkpoint with its own MTP block drafts from itself, as under
-  // `gufo serve`. Adapted requests on the runner take the same default.
+  // `bainova serve`. Adapted requests on the runner take the same default.
   if (!shared || opt.lora.Requested())
     opt.mtp_model_path = server::DefaultMtpModelPath(
         opt.speculative_backend, *reader, opt.model_path, opt.mtp_model_path);
@@ -329,7 +329,7 @@ int RunChat(const ext::Registry& registry, TextCommandLine line,
 
   auto opt = *opt_res;
   if (opt.model_path.empty()) {
-    std::cout << "gufo chat: interactive conversation mode\n"
+    std::cout << "bainova chat: interactive conversation mode\n"
               << "(Specify --model <PATH.gguf> to load model weights)\n";
     return 0;
   }
@@ -348,7 +348,7 @@ int RunChat(const ext::Registry& registry, TextCommandLine line,
     return RunRunnerChat(opt, model_load_start);
   }
   std::string err;
-  auto reader_owner = gufo::core::GgufReader::OpenFile(
+  auto reader_owner = bainova::core::GgufReader::OpenFile(
       opt.model_path, &err, {.allow_unsized_tensors = true});
   if (!reader_owner) {
     std::cerr << "Error loading GGUF model '" << opt.model_path << "': " << err
@@ -356,7 +356,7 @@ int RunChat(const ext::Registry& registry, TextCommandLine line,
     PrintModelLoadTime(model_load_start, false);
     return 1;
   }
-  const std::shared_ptr<const gufo::core::GgufReader> reader(
+  const std::shared_ptr<const bainova::core::GgufReader> reader(
       std::move(reader_owner));
 
   const auto* provider = ext::ProbeTextProvider(*reader);
@@ -378,7 +378,7 @@ int RunChat(const ext::Registry& registry, TextCommandLine line,
     return 1;
   }
   // A checkpoint with its own MTP block drafts from itself, as under
-  // `gufo serve`. Adapted requests on the runner take the same default.
+  // `bainova serve`. Adapted requests on the runner take the same default.
   if (!shared || opt.lora.Requested())
     opt.mtp_model_path = server::DefaultMtpModelPath(
         opt.speculative_backend, *reader, opt.model_path, opt.mtp_model_path);
@@ -395,4 +395,4 @@ int RunChat(const ext::Registry& registry, TextCommandLine line,
                 : provider->chat_driver(opt, *reader, model_load_start);
 }
 
-}  // namespace gufo::cli
+}  // namespace bainova::cli

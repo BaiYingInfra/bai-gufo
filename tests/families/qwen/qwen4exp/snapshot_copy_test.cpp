@@ -22,7 +22,7 @@
 #include <thread>
 #include <vector>
 
-namespace gpu = gufo::hip;
+namespace gpu = bainova::hip;
 namespace {
 void Check(hipError_t result) {
   assert(result == hipSuccess);

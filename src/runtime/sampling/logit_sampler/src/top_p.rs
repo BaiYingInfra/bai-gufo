@@ -2,12 +2,12 @@
 //! softmax mass reaches top_p times the full-vocabulary sum.
 
 use crate::row::LogitRow;
-use crate::types::{Error, GufoSamplingConfig, GufoSamplingProbability, Result, better};
+use crate::types::{Error, BainovaSamplingConfig, BainovaSamplingProbability, Result, better};
 
 /// Leading candidates whose softmax mass first reaches `target`, at least
 /// `minimum`; all of them when it never does.
 pub fn top_p_keep(
-    sorted: &[GufoSamplingProbability],
+    sorted: &[BainovaSamplingProbability],
     temperature: f64,
     minimum: usize,
     target: f64,
@@ -31,8 +31,8 @@ pub fn top_p_keep(
 /// exact sequential sum is computed only when the bracket cannot decide.
 pub fn select_top_p(
     row: &LogitRow<'_>,
-    config: &GufoSamplingConfig,
-    scratch: &mut Vec<GufoSamplingProbability>,
+    config: &BainovaSamplingConfig,
+    scratch: &mut Vec<BainovaSamplingProbability>,
 ) -> Result<usize> {
     if let Some(approximate) = row.approx_softmax_sum()?
         && let Some(keep) = keep_for(row, config, scratch, approximate.low, approximate.high)?
@@ -47,8 +47,8 @@ pub fn select_top_p(
 /// The keep count if a sum anywhere in [low, high] gives the same one.
 fn keep_for(
     row: &LogitRow<'_>,
-    config: &GufoSamplingConfig,
-    candidates: &mut Vec<GufoSamplingProbability>,
+    config: &BainovaSamplingConfig,
+    candidates: &mut Vec<BainovaSamplingProbability>,
     low: f64,
     high: f64,
 ) -> Result<Option<usize>> {
@@ -119,9 +119,9 @@ mod tests {
     #[test]
     fn keep_reaches_the_target_or_the_minimum() {
         let sorted = [
-            GufoSamplingProbability { token: 0, value: 2.0 },
-            GufoSamplingProbability { token: 1, value: 1.0 },
-            GufoSamplingProbability { token: 2, value: 0.0 },
+            BainovaSamplingProbability { token: 0, value: 2.0 },
+            BainovaSamplingProbability { token: 1, value: 1.0 },
+            BainovaSamplingProbability { token: 2, value: 0.0 },
         ];
         assert_eq!(top_p_keep(&sorted, 1.0, 1, 1.0), 1);
         assert_eq!(top_p_keep(&sorted, 1.0, 2, 1.0), 2);
@@ -138,7 +138,7 @@ mod tests {
             logits[i * 487] += 9.0 + i as f32 * 0.1;
         }
         for top_p in [0.1f32, 0.5, 0.9, 0.95, 0.999] {
-            let config = GufoSamplingConfig { temperature: 0.8, top_p, ..Default::default() };
+            let config = BainovaSamplingConfig { temperature: 0.8, top_p, ..Default::default() };
             let row = LogitRow::new(&logits, &config, &[]).unwrap();
             let mut scratch = Vec::new();
             let keep = select_top_p(&row, &config, &mut scratch).unwrap();

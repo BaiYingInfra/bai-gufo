@@ -1,5 +1,5 @@
-#ifndef GUFO_TESTS_FIXTURES_GGUF_BUILDER_HPP_
-#define GUFO_TESTS_FIXTURES_GGUF_BUILDER_HPP_
+#ifndef BAINOVA_TESTS_FIXTURES_GGUF_BUILDER_HPP_
+#define BAINOVA_TESTS_FIXTURES_GGUF_BUILDER_HPP_
 
 // Synthetic GGUF builder shared by the core reader tests and the Qwen family
 // configuration test, so both exercise the same byte layout.
@@ -14,7 +14,7 @@
 #include "src/formats/gguf/cpp/gguf_reader.hpp"
 #include "src/runtime/quant/ggml_dequant.hpp"
 
-namespace gufo::test_fixture {
+namespace bainova::test_fixture {
 
 // Helper to construct a synthetic valid GGUF binary in memory
 class GgufBuilder {
@@ -33,42 +33,42 @@ public:
 
   void AddMetadataString(std::string_view key, std::string_view val) {
     AppendString(key);
-    AppendPod(static_cast<std::uint32_t>(gufo::core::GgufValueType::kString));
+    AppendPod(static_cast<std::uint32_t>(bainova::core::GgufValueType::kString));
     AppendString(val);
     metadata_count_++;
   }
 
   void AddMetadataUint32(std::string_view key, std::uint32_t val) {
     AppendString(key);
-    AppendPod(static_cast<std::uint32_t>(gufo::core::GgufValueType::kUint32));
+    AppendPod(static_cast<std::uint32_t>(bainova::core::GgufValueType::kUint32));
     AppendPod(val);
     metadata_count_++;
   }
 
   void AddMetadataUint64(std::string_view key, std::uint64_t val) {
     AppendString(key);
-    AppendPod(static_cast<std::uint32_t>(gufo::core::GgufValueType::kUint64));
+    AppendPod(static_cast<std::uint32_t>(bainova::core::GgufValueType::kUint64));
     AppendPod(val);
     metadata_count_++;
   }
 
   void AddMetadataInt32(std::string_view key, std::int32_t val) {
     AppendString(key);
-    AppendPod(static_cast<std::uint32_t>(gufo::core::GgufValueType::kInt32));
+    AppendPod(static_cast<std::uint32_t>(bainova::core::GgufValueType::kInt32));
     AppendPod(val);
     metadata_count_++;
   }
 
   void AddMetadataFloat32(std::string_view key, float val) {
     AppendString(key);
-    AppendPod(static_cast<std::uint32_t>(gufo::core::GgufValueType::kFloat32));
+    AppendPod(static_cast<std::uint32_t>(bainova::core::GgufValueType::kFloat32));
     AppendPod(val);
     metadata_count_++;
   }
 
   void AddMetadataBool(std::string_view key, bool val) {
     AppendString(key);
-    AppendPod(static_cast<std::uint32_t>(gufo::core::GgufValueType::kBool));
+    AppendPod(static_cast<std::uint32_t>(bainova::core::GgufValueType::kBool));
     std::uint8_t b = val ? 1 : 0;
     AppendPod(b);
     metadata_count_++;
@@ -77,8 +77,8 @@ public:
   void AddMetadataStringArray(std::string_view key,
                               const std::vector<std::string_view>& values) {
     AppendString(key);
-    AppendPod(static_cast<std::uint32_t>(gufo::core::GgufValueType::kArray));
-    AppendPod(static_cast<std::uint32_t>(gufo::core::GgufValueType::kString));
+    AppendPod(static_cast<std::uint32_t>(bainova::core::GgufValueType::kArray));
+    AppendPod(static_cast<std::uint32_t>(bainova::core::GgufValueType::kString));
     AppendPod(static_cast<std::uint64_t>(values.size()));
     for (const auto value : values)
       AppendString(value);
@@ -88,8 +88,8 @@ public:
   void AddMetadataInt32Array(std::string_view key,
                              const std::vector<std::int32_t>& values) {
     AppendString(key);
-    AppendPod(static_cast<std::uint32_t>(gufo::core::GgufValueType::kArray));
-    AppendPod(static_cast<std::uint32_t>(gufo::core::GgufValueType::kInt32));
+    AppendPod(static_cast<std::uint32_t>(bainova::core::GgufValueType::kArray));
+    AppendPod(static_cast<std::uint32_t>(bainova::core::GgufValueType::kInt32));
     AppendPod(static_cast<std::uint64_t>(values.size()));
     for (const auto value : values) {
       AppendPod(value);
@@ -98,10 +98,10 @@ public:
   }
 
   template<class T>
-  void AddMetadataArray(std::string_view key, gufo::core::GgufValueType type,
+  void AddMetadataArray(std::string_view key, bainova::core::GgufValueType type,
                         const std::vector<T>& values) {
     AppendString(key);
-    AppendPod(static_cast<std::uint32_t>(gufo::core::GgufValueType::kArray));
+    AppendPod(static_cast<std::uint32_t>(bainova::core::GgufValueType::kArray));
     AppendPod(static_cast<std::uint32_t>(type));
     AppendPod(static_cast<std::uint64_t>(values.size()));
     for (const auto value : values)
@@ -110,7 +110,7 @@ public:
   }
 
   void AddTensor(std::string_view name, const std::vector<std::uint64_t>& dims,
-                 gufo::core::GgmlType type, std::uint64_t offset) {
+                 bainova::core::GgmlType type, std::uint64_t offset) {
     tensors_to_write_.push_back({std::string(name), dims, type, offset});
   }
 
@@ -148,7 +148,7 @@ public:
       payload_bytes =
           std::max(payload_bytes,
                    static_cast<std::size_t>(tensor.offset) +
-                       gufo::core::EncodedSizeBytes(tensor.type, elements));
+                       bainova::core::EncodedSizeBytes(tensor.type, elements));
     }
     // Append payload dummy data
     buffer_.resize(buffer_.size() + payload_bytes, 0xAB);
@@ -159,7 +159,7 @@ private:
   struct TensorRecord {
     std::string name;
     std::vector<std::uint64_t> dims;
-    gufo::core::GgmlType type;
+    bainova::core::GgmlType type;
     std::uint64_t offset;
   };
 
@@ -186,6 +186,6 @@ private:
   std::vector<TensorRecord> tensors_to_write_;
 };
 
-}  // namespace gufo::test_fixture
+}  // namespace bainova::test_fixture
 
-#endif  // GUFO_TESTS_FIXTURES_GGUF_BUILDER_HPP_
+#endif  // BAINOVA_TESTS_FIXTURES_GGUF_BUILDER_HPP_

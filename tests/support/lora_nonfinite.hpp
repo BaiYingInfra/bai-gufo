@@ -1,9 +1,9 @@
 #pragma once
 
-#include <gufo/ext/experimental/device_lora.hpp>
-#include <gufo/ext/experimental/hip_utils.hpp>
+#include <bainova/ext/experimental/device_lora.hpp>
+#include <bainova/ext/experimental/hip_utils.hpp>
 
-namespace gufo::test {
+namespace bainova::test {
 // Corrupt a single device logit before the production finite-row check.
 template<std::size_t Row>
 void PoisonLogit(const float* logits, std::uint32_t* flags, std::size_t rows,
@@ -21,4 +21,4 @@ inline void PoisonLastLogit(const float* logits, std::uint32_t* flags,
                            0xff, sizeof(float), stream));
   hip::CheckLoraLogits(logits, flags, rows, vocab, stream);
 }
-}  // namespace gufo::test
+}  // namespace bainova::test

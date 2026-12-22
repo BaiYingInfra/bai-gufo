@@ -5,9 +5,9 @@
 #include <string>
 #include <string_view>
 
-#include "gufo/ext/embeddings.hpp"
+#include "bainova/ext/embeddings.hpp"
 
-namespace gufo::models::embedding_gemma2 {
+namespace bainova::models::embedding_gemma2 {
 
 /// Pure, HIP-free artifact probe verifying config.json model_type and
 /// architecture.
@@ -28,4 +28,4 @@ CreateEmbeddingGemma2RunnerWithOptions(
     const ext::EmbeddingRunnerOptions& options, std::string* error = nullptr);
 #endif
 
-}  // namespace gufo::models::embedding_gemma2
+}  // namespace bainova::models::embedding_gemma2

@@ -1,5 +1,5 @@
-#ifndef GUFO_MODELS_MINIMAX_H3_VIDEO_VAE_ENCODER_OPS_HIP_HPP_
-#define GUFO_MODELS_MINIMAX_H3_VIDEO_VAE_ENCODER_OPS_HIP_HPP_
+#ifndef BAINOVA_MODELS_MINIMAX_H3_VIDEO_VAE_ENCODER_OPS_HIP_HPP_
+#define BAINOVA_MODELS_MINIMAX_H3_VIDEO_VAE_ENCODER_OPS_HIP_HPP_
 
 // Model-private kernels for the MiniMax H3 VisualVAE *encoder* (issue #177).
 // These mirror the semantics of the checkpoint's shipped bundle
@@ -12,7 +12,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace gufo::minimax_h3::video_vae_encoder_ops {
+namespace bainova::minimax_h3::video_vae_encoder_ops {
 
 // torch F.pad(mode="reflect") mirrors without repeating the edge sample. The
 // encoder only ever pads by one, which is legal for extents of at least two.
@@ -330,6 +330,6 @@ inline void LaunchAddInPlace(float* destination, const float* source,
       dim3(kThreads), 0, stream, destination, source, elements);
 }
 
-}  // namespace gufo::minimax_h3::video_vae_encoder_ops
+}  // namespace bainova::minimax_h3::video_vae_encoder_ops
 
-#endif  // GUFO_MODELS_MINIMAX_H3_VIDEO_VAE_ENCODER_OPS_HIP_HPP_
+#endif  // BAINOVA_MODELS_MINIMAX_H3_VIDEO_VAE_ENCODER_OPS_HIP_HPP_

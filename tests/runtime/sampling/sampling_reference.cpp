@@ -12,7 +12,7 @@
 
 #include "tests/runtime/sampling/sampling_reference_row.hpp"
 
-namespace gufo::sampling::reference {
+namespace bainova::sampling::reference {
 namespace {
 
 struct Candidate {
@@ -904,4 +904,4 @@ double Uniform(std::uint64_t* state) {
   return static_cast<double>(value >> 11U) * 0x1.0p-53;
 }
 
-}  // namespace gufo::sampling::reference
+}  // namespace bainova::sampling::reference

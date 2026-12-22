@@ -8,7 +8,7 @@
 
 #include "src/families/qwen/qwen4exp_kernels/qwen4exp_ops.hpp"
 
-namespace gufo::models::qwen4exp::rocm::testing {
+namespace bainova::models::qwen4exp::rocm::testing {
 
 /// DefaultOps<G>() of the known geometry whose stream is `hidden` wide
 /// (2560: Flash-Next, 2048: Qwen4-35B-A3B).
@@ -19,4 +19,4 @@ namespace gufo::models::qwen4exp::rocm::testing {
 [[nodiscard]] std::size_t RopeSinCosMismatches(const float* values,
                                                std::size_t count);
 
-}  // namespace gufo::models::qwen4exp::rocm::testing
+}  // namespace bainova::models::qwen4exp::rocm::testing

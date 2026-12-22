@@ -30,7 +30,7 @@ nix develop -c ctest --preset cpu-sanitizer --output-on-failure
 
 Preset definitions, build options and repository mechanics are in
 [development](DEVELOPMENT.md). Formatting and the Python
-documentation/dependency checks run on the editing host without building Gufo;
+documentation/dependency checks run on the editing host without building Bainova;
 their entrypoints are in `tools/ci/`.
 
 Selection by preset: `gpu-fast` excludes `slow` and `external-model` tests,
@@ -114,7 +114,7 @@ Model-owned procedures and outstanding qualification gaps live with the model:
 ## Independent references and artifacts
 
 Prefer hand-checkable analytic fixtures or the source checkpoint in a pinned
-official runtime. A promoted Gufo build is a regression reference; agreement
+official runtime. A promoted Bainova build is a regression reference; agreement
 with it alone does not establish upstream correctness. Record checkpoint
 storage type separately from compute and accumulation precision.
 
@@ -156,22 +156,22 @@ throughput separately. Run baseline and candidate close together; add
 repetitions only when noise or a suspected regression requires them.
 Record hardware/software identities and the exact timed scope. Use
 [profiling tools](PERFORMANCE.md) to explain a gain before retaining it.
-# Gufo: The ***Open Source*** Strix Halo AI engine 
+# Bainova: The ***Open Source*** Strix Halo AI engine 
 
 <p align="center">
-  <img src="assets/gufo-logo.jpg" alt="Gufo logo" width="180">
+  <img src="assets/bainova-logo.jpg" alt="Bainova logo" width="180">
 </p>
 
-Gufo is a vertical local inference engine specifically built and optimized for the AMD Strix Halo hardware:
+Bainova is a vertical local inference engine specifically built and optimized for the AMD Strix Halo hardware:
 Ryzen AI MAX+ 395 systems with Radeon 8060S (`gfx1151`), up to 128 GiB of unified memory.
 
 **Contributions are welcome!**
 
-See the [changelog](CHANGELOG.md) and [GitHub Releases](https://github.com/gufo-org/gufo/releases)
+See the [changelog](CHANGELOG.md) and [GitHub Releases](https://github.com/bainova-org/bainova/releases)
 for user-facing changes and release history.
 
 > [!TIP]
-> There are two Gufo variants that haven't been merged yet: A **[Windows port](https://github.com/pixmaate/gufo)** and **[Gufo RDMA for Dual Strix Halo](https://github.com/neuhaus/gufo)**. Check them out!
+> There are two Bainova variants that haven't been merged yet: A **[Windows port](https://github.com/pixmaate/bainova)** and **[Bainova RDMA for Dual Strix Halo](https://github.com/neuhaus/bainova)**. Check them out!
 
 ## Models and benchmarks
 

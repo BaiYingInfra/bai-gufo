@@ -24,7 +24,7 @@
 #include "src/runtime/hip/weight_upload.hpp"
 #include "tests/support/temporary_directory.hpp"
 
-using gufo::hip::WeightUpload;
+using bainova::hip::WeightUpload;
 
 namespace {
 
@@ -65,7 +65,7 @@ ssize_t FaultingPread(Pread next, int fd, void* buffer, size_t size,
 }  // namespace
 
 #if defined(__linux__)
-// The test links gufo_core statically, so these replace libc's pread for the
+// The test links bainova_core statically, so these replace libc's pread for the
 // uploader's reads.
 extern "C" ssize_t pread(int fd, void* buffer, size_t size, off_t offset) {
   static const auto next = reinterpret_cast<Pread>(::dlsym(RTLD_NEXT, "pread"));
@@ -79,7 +79,7 @@ extern "C" ssize_t pread64(int fd, void* buffer, size_t size, off_t offset) {
 #endif
 
 int main() {
-  TemporaryDirectory files("gufo-weight-upload");
+  TemporaryDirectory files("bainova-weight-upload");
   std::array<std::filesystem::path, 2> paths{files.path() / "first",
                                              files.path() / "second"};
   std::array<std::vector<std::uint8_t>, 2> source;
@@ -96,11 +96,11 @@ int main() {
     Require(out.good(), "write shard");
   }
 
-  std::array<gufo::core::GgufMappedRegion, 2> regions;
+  std::array<bainova::core::GgufMappedRegion, 2> regions;
   for (std::size_t i = 0; i < paths.size(); ++i) {
     regions[i] = {source[i].data(), source[i].size(),
-                  gufo::platform::OpenReadFile(paths[i])};
-    Require(gufo::platform::FileValid(regions[i].file_descriptor),
+                  bainova::platform::OpenReadFile(paths[i])};
+    Require(bainova::platform::FileValid(regions[i].file_descriptor),
             "open original shard");
     std::filesystem::rename(paths[i], paths[i].string() + ".old");
     std::ofstream replacement(paths[i], std::ios::binary);
@@ -368,5 +368,5 @@ int main() {
   }
 #endif
   for (const auto& region : regions)
-    gufo::platform::CloseFile(region.file_descriptor);
+    bainova::platform::CloseFile(region.file_descriptor);
 }

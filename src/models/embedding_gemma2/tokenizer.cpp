@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <string>
 
-namespace gufo::models::embedding_gemma2 {
+namespace bainova::models::embedding_gemma2 {
 namespace {
 
 // UTF-8 sequence length of the character at text[pos], or 1 for invalid
@@ -253,4 +253,4 @@ std::vector<std::uint32_t> Tokenizer::EncodeTruncated(
   return ids;
 }
 
-}  // namespace gufo::models::embedding_gemma2
+}  // namespace bainova::models::embedding_gemma2

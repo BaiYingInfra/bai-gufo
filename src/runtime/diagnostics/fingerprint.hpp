@@ -1,5 +1,5 @@
-#ifndef GUFO_CORE_DIAGNOSTICS_FINGERPRINT_HPP_
-#define GUFO_CORE_DIAGNOSTICS_FINGERPRINT_HPP_
+#ifndef BAINOVA_CORE_DIAGNOSTICS_FINGERPRINT_HPP_
+#define BAINOVA_CORE_DIAGNOSTICS_FINGERPRINT_HPP_
 
 #include <cstdint>
 #include <string>
@@ -7,7 +7,7 @@
 
 #include "src/runtime/diagnostics/system_inventory.hpp"
 
-namespace gufo::diagnostics {
+namespace bainova::diagnostics {
 
 struct CanonicalFingerprint {
   std::string schema_version{"1.0.0"};
@@ -47,6 +47,6 @@ struct MachineFingerprint {
 
 [[nodiscard]] std::string ComputeSha256Hex(std::string_view data);
 
-}  // namespace gufo::diagnostics
+}  // namespace bainova::diagnostics
 
-#endif  // GUFO_CORE_DIAGNOSTICS_FINGERPRINT_HPP_
+#endif  // BAINOVA_CORE_DIAGNOSTICS_FINGERPRINT_HPP_

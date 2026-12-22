@@ -14,25 +14,25 @@ use std::ffi::c_void;
 
 use anthropic::AnthropicOutput;
 use chat::{ChatStream, FinishReason, NonStreamingInput, ToolCall, ToolDelta};
-use gufo_ffi::{guard, guard_or, input};
+use bainova_ffi::{guard, guard_or, input};
 use metrics::Metrics;
 use responses::{ResponsesConfig, ResponsesOutput};
 
-pub struct GufoChatStream {
+pub struct BainovaChatStream {
     inner: ChatStream,
 }
 
-pub struct GufoResponsesOutput {
+pub struct BainovaResponsesOutput {
     inner: ResponsesOutput,
 }
 
-pub struct GufoAnthropicOutput {
+pub struct BainovaAnthropicOutput {
     inner: AnthropicOutput,
 }
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum GufoChatResponseStatus {
+pub enum BainovaChatResponseStatus {
     Ok = 0,
     Closed = 1,
     Internal = 2,
@@ -42,35 +42,35 @@ pub enum GufoChatResponseStatus {
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum GufoChatFinishReason {
+pub enum BainovaChatFinishReason {
     Stop = 0,
     Length = 1,
     StopSequence = 2,
 }
 
-impl From<GufoChatFinishReason> for FinishReason {
-    fn from(value: GufoChatFinishReason) -> Self {
+impl From<BainovaChatFinishReason> for FinishReason {
+    fn from(value: BainovaChatFinishReason) -> Self {
         match value {
-            GufoChatFinishReason::Stop => Self::Stop,
-            GufoChatFinishReason::Length => Self::Length,
-            GufoChatFinishReason::StopSequence => Self::StopSequence,
+            BainovaChatFinishReason::Stop => Self::Stop,
+            BainovaChatFinishReason::Length => Self::Length,
+            BainovaChatFinishReason::StopSequence => Self::StopSequence,
         }
     }
 }
 
-pub use gufo_ffi::Text as GufoChatBytes;
+pub use bainova_ffi::Text as BainovaChatBytes;
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
-pub struct GufoChatToolCall {
-    pub id: GufoChatBytes,
-    pub name: GufoChatBytes,
-    pub arguments: GufoChatBytes,
+pub struct BainovaChatToolCall {
+    pub id: BainovaChatBytes,
+    pub name: BainovaChatBytes,
+    pub arguments: BainovaChatBytes,
 }
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
-pub struct GufoChatMetrics {
+pub struct BainovaChatMetrics {
     pub prompt_tokens: usize,
     pub completion_tokens: usize,
     pub cached_prompt_tokens: usize,
@@ -81,7 +81,7 @@ pub struct GufoChatMetrics {
     pub prompt_tokens_per_second: f64,
     pub decode_ms: f64,
     pub cache_hit: bool,
-    pub cache_miss_reason: GufoChatBytes,
+    pub cache_miss_reason: BainovaChatBytes,
     pub cache_common_prefix_tokens: usize,
     pub cache_checkpoint_tokens: usize,
     pub cache_restore_bytes: usize,
@@ -108,46 +108,46 @@ pub struct GufoChatMetrics {
     pub ttft_ms: f64,
     pub mean_inter_token_ms: f64,
     pub max_inter_token_ms: f64,
-    pub execution_plan: GufoChatBytes,
-    pub component_cache_json: GufoChatBytes,
-    pub timings_json: GufoChatBytes,
+    pub execution_plan: BainovaChatBytes,
+    pub component_cache_json: BainovaChatBytes,
+    pub timings_json: BainovaChatBytes,
 }
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
-pub struct GufoChatNonStreamingInput {
-    pub id: GufoChatBytes,
+pub struct BainovaChatNonStreamingInput {
+    pub id: BainovaChatBytes,
     pub created: i64,
-    pub model: GufoChatBytes,
-    pub reasoning: GufoChatBytes,
-    pub text: GufoChatBytes,
-    pub calls: *const GufoChatToolCall,
+    pub model: BainovaChatBytes,
+    pub reasoning: BainovaChatBytes,
+    pub text: BainovaChatBytes,
+    pub calls: *const BainovaChatToolCall,
     pub calls_len: usize,
-    pub logprobs_json: GufoChatBytes,
-    pub finish_reason: GufoChatFinishReason,
+    pub logprobs_json: BainovaChatBytes,
+    pub finish_reason: BainovaChatFinishReason,
     pub cache_persist: bool,
-    pub metrics: *const GufoChatMetrics,
+    pub metrics: *const BainovaChatMetrics,
 }
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
-pub struct GufoChatNamespaceEntry {
-    pub name: GufoChatBytes,
-    pub ns: GufoChatBytes,
+pub struct BainovaChatNamespaceEntry {
+    pub name: BainovaChatBytes,
+    pub ns: BainovaChatBytes,
 }
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
-pub struct GufoResponsesConfig {
-    pub id: GufoChatBytes,
+pub struct BainovaResponsesConfig {
+    pub id: BainovaChatBytes,
     pub created_at: i64,
-    pub model: GufoChatBytes,
+    pub model: BainovaChatBytes,
     pub parallel_tool_calls: bool,
-    pub tool_choice: GufoChatBytes,
-    pub forced_tool_name: GufoChatBytes,
-    pub tool_definitions_json: *const GufoChatBytes,
+    pub tool_choice: BainovaChatBytes,
+    pub forced_tool_name: BainovaChatBytes,
+    pub tool_definitions_json: *const BainovaChatBytes,
     pub tool_definitions_len: usize,
-    pub namespaces: *const GufoChatNamespaceEntry,
+    pub namespaces: *const BainovaChatNamespaceEntry,
     pub namespaces_len: usize,
     pub cache_persist: bool,
     pub has_top_logprobs: bool,
@@ -156,31 +156,31 @@ pub struct GufoResponsesConfig {
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
-pub struct GufoChatToolDelta {
+pub struct BainovaChatToolDelta {
     pub index: usize,
     pub begin: bool,
-    pub id: GufoChatBytes,
-    pub name: GufoChatBytes,
-    pub arguments: GufoChatBytes,
+    pub id: BainovaChatBytes,
+    pub name: BainovaChatBytes,
+    pub arguments: BainovaChatBytes,
     pub complete: bool,
 }
 
-pub type GufoChatWriteFn =
+pub type BainovaChatWriteFn =
     unsafe extern "C" fn(context: *mut c_void, data: *const u8, len: usize) -> bool;
 
 /// # Safety
 /// `write_fn` must be valid to invoke with `write_ctx` for the duration of the call.
 #[allow(unsafe_code)]
-unsafe fn call_write(write_fn: GufoChatWriteFn, write_ctx: *mut c_void, text: &str) -> bool {
+unsafe fn call_write(write_fn: BainovaChatWriteFn, write_ctx: *mut c_void, text: &str) -> bool {
     let ptr = if text.is_empty() { std::ptr::null() } else { text.as_ptr() };
     // SAFETY: caller guarantees `write_fn` and `write_ctx` are valid.
     unsafe { write_fn(write_ctx, ptr, text.len()) }
 }
 
 /// # Safety
-/// `raw` must point to a valid `GufoChatMetrics` with readable byte slices.
+/// `raw` must point to a valid `BainovaChatMetrics` with readable byte slices.
 #[allow(unsafe_code)]
-unsafe fn read_metrics(raw: *const GufoChatMetrics) -> Option<Metrics> {
+unsafe fn read_metrics(raw: *const BainovaChatMetrics) -> Option<Metrics> {
     // SAFETY: caller guarantees `raw` is readable or null.
     let m = unsafe { raw.as_ref() }?;
     // SAFETY: caller guarantees readable byte slices.
@@ -239,14 +239,14 @@ unsafe fn read_metrics(raw: *const GufoChatMetrics) -> Option<Metrics> {
 /// `message`, `error_type`, `code` must have readable slices; `write_fn` must be valid.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_chat_error_response(
-    message: GufoChatBytes,
-    error_type: GufoChatBytes,
-    code: GufoChatBytes,
-    write_fn: Option<GufoChatWriteFn>,
+pub unsafe extern "C" fn bainova_chat_error_response(
+    message: BainovaChatBytes,
+    error_type: BainovaChatBytes,
+    code: BainovaChatBytes,
+    write_fn: Option<BainovaChatWriteFn>,
     write_ctx: *mut c_void,
-) -> GufoChatResponseStatus {
-    guard_or(GufoChatResponseStatus::Internal, || {
+) -> BainovaChatResponseStatus {
+    guard_or(BainovaChatResponseStatus::Internal, || {
         let write_fn = write_fn?;
         // SAFETY: caller guarantees readable byte slices.
         let (Some(msg), Some(ty), Some(cd)) =
@@ -257,9 +257,9 @@ pub unsafe extern "C" fn gufo_chat_error_response(
         let body = format::error_response_json(&msg, &ty, &cd);
         // SAFETY: caller guarantees `write_fn` and `write_ctx` are valid.
         Some(if unsafe { call_write(write_fn, write_ctx, &body) } {
-            GufoChatResponseStatus::Ok
+            BainovaChatResponseStatus::Ok
         } else {
-            GufoChatResponseStatus::Closed
+            BainovaChatResponseStatus::Closed
         })
     })
 }
@@ -268,17 +268,17 @@ pub unsafe extern "C" fn gufo_chat_error_response(
 /// `message` and `code` must have readable slices; `write_fn` must be valid.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_chat_text_generation_error_response(
-    message: GufoChatBytes,
-    code: GufoChatBytes,
+pub unsafe extern "C" fn bainova_chat_text_generation_error_response(
+    message: BainovaChatBytes,
+    code: BainovaChatBytes,
     has_required_bytes: bool,
     required_bytes: usize,
     has_remaining_bytes: bool,
     remaining_bytes: usize,
-    write_fn: Option<GufoChatWriteFn>,
+    write_fn: Option<BainovaChatWriteFn>,
     write_ctx: *mut c_void,
-) -> GufoChatResponseStatus {
-    guard_or(GufoChatResponseStatus::Internal, || {
+) -> BainovaChatResponseStatus {
+    guard_or(BainovaChatResponseStatus::Internal, || {
         let write_fn = write_fn?;
         // SAFETY: caller guarantees readable byte slices.
         let (Some(msg), Some(cd)) = (unsafe { (message.str_lossy(), code.str_lossy()) }) else {
@@ -292,9 +292,9 @@ pub unsafe extern "C" fn gufo_chat_text_generation_error_response(
         );
         // SAFETY: caller guarantees `write_fn` and `write_ctx` are valid.
         Some(if unsafe { call_write(write_fn, write_ctx, &body) } {
-            GufoChatResponseStatus::Ok
+            BainovaChatResponseStatus::Ok
         } else {
-            GufoChatResponseStatus::Closed
+            BainovaChatResponseStatus::Closed
         })
     })
 }
@@ -303,19 +303,19 @@ pub unsafe extern "C" fn gufo_chat_text_generation_error_response(
 /// `write_fn` must be valid with `write_ctx`.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_chat_input_tokens_response(
+pub unsafe extern "C" fn bainova_chat_input_tokens_response(
     input_tokens: usize,
-    write_fn: Option<GufoChatWriteFn>,
+    write_fn: Option<BainovaChatWriteFn>,
     write_ctx: *mut c_void,
-) -> GufoChatResponseStatus {
-    guard_or(GufoChatResponseStatus::Internal, || {
+) -> BainovaChatResponseStatus {
+    guard_or(BainovaChatResponseStatus::Internal, || {
         let write_fn = write_fn?;
         let body = format::input_tokens_json(input_tokens);
         // SAFETY: caller guarantees `write_fn` and `write_ctx` are valid.
         Some(if unsafe { call_write(write_fn, write_ctx, &body) } {
-            GufoChatResponseStatus::Ok
+            BainovaChatResponseStatus::Ok
         } else {
-            GufoChatResponseStatus::Closed
+            BainovaChatResponseStatus::Closed
         })
     })
 }
@@ -324,21 +324,21 @@ pub unsafe extern "C" fn gufo_chat_input_tokens_response(
 /// `prompt` must have a readable byte slice; `write_fn` must be valid.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_chat_rendered_prompt_response(
-    prompt: GufoChatBytes,
-    write_fn: Option<GufoChatWriteFn>,
+pub unsafe extern "C" fn bainova_chat_rendered_prompt_response(
+    prompt: BainovaChatBytes,
+    write_fn: Option<BainovaChatWriteFn>,
     write_ctx: *mut c_void,
-) -> GufoChatResponseStatus {
-    guard_or(GufoChatResponseStatus::Internal, || {
+) -> BainovaChatResponseStatus {
+    guard_or(BainovaChatResponseStatus::Internal, || {
         let write_fn = write_fn?;
         // SAFETY: caller guarantees readable byte slice.
         let prompt_str = unsafe { prompt.str_lossy() }?;
         let body = format::rendered_prompt_json(&prompt_str);
         // SAFETY: caller guarantees `write_fn` and `write_ctx` are valid.
         Some(if unsafe { call_write(write_fn, write_ctx, &body) } {
-            GufoChatResponseStatus::Ok
+            BainovaChatResponseStatus::Ok
         } else {
-            GufoChatResponseStatus::Closed
+            BainovaChatResponseStatus::Closed
         })
     })
 }
@@ -347,12 +347,12 @@ pub unsafe extern "C" fn gufo_chat_rendered_prompt_response(
 /// `raw` and all pointers inside it must be readable; `write_fn` must be valid.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_chat_non_streaming_response(
-    raw: *const GufoChatNonStreamingInput,
-    write_fn: Option<GufoChatWriteFn>,
+pub unsafe extern "C" fn bainova_chat_non_streaming_response(
+    raw: *const BainovaChatNonStreamingInput,
+    write_fn: Option<BainovaChatWriteFn>,
     write_ctx: *mut c_void,
-) -> GufoChatResponseStatus {
-    guard_or(GufoChatResponseStatus::Internal, || {
+) -> BainovaChatResponseStatus {
+    guard_or(BainovaChatResponseStatus::Internal, || {
         let write_fn = write_fn?;
         // SAFETY: caller guarantees `raw` is readable.
         let inp = unsafe { raw.as_ref() }?;
@@ -404,9 +404,9 @@ pub unsafe extern "C" fn gufo_chat_non_streaming_response(
         });
         // SAFETY: caller guarantees `write_fn` and `write_ctx` are valid.
         Some(if unsafe { call_write(write_fn, write_ctx, &body) } {
-            GufoChatResponseStatus::Ok
+            BainovaChatResponseStatus::Ok
         } else {
-            GufoChatResponseStatus::Closed
+            BainovaChatResponseStatus::Closed
         })
     })
 }
@@ -415,47 +415,47 @@ pub unsafe extern "C" fn gufo_chat_non_streaming_response(
 /// `id` and `model` must have readable byte slices.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_chat_stream_new(
-    id: GufoChatBytes,
+pub unsafe extern "C" fn bainova_chat_stream_new(
+    id: BainovaChatBytes,
     created: i64,
-    model: GufoChatBytes,
-) -> *mut GufoChatStream {
+    model: BainovaChatBytes,
+) -> *mut BainovaChatStream {
     guard(std::ptr::null_mut(), || {
         // SAFETY: caller guarantees readable byte slices.
         let (Some(id_s), Some(model_s)) = (unsafe { (id.str_lossy(), model.str_lossy()) }) else {
             return std::ptr::null_mut();
         };
-        Box::into_raw(Box::new(GufoChatStream {
+        Box::into_raw(Box::new(BainovaChatStream {
             inner: ChatStream::new(id_s.into_owned(), created, model_s.into_owned()),
         }))
     })
 }
 
-gufo_ffi::export_free! {
+bainova_ffi::export_free! {
     /// Frees a handle; null is a no-op.
-    /// `handle` comes from `gufo_chat_stream_new`.
-    gufo_chat_stream_free(GufoChatStream)
+    /// `handle` comes from `bainova_chat_stream_new`.
+    bainova_chat_stream_free(BainovaChatStream)
 }
 
 /// # Safety
 /// `stream` must be live; `write_fn` must be valid with `write_ctx`.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_chat_stream_role(
-    stream: *mut GufoChatStream,
-    write_fn: Option<GufoChatWriteFn>,
+pub unsafe extern "C" fn bainova_chat_stream_role(
+    stream: *mut BainovaChatStream,
+    write_fn: Option<BainovaChatWriteFn>,
     write_ctx: *mut c_void,
-) -> GufoChatResponseStatus {
-    guard_or(GufoChatResponseStatus::Internal, || {
+) -> BainovaChatResponseStatus {
+    guard_or(BainovaChatResponseStatus::Internal, || {
         // SAFETY: caller guarantees exclusive access to live `stream`.
         let stream = unsafe { stream.as_mut() }?;
         let write_fn = write_fn?;
         // SAFETY: caller guarantees `write_fn` and `write_ctx` are valid.
         let mut write = |s: &str| unsafe { call_write(write_fn, write_ctx, s) };
         Some(if stream.inner.emit_role(&mut write) {
-            GufoChatResponseStatus::Ok
+            BainovaChatResponseStatus::Ok
         } else {
-            GufoChatResponseStatus::Closed
+            BainovaChatResponseStatus::Closed
         })
     })
 }
@@ -464,15 +464,15 @@ pub unsafe extern "C" fn gufo_chat_stream_role(
 /// `stream` must be live; byte slices and `write_fn` must be valid.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_chat_stream_text_delta(
-    stream: *mut GufoChatStream,
+pub unsafe extern "C" fn bainova_chat_stream_text_delta(
+    stream: *mut BainovaChatStream,
     reasoning: bool,
-    text: GufoChatBytes,
-    logprobs_json: GufoChatBytes,
-    write_fn: Option<GufoChatWriteFn>,
+    text: BainovaChatBytes,
+    logprobs_json: BainovaChatBytes,
+    write_fn: Option<BainovaChatWriteFn>,
     write_ctx: *mut c_void,
-) -> GufoChatResponseStatus {
-    guard_or(GufoChatResponseStatus::Internal, || {
+) -> BainovaChatResponseStatus {
+    guard_or(BainovaChatResponseStatus::Internal, || {
         // SAFETY: caller guarantees exclusive access to live `stream`.
         let stream = unsafe { stream.as_mut() }?;
         let write_fn = write_fn?;
@@ -484,9 +484,9 @@ pub unsafe extern "C" fn gufo_chat_stream_text_delta(
         // SAFETY: caller guarantees `write_fn` and `write_ctx` are valid.
         let mut write = |s: &str| unsafe { call_write(write_fn, write_ctx, s) };
         Some(if stream.inner.emit_text_delta(reasoning, &text_s, &lp_s, &mut write) {
-            GufoChatResponseStatus::Ok
+            BainovaChatResponseStatus::Ok
         } else {
-            GufoChatResponseStatus::Closed
+            BainovaChatResponseStatus::Closed
         })
     })
 }
@@ -495,13 +495,13 @@ pub unsafe extern "C" fn gufo_chat_stream_text_delta(
 /// `stream` must be live; byte slices and `write_fn` must be valid.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_chat_stream_empty_delta(
-    stream: *mut GufoChatStream,
-    logprobs_json: GufoChatBytes,
-    write_fn: Option<GufoChatWriteFn>,
+pub unsafe extern "C" fn bainova_chat_stream_empty_delta(
+    stream: *mut BainovaChatStream,
+    logprobs_json: BainovaChatBytes,
+    write_fn: Option<BainovaChatWriteFn>,
     write_ctx: *mut c_void,
-) -> GufoChatResponseStatus {
-    guard_or(GufoChatResponseStatus::Internal, || {
+) -> BainovaChatResponseStatus {
+    guard_or(BainovaChatResponseStatus::Internal, || {
         // SAFETY: caller guarantees exclusive access to live `stream`.
         let stream = unsafe { stream.as_mut() }?;
         let write_fn = write_fn?;
@@ -510,9 +510,9 @@ pub unsafe extern "C" fn gufo_chat_stream_empty_delta(
         // SAFETY: caller guarantees `write_fn` and `write_ctx` are valid.
         let mut write = |s: &str| unsafe { call_write(write_fn, write_ctx, s) };
         Some(if stream.inner.emit_empty_delta(&lp_s, &mut write) {
-            GufoChatResponseStatus::Ok
+            BainovaChatResponseStatus::Ok
         } else {
-            GufoChatResponseStatus::Closed
+            BainovaChatResponseStatus::Closed
         })
     })
 }
@@ -521,14 +521,14 @@ pub unsafe extern "C" fn gufo_chat_stream_empty_delta(
 /// `stream` must be live; `delta`, byte slices, and `write_fn` must be valid.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_chat_stream_tool_delta(
-    stream: *mut GufoChatStream,
-    delta: *const GufoChatToolDelta,
-    logprobs_json: GufoChatBytes,
-    write_fn: Option<GufoChatWriteFn>,
+pub unsafe extern "C" fn bainova_chat_stream_tool_delta(
+    stream: *mut BainovaChatStream,
+    delta: *const BainovaChatToolDelta,
+    logprobs_json: BainovaChatBytes,
+    write_fn: Option<BainovaChatWriteFn>,
     write_ctx: *mut c_void,
-) -> GufoChatResponseStatus {
-    guard_or(GufoChatResponseStatus::Internal, || {
+) -> BainovaChatResponseStatus {
+    guard_or(BainovaChatResponseStatus::Internal, || {
         // SAFETY: caller guarantees exclusive access to live `stream`.
         let stream = unsafe { stream.as_mut() }?;
         // SAFETY: caller guarantees `delta` is readable.
@@ -556,9 +556,9 @@ pub unsafe extern "C" fn gufo_chat_stream_tool_delta(
         // SAFETY: caller guarantees `write_fn` and `write_ctx` are valid.
         let mut write = |s: &str| unsafe { call_write(write_fn, write_ctx, s) };
         Some(if stream.inner.emit_tool_delta(&td, &lp, &mut write) {
-            GufoChatResponseStatus::Ok
+            BainovaChatResponseStatus::Ok
         } else {
-            GufoChatResponseStatus::Closed
+            BainovaChatResponseStatus::Closed
         })
     })
 }
@@ -567,13 +567,13 @@ pub unsafe extern "C" fn gufo_chat_stream_tool_delta(
 /// `stream` must be live; byte slice and `write_fn` must be valid.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_chat_stream_progress(
-    stream: *mut GufoChatStream,
-    prompt_progress_json: GufoChatBytes,
-    write_fn: Option<GufoChatWriteFn>,
+pub unsafe extern "C" fn bainova_chat_stream_progress(
+    stream: *mut BainovaChatStream,
+    prompt_progress_json: BainovaChatBytes,
+    write_fn: Option<BainovaChatWriteFn>,
     write_ctx: *mut c_void,
-) -> GufoChatResponseStatus {
-    guard_or(GufoChatResponseStatus::Internal, || {
+) -> BainovaChatResponseStatus {
+    guard_or(BainovaChatResponseStatus::Internal, || {
         // SAFETY: caller guarantees exclusive access to live `stream`.
         let stream = unsafe { stream.as_mut() }?;
         let write_fn = write_fn?;
@@ -582,9 +582,9 @@ pub unsafe extern "C" fn gufo_chat_stream_progress(
         // SAFETY: caller guarantees `write_fn` and `write_ctx` are valid.
         let mut write = |s: &str| unsafe { call_write(write_fn, write_ctx, s) };
         Some(if stream.inner.emit_progress(&pp, &mut write) {
-            GufoChatResponseStatus::Ok
+            BainovaChatResponseStatus::Ok
         } else {
-            GufoChatResponseStatus::Closed
+            BainovaChatResponseStatus::Closed
         })
     })
 }
@@ -593,17 +593,17 @@ pub unsafe extern "C" fn gufo_chat_stream_progress(
 /// `stream` must be live; `metrics` and `write_fn` must be valid.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_chat_stream_finish(
-    stream: *mut GufoChatStream,
-    finish_reason: GufoChatFinishReason,
+pub unsafe extern "C" fn bainova_chat_stream_finish(
+    stream: *mut BainovaChatStream,
+    finish_reason: BainovaChatFinishReason,
     has_tool_calls: bool,
     include_usage: bool,
     cache_persist: bool,
-    metrics: *const GufoChatMetrics,
-    write_fn: Option<GufoChatWriteFn>,
+    metrics: *const BainovaChatMetrics,
+    write_fn: Option<BainovaChatWriteFn>,
     write_ctx: *mut c_void,
-) -> GufoChatResponseStatus {
-    guard_or(GufoChatResponseStatus::Internal, || {
+) -> BainovaChatResponseStatus {
+    guard_or(BainovaChatResponseStatus::Internal, || {
         // SAFETY: caller guarantees exclusive access to live `stream`.
         let stream = unsafe { stream.as_mut() }?;
         let write_fn = write_fn?;
@@ -620,9 +620,9 @@ pub unsafe extern "C" fn gufo_chat_stream_finish(
                 &m,
                 &mut write,
             ) {
-                GufoChatResponseStatus::Ok
+                BainovaChatResponseStatus::Ok
             } else {
-                GufoChatResponseStatus::Closed
+                BainovaChatResponseStatus::Closed
             },
         )
     })
@@ -632,13 +632,13 @@ pub unsafe extern "C" fn gufo_chat_stream_finish(
 /// `message`, `code`, and `write_fn` must be valid.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_chat_stream_error(
-    message: GufoChatBytes,
-    code: GufoChatBytes,
-    write_fn: Option<GufoChatWriteFn>,
+pub unsafe extern "C" fn bainova_chat_stream_error(
+    message: BainovaChatBytes,
+    code: BainovaChatBytes,
+    write_fn: Option<BainovaChatWriteFn>,
     write_ctx: *mut c_void,
-) -> GufoChatResponseStatus {
-    guard_or(GufoChatResponseStatus::Internal, || {
+) -> BainovaChatResponseStatus {
+    guard_or(BainovaChatResponseStatus::Internal, || {
         let write_fn = write_fn?;
         // SAFETY: caller guarantees readable byte slices.
         let (Some(msg), Some(cd)) = (unsafe { (message.str_lossy(), code.str_lossy()) }) else {
@@ -647,9 +647,9 @@ pub unsafe extern "C" fn gufo_chat_stream_error(
         // SAFETY: caller guarantees `write_fn` and `write_ctx` are valid.
         let mut write = |s: &str| unsafe { call_write(write_fn, write_ctx, s) };
         Some(if chat::stream_error_sse(&msg, &cd, &mut write) {
-            GufoChatResponseStatus::Ok
+            BainovaChatResponseStatus::Ok
         } else {
-            GufoChatResponseStatus::Closed
+            BainovaChatResponseStatus::Closed
         })
     })
 }
@@ -658,10 +658,10 @@ pub unsafe extern "C" fn gufo_chat_stream_error(
 /// `config` and all slices inside it must be readable.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_responses_output_new(
-    config: *const GufoResponsesConfig,
+pub unsafe extern "C" fn bainova_responses_output_new(
+    config: *const BainovaResponsesConfig,
     streaming: bool,
-) -> *mut GufoResponsesOutput {
+) -> *mut BainovaResponsesOutput {
     guard_or(std::ptr::null_mut(), || {
         // SAFETY: caller guarantees `config` is readable.
         let c = unsafe { config.as_ref() }?;
@@ -711,28 +711,28 @@ pub unsafe extern "C" fn gufo_responses_output_new(
             cache_persist: c.cache_persist,
             top_logprobs: c.has_top_logprobs.then_some(c.top_logprobs),
         };
-        Some(Box::into_raw(Box::new(GufoResponsesOutput {
+        Some(Box::into_raw(Box::new(BainovaResponsesOutput {
             inner: ResponsesOutput::new(cfg, streaming),
         })))
     })
 }
 
-gufo_ffi::export_free! {
+bainova_ffi::export_free! {
     /// Frees a handle; null is a no-op.
-    /// `handle` comes from `gufo_responses_output_new`.
-    gufo_responses_output_free(GufoResponsesOutput)
+    /// `handle` comes from `bainova_responses_output_new`.
+    bainova_responses_output_free(BainovaResponsesOutput)
 }
 
 /// # Safety
 /// `output` must be live; `write_fn` must be valid if streaming.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_responses_output_begin(
-    output: *mut GufoResponsesOutput,
-    write_fn: Option<GufoChatWriteFn>,
+pub unsafe extern "C" fn bainova_responses_output_begin(
+    output: *mut BainovaResponsesOutput,
+    write_fn: Option<BainovaChatWriteFn>,
     write_ctx: *mut c_void,
-) -> GufoChatResponseStatus {
-    guard_or(GufoChatResponseStatus::Internal, || {
+) -> BainovaChatResponseStatus {
+    guard_or(BainovaChatResponseStatus::Internal, || {
         // SAFETY: caller guarantees exclusive access to live `output`.
         let output = unsafe { output.as_mut() }?;
         let mut write = |s: &str| match write_fn {
@@ -741,9 +741,9 @@ pub unsafe extern "C" fn gufo_responses_output_begin(
             None => true,
         };
         Some(if output.inner.begin(&mut write) {
-            GufoChatResponseStatus::Ok
+            BainovaChatResponseStatus::Ok
         } else {
-            GufoChatResponseStatus::Closed
+            BainovaChatResponseStatus::Closed
         })
     })
 }
@@ -752,13 +752,13 @@ pub unsafe extern "C" fn gufo_responses_output_begin(
 /// `output` must be live; byte slice and `write_fn` must be valid.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_responses_output_progress(
-    output: *mut GufoResponsesOutput,
-    prompt_progress_json: GufoChatBytes,
-    write_fn: Option<GufoChatWriteFn>,
+pub unsafe extern "C" fn bainova_responses_output_progress(
+    output: *mut BainovaResponsesOutput,
+    prompt_progress_json: BainovaChatBytes,
+    write_fn: Option<BainovaChatWriteFn>,
     write_ctx: *mut c_void,
-) -> GufoChatResponseStatus {
-    guard_or(GufoChatResponseStatus::Internal, || {
+) -> BainovaChatResponseStatus {
+    guard_or(BainovaChatResponseStatus::Internal, || {
         // SAFETY: caller guarantees exclusive access to live `output`.
         let output = unsafe { output.as_mut() }?;
         // SAFETY: caller guarantees readable byte slice.
@@ -769,9 +769,9 @@ pub unsafe extern "C" fn gufo_responses_output_progress(
             None => true,
         };
         Some(if output.inner.progress(&pp, &mut write) {
-            GufoChatResponseStatus::Ok
+            BainovaChatResponseStatus::Ok
         } else {
-            GufoChatResponseStatus::Closed
+            BainovaChatResponseStatus::Closed
         })
     })
 }
@@ -780,17 +780,17 @@ pub unsafe extern "C" fn gufo_responses_output_progress(
 /// `output` must be live; byte slices and `write_fn` must be valid.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_responses_output_append(
-    output: *mut GufoResponsesOutput,
-    text: GufoChatBytes,
+pub unsafe extern "C" fn bainova_responses_output_append(
+    output: *mut BainovaResponsesOutput,
+    text: BainovaChatBytes,
     reasoning: bool,
-    item_id: GufoChatBytes,
-    logprobs_json: GufoChatBytes,
-    stream_logprobs_json: GufoChatBytes,
-    write_fn: Option<GufoChatWriteFn>,
+    item_id: BainovaChatBytes,
+    logprobs_json: BainovaChatBytes,
+    stream_logprobs_json: BainovaChatBytes,
+    write_fn: Option<BainovaChatWriteFn>,
     write_ctx: *mut c_void,
-) -> GufoChatResponseStatus {
-    guard_or(GufoChatResponseStatus::Internal, || {
+) -> BainovaChatResponseStatus {
+    guard_or(BainovaChatResponseStatus::Internal, || {
         // SAFETY: caller guarantees exclusive access to live `output`.
         let output = unsafe { output.as_mut() }?;
         // SAFETY: caller guarantees readable byte slices.
@@ -810,9 +810,9 @@ pub unsafe extern "C" fn gufo_responses_output_append(
             None => true,
         };
         Some(if output.inner.append(&text_s, reasoning, &id_s, &lp_s, &slp_s, &mut write) {
-            GufoChatResponseStatus::Ok
+            BainovaChatResponseStatus::Ok
         } else {
-            GufoChatResponseStatus::Closed
+            BainovaChatResponseStatus::Closed
         })
     })
 }
@@ -821,14 +821,14 @@ pub unsafe extern "C" fn gufo_responses_output_append(
 /// `output` must be live; `delta`, `fc_id`, and `write_fn` must be valid.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_responses_output_tool(
-    output: *mut GufoResponsesOutput,
-    delta: *const GufoChatToolDelta,
-    fc_id: GufoChatBytes,
-    write_fn: Option<GufoChatWriteFn>,
+pub unsafe extern "C" fn bainova_responses_output_tool(
+    output: *mut BainovaResponsesOutput,
+    delta: *const BainovaChatToolDelta,
+    fc_id: BainovaChatBytes,
+    write_fn: Option<BainovaChatWriteFn>,
     write_ctx: *mut c_void,
-) -> GufoChatResponseStatus {
-    guard_or(GufoChatResponseStatus::Internal, || {
+) -> BainovaChatResponseStatus {
+    guard_or(BainovaChatResponseStatus::Internal, || {
         // SAFETY: caller guarantees exclusive access to live `output`.
         let output = unsafe { output.as_mut() }?;
         // SAFETY: caller guarantees `delta` is readable.
@@ -853,9 +853,9 @@ pub unsafe extern "C" fn gufo_responses_output_tool(
             None => true,
         };
         Some(if output.inner.tool(&td, &fc, &mut write) {
-            GufoChatResponseStatus::Ok
+            BainovaChatResponseStatus::Ok
         } else {
-            GufoChatResponseStatus::Closed
+            BainovaChatResponseStatus::Closed
         })
     })
 }
@@ -864,16 +864,16 @@ pub unsafe extern "C" fn gufo_responses_output_tool(
 /// `output` must be live; `metrics` and callbacks must be valid.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_responses_output_complete(
-    output: *mut GufoResponsesOutput,
-    finish_reason: GufoChatFinishReason,
-    metrics: *const GufoChatMetrics,
-    write_fn: Option<GufoChatWriteFn>,
+pub unsafe extern "C" fn bainova_responses_output_complete(
+    output: *mut BainovaResponsesOutput,
+    finish_reason: BainovaChatFinishReason,
+    metrics: *const BainovaChatMetrics,
+    write_fn: Option<BainovaChatWriteFn>,
     write_ctx: *mut c_void,
-    body_fn: Option<GufoChatWriteFn>,
+    body_fn: Option<BainovaChatWriteFn>,
     body_ctx: *mut c_void,
-) -> GufoChatResponseStatus {
-    guard_or(GufoChatResponseStatus::Internal, || {
+) -> BainovaChatResponseStatus {
+    guard_or(BainovaChatResponseStatus::Internal, || {
         // SAFETY: caller guarantees exclusive access to live `output`.
         let output = unsafe { output.as_mut() }?;
         // SAFETY: caller guarantees `metrics` is readable.
@@ -887,10 +887,10 @@ pub unsafe extern "C" fn gufo_responses_output_complete(
         if let Some(bf) = body_fn {
             // SAFETY: caller guarantees `body_fn` and `body_ctx` are valid.
             if !unsafe { call_write(bf, body_ctx, &body) } {
-                return Some(GufoChatResponseStatus::Closed);
+                return Some(BainovaChatResponseStatus::Closed);
             }
         }
-        Some(if ok { GufoChatResponseStatus::Ok } else { GufoChatResponseStatus::Closed })
+        Some(if ok { BainovaChatResponseStatus::Ok } else { BainovaChatResponseStatus::Closed })
     })
 }
 
@@ -898,13 +898,13 @@ pub unsafe extern "C" fn gufo_responses_output_complete(
 /// `output` must be live; `message` and `write_fn` must be valid.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_responses_output_fail(
-    output: *mut GufoResponsesOutput,
-    message: GufoChatBytes,
-    write_fn: Option<GufoChatWriteFn>,
+pub unsafe extern "C" fn bainova_responses_output_fail(
+    output: *mut BainovaResponsesOutput,
+    message: BainovaChatBytes,
+    write_fn: Option<BainovaChatWriteFn>,
     write_ctx: *mut c_void,
-) -> GufoChatResponseStatus {
-    guard_or(GufoChatResponseStatus::Internal, || {
+) -> BainovaChatResponseStatus {
+    guard_or(BainovaChatResponseStatus::Internal, || {
         // SAFETY: caller guarantees exclusive access to live `output`.
         let output = unsafe { output.as_mut() }?;
         // SAFETY: caller guarantees readable byte slice.
@@ -915,9 +915,9 @@ pub unsafe extern "C" fn gufo_responses_output_fail(
             None => true,
         };
         Some(if output.inner.fail(&msg, &mut write) {
-            GufoChatResponseStatus::Ok
+            BainovaChatResponseStatus::Ok
         } else {
-            GufoChatResponseStatus::Closed
+            BainovaChatResponseStatus::Closed
         })
     })
 }
@@ -926,38 +926,38 @@ pub unsafe extern "C" fn gufo_responses_output_fail(
 /// `id` and `model` must have readable byte slices.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_anthropic_output_new(
-    id: GufoChatBytes,
-    model: GufoChatBytes,
+pub unsafe extern "C" fn bainova_anthropic_output_new(
+    id: BainovaChatBytes,
+    model: BainovaChatBytes,
     streaming: bool,
-) -> *mut GufoAnthropicOutput {
+) -> *mut BainovaAnthropicOutput {
     guard(std::ptr::null_mut(), || {
         // SAFETY: caller guarantees readable byte slices.
         let (Some(id_s), Some(model_s)) = (unsafe { (id.str_lossy(), model.str_lossy()) }) else {
             return std::ptr::null_mut();
         };
-        Box::into_raw(Box::new(GufoAnthropicOutput {
+        Box::into_raw(Box::new(BainovaAnthropicOutput {
             inner: AnthropicOutput::new(id_s.into_owned(), model_s.into_owned(), streaming),
         }))
     })
 }
 
-gufo_ffi::export_free! {
+bainova_ffi::export_free! {
     /// Frees a handle; null is a no-op.
-    /// `handle` comes from `gufo_anthropic_output_new`.
-    gufo_anthropic_output_free(GufoAnthropicOutput)
+    /// `handle` comes from `bainova_anthropic_output_new`.
+    bainova_anthropic_output_free(BainovaAnthropicOutput)
 }
 
 /// # Safety
 /// `output` must be live; `write_fn` must be valid if streaming.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_anthropic_output_begin(
-    output: *mut GufoAnthropicOutput,
-    write_fn: Option<GufoChatWriteFn>,
+pub unsafe extern "C" fn bainova_anthropic_output_begin(
+    output: *mut BainovaAnthropicOutput,
+    write_fn: Option<BainovaChatWriteFn>,
     write_ctx: *mut c_void,
-) -> GufoChatResponseStatus {
-    guard_or(GufoChatResponseStatus::Internal, || {
+) -> BainovaChatResponseStatus {
+    guard_or(BainovaChatResponseStatus::Internal, || {
         // SAFETY: caller guarantees exclusive access to live `output`.
         let output = unsafe { output.as_mut() }?;
         let mut write = |s: &str| match write_fn {
@@ -966,9 +966,9 @@ pub unsafe extern "C" fn gufo_anthropic_output_begin(
             None => true,
         };
         Some(if output.inner.begin(&mut write) {
-            GufoChatResponseStatus::Ok
+            BainovaChatResponseStatus::Ok
         } else {
-            GufoChatResponseStatus::Closed
+            BainovaChatResponseStatus::Closed
         })
     })
 }
@@ -977,14 +977,14 @@ pub unsafe extern "C" fn gufo_anthropic_output_begin(
 /// `output` must be live; `text` and `write_fn` must be valid.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_anthropic_output_append(
-    output: *mut GufoAnthropicOutput,
-    text: GufoChatBytes,
+pub unsafe extern "C" fn bainova_anthropic_output_append(
+    output: *mut BainovaAnthropicOutput,
+    text: BainovaChatBytes,
     reasoning: bool,
-    write_fn: Option<GufoChatWriteFn>,
+    write_fn: Option<BainovaChatWriteFn>,
     write_ctx: *mut c_void,
-) -> GufoChatResponseStatus {
-    guard_or(GufoChatResponseStatus::Internal, || {
+) -> BainovaChatResponseStatus {
+    guard_or(BainovaChatResponseStatus::Internal, || {
         // SAFETY: caller guarantees exclusive access to live `output`.
         let output = unsafe { output.as_mut() }?;
         // SAFETY: caller guarantees readable byte slice.
@@ -995,9 +995,9 @@ pub unsafe extern "C" fn gufo_anthropic_output_append(
             None => true,
         };
         Some(if output.inner.append(&text_s, reasoning, &mut write) {
-            GufoChatResponseStatus::Ok
+            BainovaChatResponseStatus::Ok
         } else {
-            GufoChatResponseStatus::Closed
+            BainovaChatResponseStatus::Closed
         })
     })
 }
@@ -1006,15 +1006,15 @@ pub unsafe extern "C" fn gufo_anthropic_output_append(
 /// `output` must be live; `delta` and `write_fn` must be valid.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_anthropic_output_tool(
-    output: *mut GufoAnthropicOutput,
-    delta: *const GufoChatToolDelta,
-    write_fn: Option<GufoChatWriteFn>,
+pub unsafe extern "C" fn bainova_anthropic_output_tool(
+    output: *mut BainovaAnthropicOutput,
+    delta: *const BainovaChatToolDelta,
+    write_fn: Option<BainovaChatWriteFn>,
     write_ctx: *mut c_void,
-    error_fn: Option<GufoChatWriteFn>,
+    error_fn: Option<BainovaChatWriteFn>,
     error_ctx: *mut c_void,
-) -> GufoChatResponseStatus {
-    guard_or(GufoChatResponseStatus::Internal, || {
+) -> BainovaChatResponseStatus {
+    guard_or(BainovaChatResponseStatus::Internal, || {
         // SAFETY: caller guarantees exclusive access to live `output`.
         let output = unsafe { output.as_mut() }?;
         // SAFETY: caller guarantees `delta` is readable.
@@ -1039,16 +1039,16 @@ pub unsafe extern "C" fn gufo_anthropic_output_tool(
             None => true,
         };
         if output.inner.tool(&td, &mut write) {
-            return Some(GufoChatResponseStatus::Ok);
+            return Some(BainovaChatResponseStatus::Ok);
         }
         let Some(reason) = output.inner.take_invalid_arguments() else {
-            return Some(GufoChatResponseStatus::Closed);
+            return Some(BainovaChatResponseStatus::Closed);
         };
         if let Some(f) = error_fn {
             // SAFETY: caller guarantees `error_fn` and `error_ctx` are valid.
             let _ = unsafe { call_write(f, error_ctx, &reason) };
         }
-        Some(GufoChatResponseStatus::Invalid)
+        Some(BainovaChatResponseStatus::Invalid)
     })
 }
 
@@ -1056,17 +1056,17 @@ pub unsafe extern "C" fn gufo_anthropic_output_tool(
 /// `output` must be live; `stop_sequence`, `metrics`, and callbacks must be valid.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_anthropic_output_complete(
-    output: *mut GufoAnthropicOutput,
-    finish_reason: GufoChatFinishReason,
-    stop_sequence: GufoChatBytes,
-    metrics: *const GufoChatMetrics,
-    write_fn: Option<GufoChatWriteFn>,
+pub unsafe extern "C" fn bainova_anthropic_output_complete(
+    output: *mut BainovaAnthropicOutput,
+    finish_reason: BainovaChatFinishReason,
+    stop_sequence: BainovaChatBytes,
+    metrics: *const BainovaChatMetrics,
+    write_fn: Option<BainovaChatWriteFn>,
     write_ctx: *mut c_void,
-    body_fn: Option<GufoChatWriteFn>,
+    body_fn: Option<BainovaChatWriteFn>,
     body_ctx: *mut c_void,
-) -> GufoChatResponseStatus {
-    guard_or(GufoChatResponseStatus::Internal, || {
+) -> BainovaChatResponseStatus {
+    guard_or(BainovaChatResponseStatus::Internal, || {
         // SAFETY: caller guarantees exclusive access to live `output`.
         let output = unsafe { output.as_mut() }?;
         // SAFETY: caller guarantees readable `stop_sequence` and `metrics`.
@@ -1084,10 +1084,10 @@ pub unsafe extern "C" fn gufo_anthropic_output_complete(
         if let Some(bf) = body_fn {
             // SAFETY: caller guarantees `body_fn` and `body_ctx` are valid.
             if !unsafe { call_write(bf, body_ctx, &body) } {
-                return Some(GufoChatResponseStatus::Closed);
+                return Some(BainovaChatResponseStatus::Closed);
             }
         }
-        Some(if ok { GufoChatResponseStatus::Ok } else { GufoChatResponseStatus::Closed })
+        Some(if ok { BainovaChatResponseStatus::Ok } else { BainovaChatResponseStatus::Closed })
     })
 }
 
@@ -1095,13 +1095,13 @@ pub unsafe extern "C" fn gufo_anthropic_output_complete(
 /// `output` must be live; `message` and `write_fn` must be valid.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_anthropic_output_fail(
-    output: *mut GufoAnthropicOutput,
-    message: GufoChatBytes,
-    write_fn: Option<GufoChatWriteFn>,
+pub unsafe extern "C" fn bainova_anthropic_output_fail(
+    output: *mut BainovaAnthropicOutput,
+    message: BainovaChatBytes,
+    write_fn: Option<BainovaChatWriteFn>,
     write_ctx: *mut c_void,
-) -> GufoChatResponseStatus {
-    guard_or(GufoChatResponseStatus::Internal, || {
+) -> BainovaChatResponseStatus {
+    guard_or(BainovaChatResponseStatus::Internal, || {
         // SAFETY: caller guarantees exclusive access to live `output`.
         let output = unsafe { output.as_mut() }?;
         // SAFETY: caller guarantees readable byte slice.
@@ -1112,9 +1112,9 @@ pub unsafe extern "C" fn gufo_anthropic_output_fail(
             None => true,
         };
         Some(if output.inner.fail(&msg, &mut write) {
-            GufoChatResponseStatus::Ok
+            BainovaChatResponseStatus::Ok
         } else {
-            GufoChatResponseStatus::Closed
+            BainovaChatResponseStatus::Closed
         })
     })
 }

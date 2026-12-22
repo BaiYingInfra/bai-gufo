@@ -13,7 +13,7 @@
 
 #include "src/runtime/cache/disk.hpp"
 
-using namespace gufo::cache;
+using namespace bainova::cache;
 namespace fs = std::filesystem;
 namespace {
 DiskFileId Id(std::uint64_t n) {
@@ -140,7 +140,7 @@ void Checksum() {
 // across checkpoints, which lets a per-file scan match on the first manifest
 // and hides its cost.
 void Reclaim(ResourceLedger& ledger, unsigned count) {
-  char name[] = "/tmp/gufo-disk-bench-XXXXXX";
+  char name[] = "/tmp/bainova-disk-bench-XXXXXX";
   fs::path root = mkdtemp(name);
   try {
     {
@@ -296,7 +296,7 @@ int main(int argc, char** argv) {
   if (argc > 1 && std::string_view(argv[1]) == "--codec")
     return 0;
   for (unsigned count : {100, 1000}) {
-    char name[] = "/tmp/gufo-disk-bench-XXXXXX";
+    char name[] = "/tmp/bainova-disk-bench-XXXXXX";
     fs::path root = mkdtemp(name);
     try {
       {

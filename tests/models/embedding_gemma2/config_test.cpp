@@ -5,7 +5,7 @@
 #include <string>
 #include <string_view>
 
-namespace embedding_gemma2 = gufo::models::embedding_gemma2;
+namespace embedding_gemma2 = bainova::models::embedding_gemma2;
 
 namespace {
 

@@ -1,9 +1,9 @@
-//! The MiniMax H3 video job service of `gufo serve video`: admission against
+//! The MiniMax H3 video job service of `bainova serve video`: admission against
 //! the requested output, a bounded queue with one worker, job statuses,
 //! cancellation and deletion, expiry after the artifact TTL, recovery of
 //! completed jobs at startup, and the job directories with their path checks.
 //! The host keeps the model ([`Host`]): it runs the generation and owns each
-//! job's prompt and parameters. `include/gufo/video_jobs.h` is the C
+//! job's prompt and parameters. `include/bainova/video_jobs.h` is the C
 //! interface; `cpp/video_jobs.hpp` is the C++ service on top of it.
 #![deny(unsafe_code)]
 #![deny(clippy::undocumented_unsafe_blocks)]

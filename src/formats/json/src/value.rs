@@ -1,4 +1,4 @@
-//! A JSON value tree built from the parser's events, as `gufo::json::parse`
+//! A JSON value tree built from the parser's events, as `bainova::json::parse`
 //! (src/formats/json/cpp/json.cpp) builds `json::Value`: members keep their order,
 //! numbers keep the token they were read from, and lookups take the first
 //! member with a key. The parser rejects duplicate keys, so only values
@@ -209,7 +209,7 @@ impl Limits {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ValueError {
-    /// The text is not JSON; the reason as `gufo::json::parse` gives it
+    /// The text is not JSON; the reason as `bainova::json::parse` gives it
     /// without its "JSON parse error: " prefix.
     Rejected(&'static str),
     /// The text or its values exceed the caller's `Limits`.

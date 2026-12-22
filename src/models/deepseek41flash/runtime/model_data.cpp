@@ -33,13 +33,13 @@
 #include "model_data_internal.h"
 #include "native_internal.h"
 #include "v41_dspark.h"
-#include <gufo/ext/host.hpp>
-#include <gufo/ext/mapped_prefetch.hpp>
-#include <gufo/ext/platform/publish.hpp>
+#include <bainova/ext/host.hpp>
+#include <bainova/ext/mapped_prefetch.hpp>
+#include <bainova/ext/platform/publish.hpp>
 
 static uint32_t g_ds41_compress_ratios[DS41_N_LAYER] = {0};
 
-static gufo::platform::FileLock g_ds41_lock;
+static bainova::platform::FileLock g_ds41_lock;
 
 /* =========================================================================
  * GGUF Quant Block Formats.
@@ -557,8 +557,8 @@ static void model_close(ds41_model* m) {
   free(m->tensors);
   for (uint32_t i = 0; i < m->n_shards; i++) {
     m->shard_map[i].Close();
-    if (gufo::platform::FileValid(m->shard_fd[i]))
-      gufo::platform::CloseFile(m->shard_fd[i]);
+    if (bainova::platform::FileValid(m->shard_fd[i]))
+      bainova::platform::CloseFile(m->shard_fd[i]);
   }
   memset(m, 0, sizeof(*m));
 }
@@ -648,8 +648,8 @@ static void parse_tensors(ds41_model* m, ds41_cursor* c, uint32_t shard,
     if (!cursor_u64(c, &t->rel_offset))
       ds41_die(c->error);
     if (!tensor_nbytes(t->type, t->elements, &t->bytes)) {
-      gufo::server::Logger::LogFormatted(
-          gufo::server::LogLevel::kWarn, "ds41",
+      bainova::server::Logger::LogFormatted(
+          bainova::server::LogLevel::kWarn, "ds41",
           "warning: tensor %.*s has unsupported GGUF type %u", (int)t->name.len,
           t->name.ptr, t->type);
     }
@@ -706,14 +706,14 @@ static void model_open(ds41_model* m, const std::vector<std::string>& paths) {
 
   uint64_t total = 0;
   for (size_t i = 0; i < paths.size(); i++) {
-    m->shard_fd[i] = gufo::platform::kInvalidFile;
+    m->shard_fd[i] = bainova::platform::kInvalidFile;
   }
   m->n_shards = (uint32_t)paths.size();
   for (size_t i = 0; i < paths.size(); i++) {
     std::string error;
-    m->shard_fd[i] = gufo::platform::OpenReadFile(paths[i], &error);
-    if (!gufo::platform::FileValid(m->shard_fd[i]) ||
-        !m->shard_map[i].Open(paths[i], gufo::platform::MapHint::kNone, &error)) {
+    m->shard_fd[i] = bainova::platform::OpenReadFile(paths[i], &error);
+    if (!bainova::platform::FileValid(m->shard_fd[i]) ||
+        !m->shard_map[i].Open(paths[i], bainova::platform::MapHint::kNone, &error)) {
       fprintf(stderr, "ds41: cannot open or map model shard %s: %s\n",
               paths[i].c_str(), error.c_str());
       ds41_die("cannot open or map model shard");
@@ -905,8 +905,8 @@ static bool accelerator_cache_model_tensors(const ds41_model* m, const ds41_weig
     return false;
   if (cached != 0) {
     const double t1 = ds41_now_seconds();
-    gufo::server::Logger::LogFormatted(
-        gufo::server::LogLevel::kInfo, "ds4",
+    bainova::server::Logger::LogFormatted(
+        bainova::server::LogLevel::kInfo, "ds4",
         "ROCm startup model cache prepared %.2f GiB of tensor spans in "
         "%.3fs",
         (double)cached / 1073741824.0, t1 - t0);
@@ -1682,8 +1682,8 @@ static void warn_free_cma(void) {
     if (sscanf(line, "CmaFree: %llu kB", &cma_kib) == 1) break;
   fclose(f);
   if (cma_kib < (1ull << 20)) return;
-  gufo::server::Logger::LogFormatted(
-      gufo::server::LogLevel::kWarn, "ds41",
+  bainova::server::Logger::LogFormatted(
+      bainova::server::LogLevel::kWarn, "ds41",
       "%.2f GiB of the available memory is free CMA (CmaFree in /proc/meminfo), which GPU memory cannot use; "
       "the resident model and its sessions need that memory. If it is the kernel's KHO scratch area "
       "(Ubuntu 26.04), boot with kho=off",
@@ -1723,8 +1723,8 @@ static void engram_open(ds41_engram_tables* e, const ds41_weights* w,
   if (model_get_u32(m, "split.no", &engram_no) &&
       model_get_u32(m, "split.count", &engram_count) &&
       (engram_count != backbone_count || engram_no + 1 != backbone_count))
-    gufo::server::Logger::LogFormatted(
-        gufo::server::LogLevel::kWarn, "ds41",
+    bainova::server::Logger::LogFormatted(
+        bainova::server::LogLevel::kWarn, "ds41",
         "Engram %s is labelled shard %u of %u but serves as shard %u of %u of "
         "this build (a table shared with another build)",
         path.c_str(), engram_no + 1, engram_count, backbone_count,
@@ -1811,10 +1811,10 @@ static void ds41_acquire_instance_lock(void) {
   const std::filesystem::path lock_path =
       (env_path && env_path[0])
           ? std::filesystem::path(env_path)
-          : gufo::platform::DefaultProcessLockPath("ds4.lock");
+          : bainova::platform::DefaultProcessLockPath("ds4.lock");
   bool contended = false;
   std::string holder_pid;
-  g_ds41_lock = gufo::platform::FileLock::TryAcquireProcessLock(
+  g_ds41_lock = bainova::platform::FileLock::TryAcquireProcessLock(
       lock_path, &contended, &holder_pid);
   if (!g_ds41_lock.valid()) {
     if (!contended)
@@ -1880,8 +1880,8 @@ int ds41_engine_open(ds41_engine** out, const ds41_engine_options* opt) {
       e->engram = static_cast<ds41_engram_tables*>(
           ds41_xcalloc(1, sizeof(ds41_engram_tables)));
       engram_open(e->engram, e->weights, e->model, engram_path);
-      gufo::server::Logger::LogFormatted(
-          gufo::server::LogLevel::kInfo, "ds41",
+      bainova::server::Logger::LogFormatted(
+          bainova::server::LogLevel::kInfo, "ds41",
           "%s: %u backbone shard(s), %.2f GiB device-eligible weights; Engram %s "
           "(%.2f GiB, %" PRIu64 " B rows, read from disk)",
           DS41_MODEL_SHAPE_NAME, e->model->n_shards,
@@ -1926,8 +1926,8 @@ int ds41_engine_open(ds41_engine** out, const ds41_engine_options* opt) {
         model_resident_bytes(e->model, e->weights, streaming) + router_bytes;
     const uint64_t needed = resident + dspark_resident_bytes(e->dspark) + (2ull << 30);
     if (!streaming && available != 0 && needed > available) {
-      gufo::server::Logger::LogFormatted(
-          gufo::server::LogLevel::kInfo, "ds41",
+      bainova::server::Logger::LogFormatted(
+          bainova::server::LogLevel::kInfo, "ds41",
           "the model needs %.2f GiB (%.2f GiB weights, 2 GiB for sessions) and %.2f GiB "
           "of memory is available, excluding free CMA: streaming routed experts",
           (double)needed / 1073741824.0, (double)resident / 1073741824.0,
@@ -1936,8 +1936,8 @@ int ds41_engine_open(ds41_engine** out, const ds41_engine_options* opt) {
       resident = model_resident_bytes(e->model, e->weights, streaming) + router_bytes;
     }
     if (streaming) {
-      gufo::server::Logger::LogFormatted(
-          gufo::server::LogLevel::kInfo, "ds41",
+      bainova::server::Logger::LogFormatted(
+          bainova::server::LogLevel::kInfo, "ds41",
           "streaming routed experts: %.2f GiB dense weights, %.2f GiB available unified memory",
           (double)resident / 1073741824.0, (double)available / 1073741824.0);
     }
@@ -1971,8 +1971,8 @@ int ds41_engine_open(ds41_engine** out, const ds41_engine_options* opt) {
         return 1;
       }
       (void)ds41_dspark_prepare_head(e);
-      gufo::server::Logger::LogFormatted(
-          gufo::server::LogLevel::kInfo, "ds41",
+      bainova::server::Logger::LogFormatted(
+          bainova::server::LogLevel::kInfo, "ds41",
           "DSpark drafter %s: %.2f GiB resident", opt->dspark_model_path,
           (double)(e->dspark->device_bytes + e->dspark->draft_head_bytes) /
               1073741824.0);
@@ -2039,7 +2039,7 @@ bool ds41_engine_has_image_bias(const ds41_engine* e) {
     return e && e->image_bias;
 }
 
-gufo::expert_stream::Store* ds41_engine_expert_store(ds41_engine* e) {
+bainova::expert_stream::Store* ds41_engine_expert_store(ds41_engine* e) {
   return e ? ds41_expert_store_handle(e->expert_store) : nullptr;
 }
 

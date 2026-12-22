@@ -1,20 +1,20 @@
-//! `gufo serve decision` (`DecisionServeConfig`).
+//! `bainova serve decision` (`DecisionServeConfig`).
 
 use super::{
-    Command, GufoCliUnsigned, Outcome, ServedNames, add_served_model_names, parse_modality, texts,
+    Command, BainovaCliUnsigned, Outcome, ServedNames, add_served_model_names, parse_modality, texts,
     unsigned,
 };
-use crate::abi::GufoCliBytes;
+use crate::abi::BainovaCliBytes;
 use crate::parser::{Kind, Parser};
 use crate::provider::Declared;
 
 #[repr(C)]
-pub struct GufoCliServeDecision {
-    pub model: GufoCliBytes,
-    pub mmproj: GufoCliBytes,
-    pub served_model_names: *const GufoCliBytes,
+pub struct BainovaCliServeDecision {
+    pub model: BainovaCliBytes,
+    pub mmproj: BainovaCliBytes,
+    pub served_model_names: *const BainovaCliBytes,
     pub served_model_name_count: usize,
-    pub context: GufoCliUnsigned,
+    pub context: BainovaCliUnsigned,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -25,18 +25,18 @@ pub(crate) struct Config {
     pub context: Option<u64>,
 }
 
-/// The arrays a `GufoCliServeDecision` points into.
+/// The arrays a `BainovaCliServeDecision` points into.
 pub(crate) struct Ffi {
-    _names: Vec<GufoCliBytes>,
+    _names: Vec<BainovaCliBytes>,
 }
 
 impl Config {
     /// The C mirror, valid while `self` and the returned `Ffi` live.
-    pub(crate) fn ffi(&self) -> (GufoCliServeDecision, Ffi) {
+    pub(crate) fn ffi(&self) -> (BainovaCliServeDecision, Ffi) {
         let names = texts(&self.served_model_names);
-        let config = GufoCliServeDecision {
-            model: GufoCliBytes::new(&self.model),
-            mmproj: GufoCliBytes::new(&self.mmproj),
+        let config = BainovaCliServeDecision {
+            model: BainovaCliBytes::new(&self.model),
+            mmproj: BainovaCliBytes::new(&self.mmproj),
             served_model_names: names.as_ptr(),
             served_model_name_count: names.len(),
             context: unsigned(self.context),
@@ -56,7 +56,7 @@ pub(crate) struct Options {
 impl Command for Options {
     fn new(_: &[u8]) -> Self {
         let mut parser =
-            Parser::new(b"gufo serve decision", b"Serve decision models (/v1/systemone).");
+            Parser::new(b"bainova serve decision", b"Serve decision models (/v1/systemone).");
         let model = parser.add(
             b"-m",
             b"--model",

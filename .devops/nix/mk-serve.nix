@@ -1,6 +1,6 @@
 {
   lib,
-  gufo ? null,
+  bainova ? null,
 }:
 
 let
@@ -76,16 +76,16 @@ let
       manifest ? null,
       ttl ? null,
 
-      # Custom gufo package override
-      gufoPackage ? gufo,
+      # Custom bainova package override
+      bainovaPackage ? bainova,
       extraArgs ? [ ],
       ...
     }:
 
     let
       metadata =
-        if builtins.isAttrs gufoPackage && gufoPackage ? extensionMetadata then
-          gufoPackage.extensionMetadata
+        if builtins.isAttrs bainovaPackage && bainovaPackage ? extensionMetadata then
+          bainovaPackage.extensionMetadata
         else
           import ./extension-metadata.nix { inherit lib; };
       # Capability-to-command mapping belongs to the host CLI, not individual models.
@@ -371,25 +371,25 @@ let
             speculative
           ]
           ++ lib.optionals (lib.warnIf (draftTokens != null)
-            "gufo serve: draftTokens is deprecated and ignored; each model sets its draft length"
+            "bainova serve: draftTokens is deprecated and ignored; each model sets its draft length"
             (draftTokens != null)) [
             "--draft-tokens"
             (toString draftTokens)
           ]
           ++ lib.optionals (lib.warnIf (draftPolicy != null)
-            "gufo serve: draftPolicy is deprecated and ignored; each model sets its draft length"
+            "bainova serve: draftPolicy is deprecated and ignored; each model sets its draft length"
             (draftPolicy != null)) [
             "--draft-policy"
             draftPolicy
           ]
           ++ lib.optionals (lib.warnIf (minDraftTokens != null)
-            "gufo serve: minDraftTokens is deprecated and ignored; each model sets its draft length"
+            "bainova serve: minDraftTokens is deprecated and ignored; each model sets its draft length"
             (minDraftTokens != null)) [
             "--min-draft-tokens"
             (toString minDraftTokens)
           ]
           ++ lib.optionals (lib.warnIf (prefillChunk != null)
-            "gufo serve: prefillChunk is deprecated and ignored; prompts beside decoders are split by layers"
+            "bainova serve: prefillChunk is deprecated and ignored; prompts beside decoders are split by layers"
             (prefillChunk != null)) [
             "--prefill-chunk"
             (toString prefillChunk)
@@ -461,10 +461,10 @@ let
               text = if structured then (entry.text or null) else null;
               language = if structured then (entry.language or null) else null;
             in
-            assert lib.assertMsg (!structured || entry ? wav) "gufo.mkServe: voice '${name}' must set 'wav'";
+            assert lib.assertMsg (!structured || entry ? wav) "bainova.mkServe: voice '${name}' must set 'wav'";
             assert lib.assertMsg (
               (builtins.isString wav || builtins.isPath wav || lib.isDerivation wav) && toString wav != ""
-            ) "gufo.mkServe: voice '${name}' requires a nonempty WAV path";
+            ) "bainova.mkServe: voice '${name}' requires a nonempty WAV path";
             assert lib.assertMsg (
               !structured
               ||
@@ -473,7 +473,7 @@ let
                   "text"
                   "language"
                 ] == { }
-            ) "gufo.mkServe: voice '${name}' has unknown fields";
+            ) "bainova.mkServe: voice '${name}' has unknown fields";
             [
               "--voice"
               "${name}=${toString wav}"
@@ -491,7 +491,7 @@ let
         ++ generatedArgs
         ++ extraArgs;
 
-      bin = if gufoPackage != null then "${gufoPackage}/bin/gufo" else "gufo";
+      bin = if bainovaPackage != null then "${bainovaPackage}/bin/bainova" else "bainova";
       escapedServerArgs = lib.escapeShellArgs serverArgs;
       escapedModalityArgs = lib.escapeShellArgs modalityArgs;
       rawHostStr = if (host != null && isRawEnvVar host) then " --host ${host}" else "";
@@ -500,7 +500,7 @@ let
       modalityStr = if (escapedModalityArgs != "") then " " + escapedModalityArgs else "";
     in
     assert lib.assertMsg (lib.elem modality validModalities)
-      "gufo.mkServe: 'modality' must be one of ${
+      "bainova.mkServe: 'modality' must be one of ${
         lib.generators.toJSON { } validModalities
       }, got '${modality}'";
     assert lib.assertMsg (
@@ -516,13 +516,13 @@ let
         "object-generation"
       ]
       || sessions == null
-    ) "gufo.mkServe: image and speech requests are queued; 'sessions' is an LLM/video option";
+    ) "bainova.mkServe: image and speech requests are queued; 'sessions' is an LLM/video option";
     assert lib.assertMsg (
       model != null && model != ""
-    ) "gufo.mkServe: 'model' must be specified (cannot be empty)";
+    ) "bainova.mkServe: 'model' must be specified (cannot be empty)";
     assert lib.assertMsg (
       modality == "llm" || !lib.any active llmOnlyNames
-    ) "gufo.mkServe: LLM options are unsupported for modality '${modality}'";
+    ) "bainova.mkServe: LLM options are unsupported for modality '${modality}'";
     assert lib.assertMsg (
       modality == "video"
       || !lib.any active (
@@ -532,7 +532,7 @@ let
           "ttl"
         ]
       )
-    ) "gufo.mkServe: video options are unsupported for modality '${modality}'";
+    ) "bainova.mkServe: video options are unsupported for modality '${modality}'";
     assert lib.assertMsg (
       context == null
       || lib.elem modality [
@@ -541,45 +541,45 @@ let
         "asr"
         "decision"
       ]
-    ) "gufo.mkServe: context is unsupported for modality '${modality}'";
+    ) "bainova.mkServe: context is unsupported for modality '${modality}'";
     assert lib.assertMsg (builtins.attrNames (builtins.removeAttrs supplied optionNames) == [ ])
-      "gufo.mkServe: unknown arguments: ${lib.concatStringsSep ", " (builtins.attrNames (builtins.removeAttrs supplied optionNames))}";
+      "bainova.mkServe: unknown arguments: ${lib.concatStringsSep ", " (builtins.attrNames (builtins.removeAttrs supplied optionNames))}";
     assert lib.assertMsg (lib.all (
       o:
       lib.all (
         other: camelName o.name != camelName other.name || (o.name == other.name && o.type == other.type)
       ) options
-    ) options) "gufo.mkServe: conflicting extension option names or types";
+    ) options) "bainova.mkServe: conflicting extension option names or types";
     assert lib.assertMsg (lib.all (
       o: !(builtins.hasAttr (camelName o.name) (builtins.functionArgs serve))
-    ) options) "gufo.mkServe: extension option shadows a host argument";
+    ) options) "bainova.mkServe: extension option shadows a host argument";
     assert lib.assertMsg (namedProviders != [ ])
-      "gufo.mkServe: provider '${toString provider}' is unavailable for modality '${modality}' (${metadata.selectionMode})";
+      "bainova.mkServe: provider '${toString provider}' is unavailable for modality '${modality}' (${metadata.selectionMode})";
     assert lib.assertMsg (candidates != [ ])
-      "gufo.mkServe: unsupported options/speculation/voices for providers ${
+      "bainova.mkServe: unsupported options/speculation/voices for providers ${
         lib.concatMapStringsSep ", " (p: p.id) namedProviders
       }";
     assert lib.assertMsg (lib.all (
       o: optionTypeValid o (supplied.${camelName o.name} or null)
-    ) options) "gufo.mkServe: extension option has an invalid type or empty path";
+    ) options) "bainova.mkServe: extension option has an invalid type or empty path";
     assert lib.assertMsg (lib.any requiredDraftsPresent candidates)
-      "gufo.mkServe: speculative '${toString speculative}' requires a draft model path for ${
+      "bainova.mkServe: speculative '${toString speculative}' requires a draft model path for ${
         lib.concatMapStringsSep ", " (p: p.id) candidates
       }";
     assert lib.assertMsg (think == null || lib.elem think validThinkModes)
-      "gufo.mkServe: 'think' must be one of ${
+      "bainova.mkServe: 'think' must be one of ${
         lib.generators.toJSON { } validThinkModes
       }, got '${toString think}'";
     assert lib.assertMsg (preserveThinking == null || lib.elem preserveThinking validThinkModes)
-      "gufo.mkServe: 'preserveThinking' must be one of ${
+      "bainova.mkServe: 'preserveThinking' must be one of ${
         lib.generators.toJSON { } validThinkModes
       }, got '${toString preserveThinking}'";
     assert lib.assertMsg (reasoningEffort == null || lib.elem reasoningEffort validReasoningEfforts)
-      "gufo.mkServe: 'reasoningEffort' must be one of ${
+      "bainova.mkServe: 'reasoningEffort' must be one of ${
         lib.generators.toJSON { } validReasoningEfforts
       }, got '${toString reasoningEffort}'";
     assert lib.assertMsg (speculative == null || lib.elem speculative validSpeculativeModes)
-      "gufo.mkServe: 'speculative' must be one of ${
+      "bainova.mkServe: 'speculative' must be one of ${
         lib.generators.toJSON { } validSpeculativeModes
       }, got '${toString speculative}'";
     "${bin} serve${serverStr}${rawHostStr}${rawPortStr} ${modality}${modalityStr}"

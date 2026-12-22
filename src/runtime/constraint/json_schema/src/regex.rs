@@ -4,7 +4,7 @@
 //! continuation within the length bound.
 //!
 //! The expressions, their ids, the alphabet and the state numbering follow
-//! the C++ compiler of Gufo 0.35.0 step for step, so the tables match it.
+//! the C++ compiler of Bainova 0.35.0 step for step, so the tables match it.
 
 use std::collections::{HashMap, VecDeque, hash_map::Entry};
 

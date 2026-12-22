@@ -1,5 +1,5 @@
-#ifndef GUFO_CORE_HIP_ADMISSION_QUERY_HPP_
-#define GUFO_CORE_HIP_ADMISSION_QUERY_HPP_
+#ifndef BAINOVA_CORE_HIP_ADMISSION_QUERY_HPP_
+#define BAINOVA_CORE_HIP_ADMISSION_QUERY_HPP_
 
 #if defined(ENGINE_ENABLE_HIP)
 #include <hip/hip_runtime.h>
@@ -18,7 +18,7 @@
 #include "src/runtime/hip/state_memory.hpp"
 #include "src/runtime/logging/logging.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 
 /// The readings behind one state-capacity check, kept for LogStateCapacity().
 struct AdmissionMemory {
@@ -121,8 +121,8 @@ inline void LogStateCapacity(const AdmissionMemory& memory,
           " deferred_scratch_bytes=" + std::to_string(deferred_scratch));
 }
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 
 #endif  // defined(ENGINE_ENABLE_HIP)
 
-#endif  // GUFO_CORE_HIP_ADMISSION_QUERY_HPP_
+#endif  // BAINOVA_CORE_HIP_ADMISSION_QUERY_HPP_

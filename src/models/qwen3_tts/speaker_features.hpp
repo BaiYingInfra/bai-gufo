@@ -1,5 +1,5 @@
-#ifndef GUFO_MODELS_QWEN3_TTS_SPEAKER_FEATURES_HPP_
-#define GUFO_MODELS_QWEN3_TTS_SPEAKER_FEATURES_HPP_
+#ifndef BAINOVA_MODELS_QWEN3_TTS_SPEAKER_FEATURES_HPP_
+#define BAINOVA_MODELS_QWEN3_TTS_SPEAKER_FEATURES_HPP_
 
 // The Base speaker encoder's input: 128-bin log-mel frames of the reference
 // audio at 24 kHz (1024-point STFT, hop 256, reflect padding), shared by the
@@ -10,7 +10,7 @@
 
 #include "src/models/qwen3_tts/audio.hpp"
 
-namespace gufo::models::qwen3_tts {
+namespace bainova::models::qwen3_tts {
 
 inline constexpr std::size_t kSpeakerMelBins = 128;
 
@@ -22,6 +22,6 @@ struct SpeakerFeatures {
 /// Throws std::invalid_argument for empty or too short audio.
 [[nodiscard]] SpeakerFeatures ComputeSpeakerFeatures(const AudioBuffer& audio);
 
-}  // namespace gufo::models::qwen3_tts
+}  // namespace bainova::models::qwen3_tts
 
-#endif  // GUFO_MODELS_QWEN3_TTS_SPEAKER_FEATURES_HPP_
+#endif  // BAINOVA_MODELS_QWEN3_TTS_SPEAKER_FEATURES_HPP_

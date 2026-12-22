@@ -1,5 +1,5 @@
-#ifndef GUFO_MEM_STATE_DECLARATION_HPP_
-#define GUFO_MEM_STATE_DECLARATION_HPP_
+#ifndef BAINOVA_MEM_STATE_DECLARATION_HPP_
+#define BAINOVA_MEM_STATE_DECLARATION_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -7,7 +7,7 @@
 
 #include "src/runtime/mem/account.hpp"
 
-namespace gufo::mem {
+namespace bainova::mem {
 
 /// How a buffer of session state takes memory.
 enum class StateKind : std::uint8_t {
@@ -96,6 +96,6 @@ private:
 /// plus one segment's rows. What a region allocates without demand mapping.
 [[nodiscard]] std::size_t RegionSpanBytes(const RegionShape& shape) noexcept;
 
-}  // namespace gufo::mem
+}  // namespace bainova::mem
 
-#endif  // GUFO_MEM_STATE_DECLARATION_HPP_
+#endif  // BAINOVA_MEM_STATE_DECLARATION_HPP_

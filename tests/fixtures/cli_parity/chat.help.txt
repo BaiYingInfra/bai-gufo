@@ -1,6 +1,6 @@
 Interactive conversation.
 
-Usage: gufo chat [OPTIONS]
+Usage: bainova chat [OPTIONS]
 
 Model:
   -m, --model <PATH>   Path to GGUF model file

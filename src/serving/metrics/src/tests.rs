@@ -271,10 +271,10 @@ mod c_interface {
 
     #[test]
     fn registers_updates_and_renders() {
-        let registry = gufo_metrics_registry_new();
+        let registry = bainova_metrics_registry_new();
         let mut family: *const c_void = std::ptr::null();
         let mut cell: *const c_void = std::ptr::null();
-        let label = GufoMetricsLabel {
+        let label = BainovaMetricsLabel {
             name: b"k".as_ptr(),
             name_len: 1,
             value: b"v".as_ptr(),
@@ -283,7 +283,7 @@ mod c_interface {
         // SAFETY: every pointer is live and every length matches its buffer.
         unsafe {
             assert_eq!(
-                gufo_metrics_family_new(
+                bainova_metrics_family_new(
                     registry,
                     0,
                     b"n".as_ptr(),
@@ -297,7 +297,7 @@ mod c_interface {
                 0
             );
             assert_eq!(
-                gufo_metrics_family_new(
+                bainova_metrics_family_new(
                     registry,
                     0,
                     b"n".as_ptr(),
@@ -311,7 +311,7 @@ mod c_interface {
                 2
             );
             assert_eq!(
-                gufo_metrics_family_new(
+                bainova_metrics_family_new(
                     registry,
                     9,
                     b"x".as_ptr(),
@@ -324,22 +324,22 @@ mod c_interface {
                 ),
                 1
             );
-            assert_eq!(gufo_metrics_series_new(family, &label, 1, &mut cell), 0);
-            gufo_metrics_u64_add(cell, 41);
-            gufo_metrics_u64_add(cell, 1);
-            gufo_metrics_f64_add(cell, 1.0);
-            gufo_metrics_u64_add(std::ptr::null(), 1);
+            assert_eq!(bainova_metrics_series_new(family, &label, 1, &mut cell), 0);
+            bainova_metrics_u64_add(cell, 41);
+            bainova_metrics_u64_add(cell, 1);
+            bainova_metrics_f64_add(cell, 1.0);
+            bainova_metrics_u64_add(std::ptr::null(), 1);
             let mut text = String::new();
-            assert_eq!(gufo_metrics_render(registry, Some(collect), (&raw mut text).cast()), 0);
+            assert_eq!(bainova_metrics_render(registry, Some(collect), (&raw mut text).cast()), 0);
             assert_eq!(text, "# HELP n h\n# TYPE n counter\nn{k=\"v\"} 42\n");
-            assert_eq!(gufo_metrics_render(registry, Some(refuse), std::ptr::null_mut()), 3);
-            assert_eq!(gufo_metrics_render(registry, None, std::ptr::null_mut()), 4);
-            gufo_metrics_family_set_visible(family, false);
+            assert_eq!(bainova_metrics_render(registry, Some(refuse), std::ptr::null_mut()), 3);
+            assert_eq!(bainova_metrics_render(registry, None, std::ptr::null_mut()), 4);
+            bainova_metrics_family_set_visible(family, false);
             let mut hidden = String::new();
-            assert_eq!(gufo_metrics_render(registry, Some(collect), (&raw mut hidden).cast()), 0);
+            assert_eq!(bainova_metrics_render(registry, Some(collect), (&raw mut hidden).cast()), 0);
             assert_eq!(hidden, "");
-            gufo_metrics_registry_free(registry);
-            gufo_metrics_registry_free(std::ptr::null_mut());
+            bainova_metrics_registry_free(registry);
+            bainova_metrics_registry_free(std::ptr::null_mut());
         }
     }
 
@@ -348,7 +348,7 @@ mod c_interface {
         // SAFETY: the registry is live, the name buffer matches its length,
         // and `family` is writable.
         let status = unsafe {
-            gufo_metrics_family_new(
+            bainova_metrics_family_new(
                 registry,
                 0,
                 name.as_ptr(),
@@ -369,7 +369,7 @@ mod c_interface {
         // SAFETY: null handles are the case under test; `out` is writable.
         unsafe {
             assert_eq!(
-                gufo_metrics_family_new(
+                bainova_metrics_family_new(
                     std::ptr::null(),
                     0,
                     b"n".as_ptr(),
@@ -382,21 +382,21 @@ mod c_interface {
                 ),
                 4
             );
-            assert_eq!(gufo_metrics_series_new(std::ptr::null(), std::ptr::null(), 0, &mut out), 4);
+            assert_eq!(bainova_metrics_series_new(std::ptr::null(), std::ptr::null(), 0, &mut out), 4);
             assert_eq!(
-                gufo_metrics_render(std::ptr::null(), Some(collect), std::ptr::null_mut()),
+                bainova_metrics_render(std::ptr::null(), Some(collect), std::ptr::null_mut()),
                 4
             );
-            gufo_metrics_family_set_visible(std::ptr::null(), false);
-            gufo_metrics_histogram_observe(std::ptr::null(), 1.0);
-            gufo_metrics_i64_set(std::ptr::null(), 1);
+            bainova_metrics_family_set_visible(std::ptr::null(), false);
+            bainova_metrics_histogram_observe(std::ptr::null(), 1.0);
+            bainova_metrics_i64_set(std::ptr::null(), 1);
         }
-        let registry = gufo_metrics_registry_new();
+        let registry = bainova_metrics_registry_new();
         // SAFETY: the registry is live and freed once; a null `out` is the
         // case under test.
         unsafe {
             assert_eq!(
-                gufo_metrics_family_new(
+                bainova_metrics_family_new(
                     registry,
                     0,
                     b"n".as_ptr(),
@@ -409,18 +409,18 @@ mod c_interface {
                 ),
                 4
             );
-            gufo_metrics_registry_free(registry);
+            bainova_metrics_registry_free(registry);
         }
     }
 
     #[test]
     fn rejects_kinds_beyond_the_last() {
-        let registry = gufo_metrics_registry_new();
+        let registry = bainova_metrics_registry_new();
         for kind_value in [6, 7, u32::MAX] {
             let mut family: *const c_void = std::ptr::null();
             // SAFETY: the registry is live and `family` is writable.
             let status = unsafe {
-                gufo_metrics_family_new(
+                bainova_metrics_family_new(
                     registry,
                     kind_value,
                     b"n".as_ptr(),
@@ -435,17 +435,17 @@ mod c_interface {
             assert_eq!(status, 1, "kind {kind_value}");
         }
         // SAFETY: the registry is live and freed once.
-        unsafe { gufo_metrics_registry_free(registry) };
+        unsafe { bainova_metrics_registry_free(registry) };
     }
 
     #[test]
     fn rejects_invalid_utf8_names() {
-        let registry = gufo_metrics_registry_new();
+        let registry = bainova_metrics_registry_new();
         assert_eq!(new_family(registry, &[0xff, 0xfe]).0, 1);
         let (status, family) = new_family(registry, b"n");
         assert_eq!(status, 0);
         let mut cell: *const c_void = std::ptr::null();
-        let label = GufoMetricsLabel {
+        let label = BainovaMetricsLabel {
             name: [0xffu8].as_ptr(),
             name_len: 1,
             value: b"v".as_ptr(),
@@ -454,17 +454,17 @@ mod c_interface {
         // SAFETY: the family is live, the label buffers match their lengths,
         // and `cell` is writable.
         unsafe {
-            assert_eq!(gufo_metrics_series_new(family, &label, 1, &mut cell), 1);
-            gufo_metrics_registry_free(registry);
+            assert_eq!(bainova_metrics_series_new(family, &label, 1, &mut cell), 1);
+            bainova_metrics_registry_free(registry);
         }
     }
 
     #[test]
     fn accepts_null_pointers_with_zero_lengths() {
-        let registry = gufo_metrics_registry_new();
+        let registry = bainova_metrics_registry_new();
         let mut family: *const c_void = std::ptr::null();
         let mut cell: *const c_void = std::ptr::null();
-        let empty_text = GufoMetricsLabel {
+        let empty_text = BainovaMetricsLabel {
             name: b"k".as_ptr(),
             name_len: 1,
             value: std::ptr::null(),
@@ -474,7 +474,7 @@ mod c_interface {
         // matches its buffer, and the outputs are writable.
         unsafe {
             assert_eq!(
-                gufo_metrics_family_new(
+                bainova_metrics_family_new(
                     registry,
                     0,
                     b"n".as_ptr(),
@@ -487,30 +487,30 @@ mod c_interface {
                 ),
                 0
             );
-            assert_eq!(gufo_metrics_series_new(family, std::ptr::null(), 0, &mut cell), 0);
-            assert_eq!(gufo_metrics_series_new(family, &empty_text, 1, &mut cell), 1);
-            let mut nonnull_len_without_data = GufoMetricsLabel {
+            assert_eq!(bainova_metrics_series_new(family, std::ptr::null(), 0, &mut cell), 0);
+            assert_eq!(bainova_metrics_series_new(family, &empty_text, 1, &mut cell), 1);
+            let mut nonnull_len_without_data = BainovaMetricsLabel {
                 name: std::ptr::null(),
                 name_len: 1,
                 value: std::ptr::null(),
                 value_len: 0,
             };
             assert_eq!(
-                gufo_metrics_series_new(family, &raw mut nonnull_len_without_data, 1, &mut cell),
+                bainova_metrics_series_new(family, &raw mut nonnull_len_without_data, 1, &mut cell),
                 1
             );
-            gufo_metrics_registry_free(registry);
+            bainova_metrics_registry_free(registry);
         }
     }
 
     #[test]
     fn a_failing_write_callback_reports_callback() {
-        let registry = gufo_metrics_registry_new();
+        let registry = bainova_metrics_registry_new();
         // SAFETY: the registry is live and freed once; `refuse` ignores its
         // arguments.
         unsafe {
-            assert_eq!(gufo_metrics_render(registry, Some(refuse), std::ptr::null_mut()), 3);
-            gufo_metrics_registry_free(registry);
+            assert_eq!(bainova_metrics_render(registry, Some(refuse), std::ptr::null_mut()), 3);
+            bainova_metrics_registry_free(registry);
         }
     }
 }

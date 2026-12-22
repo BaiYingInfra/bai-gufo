@@ -8,7 +8,7 @@
 #include <string_view>
 #include <vector>
 
-namespace gufo::lora {
+namespace bainova::lora {
 
 enum class TextLayout { Dense, ExpertStack, Embedding };
 
@@ -44,4 +44,4 @@ TextAdapter ReadTextAdapter(
     std::size_t staging_budget = std::numeric_limits<std::size_t>::max(),
     std::span<const std::string_view> unsupported_metadata = {});
 
-}  // namespace gufo::lora
+}  // namespace bainova::lora

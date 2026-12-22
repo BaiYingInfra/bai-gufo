@@ -7,7 +7,7 @@
 #include <random>
 #include <vector>
 
-namespace qfn = gufo::models::qwen4exp;
+namespace qfn = bainova::models::qwen4exp;
 
 namespace {
 int g_fail = 0;

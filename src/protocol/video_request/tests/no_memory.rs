@@ -3,10 +3,10 @@
 //! builds fits and the next one fails; in `ALL` mode it refuses every block.
 #![allow(unsafe_code)]
 
-use gufo_ffi::testing::{OneBigBlock, armed, refuse_all};
-use gufo_video_request::{
-    GufoVideoAccepted, GufoVideoDecode, GufoVideoHost, GufoVideoRequest, GufoVideoText,
-    gufo_video_decode,
+use bainova_ffi::testing::{OneBigBlock, armed, refuse_all};
+use bainova_video_request::{
+    BainovaVideoAccepted, BainovaVideoDecode, BainovaVideoHost, BainovaVideoRequest, BainovaVideoText,
+    bainova_video_decode,
 };
 use std::ffi::{c_int, c_void};
 use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
@@ -28,13 +28,13 @@ unsafe extern "C" fn duration(
     _: *const u8,
     _: usize,
     frames: *mut i32,
-    _: *mut GufoVideoText,
+    _: *mut BainovaVideoText,
 ) -> c_int {
     // SAFETY: the decoder passes a writable frame count.
     unsafe { *frames = 22 };
     0
 }
-unsafe extern "C" fn accept(_: *mut c_void, _: *const GufoVideoAccepted) -> c_int {
+unsafe extern "C" fn accept(_: *mut c_void, _: *const BainovaVideoAccepted) -> c_int {
     0
 }
 unsafe extern "C" fn reject(
@@ -62,23 +62,23 @@ fn decode(
     body: &[u8],
     all: bool,
     after_parse: bool,
-) -> (GufoVideoDecode, String) {
-    let host = GufoVideoHost {
+) -> (BainovaVideoDecode, String) {
+    let host = BainovaVideoHost {
         normalize_model: Some(normalize),
         duration_frames: Some(duration),
         accept: Some(accept),
         reject: Some(reject),
     };
-    let request = GufoVideoRequest {
-        content_type: GufoVideoText::new(content_type),
-        body: GufoVideoText::new(body),
+    let request = BainovaVideoRequest {
+        content_type: BainovaVideoText::new(content_type),
+        body: BainovaVideoText::new(body),
     };
     let mut rejection = Vec::with_capacity(256);
     ALL_AFTER_PARSE.store(after_parse, SeqCst);
     let status = armed(|| {
         refuse_all(all);
         // SAFETY: every pointer is valid for the call.
-        unsafe { gufo_video_decode(&request, &host, (&raw mut rejection).cast()) }
+        unsafe { bainova_video_decode(&request, &host, (&raw mut rejection).cast()) }
     });
     ALL_AFTER_PARSE.store(false, SeqCst);
     (status, String::from_utf8_lossy(&rejection).into_owned())
@@ -87,7 +87,7 @@ fn decode(
 // One test, so no other test arms the allocator meanwhile.
 #[test]
 fn allocation_failures_do_not_abort() {
-    let rejected = |message: &str| (GufoVideoDecode::Rejected, message.to_string());
+    let rejected = |message: &str| (BainovaVideoDecode::Rejected, message.to_string());
     // The second large string fails while the parser builds it, which C++
     // caught as the exception `json::parse` threw.
     let big = "x".repeat(9 << 20);
@@ -96,21 +96,21 @@ fn allocation_failures_do_not_abort() {
         decode(b"", body.as_bytes(), false, false),
         rejected("400 parse_error request body must be valid JSON")
     );
-    // The same in the multipart `gufo` field.
+    // The same in the multipart `bainova` field.
     let form =
-        format!("--b\r\nContent-Disposition: form-data; name=\"gufo\"\r\n\r\n{body}\r\n--b--\r\n");
+        format!("--b\r\nContent-Disposition: form-data; name=\"bainova\"\r\n\r\n{body}\r\n--b--\r\n");
     let content_type = b"multipart/form-data; boundary=b";
     assert_eq!(
         decode(content_type, form.as_bytes(), false, false),
-        rejected("400 invalid_multipart_form multipart 'gufo' field must contain valid JSON")
+        rejected("400 invalid_multipart_form multipart 'bainova' field must contain valid JSON")
     );
     // The multipart parser copies each field name.
     let form = b"--b\r\nContent-Disposition: form-data; name=\"prompt\"\r\n\r\np\r\n--b--\r\n";
     assert_eq!(
         decode(content_type, form, true, false),
-        (GufoVideoDecode::MultipartInternal, String::new())
+        (BainovaVideoDecode::MultipartInternal, String::new())
     );
     // After the parse, writing numeric seconds fails.
     let body = br#"{"model":"minimax-h3","prompt":"p","seconds":5}"#;
-    assert_eq!(decode(b"", body, false, true), (GufoVideoDecode::NoMemory, String::new()));
+    assert_eq!(decode(b"", body, false, true), (BainovaVideoDecode::NoMemory, String::new()));
 }

@@ -4,7 +4,7 @@
 #include "src/models/inkling2/probe.hpp"
 
 #include <cstdio>
-#include <gufo/ext/gguf_reader.hpp>
+#include <bainova/ext/gguf_reader.hpp>
 #include <string>
 #include <vector>
 
@@ -15,7 +15,7 @@
 
 namespace {
 
-using namespace gufo::models::inkling2;
+using namespace bainova::models::inkling2;
 using namespace inkling2_test;
 
 int g_failures = 0;
@@ -101,7 +101,7 @@ std::string Probe(const std::vector<Kv>& kv,
                   const std::vector<TensorSpec>& tensors = {}) {
   const auto image = BuildGguf(kv, tensors);
   std::string error;
-  const auto reader = gufo::core::GgufReader::OpenMemory(
+  const auto reader = bainova::core::GgufReader::OpenMemory(
       image.data(), image.size(), &error, {.allow_unsized_tensors = true});
   if (!reader) {
     return "reader: " + error;
@@ -134,7 +134,7 @@ void TestConfig() {
   {
     const auto image = BuildGguf(ValidMeta(), {});
     std::string error;
-    const auto reader = gufo::core::GgufReader::OpenMemory(
+    const auto reader = bainova::core::GgufReader::OpenMemory(
         image.data(), image.size(), &error, {.allow_unsized_tensors = true});
     CHECK(reader != nullptr);
     Inkling2Config config;

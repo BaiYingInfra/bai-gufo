@@ -18,7 +18,7 @@
 
 namespace {
 
-using namespace gufo::models::qwen_image_21;
+using namespace bainova::models::qwen_image_21;
 namespace fs = std::filesystem;
 
 struct Tensor {
@@ -61,7 +61,7 @@ std::uint16_t ToHalf(float value) {
 fs::path Directory() {
   static const fs::path dir = [] {
     auto path = fs::temp_directory_path() /
-                ("gufo_lora_test_" + std::to_string(std::random_device{}()));
+                ("bainova_lora_test_" + std::to_string(std::random_device{}()));
     fs::create_directories(path);
     return path;
   }();
@@ -498,7 +498,7 @@ int main() {
   // patch row thirds of one qkv tensor, and ff.net.0.proj stores [value,
   // gate] while the base stores [gate, value].
   {
-    gufo::lora::Schema schema;
+    bainova::lora::Schema schema;
     schema.base = [](std::string_view name) {
       if (name == "blocks.0.attn.qkv_proj.weight")
         return std::vector<int>{24, 8};
@@ -521,7 +521,7 @@ int main() {
                               ".lora_B.weight", 2, 16, 8)});
     tensors.push_back({"blocks.0.attn.to_v.diff", {8, 8}});
     tensors.push_back({"blocks.0.ff.net.0.proj.dora_scale", {16, 1}});
-    const gufo::lora::Adapter adapter(Write("fused.safetensors", tensors),
+    const bainova::lora::Adapter adapter(Write("fused.safetensors", tensors),
                                       schema);
     assert(adapter.format() == "peft+diff+dora+proj");
     const auto& p = adapter.patches();
@@ -535,10 +535,10 @@ int main() {
            p[2].first_row == 8 && p[2].magnitude.data);
     assert(p[3].base_row == 8 && p[3].first_row == 0 && p[3].cols == 8);
     const auto rejects = [](const fs::path& path,
-                            const gufo::lora::Schema& with,
+                            const bainova::lora::Schema& with,
                             const std::string& expected) {
       try {
-        gufo::lora::Adapter adapter(path, with);
+        bainova::lora::Adapter adapter(path, with);
       } catch (const std::runtime_error& error) {
         return std::string(error.what()).find(expected) != std::string::npos;
       }

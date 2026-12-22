@@ -1,5 +1,5 @@
-#ifndef GUFO_SERVER_CONTINUATION_TYPES_HPP_
-#define GUFO_SERVER_CONTINUATION_TYPES_HPP_
+#ifndef BAINOVA_SERVER_CONTINUATION_TYPES_HPP_
+#define BAINOVA_SERVER_CONTINUATION_TYPES_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -7,7 +7,7 @@
 
 #include "src/ext/continuation.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
 // The continuation bases and token id are runtime contracts (RFC step 6).
 // These aliases keep the serving spelling.
@@ -53,6 +53,6 @@ struct ContinuationLookup {
   std::size_t checkpoint_tokens{0};
 };
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 
 #endif

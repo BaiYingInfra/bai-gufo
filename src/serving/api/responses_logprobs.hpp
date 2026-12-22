@@ -1,9 +1,9 @@
-#ifndef GUFO_SERVER_RESPONSES_LOGPROBS_HPP_
-#define GUFO_SERVER_RESPONSES_LOGPROBS_HPP_
+#ifndef BAINOVA_SERVER_RESPONSES_LOGPROBS_HPP_
+#define BAINOVA_SERVER_RESPONSES_LOGPROBS_HPP_
 
 #include "src/serving/text/logprobs.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
 inline std::optional<SamplingRequestError> ParseResponsesLogprobs(
     const json::Value& body, sampling::SamplingConfig* config) {
@@ -122,5 +122,5 @@ private:
       mapped_{0};
 };
 
-}  // namespace gufo::server
-#endif  // GUFO_SERVER_RESPONSES_LOGPROBS_HPP_
+}  // namespace bainova::server
+#endif  // BAINOVA_SERVER_RESPONSES_LOGPROBS_HPP_

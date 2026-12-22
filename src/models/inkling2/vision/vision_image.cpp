@@ -5,7 +5,7 @@
 #include <fstream>
 #include <iterator>
 
-namespace gufo::models::inkling2::vision {
+namespace bainova::models::inkling2::vision {
 
 static int AlignUp(int v) {
   return (v + kAlign - 1) / kAlign * kAlign;
@@ -129,4 +129,4 @@ bool ShrinkToFit(ImageU8* img, int max_side) {
   return true;
 }
 
-}  // namespace gufo::models::inkling2::vision
+}  // namespace bainova::models::inkling2::vision

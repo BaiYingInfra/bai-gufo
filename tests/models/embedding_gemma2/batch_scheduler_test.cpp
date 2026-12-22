@@ -28,8 +28,8 @@
 
 namespace {
 
-using gufo::models::embedding_gemma2::BatchScheduler;
-using gufo::models::embedding_gemma2::EncoderSequence;
+using bainova::models::embedding_gemma2::BatchScheduler;
+using bainova::models::embedding_gemma2::EncoderSequence;
 using Outcome = BatchScheduler::Outcome;
 using Sequence = EncoderSequence;
 using Batches = std::vector<std::vector<std::uint32_t>>;

@@ -1,6 +1,6 @@
 //! `session.config`: the `/v1/audio/speech` body every segment starts from.
 
-use gufo_json::{Object, Value};
+use bainova_json::{Object, Value};
 
 use crate::segments::Granularity;
 
@@ -32,7 +32,7 @@ pub fn set_member(obj: &mut Object, key: &str, value: Value) {
     }
 }
 
-pub use gufo_json::access::member_str;
+pub use bainova_json::access::member_str;
 
 /// Maps the client's fields to a speech body; the host validates the result.
 pub fn parse(message: &Object, service: &Service) -> Result<Config, &'static str> {

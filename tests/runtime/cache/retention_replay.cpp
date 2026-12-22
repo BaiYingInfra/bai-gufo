@@ -6,8 +6,8 @@
 
 #include "src/runtime/cache/retention.hpp"
 #include "tests/runtime/cache/fake_adapter.hpp"
-using namespace gufo::cache;
-using namespace gufo::cache::testing;
+using namespace bainova::cache;
+using namespace bainova::cache::testing;
 namespace {
 struct Empty final : MutationGuard {
   void BeforeOverwrite(ComponentId, Rows, Rows) override {}

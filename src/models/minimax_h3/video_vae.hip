@@ -17,14 +17,14 @@
 #include <utility>
 #include <vector>
 
-#include <gufo/ext/platform/mapped_file.hpp>
-#include <gufo/ext/platform/os_info.hpp>
-#include <gufo/ext/experimental/arch.hpp>
+#include <bainova/ext/platform/mapped_file.hpp>
+#include <bainova/ext/platform/os_info.hpp>
+#include <bainova/ext/experimental/arch.hpp>
 #include "src/models/minimax_h3/json.hpp"
 #include "src/models/minimax_h3/video_vae.hpp"
 #include "src/models/minimax_h3/video_vae_ops.hip.hpp"
 
-namespace gufo::minimax_h3 {
+namespace bainova::minimax_h3 {
 namespace {
 
 using Clock = std::chrono::steady_clock;
@@ -82,7 +82,7 @@ bool ValidateTarget(int* device, std::string* error) {
     SetError(error, HipError("hipGetDeviceProperties", status));
     return false;
   }
-  if (!gufo::hip::IsRdna35(properties.gcnArchName) ||
+  if (!bainova::hip::IsRdna35(properties.gcnArchName) ||
       properties.integrated == 0) {
     SetError(error,
              "MiniMax H3 VisualVAE supports only integrated RDNA 3.5 APUs "
@@ -1198,6 +1198,6 @@ int VideoVaeDecoder::tile_pixels() const noexcept {
   return impl_ == nullptr ? 0 : impl_->tile_size;
 }
 
-}  // namespace gufo::minimax_h3
+}  // namespace bainova::minimax_h3
 
 #endif  // ENGINE_ENABLE_HIP

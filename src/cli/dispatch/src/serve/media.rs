@@ -1,12 +1,12 @@
-//! `gufo serve audio-generation`, `gufo serve frame-postprocess` and
-//! `gufo serve object-generation` (`MediaServeConfig`): the experimental
+//! `bainova serve audio-generation`, `bainova serve frame-postprocess` and
+//! `bainova serve object-generation` (`MediaServeConfig`): the experimental
 //! media modalities, one parser for the three.
 
 use super::{
-    Command, GufoCliString, GufoCliUnsigned, Outcome, ServedNames, add_served_model_names,
+    Command, BainovaCliString, BainovaCliUnsigned, Outcome, ServedNames, add_served_model_names,
     parse_modality, string, texts, unsigned,
 };
-use crate::abi::GufoCliBytes;
+use crate::abi::BainovaCliBytes;
 use crate::parser::{Kind, Parser};
 use crate::provider::Declared;
 
@@ -27,14 +27,14 @@ pub(crate) const SUBCOMMANDS: &[(&[u8], &[u8])] = &[
 ];
 
 #[repr(C)]
-pub struct GufoCliServeMedia {
+pub struct BainovaCliServeMedia {
     /// The subcommand: `audio-generation`, `frame-postprocess` or
     /// `object-generation`.
-    pub modality: GufoCliBytes,
-    pub model: GufoCliBytes,
-    pub root: GufoCliString,
-    pub ttl_seconds: GufoCliUnsigned,
-    pub served_model_names: *const GufoCliBytes,
+    pub modality: BainovaCliBytes,
+    pub model: BainovaCliBytes,
+    pub root: BainovaCliString,
+    pub ttl_seconds: BainovaCliUnsigned,
+    pub served_model_names: *const BainovaCliBytes,
     pub served_model_name_count: usize,
 }
 
@@ -47,18 +47,18 @@ pub(crate) struct Config {
     pub served_model_names: Vec<Vec<u8>>,
 }
 
-/// The arrays a `GufoCliServeMedia` points into.
+/// The arrays a `BainovaCliServeMedia` points into.
 pub(crate) struct Ffi {
-    _names: Vec<GufoCliBytes>,
+    _names: Vec<BainovaCliBytes>,
 }
 
 impl Config {
     /// The C mirror, valid while `self` and the returned `Ffi` live.
-    pub(crate) fn ffi(&self) -> (GufoCliServeMedia, Ffi) {
+    pub(crate) fn ffi(&self) -> (BainovaCliServeMedia, Ffi) {
         let names = texts(&self.served_model_names);
-        let config = GufoCliServeMedia {
-            modality: GufoCliBytes::new(&self.modality),
-            model: GufoCliBytes::new(&self.model),
+        let config = BainovaCliServeMedia {
+            modality: BainovaCliBytes::new(&self.modality),
+            model: BainovaCliBytes::new(&self.model),
             root: string(&self.root),
             ttl_seconds: unsigned(self.ttl_seconds),
             served_model_names: names.as_ptr(),
@@ -82,7 +82,7 @@ impl Command for Options {
             .iter()
             .find(|(name, _)| *name == modality)
             .map_or(&b""[..], |(_, summary)| summary);
-        let usage = [&b"gufo serve "[..], modality].concat();
+        let usage = [&b"bainova serve "[..], modality].concat();
         let mut parser = Parser::new(&usage, summary);
         let model =
             parser.add(b"-m", b"--model", b"DIR", b"Model directory", b"Model", Kind::Bytes);

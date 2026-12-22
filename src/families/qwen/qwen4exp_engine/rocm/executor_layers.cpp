@@ -1,7 +1,7 @@
 #include "src/families/qwen/qwen4exp_engine/rocm/executor.hpp"
 #include "src/families/qwen/qwen4exp_engine/rocm/executor_internal.hpp"
 
-namespace gufo::models::qwen4exp::rocm {
+namespace bainova::models::qwen4exp::rocm {
 
 // Executor's per-layer operators: projections, expert routing, the
 // hyper-connection mixers, PLE, linear and full attention, and MoE.
@@ -149,7 +149,7 @@ bool Executor::HeadQ8Sketch(const float* x, float* out, std::uint32_t n_tokens,
   // 14.0-logit safety margin covers greedy argmax (max sketch error ~5.9) as
   // well as top-k / top-p sampling tails down to p < 1e-4 with exact Q8_0.
   static const float kMargin = []() {
-    if (const char* env = std::getenv("GUFO_OUTPUT_SKETCH_MARGIN")) {
+    if (const char* env = std::getenv("BAINOVA_OUTPUT_SKETCH_MARGIN")) {
       const float v = std::strtof(env, nullptr);
       if (v > 0.0F)
         return v;
@@ -2153,4 +2153,4 @@ bool Executor::DefaultMtpHead(const DeviceMixer& head, const float* res,
   return true;
 }
 
-}  // namespace gufo::models::qwen4exp::rocm
+}  // namespace bainova::models::qwen4exp::rocm

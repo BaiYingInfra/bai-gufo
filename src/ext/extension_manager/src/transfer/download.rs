@@ -11,8 +11,8 @@ use crate::error::{Error, Result, dump, fail, parse};
 use crate::fields::{number, object};
 use crate::fs;
 use crate::host::Item;
-use gufo_http_client::{Abort, Head, Hooks, Method, Request};
-use gufo_json::Value;
+use bainova_http_client::{Abort, Head, Hooks, Method, Request};
+use bainova_json::Value;
 use std::fs::File;
 use std::io::{IsTerminal, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
@@ -161,7 +161,7 @@ fn work(transfer: &mut Transfer, shared: &Shared, token: &[u8], https_only: bool
     let range = format!("bytes={}", transfer.range);
     let authorization = [&b"Bearer "[..], token].concat();
     let mut headers: Vec<(&[u8], &[u8])> =
-        vec![(b"User-Agent", b"gufo-model"), (b"Range", range.as_bytes())];
+        vec![(b"User-Agent", b"bainova-model"), (b"Range", range.as_bytes())];
     // The client sends the token only while redirects keep the endpoint's
     // scheme, host and port.
     if transfer.authenticate && !token.is_empty() {
@@ -169,7 +169,7 @@ fn work(transfer: &mut Transfer, shared: &Shared, token: &[u8], https_only: bool
     }
     let url = transfer.url.clone();
     let Ok(url) = std::str::from_utf8(&url) else {
-        transfer.outcome = Outcome::Failed(gufo_http_client::Error::InvalidRequest.to_string());
+        transfer.outcome = Outcome::Failed(bainova_http_client::Error::InvalidRequest.to_string());
         return;
     };
     let request = Request {
@@ -232,11 +232,11 @@ fn work(transfer: &mut Transfer, shared: &Shared, token: &[u8], https_only: bool
     let stop = || shared.stop.load(Ordering::Relaxed);
     let hooks =
         Hooks { head: Some(&mut head), body: &mut body, allow: None, cancelled: Some(&stop) };
-    let result = gufo_http_client::fetch(&request, hooks);
+    let result = bainova_http_client::fetch(&request, hooks);
     let mut transfer = cell.borrow_mut();
     transfer.outcome = match result {
         Ok(_) => Outcome::Ok,
-        Err(gufo_http_client::Error::Aborted) => Outcome::Stopped,
+        Err(bainova_http_client::Error::Aborted) => Outcome::Stopped,
         Err(error) => Outcome::Failed(error.to_string()),
     };
 }

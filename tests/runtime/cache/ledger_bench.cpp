@@ -10,7 +10,7 @@
 
 #include "src/runtime/cache/ledger.hpp"
 
-using namespace gufo::cache;
+using namespace bainova::cache;
 namespace {
 using Clock = std::chrono::steady_clock;
 using Samples = std::array<std::vector<std::uint64_t>, 3>;

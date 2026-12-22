@@ -1,5 +1,5 @@
-#ifndef GUFO_TESTS_CLI_METRICS_VALUES_HPP_
-#define GUFO_TESTS_CLI_METRICS_VALUES_HPP_
+#ifndef BAINOVA_TESTS_CLI_METRICS_VALUES_HPP_
+#define BAINOVA_TESTS_CLI_METRICS_VALUES_HPP_
 
 #include <cstdint>
 #include <stdexcept>
@@ -8,7 +8,7 @@
 
 #include "src/serving/text/generation_metrics.hpp"
 
-namespace gufo::server::testing {
+namespace bainova::server::testing {
 
 inline std::string Sample(std::string_view name) {
   const std::string text = "\n" + Metrics().registry.Render();
@@ -25,7 +25,7 @@ inline std::uint64_t Unsigned(std::string_view name) {
 }
 
 inline std::uint64_t DeviceLostTotal() {
-  return Unsigned("gufo_device_lost_total");
+  return Unsigned("bainova_device_lost_total");
 }
 inline std::uint64_t TotalPromptTokens() {
   return Unsigned("llamacpp:prompt_tokens_total");
@@ -67,6 +67,6 @@ inline double HistogramSum(std::string_view name) {
   return std::stod(Sample(std::string(name) + "_sum"));
 }
 
-}  // namespace gufo::server::testing
+}  // namespace bainova::server::testing
 
-#endif  // GUFO_TESTS_CLI_METRICS_VALUES_HPP_
+#endif  // BAINOVA_TESTS_CLI_METRICS_VALUES_HPP_

@@ -1,5 +1,5 @@
-#ifndef GUFO_CACHE_PREFIX_INDEX_HPP_
-#define GUFO_CACHE_PREFIX_INDEX_HPP_
+#ifndef BAINOVA_CACHE_PREFIX_INDEX_HPP_
+#define BAINOVA_CACHE_PREFIX_INDEX_HPP_
 
 #include <functional>
 #include <memory>
@@ -9,7 +9,7 @@
 #include "src/runtime/cache/checkpoint.hpp"
 #include "src/runtime/cache/disk.hpp"
 
-namespace gufo::cache {
+namespace bainova::cache {
 struct IndexEntryId {
   std::uint64_t value{};
   bool operator==(const IndexEntryId&) const = default;
@@ -173,5 +173,5 @@ private:
   struct Impl;
   std::unique_ptr<Impl> impl_;
 };
-}  // namespace gufo::cache
+}  // namespace bainova::cache
 #endif

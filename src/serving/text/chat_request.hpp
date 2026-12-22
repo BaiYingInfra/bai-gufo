@@ -1,5 +1,5 @@
-#ifndef GUFO_SERVER_CHAT_REQUEST_HPP_
-#define GUFO_SERVER_CHAT_REQUEST_HPP_
+#ifndef BAINOVA_SERVER_CHAT_REQUEST_HPP_
+#define BAINOVA_SERVER_CHAT_REQUEST_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -13,7 +13,7 @@
 #include "src/formats/json/cpp/json.hpp"
 #include "src/serving/api/api_routes.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
 /// The request bodies the Rust decoder (src/protocol/chat_request) reads.
 enum class ChatApi : std::uint8_t { kChat, kResponses, kMessages };
@@ -89,6 +89,6 @@ bool DecodeResponseItem(const json::Value& item,
 HttpResponse ChatRejection(int status, std::string message,
                            std::string_view code);
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 
-#endif  // GUFO_SERVER_CHAT_REQUEST_HPP_
+#endif  // BAINOVA_SERVER_CHAT_REQUEST_HPP_

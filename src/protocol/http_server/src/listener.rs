@@ -60,7 +60,7 @@ impl LivenessCallback {
     }
 }
 
-pub struct GufoHttpServer {
+pub struct BainovaHttpServer {
     runtime: Runtime,
     listener: Mutex<Option<StdTcpListener>>,
     port: u16,
@@ -72,7 +72,7 @@ pub struct GufoHttpServer {
     tracker: Arc<ConnectionTracker>,
 }
 
-impl GufoHttpServer {
+impl BainovaHttpServer {
     pub(crate) fn start(
         host: &str,
         port: i32,
@@ -89,7 +89,7 @@ impl GufoHttpServer {
         let std_listener = bind_tcp_listener(addr, 128).map_err(|err| {
             let mut msg = format!("bind() failed on {host}:{port_u16} ({err})");
             if is_addr_in_use(&err) {
-                msg.push_str(": the port is already in use, another server (gufo?) listens on it");
+                msg.push_str(": the port is already in use, another server (bainova?) listens on it");
             }
             msg
         })?;
@@ -98,7 +98,7 @@ impl GufoHttpServer {
 
         let runtime = Builder::new_multi_thread()
             .worker_threads(2)
-            .thread_name("gufo-http")
+            .thread_name("bainova-http")
             .enable_io()
             .enable_time()
             .build()
@@ -218,7 +218,7 @@ impl GufoHttpServer {
     }
 }
 
-impl Drop for GufoHttpServer {
+impl Drop for BainovaHttpServer {
     fn drop(&mut self) {
         self.stop();
     }

@@ -13,7 +13,7 @@
       ]
     },
     "inkling2-dflash2": {
-      "repo": "gufo-org/Inkling-2-Mini-DFlash2-GGUF",
+      "repo": "bainova-org/Inkling-2-Mini-DFlash2-GGUF",
       "revision": "96e03104870e60b3ac1220ed24150bba9c4eb5a6",
       "patterns": [
         "Inkling-2-Mini-DFlash2-Q4_K_M.gguf"

@@ -1,13 +1,13 @@
 ---
 name: review-pr
-description: Review a Gufo pull request as a maintainer. Triage it into categories (model, serving, kernel-perf, cache, rust-port, ext-api, platform, formats, infra), claim it, rebase it on main, validate its claims on gfx1151, push fixes to the branch, then approve with evidence, label it and enable auto-merge. Use when asked to review, validate or "take" a PR.
+description: Review a Bainova pull request as a maintainer. Triage it into categories (model, serving, kernel-perf, cache, rust-port, ext-api, platform, formats, infra), claim it, rebase it on main, validate its claims on gfx1151, push fixes to the branch, then approve with evidence, label it and enable auto-merge. Use when asked to review, validate or "take" a PR.
 metadata:
-  origin: gufo
+  origin: bainova
 ---
 
 # Review a pull request
 
-This skill encodes how maintainers reviewed the ~900 merged Gufo PRs. Read the repository's
+This skill encodes how maintainers reviewed the ~900 merged Bainova PRs. Read the repository's
 `AGENTS.md` first, unless it is already in context as the project
 instructions. This skill does not repeat its rules on testing, timing,
 ext-api, Windows layout or commits; it applies them.
@@ -18,7 +18,7 @@ Run these in order unless the request says otherwise. "Validate" or "check
 this PR" alone means steps 1-6 and a report, with no approval or merge.
 
 1. **Read and triage.**
-   - Run `gh pr view <n> -R gufo-org/gufo --json
+   - Run `gh pr view <n> -R bainova-org/bainova --json
      title,author,body,labels,files,commits,headRefOid,headRepository,headRepositoryOwner,headRefName,isCrossRepository,maintainerCanModify,mergeable,reviews,comments`.
      `-R` is needed outside a git directory, for example in a jj workspace.
    - Read the linked issue, the earlier review rounds and the **Review guide**
@@ -70,11 +70,11 @@ this PR" alone means steps 1-6 and a report, with no approval or merge.
 
 - **Approve.** Nothing blocking or should-fix remains, and every claim is
   verified or marked unverified with your reason.
-  1. Fix change-record problems (`include/gufo/ext/changes/`) on the branch
+  1. Fix change-record problems (`include/bainova/ext/changes/`) on the branch
      first, because records are immutable after merge.
   2. If the PR's runs are `action_required`, approve the runs created by your
      push (look up their IDs after pushing), with
-     `gh api -X POST repos/gufo-org/gufo/actions/runs/<id>/approve`. Only do
+     `gh api -X POST repos/bainova-org/bainova/actions/runs/<id>/approve`. Only do
      this after reading every change to `.github/`, `tools/ci/`, the test
      harness and build scripts: approving runs the fork's code on Devlab's
      self-hosted runners. Without approved runs, auto-merge waits forever on
@@ -126,7 +126,7 @@ Notes on the jj path:
 - A fetch in the main checkout rebases its working copy when a bookmark under
   it was deleted upstream. That is why the fetch runs in the review workspace.
 
-`gh` infers the repository from a git directory. Pass `-R gufo-org/gufo`
+`gh` infers the repository from a git directory. Pass `-R bainova-org/bainova`
 whenever you run it elsewhere, for example inside a jj workspace that is not
 colocated.
 
@@ -170,10 +170,10 @@ test lines toward the category of the code they test.
 | [model](categories/model.md) | `src/models/`, `src/families/`, `tests/models/`, `docs/models/`, `docs/internal/models/`, `src/runtime/speculative/` | `feat(<model>)`, drafters | 36% |
 | [serving](categories/serving.md) | `src/protocol/`, `src/serving/`, `src/cli/serve`, `src/runtime/constraint/`, `src/runtime/sampling/`, tool and template parsing, `docs/server.md` | `serve`, `server`, `tools`, `json`, `cli` | 35% |
 | [kernel-perf](categories/kernel-perf.md) | `*.hip`, `src/runtime/{hip,quant,sched}/`, kernels and executors inside models, `tools/{bench,prof}/` | `perf(...)` | 23% |
-| [infra](categories/infra.md) | `.github/`, `tools/ci/`, the `tests/functional/` harness, `cmake/`, `flake.*`, `src/cli/bench`, `tools/gufo/`, docs only | `ci`, `build`, `test`, `bench`, `docs` | 18% |
+| [infra](categories/infra.md) | `.github/`, `tools/ci/`, the `tests/functional/` harness, `cmake/`, `flake.*`, `src/cli/bench`, `tools/bainova/`, docs only | `ci`, `build`, `test`, `bench`, `docs` | 18% |
 | [cache](categories/cache.md) | `src/runtime/{cache,mem}/`, `src/serving/text/component_text_cache.*`, cache tests, `docs/internal/cache.md`, checkpoints, continuation adapters | `cache`, `mem` | 18% |
 | [rust-port](categories/rust-port.md) | `*.rs`, `Cargo.*`, `src/platform/ffi/rust_bundle/` | `refactor(...)` into Rust | 8% |
-| [ext-api](categories/ext-api.md) | `include/gufo/ext/`, `src/ext/`, `tests/extensions/`, `extensions.lock` | `ext`, `extensions` | 8% |
+| [ext-api](categories/ext-api.md) | `include/bainova/ext/`, `src/ext/`, `tests/extensions/`, `extensions.lock` | `ext`, `extensions` | 8% |
 | [platform](categories/platform.md) | `src/platform/{os,npu}/`, `*_windows.*`, Windows workflows, `src/core/xdna2/`, ROCm/toolchain inputs | `windows`, `npu`, `hip` | 5% |
 | [formats](categories/formats.md) | `src/formats/` (gguf, safetensors, tokenizer, image and audio decoders, json) | `gguf`, `json`, `png`, `audio` | 4% |
 
@@ -216,15 +216,15 @@ State the categories and the depth in the claim comment, for example
 List the open PRs and intersect their file lists with this one:
 
 ```sh
-gh pr list -R gufo-org/gufo --state open --limit 200 --json number,title,files \
+gh pr list -R bainova-org/bainova --state open --limit 200 --json number,title,files \
   --jq '.[] | select([.files[].path] | any(. == "<path>")) | "\(.number) \(.title)"'
 ```
 
 Then check what file lists miss:
 
 - **Claims on shared identifiers.** Grep the candidates' diffs
-  (`gh pr diff <m>`) for C ABI operation numbers (`GUFO_CHAT_OP_* = N`), new
-  struct fields and `include/gufo/ext/changes/` record names.
+  (`gh pr diff <m>`) for C ABI operation numbers (`BAINOVA_CHAT_OP_* = N`), new
+  struct fields and `include/bainova/ext/changes/` record names.
 - **Semantic overlap.** Look for features in flight that the new path must
   respect, e.g. per-request LoRA adapters against a new shared batch path,
   or a session-retention PR against a new capture switch.
@@ -233,7 +233,7 @@ Say which PR should own each overlap, and which one renumbers or adapts.
 
 ### Scope gate
 
-Before claiming, ask whether Gufo wants the change at all. Stop and ask the
+Before claiming, ask whether Bainova wants the change at all. Stop and ask the
 user when the PR adds something users or extension authors will depend on, and
 no maintainer has endorsed it yet:
 
@@ -300,7 +300,7 @@ Measure only what the diff can affect.
   model loaded.
 
 **No GPU, no model, or not the PR's quant on the host.** Check the hardware
-and what is installed first (`gufo` model directories and the model lock).
+and what is installed first (`bainova` model directories and the model lock).
 Without a gfx1151 GPU, run the CPU tests and gates, and treat every GPU check
 like a missing model below.
 
@@ -364,7 +364,7 @@ The checks:
   For lock or thread changes, configure TSan by hand
   (`-DCMAKE_CXX_FLAGS=-fsanitize=thread`) or say it was not run.
 - **Host safety.** A large model can fill most of the host's memory.
-  - Run only one model-loading process at a time. Check for a running `gufo`
+  - Run only one model-loading process at a time. Check for a running `bainova`
     process and free memory first.
   - Cap the memory and process count of experiments with what the OS offers,
     for example `systemd-run --user --scope -p MemoryMax=…` on Linux.
@@ -378,7 +378,7 @@ The checks:
     explain it away.
   - Skip a job only when the user names it as known-flaky.
 - **Numbers about other code.** Throughput or quality figures for code outside
-  the PR, such as an out-of-tree extension, are not evidence about Gufo. Do
+  the PR, such as an out-of-tree extension, are not evidence about Bainova. Do
   not reproduce them. Say so.
 
 ## Shared checklist
@@ -417,7 +417,7 @@ most often, most frequent first.
   API beside an existing one (#966, #1118).
 - **Tests.** The tests that `nix flake check` selects must stay fast, with no
   fixed sleeps, no spawned `git` in the Nix sandbox, and paths through
-  `gufo::testing::SourcePath`. New targets must be registered in the PR suite
+  `bainova::testing::SourcePath`. New targets must be registered in the PR suite
   list, and help fixtures re-recorded when options change. Expensive
   qualification belongs in the release tier (#773, #1381, #1548, #1741).
 - **Layout and scope.** Model code stays in its own folder. Respect the layer

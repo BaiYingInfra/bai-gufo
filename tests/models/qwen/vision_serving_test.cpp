@@ -21,7 +21,7 @@
 #include "tests/support/temporary_directory.hpp"
 
 namespace {
-using namespace gufo;
+using namespace bainova;
 using Backend = server::InferenceBackend;
 
 void Require(bool condition, std::string_view message) {
@@ -92,8 +92,8 @@ void CheckFlashIncrementalOracle(
                                          prompt->tokens.end());
   std::string error;
   auto incremental = model->CreateSession(
-      gufo::core::SessionMode::kAutoregressive, model->MaxContext(), &error);
-  auto bulk = model->CreateSession(gufo::core::SessionMode::kAutoregressive,
+      bainova::core::SessionMode::kAutoregressive, model->MaxContext(), &error);
+  auto bulk = model->CreateSession(bainova::core::SessionMode::kAutoregressive,
                                    model->MaxContext(), &error);
   Require(incremental && bulk, error);
   incremental->ConfigureVision(prompt);
@@ -580,7 +580,7 @@ int main(int argc, char** argv) {
     if (flash)
       CheckFlashIncrementalOracle(qfn, continuation, continued);
 
-    TemporaryDirectory cache_root("gufo-vision-cache");
+    TemporaryDirectory cache_root("bainova-vision-cache");
     server::TextDiskCacheConfig cache{
         .directory = cache_root.path(),
         .capacity_bytes = std::size_t{2} << 30,

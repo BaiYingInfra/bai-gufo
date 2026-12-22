@@ -2,10 +2,10 @@
 
 #include <hip/hip_runtime.h>
 
-#include <gufo/ext/experimental/device_lora.hpp>
-#include <gufo/ext/experimental/low_rank.hpp>
+#include <bainova/ext/experimental/device_lora.hpp>
+#include <bainova/ext/experimental/low_rank.hpp>
 
-namespace gufo::hip {
+namespace bainova::hip {
 class QwenGpuModel;
 
 // Each layer has one mixer (attention or recurrence) followed by FFN down.
@@ -18,4 +18,4 @@ constexpr std::uint32_t DownSite(std::uint32_t layer) {
 
 ext::TextLoraRegistration RegisterQwenLora(const QwenGpuModel& model,
                                            const std::string& path);
-}  // namespace gufo::hip
+}  // namespace bainova::hip

@@ -12,11 +12,11 @@
 
 namespace {
 
-using gufo::hip::detail::HipblasLtPlanDatabase;
-using gufo::hip::detail::HipblasLtPlanDatabaseKey;
-using gufo::hip::detail::HipblasLtPlanDatabaseLoadStatus;
-using gufo::hip::detail::HipblasLtPlanDataType;
-using gufo::hip::detail::HipblasLtPlanRecord;
+using bainova::hip::detail::HipblasLtPlanDatabase;
+using bainova::hip::detail::HipblasLtPlanDatabaseKey;
+using bainova::hip::detail::HipblasLtPlanDatabaseLoadStatus;
+using bainova::hip::detail::HipblasLtPlanDataType;
+using bainova::hip::detail::HipblasLtPlanRecord;
 
 void Expect(bool condition, const std::string& message) {
   if (!condition) {
@@ -55,37 +55,37 @@ HipblasLtPlanDatabase MakeDatabase() {
 
 int main() {
   const auto temporary_directory =
-      std::filesystem::temp_directory_path() / "gufo-hipblaslt-cache-test";
+      std::filesystem::temp_directory_path() / "bainova-hipblaslt-cache-test";
   std::filesystem::create_directories(temporary_directory);
   const auto database_path = temporary_directory / "plans.bin";
   const auto truncated_path = temporary_directory / "truncated.bin";
 
   const auto expected = MakeDatabase();
   std::string error;
-  Expect(gufo::hip::detail::SaveHipblasLtPlanDatabase(database_path, expected,
+  Expect(bainova::hip::detail::SaveHipblasLtPlanDatabase(database_path, expected,
                                                       &error),
          "save database: " + error);
 
   const auto loaded =
-      gufo::hip::detail::LoadHipblasLtPlanDatabase(database_path, expected.key);
+      bainova::hip::detail::LoadHipblasLtPlanDatabase(database_path, expected.key);
   Expect(loaded.status == HipblasLtPlanDatabaseLoadStatus::kLoaded,
          "load compatible database");
   Expect(loaded.database.key == expected.key, "round-trip database key");
   Expect(loaded.database.records == expected.records,
          "round-trip database records");
 
-  const auto* record = gufo::hip::detail::FindHipblasLtPlanRecord(
+  const auto* record = bainova::hip::detail::FindHipblasLtPlanRecord(
       loaded.database, 128, 17408, 5120, HipblasLtPlanDataType::kBfloat16);
   Expect(record != nullptr && record->algorithm_id == 42,
          "lookup exact GEMM shape");
-  Expect(gufo::hip::detail::FindHipblasLtPlanRecord(
+  Expect(bainova::hip::detail::FindHipblasLtPlanRecord(
              loaded.database, 256, 17408, 5120,
              HipblasLtPlanDataType::kBfloat16) == nullptr,
          "reject unrecorded GEMM shape");
 
   auto incompatible_key = expected.key;
   ++incompatible_key.hip_runtime_version;
-  const auto incompatible = gufo::hip::detail::LoadHipblasLtPlanDatabase(
+  const auto incompatible = bainova::hip::detail::LoadHipblasLtPlanDatabase(
       database_path, incompatible_key);
   Expect(incompatible.status == HipblasLtPlanDatabaseLoadStatus::kIncompatible,
          "detect ROCm runtime change");
@@ -94,14 +94,14 @@ int main() {
     std::ofstream truncated(truncated_path, std::ios::binary);
     truncated.write("STRIXLT", 7);
   }
-  const auto invalid = gufo::hip::detail::LoadHipblasLtPlanDatabase(
+  const auto invalid = bainova::hip::detail::LoadHipblasLtPlanDatabase(
       truncated_path, expected.key);
   Expect(invalid.status == HipblasLtPlanDatabaseLoadStatus::kInvalid,
          "reject truncated database");
 
   auto duplicate = expected;
   duplicate.records.push_back(duplicate.records.front());
-  Expect(!gufo::hip::detail::SaveHipblasLtPlanDatabase(
+  Expect(!bainova::hip::detail::SaveHipblasLtPlanDatabase(
              temporary_directory / "duplicate.bin", duplicate, &error),
          "reject duplicate shape records");
 
@@ -114,13 +114,13 @@ int main() {
       auto update = MakeDatabase();
       update.records[0].batch_size = i;
       std::string failure;
-      if (!gufo::hip::detail::SaveHipblasLtPlanDatabase(concurrent_path, update,
+      if (!bainova::hip::detail::SaveHipblasLtPlanDatabase(concurrent_path, update,
                                                         &failure))
         writers_ok = false;
     });
   for (auto& writer : writers)
     writer.join();
-  const auto combined = gufo::hip::detail::LoadHipblasLtPlanDatabase(
+  const auto combined = bainova::hip::detail::LoadHipblasLtPlanDatabase(
       concurrent_path, expected.key);
   Expect(writers_ok &&
              combined.status == HipblasLtPlanDatabaseLoadStatus::kLoaded &&
@@ -132,27 +132,27 @@ int main() {
            "publication leaves no temporary files");
 
   // The two tuned sources and the rule that resolves them: the configured
-  // (installed) database path wins, and GUFO_HIPBLASLT_PLAN_CACHE applies
+  // (installed) database path wins, and BAINOVA_HIPBLASLT_PLAN_CACHE applies
   // only when no path is configured and the caller consults the environment.
   // An empty resolution means the persistent cache stays disabled.
   const char* const environment_path = "/tuned/from-environment.bin";
   const char* const configured_path = "/tuned/installed.bin";
-  Expect(gufo::platform::SetEnv("GUFO_HIPBLASLT_PLAN_CACHE", environment_path),
+  Expect(bainova::platform::SetEnv("BAINOVA_HIPBLASLT_PLAN_CACHE", environment_path),
          "the test sets the environment variable");
-  Expect(gufo::hip::detail::ResolveHipblasLtPlanDatabasePath(
+  Expect(bainova::hip::detail::ResolveHipblasLtPlanDatabasePath(
              configured_path, false) == configured_path,
          "a configured database path outranks the environment variable");
-  Expect(gufo::hip::detail::ResolveHipblasLtPlanDatabasePath(
+  Expect(bainova::hip::detail::ResolveHipblasLtPlanDatabasePath(
              configured_path, true) == configured_path,
          "ignore_environment does not discard a configured path");
-  Expect(gufo::hip::detail::ResolveHipblasLtPlanDatabasePath("", false) ==
+  Expect(bainova::hip::detail::ResolveHipblasLtPlanDatabasePath("", false) ==
              environment_path,
          "the environment names the database when none is configured");
-  Expect(gufo::hip::detail::ResolveHipblasLtPlanDatabasePath("", true).empty(),
+  Expect(bainova::hip::detail::ResolveHipblasLtPlanDatabasePath("", true).empty(),
          "ignore_environment suppresses the environment variable");
-  Expect(gufo::platform::UnsetEnv("GUFO_HIPBLASLT_PLAN_CACHE"),
+  Expect(bainova::platform::UnsetEnv("BAINOVA_HIPBLASLT_PLAN_CACHE"),
          "the test clears the environment variable");
-  Expect(gufo::hip::detail::ResolveHipblasLtPlanDatabasePath("", false).empty(),
+  Expect(bainova::hip::detail::ResolveHipblasLtPlanDatabasePath("", false).empty(),
          "no configured path and no environment leaves the cache disabled");
 
   std::filesystem::remove_all(temporary_directory);

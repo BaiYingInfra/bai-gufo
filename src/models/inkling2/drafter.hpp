@@ -23,7 +23,7 @@
 // read by host-only code).
 typedef struct ihipStream_t* hipStream_t;
 
-namespace gufo::models::inkling2 {
+namespace bainova::models::inkling2 {
 
 class Drafter {
 public:
@@ -145,4 +145,4 @@ private:
   std::size_t weight_bytes_ = 0;
 };
 
-}  // namespace gufo::models::inkling2
+}  // namespace bainova::models::inkling2

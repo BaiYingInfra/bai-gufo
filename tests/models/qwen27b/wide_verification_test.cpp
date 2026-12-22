@@ -4,7 +4,7 @@
 // and a rollback to any kept prefix must continue exactly as those
 // verifications cut back at the same token. The check needs the production
 // weight formats and shapes (the verification projections dispatch on them),
-// so it loads the 27B GGUF named by GUFO_QWEN27B_MODEL.
+// so it loads the 27B GGUF named by BAINOVA_QWEN27B_MODEL.
 
 #include <algorithm>
 #include <cstdint>
@@ -22,8 +22,8 @@
 
 namespace {
 
-using Token = gufo::tokenization::TokenId;
-using Executor = gufo::hip::QwenGpuExecutor;
+using Token = bainova::tokenization::TokenId;
+using Executor = bainova::hip::QwenGpuExecutor;
 
 constexpr std::size_t kSegment = 8;
 // Taps like DFlash2's, so verification also captures target features.
@@ -110,7 +110,7 @@ std::vector<std::vector<float>> Decode(Executor& executor,
 }
 
 std::size_t CheckChain(Executor& executor,
-                       const gufo::hip::QwenGpuSnapshot& prompt_state,
+                       const bainova::hip::QwenGpuSnapshot& prompt_state,
                        std::uint32_t position, std::size_t width) {
   const auto chain = Tokens(width, 7919 * width + position);
   const std::size_t vocab = executor.GetConfig().vocab_size;
@@ -167,16 +167,16 @@ std::size_t CheckChain(Executor& executor,
 
 int main(int argc, const char* const* argv) {
   try {
-    const char* path = argc > 1 ? argv[1] : std::getenv("GUFO_QWEN27B_MODEL");
+    const char* path = argc > 1 ? argv[1] : std::getenv("BAINOVA_QWEN27B_MODEL");
     if (path == nullptr) {
-      std::cout << "Set GUFO_QWEN27B_MODEL for the wide verification check.\n";
+      std::cout << "Set BAINOVA_QWEN27B_MODEL for the wide verification check.\n";
       return 77;
     }
     std::string error;
-    auto reader = gufo::core::GgufReader::OpenFile(path, &error);
+    auto reader = bainova::core::GgufReader::OpenFile(path, &error);
     Expect(reader != nullptr, error);
-    auto model = gufo::hip::QwenGpuModel::CreateFromGguf(
-        std::shared_ptr<const gufo::core::GgufReader>(std::move(reader)),
+    auto model = bainova::hip::QwenGpuModel::CreateFromGguf(
+        std::shared_ptr<const bainova::core::GgufReader>(std::move(reader)),
         &error);
     Expect(model != nullptr, error);
     auto executor = Executor::Create(model, &error, 4096);

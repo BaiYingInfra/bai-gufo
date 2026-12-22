@@ -1,12 +1,12 @@
-//! `gufo extension` and `gufo model`: installs, updates, removes and lists
+//! `bainova extension` and `bainova model`: installs, updates, removes and lists
 //! extension modules and model weights, with the checks, check order and
 //! messages of the C++ commands they replace
-//! (src/cli/extension/{extension,store,registry}.cpp at gufo-org/gufo#1513,
-//! src/cli/model/{catalog,source,store,model}.cpp at gufo-org/gufo#1516).
+//! (src/cli/extension/{extension,store,registry}.cpp at bainova-org/bainova#1513,
+//! src/cli/model/{catalog,source,store,model}.cpp at bainova-org/bainova#1516).
 //! The registry metadata, SHA-256 and the HTTPS and Hugging Face transfers
 //! run here (`transfer`); console output, the platform facilities, module
 //! loading and the model sources stay C++ and run through the host; see
-//! include/gufo/extension_manager.h. `gufo-cli` runs the commands.
+//! include/bainova/extension_manager.h. `bainova-cli` runs the commands.
 #![deny(unsafe_code)]
 #![deny(clippy::undocumented_unsafe_blocks)]
 
@@ -30,8 +30,8 @@ mod transfer;
 mod version;
 
 pub use abi::{
-    GufoExtensionBytes, GufoExtensionConfig, GufoExtensionHost, GufoExtensionInstalled,
-    GufoExtensionStatus, GufoModelItem, extension_run, gufo_extension_store_read, gufo_model_fetch,
-    gufo_model_hub_endpoint, gufo_model_hub_escape, gufo_model_hub_get, model_resolve_arguments,
+    BainovaExtensionBytes, BainovaExtensionConfig, BainovaExtensionHost, BainovaExtensionInstalled,
+    BainovaExtensionStatus, BainovaModelItem, extension_run, bainova_extension_store_read, bainova_model_fetch,
+    bainova_model_hub_endpoint, bainova_model_hub_escape, bainova_model_hub_get, model_resolve_arguments,
     model_run,
 };

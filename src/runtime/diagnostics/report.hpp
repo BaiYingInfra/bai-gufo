@@ -1,5 +1,5 @@
-#ifndef GUFO_CORE_DIAGNOSTICS_REPORT_HPP_
-#define GUFO_CORE_DIAGNOSTICS_REPORT_HPP_
+#ifndef BAINOVA_CORE_DIAGNOSTICS_REPORT_HPP_
+#define BAINOVA_CORE_DIAGNOSTICS_REPORT_HPP_
 
 #include <cstdint>
 #include <map>
@@ -12,7 +12,7 @@
 #include "src/runtime/diagnostics/fingerprint.hpp"
 #include "src/runtime/diagnostics/system_inventory.hpp"
 
-namespace gufo::diagnostics {
+namespace bainova::diagnostics {
 
 enum class DiagnosticStatus : std::uint8_t {
   kPass,
@@ -85,6 +85,6 @@ private:
   std::optional<MachineFingerprint> fingerprint_;
 };
 
-}  // namespace gufo::diagnostics
+}  // namespace bainova::diagnostics
 
-#endif  // GUFO_CORE_DIAGNOSTICS_REPORT_HPP_
+#endif  // BAINOVA_CORE_DIAGNOSTICS_REPORT_HPP_

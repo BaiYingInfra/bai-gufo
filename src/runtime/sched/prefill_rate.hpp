@@ -1,5 +1,5 @@
-#ifndef GUFO_SCHED_PREFILL_RATE_HPP_
-#define GUFO_SCHED_PREFILL_RATE_HPP_
+#ifndef BAINOVA_SCHED_PREFILL_RATE_HPP_
+#define BAINOVA_SCHED_PREFILL_RATE_HPP_
 
 #include <algorithm>
 #include <array>
@@ -8,7 +8,7 @@
 #include <cstddef>
 #include <optional>
 
-namespace gufo::sched {
+namespace bainova::sched {
 
 // One estimator per scheduler/model pool. Only the scheduler worker uses it.
 // Scheduling needs the cost of prefill work now, not a lifetime average
@@ -114,6 +114,6 @@ private:
   std::size_t context_next_{}, context_count_{};
 };
 
-}  // namespace gufo::sched
+}  // namespace bainova::sched
 
-#endif  // GUFO_SCHED_PREFILL_RATE_HPP_
+#endif  // BAINOVA_SCHED_PREFILL_RATE_HPP_

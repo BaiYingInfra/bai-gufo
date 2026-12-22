@@ -8,7 +8,7 @@
 #include "src/families/qwen/hip_common/recurrent_state.hpp"
 #include "src/families/qwen/kernels/ops/ssm.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 
 // Per-head post-RMSNorm + gate epilogue shared by the token-serial and
 // row-split DeltaNet launchers (ssm_row_split.hip forward-declares it).
@@ -355,5 +355,5 @@ void LaunchBatchedSSMConvRecurrence(
       val_dim);
 }
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 #endif  // defined(ENGINE_ENABLE_HIP)

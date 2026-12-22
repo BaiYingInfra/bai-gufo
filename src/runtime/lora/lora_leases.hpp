@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cstdint>
-#include <gufo/ext/text.hpp>
+#include <bainova/ext/text.hpp>
 #include <list>
 #include <memory>
 #include <mutex>
@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-namespace gufo::hip {
+namespace bainova::hip {
 // A loaded model's identity for its adapter registrations. Each registration
 // keeps it, so a model loaded later at the same address has another one.
 class DeviceLoraModel {
@@ -96,4 +96,4 @@ private:
   std::list<Entry> recent_;
 };
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip

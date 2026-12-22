@@ -1,14 +1,14 @@
-//! `gufo serve rerank` (`RerankServeConfig`).
+//! `bainova serve rerank` (`RerankServeConfig`).
 
 use super::{Command, Outcome, ServedNames, add_served_model_names, parse_modality, texts};
-use crate::abi::GufoCliBytes;
+use crate::abi::BainovaCliBytes;
 use crate::parser::{Kind, Parser};
 use crate::provider::Declared;
 
 #[repr(C)]
-pub struct GufoCliServeRerank {
-    pub model: GufoCliBytes,
-    pub served_model_names: *const GufoCliBytes,
+pub struct BainovaCliServeRerank {
+    pub model: BainovaCliBytes,
+    pub served_model_names: *const BainovaCliBytes,
     pub served_model_name_count: usize,
 }
 
@@ -18,17 +18,17 @@ pub(crate) struct Config {
     pub served_model_names: Vec<Vec<u8>>,
 }
 
-/// The arrays a `GufoCliServeRerank` points into.
+/// The arrays a `BainovaCliServeRerank` points into.
 pub(crate) struct Ffi {
-    _names: Vec<GufoCliBytes>,
+    _names: Vec<BainovaCliBytes>,
 }
 
 impl Config {
     /// The C mirror, valid while `self` and the returned `Ffi` live.
-    pub(crate) fn ffi(&self) -> (GufoCliServeRerank, Ffi) {
+    pub(crate) fn ffi(&self) -> (BainovaCliServeRerank, Ffi) {
         let names = texts(&self.served_model_names);
-        let config = GufoCliServeRerank {
-            model: GufoCliBytes::new(&self.model),
+        let config = BainovaCliServeRerank {
+            model: BainovaCliBytes::new(&self.model),
             served_model_names: names.as_ptr(),
             served_model_name_count: names.len(),
         };
@@ -45,7 +45,7 @@ pub(crate) struct Options {
 impl Command for Options {
     fn new(_: &[u8]) -> Self {
         let mut parser = Parser::new(
-            b"gufo serve rerank",
+            b"bainova serve rerank",
             b"Serve reranking models (/v1/rerank, /v1/reranking, /rerank).",
         );
         let model = parser.add(

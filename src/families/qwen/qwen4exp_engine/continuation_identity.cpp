@@ -5,11 +5,11 @@
 #include <stdexcept>
 #include <string>
 
-#include "gufo/ext/continuation.hpp"
+#include "bainova/ext/continuation.hpp"
 #include "src/families/qwen/qwen4exp_engine/engine.hpp"
 #include "src/families/qwen/text/chat_template.hpp"
 
-namespace gufo::models::qwen4exp {
+namespace bainova::models::qwen4exp {
 
 bool IsSha256Hex(std::string_view value) noexcept {
   return value.size() == 64 && std::ranges::all_of(value, [](char character) {
@@ -46,7 +46,7 @@ std::vector<std::uint8_t> Qwen4expCompatibilityIdentity(
           ? tokenization::QwenChatTemplate::OfficialQwen4TemplateSha256()
           : tokenization::QwenChatTemplate::OfficialTemplateSha256();
   std::ostringstream identity;
-  identity << "schema=gufo-text-continuation-v2\n"
+  identity << "schema=bainova-text-continuation-v2\n"
            << "model_kind=" << tags.model_kind << '\n'
            << "artifact_id=" << artifact_scheme << ':' << artifact_fingerprint
            << '\n'
@@ -80,7 +80,7 @@ std::vector<std::uint8_t> Qwen4expProcessIdentity(
     const void* model, std::uint32_t max_context, bool use_mtp,
     std::uint32_t max_draft_tokens, std::uint32_t decode_concurrency) {
   std::ostringstream identity;
-  identity << "schema=gufo-process-text-continuation-v1\n"
+  identity << "schema=bainova-process-text-continuation-v1\n"
            << "model_instance=" << model << '\n'
            << "context_tokens=" << max_context << '\n'
            << "mtp=" << use_mtp << '\n'
@@ -90,4 +90,4 @@ std::vector<std::uint8_t> Qwen4expProcessIdentity(
   return {canonical.begin(), canonical.end()};
 }
 
-}  // namespace gufo::models::qwen4exp
+}  // namespace bainova::models::qwen4exp

@@ -15,7 +15,7 @@
 #include "src/families/qwen/kernels/ops/attention.hpp"
 #include "src/families/qwen/kernels/ops/gemm.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 
 __global__ void WriteBatchedKVCacheKernel(
     const float* __restrict__ k, const float* __restrict__ v,
@@ -472,5 +472,5 @@ void LaunchBatchedAttentionGemm(
   }
 }
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 #endif  // defined(ENGINE_ENABLE_HIP)

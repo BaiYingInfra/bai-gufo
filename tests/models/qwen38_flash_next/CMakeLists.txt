@@ -1,14 +1,14 @@
 # Pre-migration serialization check needs neither HIP nor model weights:
 # it compiles continuation_identity.cpp itself for its own fixture path and
-# a HIP-free compile, instead of linking gufo_serving.
+# a HIP-free compile, instead of linking bainova_serving.
 add_executable(qwen38_flash_next_continuation_identity_test continuation_identity_test.cpp
   ${PROJECT_SOURCE_DIR}/src/families/qwen/qwen4exp_engine/continuation_identity.cpp
   ${PROJECT_SOURCE_DIR}/src/models/qwen38_flash_next/traits.cpp)
 target_include_directories(qwen38_flash_next_continuation_identity_test PRIVATE ${PROJECT_SOURCE_DIR})
 target_link_libraries(qwen38_flash_next_continuation_identity_test PRIVATE
-  gufo_qwen_qwen4exp_model)
+  bainova_qwen_qwen4exp_model)
 target_compile_definitions(qwen38_flash_next_continuation_identity_test PRIVATE
-  GUFO_IDENTITY_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/continuation_identity")
+  BAINOVA_IDENTITY_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/continuation_identity")
 add_test(NAME qwen38_flash_next_continuation_identity_test COMMAND qwen38_flash_next_continuation_identity_test)
 set_tests_properties(qwen38_flash_next_continuation_identity_test PROPERTIES LABELS "cpu;qwen38_flash_next;cache;correctness")
 
@@ -27,23 +27,23 @@ function(add_qwen38_flash_next_test name library labels)
   add_dependencies(qwen38_flash_next_tests ${target})
 endfunction()
 
-add_qwen38_flash_next_test(probe gufo_qwen38_flash_next "cpu")
-add_qwen38_flash_next_test(config gufo_qwen38_flash_next "cpu")
+add_qwen38_flash_next_test(probe bainova_qwen38_flash_next "cpu")
+add_qwen38_flash_next_test(config bainova_qwen38_flash_next "cpu")
 # The MTP draft policy priced with this model's measured costs.
 add_qwen38_flash_next_test(mtp_sampling
-  "gufo_qwen38_flash_next;gufo_qwen_qwen4exp_engine_host" "cpu")
+  "bainova_qwen38_flash_next;bainova_qwen_qwen4exp_engine_host" "cpu")
 
 if (ENGINE_ENABLE_HIP)
   add_library(qwen38_flash_next_test_hip INTERFACE)
   target_link_libraries(qwen38_flash_next_test_hip INTERFACE
-    gufo_qwen38_flash_next_hip gufo_qwen_qwen4exp_engine hip::host)
+    bainova_qwen38_flash_next_hip bainova_qwen_qwen4exp_engine hip::host)
 
   add_executable(qwen38_flash_next_host_pressure_probe EXCLUDE_FROM_ALL
     host_pressure_probe.cpp)
   target_link_libraries(qwen38_flash_next_host_pressure_probe PRIVATE
-    gufo_serving qwen38_flash_next_test_hip)
+    bainova_serving qwen38_flash_next_test_hip)
   add_executable(qwen38_flash_next_session_test EXCLUDE_FROM_ALL session_test.cpp)
-  target_link_libraries(qwen38_flash_next_session_test PRIVATE gufo_serving
+  target_link_libraries(qwen38_flash_next_session_test PRIVATE bainova_serving
     qwen38_flash_next_test_hip)
   add_executable(qwen38_flash_next_snapshot_test EXCLUDE_FROM_ALL snapshot_test.cpp
     device_headroom_fault.cpp)
@@ -80,7 +80,7 @@ if (ENGINE_ENABLE_HIP)
   add_executable(qwen38_flash_next_layered_prefill_test EXCLUDE_FROM_ALL
     layered_prefill_test.cpp)
   target_link_libraries(qwen38_flash_next_layered_prefill_test PRIVATE
-    gufo_test_support qwen38_flash_next_test_hip)
+    bainova_test_support qwen38_flash_next_test_hip)
   add_test(NAME qwen38_flash_next.layered_prefill
     COMMAND qwen38_flash_next_layered_prefill_test)
   set_tests_properties(qwen38_flash_next.layered_prefill PROPERTIES

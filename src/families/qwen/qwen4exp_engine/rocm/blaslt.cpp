@@ -5,7 +5,7 @@
 
 #include "src/families/qwen/qwen4exp_engine/rocm/kernels.hpp"
 
-namespace gufo::models::qwen4exp::rocm {
+namespace bainova::models::qwen4exp::rocm {
 namespace {
 
 void AssignError(std::string* error, const char* message) {
@@ -229,4 +229,4 @@ bool BlasLt::Run(Plan& p, const void* weights, const void* input, float* out,
   return true;
 }
 
-}  // namespace gufo::models::qwen4exp::rocm
+}  // namespace bainova::models::qwen4exp::rocm

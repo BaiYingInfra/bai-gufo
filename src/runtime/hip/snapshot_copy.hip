@@ -4,7 +4,7 @@
 #include "src/runtime/hip/snapshot_copy.hpp"
 #include "src/runtime/hip/transfer_pool.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 namespace {
 __global__ void CopyAlignedSnapshot(unsigned char* destination,
                                     const unsigned char* source,
@@ -175,4 +175,4 @@ hipError_t CopySnapshotToDevice(void* destination, const void* source,
   return hipSuccess;
 }
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip

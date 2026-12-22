@@ -37,7 +37,7 @@ struct TempDir {
     const auto stamp =
         std::chrono::steady_clock::now().time_since_epoch().count();
     path = std::filesystem::temp_directory_path() /
-           ("gufo-qwen4exp-ws-test-" + std::to_string(stamp));
+           ("bainova-qwen4exp-ws-test-" + std::to_string(stamp));
     std::filesystem::create_directories(path);
   }
   ~TempDir() {
@@ -47,8 +47,8 @@ struct TempDir {
 };
 
 void CheckPrefetchRanges() {
-  using gufo::core::GgmlType;
-  using gufo::models::qwen4exp::rocm::DeviceTensor;
+  using bainova::core::GgmlType;
+  using bainova::models::qwen4exp::rocm::DeviceTensor;
   int original;
   DeviceTensor w;
   Require(w.PrefetchRange(4096).bytes == 0, "empty weight");
@@ -88,7 +88,7 @@ int main() {
   WriteEmptyGguf(trunk);
   WriteEmptyGguf(sidecar);
 
-  auto source = gufo::ext::qwen::qwen4exp::CreateGgufWeightSource("test");
+  auto source = bainova::ext::qwen::qwen4exp::CreateGgufWeightSource("test");
   std::string error;
 
   // Identical model_path and mtp_path reuse the trunk mapping.

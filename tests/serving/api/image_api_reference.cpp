@@ -17,7 +17,7 @@
 #include "src/serving/api/api_routes.hpp"
 #include "src/serving/api/multipart.hpp"
 
-namespace gufo::server::image_api_reference {
+namespace bainova::server::image_api_reference {
 namespace {
 
 json::Value ParseJson(std::string_view text) {
@@ -345,4 +345,4 @@ HttpResponse HandleImageApiRequest(const HttpRequest& request,
   }
 }
 
-}  // namespace gufo::server::image_api_reference
+}  // namespace bainova::server::image_api_reference

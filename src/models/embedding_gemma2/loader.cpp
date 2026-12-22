@@ -4,15 +4,15 @@
 #include <cstdint>
 #include <exception>
 #include <filesystem>
-#include <gufo/ext/platform/mapped_file.hpp>
-#include <gufo/ext/safetensors.hpp>
+#include <bainova/ext/platform/mapped_file.hpp>
+#include <bainova/ext/safetensors.hpp>
 #include <memory>
 #include <span>
 #include <string>
 #include <string_view>
 #include <utility>
 
-namespace gufo::models::embedding_gemma2 {
+namespace bainova::models::embedding_gemma2 {
 namespace {
 
 using MappedFile = platform::RawMappedFile;
@@ -278,4 +278,4 @@ bool LooksLikeEmbeddingGemma2(const std::string& model_dir) {
   return config.has_value() && IsSupportedModelConfig(*config);
 }
 
-}  // namespace gufo::models::embedding_gemma2
+}  // namespace bainova::models::embedding_gemma2

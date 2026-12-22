@@ -1,4 +1,4 @@
-//! The strict WAV reader behind `gufo_audio_decode` for callers that accept
+//! The strict WAV reader behind `bainova_audio_decode` for callers that accept
 //! only interleaved integer PCM or 32-bit float WAV (serve, Qwen3-ASR and
 //! Qwen3-TTS). It has no C interface of its own.
 

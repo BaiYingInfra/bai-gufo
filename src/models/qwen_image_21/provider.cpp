@@ -1,11 +1,11 @@
-#include <gufo/ext/generated/qwen_image_21_constants.hpp>
-#include <gufo/ext/image.hpp>
-#include <gufo/ext/registry.hpp>
+#include <bainova/ext/generated/qwen_image_21_constants.hpp>
+#include <bainova/ext/image.hpp>
+#include <bainova/ext/registry.hpp>
 
 #include "model.hpp"
 #include "probe.hpp"
 
-namespace gufo::models::qwen_image_21 {
+namespace bainova::models::qwen_image_21 {
 
 #if defined(ENGINE_ENABLE_HIP)
 class QwenImage21RunnerImpl : public ext::ImageRunner {
@@ -82,13 +82,13 @@ std::unique_ptr<ext::ImageRunner> CreateQwenImage21Runner(
 }
 #endif
 
-}  // namespace gufo::models::qwen_image_21
+}  // namespace bainova::models::qwen_image_21
 
-void qwen_image_21_provider_register(gufo::ext::Registry& registry) {
+void qwen_image_21_provider_register(bainova::ext::Registry& registry) {
   registry.AddProvider(
-      gufo::ext::generated::extension_qwen_image_21::kProvider_qwen_image_21);
+      bainova::ext::generated::extension_qwen_image_21::kProvider_qwen_image_21);
 #if defined(ENGINE_ENABLE_HIP)
-  using namespace gufo::models::qwen_image_21;
+  using namespace bainova::models::qwen_image_21;
   registry.AddImageProvider({
       .id = "qwen-image-21",
       .probe = &ProbeQwenImage21,

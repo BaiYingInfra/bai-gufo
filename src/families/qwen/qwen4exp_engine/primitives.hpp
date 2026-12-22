@@ -1,5 +1,5 @@
-#ifndef GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_PRIMITIVES_HPP_
-#define GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_PRIMITIVES_HPP_
+#ifndef BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_PRIMITIVES_HPP_
+#define BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_PRIMITIVES_HPP_
 
 // Handles the Flash-Next stages (stages.hpp) and weight sources
 // (weight_source.hpp) exchange with the executor. They name no executor
@@ -8,9 +8,9 @@
 // Experimental: no compatibility promise yet (see the Qwen family RFC).
 
 #include <cstdint>
-#include <gufo/ext/gguf_reader.hpp>
+#include <bainova/ext/gguf_reader.hpp>
 
-namespace gufo::ext::qwen::qwen4exp {
+namespace bainova::ext::qwen::qwen4exp {
 
 /// Which arithmetic a pass takes. Prompt passes (prefill chunks, catch-up)
 /// keep one route at every chunk width; decode covers decoding and
@@ -26,7 +26,7 @@ enum class Phase : std::uint8_t { kDecode, kPrompt };
 class Tensor {
 public:
   constexpr Tensor() noexcept = default;
-  constexpr Tensor(void* data, ::gufo::core::GgmlType type, std::uint32_t cols,
+  constexpr Tensor(void* data, ::bainova::core::GgmlType type, std::uint32_t cols,
                    std::uint32_t rows, std::uint32_t experts = 1,
                    const void* format_state = nullptr) noexcept
       : data_(data),
@@ -37,7 +37,7 @@ public:
         experts_(experts) {}
 
   [[nodiscard]] constexpr void* data() const noexcept { return data_; }
-  [[nodiscard]] constexpr ::gufo::core::GgmlType type() const noexcept {
+  [[nodiscard]] constexpr ::bainova::core::GgmlType type() const noexcept {
     return type_;
   }
   [[nodiscard]] constexpr std::uint32_t cols() const noexcept { return cols_; }
@@ -56,7 +56,7 @@ public:
 private:
   void* data_{nullptr};
   const void* format_state_{nullptr};
-  ::gufo::core::GgmlType type_{::gufo::core::GgmlType::kF32};
+  ::bainova::core::GgmlType type_{::bainova::core::GgmlType::kF32};
   std::uint32_t cols_{0};
   std::uint32_t rows_{0};
   std::uint32_t experts_{1};
@@ -130,6 +130,6 @@ private:
   std::uint32_t index_{0};
 };
 
-}  // namespace gufo::ext::qwen::qwen4exp
+}  // namespace bainova::ext::qwen::qwen4exp
 
-#endif  // GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_PRIMITIVES_HPP_
+#endif  // BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_PRIMITIVES_HPP_

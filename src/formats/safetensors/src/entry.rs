@@ -157,7 +157,7 @@ pub fn check(raw: &Raw, payload: u64) -> Result<Entry, Problem> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use gufo_json::{Limits, Value, parse_value};
+    use bainova_json::{Limits, Value, parse_value};
 
     type Checked = Result<(Dtype, Vec<u64>, u64, u64), Problem>;
 

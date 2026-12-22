@@ -7,7 +7,7 @@
 #include "src/platform/npu/npu.hpp"
 #include "src/platform/npu/xrt_load.hpp"
 
-namespace gufo::npu {
+namespace bainova::npu {
 namespace {
 
 // mlir-aie's NPU kernels: argument 0 is the opcode, 1 the instruction
@@ -45,7 +45,7 @@ void ReadFile(const std::filesystem::path& file, std::byte* dst,
 // Each Impl owns one backend handle. The backend keeps the XRT device open
 // while any program, buffer or run made from it is alive.
 struct Device::Impl {
-  const GufoNpuXrt* xrt{};
+  const BainovaNpuXrt* xrt{};
   void* device{};
   ~Impl() {
     if (device)
@@ -54,7 +54,7 @@ struct Device::Impl {
 };
 
 struct Buffer::Impl {
-  const GufoNpuXrt* xrt{};
+  const BainovaNpuXrt* xrt{};
   void* bo{};
   std::byte* map{};
   std::size_t size{};
@@ -65,7 +65,7 @@ struct Buffer::Impl {
 };
 
 struct Run::Impl {
-  const GufoNpuXrt* xrt{};
+  const BainovaNpuXrt* xrt{};
   void* run{};
   bool waited{};
   ~Impl() {
@@ -75,7 +75,7 @@ struct Run::Impl {
 };
 
 struct Program::Impl {
-  const GufoNpuXrt* xrt{};
+  const BainovaNpuXrt* xrt{};
   void* program{};
   std::string kernel_name;
   ~Impl() {
@@ -90,7 +90,7 @@ Device::Device(Device&&) noexcept = default;
 Device& Device::operator=(Device&&) noexcept = default;
 
 Device Device::Open(unsigned index) {
-  const GufoNpuXrt* xrt = nullptr;
+  const BainovaNpuXrt* xrt = nullptr;
   try {
     xrt = &Xrt();
   } catch (const Error& e) {
@@ -179,7 +179,7 @@ Program Program::Load(Device& device, const std::filesystem::path& xclbin,
                       std::string_view kernel_prefix) {
   if (!device.impl_)
     throw Error("NPU device is not open");
-  const GufoNpuXrt* xrt = device.impl_->xrt;
+  const BainovaNpuXrt* xrt = device.impl_->xrt;
   Program out;
   out.impl_ = std::make_unique<Impl>();
   out.impl_->xrt = xrt;
@@ -286,4 +286,4 @@ Run Program::Start(const Instructions& instructions,
   return out;
 }
 
-}  // namespace gufo::npu
+}  // namespace bainova::npu

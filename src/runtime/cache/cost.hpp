@@ -1,12 +1,12 @@
-#ifndef GUFO_CACHE_COST_HPP_
-#define GUFO_CACHE_COST_HPP_
+#ifndef BAINOVA_CACHE_COST_HPP_
+#define BAINOVA_CACHE_COST_HPP_
 
 #include <cmath>
 #include <stdexcept>
 
 #include "src/runtime/cache/types.hpp"
 
-namespace gufo::cache {
+namespace bainova::cache {
 // Calibration for one model/mode on gfx1151. Coefficients are seconds; depth
 // is normalized to 100,000 tokens. Retention and capture thresholds do not
 // use it. The component cache uses it to decide whether, and bound how long,
@@ -30,5 +30,5 @@ struct CostEstimate {
     return double(bytes) / rate;
   }
 };
-}  // namespace gufo::cache
+}  // namespace bainova::cache
 #endif

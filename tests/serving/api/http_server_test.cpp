@@ -1,4 +1,4 @@
-#include <gufo/http_server.h>
+#include <bainova/http_server.h>
 
 #include <atomic>
 #include <cassert>
@@ -37,10 +37,10 @@
 #include "tests/serving/metrics/metrics_values.hpp"
 
 namespace {
-using gufo::server::Logger;
-using gufo::server::LogLevel;
-using gufo::server::LogLevelFromName;
-using gufo::server::LogLevelName;
+using bainova::server::Logger;
+using bainova::server::LogLevel;
+using bainova::server::LogLevelFromName;
+using bainova::server::LogLevelName;
 
 struct CapturedLogs {
   std::string text;
@@ -122,7 +122,7 @@ void TestRequestLogging() {
   // The higher tier must still hide every byte of the request.
   assert(debug.text.find("private-query") == std::string::npos);
   assert(debug.text.find("private-prompt") == std::string::npos);
-  // Options are echoed by `gufo serve`, not by the HTTP layer itself.
+  // Options are echoed by `bainova serve`, not by the HTTP layer itself.
   assert(debug.text.find("event=options") == std::string::npos);
 }
 
@@ -174,10 +174,10 @@ std::string HeaderField(const std::string& response, std::string_view name) {
 // logs name. Polls and other routes stay out.
 void TestContentTrace() {
   namespace fs = std::filesystem;
-  using gufo::server::Trace;
+  using bainova::server::Trace;
   const auto path = fs::temp_directory_path() /
-                    ("gufo-trace-test-" +
-                     std::to_string(gufo::platform::ProcessId()) + ".jsonl");
+                    ("bainova-trace-test-" +
+                     std::to_string(bainova::platform::ProcessId()) + ".jsonl");
   fs::remove(path);
   assert(!Trace::Open(path.string()).has_value());
   std::string plain_id;
@@ -222,18 +222,18 @@ void TestContentTrace() {
 
   assert((fs::status(path).permissions() & fs::perms::all) ==
          (fs::perms::owner_read | fs::perms::owner_write));
-  std::vector<gufo::json::Value> records;
+  std::vector<bainova::json::Value> records;
   {
     std::ifstream input(path);
     for (std::string line; std::getline(input, line);) {
       assert(line.find("echo-body") == std::string::npos);
-      records.push_back(gufo::json::parse(line));
+      records.push_back(bainova::json::parse(line));
     }
   }
   fs::remove(path);
   assert(records.size() == 6);
   const auto record = [&](std::string_view event,
-                          const std::string& id) -> const gufo::json::Value& {
+                          const std::string& id) -> const bainova::json::Value& {
     for (const auto& candidate : records) {
       if (candidate.member_str("event") == event &&
           candidate.member_str("request") == id) {
@@ -253,7 +253,7 @@ void TestContentTrace() {
   assert(reply.member_size("status") == 200);
   assert(reply.member_str("outcome") == "completed");
   assert(!reply.find("stream")->as_bool());
-  const auto body = gufo::json::parse(reply.member_str("body"));
+  const auto body = bainova::json::parse(reply.member_str("body"));
   assert(body.find("choices")->items()[0].member_str("text") ==
          "<tool_call>leak");
 
@@ -542,7 +542,7 @@ void TestFramingAndMetrics() {
                   std::to_string(body.size()) + "\r\n\r\n" + body);
   ExpectStatus(response, 200);
   const auto parsed =
-      gufo::json::parse(response.substr(response.find("\r\n\r\n") + 4));
+      bainova::json::parse(response.substr(response.find("\r\n\r\n") + 4));
   const auto* timings = parsed.find("timings");
   assert(timings != nullptr);
   assert(timings->member_double("prompt_n") == 2);
@@ -593,7 +593,7 @@ void TestExpectContinue() {
 }
 
 void TestFallbackBackendMetrics() {
-  namespace metrics = gufo::server::testing;
+  namespace metrics = bainova::server::testing;
   RunningServer server;
   struct Endpoint {
     const char* path;
@@ -614,7 +614,7 @@ void TestFallbackBackendMetrics() {
       const auto accepted_before = metrics::TotalDraftAcceptedTokens();
       const auto prompt_seconds_before = metrics::TotalPromptSeconds();
       const auto gen_seconds_before = metrics::TotalGenSeconds();
-      auto body = gufo::json::parse(endpoint.body);
+      auto body = bainova::json::parse(endpoint.body);
       body["model"] = "test";
       body["stream"] = stream;
       ExpectStatus(server.Post(endpoint.path, body.dump()), 200);
@@ -665,7 +665,7 @@ void TestFallbackBackendMetrics() {
     result.prefill_tokens = test.prefill;
     result.completion_tokens = 2;
     result.cancelled = test.cancelled;
-    gufo::server::RecordServerMetrics(result);
+    bainova::server::RecordServerMetrics(result);
     assert(metrics::TotalPromptTokens() ==
            prompt_before + test.expected_prompt);
     assert(metrics::TotalGenTokens() == generated_before + 2);
@@ -679,7 +679,7 @@ void TestLlamaProps() {
   const auto props = [&](const std::string& path) {
     const auto response = server.Send("GET " + path + " HTTP/1.1\r\n\r\n");
     ExpectStatus(response, 200);
-    return gufo::json::parse(response.substr(response.find("\r\n\r\n") + 4));
+    return bainova::json::parse(response.substr(response.find("\r\n\r\n") + 4));
   };
 
   // Nothing is invented for what the backend does not report.
@@ -733,11 +733,11 @@ void TestApplyTemplate() {
   // field is needed, as outside llama-server router mode.
   server.backend->rendered_prompt = "<rendered>";
   server.backend->reasoning.enabled = true;
-  server.backend->reasoning.effort = gufo::ReasoningEffort::kMedium;
+  server.backend->reasoning.effort = bainova::ReasoningEffort::kMedium;
   const auto response = server.Post("/apply-template", chat);
   ExpectStatus(response, 200);
   const auto body =
-      gufo::json::parse(response.substr(response.find("\r\n\r\n") + 4));
+      bainova::json::parse(response.substr(response.find("\r\n\r\n") + 4));
   assert(body.member_str("prompt") == "<rendered>");
   assert(body.find("model") == nullptr);
   const auto rendered = server.backend->rendered_chat;
@@ -745,13 +745,13 @@ void TestApplyTemplate() {
   // A request that sets no reasoning renders at the server's defaults, which
   // is what makes them observable; a request's own effort wins.
   assert(rendered.reasoning.enabled == true &&
-         rendered.reasoning.effort == gufo::ReasoningEffort::kMedium);
+         rendered.reasoning.effort == bainova::ReasoningEffort::kMedium);
   ExpectStatus(server.Post("/apply-template",
                            R"({"reasoning_effort":"low",
                                "messages":[{"role":"user","content":"hi"}]})"),
                200);
   assert(server.backend->rendered_chat.reasoning.effort ==
-         gufo::ReasoningEffort::kLow);
+         bainova::ReasoningEffort::kLow);
 
   ExpectStatus(server.Post("/apply-template", R"({"messages":[]})"), 400);
   // A forwarded streaming Chat body renders like any other.
@@ -790,7 +790,7 @@ void TestLlamaTokenize() {
       server.Post("/tokenize", R"({"content":"<|im_start|>user hi"})");
   ExpectStatus(response, 200);
   const auto body =
-      gufo::json::parse(response.substr(response.find("\r\n\r\n") + 4));
+      bainova::json::parse(response.substr(response.find("\r\n\r\n") + 4));
   const auto* tokens = body.find("tokens");
   assert(tokens != nullptr && tokens->is_array() && tokens->size() == 3);
   assert(tokens->items()[0].as_size() == 151644 &&
@@ -820,7 +820,7 @@ void TestLlamaTokenize() {
   server.backend->token_ids = std::vector<std::uint32_t>{};
   const auto empty = server.Post("/tokenize", R"({"content":""})");
   ExpectStatus(empty, 200);
-  const auto none = gufo::json::parse(empty.substr(empty.find("\r\n\r\n") + 4));
+  const auto none = bainova::json::parse(empty.substr(empty.find("\r\n\r\n") + 4));
   assert(none.find("tokens") != nullptr && none.find("tokens")->is_array() &&
          none.find("tokens")->empty());
   // Tokenizing never generates.
@@ -831,7 +831,7 @@ void TestLlamaTokenize() {
 void TestOpenAiInputTokens() {
   RunningServer server;
   const auto body_of = [](const std::string& wire) {
-    return gufo::json::parse(wire.substr(wire.find("\r\n\r\n") + 4));
+    return bainova::json::parse(wire.substr(wire.find("\r\n\r\n") + 4));
   };
   struct Endpoint {
     const char* path;
@@ -847,10 +847,10 @@ void TestOpenAiInputTokens() {
        R"({"model":"test","instructions":"sys","input":"café 東京"})", "input"},
   };
   server.backend->reasoning.enabled = true;
-  server.backend->reasoning.effort = gufo::ReasoningEffort::kMedium;
+  server.backend->reasoning.effort = bainova::ReasoningEffort::kMedium;
   for (const auto& endpoint : endpoints) {
     const auto path = std::string(endpoint.path) + "/input_tokens";
-    auto body = gufo::json::parse(endpoint.body);
+    auto body = bainova::json::parse(endpoint.body);
     const int calls = server.backend->calls;
     // A registered endpoint reports an unsupported backend, not a fake count.
     const auto unsupported = server.Post(path, body.dump());
@@ -862,8 +862,8 @@ void TestOpenAiInputTokens() {
     server.backend->chat_token_count = server.backend->max_context() + 1;
     const auto slots_before =
         body_of(server.Send("GET /slots HTTP/1.1\r\n\r\n")).dump();
-    for (const auto stream : {gufo::json::Value(), gufo::json::Value(false),
-                              gufo::json::Value(true)}) {
+    for (const auto stream : {bainova::json::Value(), bainova::json::Value(false),
+                              bainova::json::Value(true)}) {
       body["stream"] = stream;
       const auto wire = server.Post(path, body.dump());
       ExpectStatus(wire, 200);
@@ -874,11 +874,11 @@ void TestOpenAiInputTokens() {
       assert(counted.member_size("input_tokens") == 65537);
       const auto& chat = server.backend->counted_chat;
       assert(chat.messages.size() == 2);
-      assert(chat.messages[0].role == gufo::tokenization::ChatRole::kSystem);
+      assert(chat.messages[0].role == bainova::tokenization::ChatRole::kSystem);
       assert(chat.messages[0].content == "sys");
       assert(chat.messages[1].content == "café 東京");
       assert(chat.reasoning.enabled == true);
-      assert(chat.reasoning.effort == gufo::ReasoningEffort::kMedium);
+      assert(chat.reasoning.effort == bainova::ReasoningEffort::kMedium);
       assert(!chat.client_id.empty());
     }
     assert(server.backend->calls == calls);
@@ -892,7 +892,7 @@ void TestOpenAiInputTokens() {
            server.backend->counted_chat.messages.size());
     assert(generated.messages[0].content == "sys");
     assert(generated.messages[1].content == "café 東京");
-    assert(generated.reasoning.effort == gufo::ReasoningEffort::kMedium);
+    assert(generated.reasoning.effort == bainova::ReasoningEffort::kMedium);
     assert(generated.client_id == server.backend->counted_chat.client_id);
 
     for (const auto* invalid : {"{", "[]", "null"})
@@ -903,7 +903,7 @@ void TestOpenAiInputTokens() {
       ExpectStatus(server.Post(path, invalid.dump()), 400);
     }
     auto invalid = body;
-    invalid[endpoint.input] = gufo::json::Value::array();
+    invalid[endpoint.input] = bainova::json::Value::array();
     ExpectStatus(server.Post(path, invalid.dump()), 400);
     invalid = body;
     invalid["model"] = "not-loaded";
@@ -954,7 +954,7 @@ void TestOpenAiInputTokens() {
     assert(chat.messages[2].tool_call_id == "call_1");
     assert(chat.messages[2].content == "found");
     assert(chat.forced_tool_name == "look" && !chat.parallel_tool_calls);
-    assert(chat.reasoning.effort == gufo::ReasoningEffort::kHigh);
+    assert(chat.reasoning.effort == bainova::ReasoningEffort::kHigh);
   }
   for (const auto& [path, body] :
        {std::pair{"/v1/chat/completions/input_tokens",
@@ -978,7 +978,7 @@ void TestOpenAiInputTokens() {
     const auto& image = chat.messages[0].images[0];
     assert(image.offset == 7);
     assert(*image.bytes == std::vector<std::uint8_t>({1, 2, 3}));
-    assert(image.detail == gufo::tokenization::ChatMessage::ImageDetail::kLow);
+    assert(image.detail == bainova::tokenization::ChatMessage::ImageDetail::kLow);
     assert(chat.response_format != nullptr);
     assert(chat.response_format_description == "Return a color.");
   }
@@ -992,7 +992,7 @@ void TestLlamaSlotsAndMetrics() {
     ExpectStatus(response, 200);
     return response.substr(response.find("\r\n\r\n") + 4);
   };
-  const auto expect_slot = [](const gufo::json::Value& slot, std::size_t id,
+  const auto expect_slot = [](const bainova::json::Value& slot, std::size_t id,
                               bool processing) {
     assert(slot.member_size("id", 99) == id);
     assert(slot.member_size("n_ctx") == 65536);
@@ -1018,7 +1018,7 @@ void TestLlamaSlotsAndMetrics() {
   };
 
   // Backends without a session pool report one idle slot.
-  auto slots = gufo::json::parse(get("/slots"));
+  auto slots = bainova::json::parse(get("/slots"));
   assert(slots.is_array() && slots.size() == 1);
   const auto& fallback = slots.items().front();
   expect_slot(fallback, 0, false);
@@ -1043,7 +1043,7 @@ void TestLlamaSlotsAndMetrics() {
       .generated_tokens = 3,
       .remaining_tokens = 5,
   };
-  slots = gufo::json::parse(get("/v1/slots"));
+  slots = bainova::json::parse(get("/v1/slots"));
   assert(slots.size() == 2);
   expect_slot(slots.items()[0], 0, false);
   const auto& busy = slots.items()[1];
@@ -1058,12 +1058,12 @@ void TestLlamaSlotsAndMetrics() {
          token.member_size("n_decoded") == 3);
 
   const auto metrics = get("/metrics");
-  assert(metrics.find("# HELP gufo_device_lost_total ") != std::string::npos);
-  assert(metrics.find("# TYPE gufo_device_lost_total counter\n") !=
+  assert(metrics.find("# HELP bainova_device_lost_total ") != std::string::npos);
+  assert(metrics.find("# TYPE bainova_device_lost_total counter\n") !=
          std::string::npos);
-  assert(metrics.find("gufo_device_lost_total 0\n") != std::string::npos);
-  for (const std::string counter : {"gufo_spec_lookup_tokens_total",
-                                    "gufo_spec_lookup_accepted_tokens_total"}) {
+  assert(metrics.find("bainova_device_lost_total 0\n") != std::string::npos);
+  for (const std::string counter : {"bainova_spec_lookup_tokens_total",
+                                    "bainova_spec_lookup_accepted_tokens_total"}) {
     assert(metrics.find("# TYPE " + counter + " counter\n") !=
            std::string::npos);
   }
@@ -1088,27 +1088,27 @@ void TestLlamaSlotsAndMetrics() {
   // A backend that publishes its prompt-state admission budget exposes it
   // beside the KV ratio; a backend without one emits no budget gauges.
   server.backend->prompt_budget =
-      gufo::server::TextGenerationBackend::PromptAdmissionBudget{
+      bainova::server::TextGenerationBackend::PromptAdmissionBudget{
           .budget_bytes = 4096,
           .used_bytes = 1024,
           .available_bytes = 3072,
       };
   const auto budget_metrics = get("/metrics");
-  assert(budget_metrics.find("gufo_prompt_state_budget_bytes 4096\n") !=
+  assert(budget_metrics.find("bainova_prompt_state_budget_bytes 4096\n") !=
          std::string::npos);
-  assert(budget_metrics.find("gufo_prompt_state_reserved_bytes 1024\n") !=
+  assert(budget_metrics.find("bainova_prompt_state_reserved_bytes 1024\n") !=
          std::string::npos);
-  assert(budget_metrics.find("gufo_prompt_state_available_bytes 3072\n") !=
+  assert(budget_metrics.find("bainova_prompt_state_available_bytes 3072\n") !=
          std::string::npos);
-  assert(budget_metrics.find("# TYPE gufo_prompt_state_budget_bytes gauge\n") !=
+  assert(budget_metrics.find("# TYPE bainova_prompt_state_budget_bytes gauge\n") !=
          std::string::npos);
 }
 
 void TestResponsesToolImages() {
   RunningServer server;
   server.backend->image_support = true;
-  using gufo::json::parse;
-  using gufo::tokenization::ChatRole;
+  using bainova::json::parse;
+  using bainova::tokenization::ChatRole;
   server.backend->SetOutput("red");
   for (const bool custom : {false, true}) {
     for (const bool image_only : {false, true}) {
@@ -1227,7 +1227,7 @@ void TestImageUrlsRefuseLoopback() {
 void TestCompatibilityRequests() {
   RunningServer server;
   server.backend->image_support = true;
-  using gufo::json::parse;
+  using bainova::json::parse;
   const auto response_body = [](const std::string& response) {
     ExpectStatus(response, 200);
     return parse(response.substr(response.find("\r\n\r\n") + 4));
@@ -1251,8 +1251,8 @@ void TestCompatibilityRequests() {
       unset[field] = nullptr;
     response_body(server.Post(endpoint.path, unset.dump()));
     assert(server.backend->LastCall().max_tokens == 0);
-    server.backend->defaults.provider = gufo::sampling::PresetDefaults(
-        gufo::sampling::TextModelPreset::kQwen38);
+    server.backend->defaults.provider = bainova::sampling::PresetDefaults(
+        bainova::sampling::TextModelPreset::kQwen38);
     server.backend->defaults.supplied = {};
     server.backend->reasoning.enabled = false;
     response_body(server.Post(endpoint.path, body.dump()));
@@ -1368,7 +1368,7 @@ void TestCompatibilityRequests() {
     if (streams) {
       // A null stream is unset, as on Chat Completions.
       auto unset = body;
-      unset["stream"] = gufo::json::Value();
+      unset["stream"] = bainova::json::Value();
       const auto buffered = server.Post(endpoint.path, unset.dump());
       assert(buffered.find("text/event-stream") == std::string::npos);
       response_body(buffered);
@@ -1424,7 +1424,7 @@ void TestCompatibilityRequests() {
         std::pair{"data:image/png;base64,A===", "base64"}}) {
     const auto input = parse(
         R"({"input":[{"role":"user","content":[{"type":"input_image","image_url":)" +
-        gufo::json::Value(url).dump() +
+        bainova::json::Value(url).dump() +
         R"(},{"type":"input_text","text":"describe"}]}]})");
     const auto rejected = server.Post("/v1/responses", input.dump());
     ExpectStatus(rejected, 400);
@@ -1466,7 +1466,7 @@ void TestCompatibilityRequests() {
         {"type":"input_text","text":"describe"},
         {"type":"input_image","image_url":"data:image/png;base64,AA==","detail":"low"}]}]})"));
   assert(server.backend->LastCall().chat.messages.back().images[0].detail ==
-         gufo::tokenization::ChatMessage::ImageDetail::kLow);
+         bainova::tokenization::ChatMessage::ImageDetail::kLow);
 
   const auto response = response_body(server.Post(
       "/v1/responses",
@@ -1475,7 +1475,7 @@ void TestCompatibilityRequests() {
   assert(response.member_str("status") == "completed");
   const auto messages = server.backend->LastCall().chat.messages;
   assert(messages.size() == 2);
-  assert(messages[0].role == gufo::tokenization::ChatRole::kSystem &&
+  assert(messages[0].role == bainova::tokenization::ChatRole::kSystem &&
          messages[0].content == "Be concise." && messages[1].content == "hi");
   for (const auto limit : {1, 2}) {
     const auto streaming = server.Post(
@@ -1500,7 +1500,7 @@ void TestCompatibilityRequests() {
   const auto failed_data = failed_stream.find(
       "data: ", failed_stream.find("event: response.failed"));
   assert(failed_data != std::string::npos);
-  const auto failed_event = gufo::json::parse(
+  const auto failed_event = bainova::json::parse(
       std::string_view(failed_stream)
           .substr(failed_data + 6,
                   failed_stream.find("\n\n", failed_data) - failed_data - 6));
@@ -1558,18 +1558,18 @@ void TestCompatibilityRequests() {
   assert(in_place.member_str("status") == "completed");
   const auto in_place_messages = server.backend->LastCall().chat.messages;
   assert(in_place_messages.size() == 5 &&
-         in_place_messages[0].role == gufo::tokenization::ChatRole::kSystem &&
+         in_place_messages[0].role == bainova::tokenization::ChatRole::kSystem &&
          in_place_messages[0].content == "Base rules." &&
          in_place_messages[1].content == "first" &&
          in_place_messages[2].content == "noted" &&
          in_place_messages[3].role ==
-             gufo::tokenization::ChatRole::kDeveloper &&
+             bainova::tokenization::ChatRole::kDeveloper &&
          in_place_messages[3].content == "Compacted state" &&
          in_place_messages[4].content == "second");
 
   // A developer item inside a replayed reasoning/function_call group waits
   // for the group to end instead of splitting the assistant turn.
-  const auto replay_items = gufo::json::parse(R"([
+  const auto replay_items = bainova::json::parse(R"([
       {"role":"user","content":"Check state."},
       {"type":"reasoning","summary":[
         {"type":"summary_text","text":"I will inspect."}]},
@@ -1577,30 +1577,30 @@ void TestCompatibilityRequests() {
        "arguments":"{\"key\":\"state\"}"},
       {"type":"function_call_output","call_id":"call_1","output":"OK"}])");
   const auto developer =
-      gufo::json::parse(R"({"role":"developer","content":"Follow policy."})");
+      bainova::json::parse(R"({"role":"developer","content":"Follow policy."})");
   for (const std::size_t position : {2U, 3U}) {
-    auto input = gufo::json::Value::array();
+    auto input = bainova::json::Value::array();
     for (std::size_t i = 0; i < replay_items.size(); ++i) {
       if (i == position)
         input.push_back(developer);
       input.push_back(replay_items.items()[i]);
     }
-    auto body = gufo::json::Value::object();
+    auto body = bainova::json::Value::object();
     body["input"] = std::move(input);
     const auto replay =
         response_body(server.Post("/v1/responses", body.dump()));
     assert(replay.member_str("status") == "completed");
     const auto grouped = server.backend->LastCall().chat.messages;
     assert(grouped.size() == 4);
-    assert(grouped[0].role == gufo::tokenization::ChatRole::kUser &&
-           grouped[1].role == gufo::tokenization::ChatRole::kAssistant &&
+    assert(grouped[0].role == bainova::tokenization::ChatRole::kUser &&
+           grouped[1].role == bainova::tokenization::ChatRole::kAssistant &&
            grouped[1].content.empty() &&
            grouped[1].thought == "I will inspect." &&
            grouped[1].tool_calls.size() == 1 &&
            grouped[1].tool_calls[0].id == "call_1" &&
-           grouped[2].role == gufo::tokenization::ChatRole::kDeveloper &&
+           grouped[2].role == bainova::tokenization::ChatRole::kDeveloper &&
            grouped[2].content == "Follow policy." &&
-           grouped[3].role == gufo::tokenization::ChatRole::kTool &&
+           grouped[3].role == bainova::tokenization::ChatRole::kTool &&
            grouped[3].tool_call_id == "call_1" && grouped[3].content == "OK");
   }
 
@@ -1635,10 +1635,10 @@ void TestCompatibilityRequests() {
          hosted_call.chat.tools[0].name == "exec_command" &&
          hosted_call.chat.tools[1].name == "close_agent");
   assert(hosted_call.chat.reasoning.enabled == true &&
-         hosted_call.chat.reasoning.effort == gufo::ReasoningEffort::kMedium);
+         hosted_call.chat.reasoning.effort == bainova::ReasoningEffort::kMedium);
   assert(hosted_call.chat.messages.size() == 3 &&
          hosted_call.chat.messages[0].role ==
-             gufo::tokenization::ChatRole::kSystem &&
+             bainova::tokenization::ChatRole::kSystem &&
          hosted_call.chat.messages[0].content == "You are a coding agent." &&
          hosted_call.chat.messages[2].content == "say hi");
 
@@ -1658,7 +1658,7 @@ void TestCompatibilityRequests() {
   assert(tool_replay.member_str("status") == "completed");
   const auto tool_messages = server.backend->LastCall().chat.messages;
   assert(tool_messages.size() == 4);
-  assert(tool_messages[1].role == gufo::tokenization::ChatRole::kAssistant &&
+  assert(tool_messages[1].role == bainova::tokenization::ChatRole::kAssistant &&
          tool_messages[1].tool_calls.size() == 1 &&
          tool_messages[1].tool_calls[0].id == "call_1" &&
          tool_messages[1].tool_calls[0].name == "exec_command");
@@ -1756,7 +1756,7 @@ void TestCompatibilityRequests() {
     assert(rejected.find("thinking_budget_tokens") != std::string::npos);
   }
   for (const auto* path : {"/v1/chat/completions", "/v1/responses"}) {
-    const auto input = gufo::json::parse(
+    const auto input = bainova::json::parse(
         std::string_view(path) == "/v1/responses"
             ? R"({"input":"hi"})"
             : R"({"model":"test","messages":[{"role":"user","content":"hi"}]})");
@@ -1764,7 +1764,7 @@ void TestCompatibilityRequests() {
          {"reasoning_budget_tokens", "thinking_budget_tokens"}) {
       for (const auto* value : {"-1", "0", "16", "2147483647"}) {
         auto body = input;
-        body[field] = gufo::json::parse(value);
+        body[field] = bainova::json::parse(value);
         response_body(server.Post(path, body.dump()));
         const auto expected =
             std::string_view(value) == "-1"
@@ -1775,7 +1775,7 @@ void TestCompatibilityRequests() {
       }
       for (const auto* invalid : {"-2", "1.5", "\"8\"", "2147483648", "1e30"}) {
         auto body = input;
-        body[field] = gufo::json::parse(invalid);
+        body[field] = bainova::json::parse(invalid);
         const auto rejected = server.Post(path, body.dump());
         ExpectStatus(rejected, 400);
         assert(rejected.find(field) != std::string::npos);
@@ -1791,7 +1791,7 @@ void TestCompatibilityRequests() {
     response_body(server.Post(path, body.dump()));
     assert(server.backend->LastCall().chat.reasoning.budget_tokens ==
            std::size_t{50});
-    body["reasoning_budget_tokens"] = gufo::json::Value{};
+    body["reasoning_budget_tokens"] = bainova::json::Value{};
     response_body(server.Post(path, body.dump()));
     assert(server.backend->LastCall().chat.reasoning.budget_tokens ==
            std::size_t{16});
@@ -1860,7 +1860,7 @@ void TestCompatibilityRequests() {
   server.backend->SetOutput("<think>plan</think>answer");
   for (const bool server_thinking : {false, true}) {
     server.backend->reasoning.enabled = server_thinking;
-    server.backend->reasoning.effort = gufo::ReasoningEffort::kLow;
+    server.backend->reasoning.effort = bainova::ReasoningEffort::kLow;
     const auto adaptive = response_body(
         server.Post("/v1/messages", R"({"max_tokens":256,"stream":false,
             "thinking":{"type":"adaptive","display":"omitted"},
@@ -1871,7 +1871,7 @@ void TestCompatibilityRequests() {
              "plan");
     const auto reasoning = server.backend->LastCall().chat.reasoning;
     assert(reasoning.enabled == server_thinking);
-    assert(reasoning.effort == gufo::ReasoningEffort::kXHigh);
+    assert(reasoning.effort == bainova::ReasoningEffort::kXHigh);
   }
   server.backend->reasoning = {};
   const auto updates = response_body(server.Post(
@@ -1884,7 +1884,7 @@ void TestCompatibilityRequests() {
           "thinking":{"type":"disabled"},"output_config":{"effort":"low"}})"));
   assert(server.backend->LastCall().chat.reasoning.enabled == false);
   assert(server.backend->LastCall().chat.reasoning.effort ==
-         gufo::ReasoningEffort::kLow);
+         bainova::ReasoningEffort::kLow);
 
   // Messages tools map onto the Chat tool path: declarations, tool_choice,
   // tool_use output and replayed tool_use/tool_result history.
@@ -1911,7 +1911,7 @@ void TestCompatibilityRequests() {
          declared.tools[0].name == "get_weather" &&
          declared.tools[0].description == "Get weather" &&
          declared.tool_choice ==
-             gufo::server::ChatRequest::ToolChoice::kRequired &&
+             bainova::server::ChatRequest::ToolChoice::kRequired &&
          declared.constrained_tools);
   response_body(server.Post("/v1/messages",
                             R"({"messages":[{"role":"user","content":"hi"}],
@@ -1926,14 +1926,14 @@ void TestCompatibilityRequests() {
           "tools":)" + weather_tool +
                                 "}"));
   assert(server.backend->LastCall().chat.tool_choice ==
-             gufo::server::ChatRequest::ToolChoice::kAuto &&
+             bainova::server::ChatRequest::ToolChoice::kAuto &&
          !server.backend->LastCall().chat.parallel_tool_calls);
   response_body(server.Post("/v1/messages",
                             R"({"messages":[{"role":"user","content":"hi"}],
           "tool_choice":{"type":"none"},"tools":)" +
                                 weather_tool + "}"));
   assert(server.backend->LastCall().chat.tool_choice ==
-             gufo::server::ChatRequest::ToolChoice::kNone &&
+             bainova::server::ChatRequest::ToolChoice::kNone &&
          !server.backend->LastCall().chat.constrained_tools);
 
   server.backend->SetOutput("It is sunny.");
@@ -1955,7 +1955,7 @@ void TestCompatibilityRequests() {
              "It is sunny.");
   const auto history = server.backend->LastCall().chat.messages;
   assert(history.size() == 5);
-  assert(history[1].role == gufo::tokenization::ChatRole::kAssistant &&
+  assert(history[1].role == bainova::tokenization::ChatRole::kAssistant &&
          history[1].thought == "look it up" &&
          history[1].content == "Checking." &&
          history[1].tool_calls.size() == 1 &&
@@ -1964,12 +1964,12 @@ void TestCompatibilityRequests() {
          history[1].tool_calls[0].arguments.size() == 1 &&
          history[1].tool_calls[0].arguments[0].name == "city" &&
          history[1].tool_calls[0].arguments[0].value == "Rome");
-  assert(history[2].role == gufo::tokenization::ChatRole::kTool &&
+  assert(history[2].role == bainova::tokenization::ChatRole::kTool &&
          history[2].tool_call_id == "toolu_1" && history[2].content == "sunny");
-  assert(history[3].role == gufo::tokenization::ChatRole::kTool &&
+  assert(history[3].role == bainova::tokenization::ChatRole::kTool &&
          history[3].tool_call_id == "toolu_2" &&
          history[3].content == "timeout");
-  assert(history[4].role == gufo::tokenization::ChatRole::kUser &&
+  assert(history[4].role == bainova::tokenization::ChatRole::kUser &&
          history[4].content == "thanks");
 
   const auto calls_before = server.backend->calls.load();
@@ -2010,7 +2010,7 @@ void TestCompatibilityRequests() {
         {"type":"text","text":"what is it?"}]}]})"));
   {
     const auto sent = server.backend->LastCall().chat.messages.back();
-    assert(sent.role == gufo::tokenization::ChatRole::kUser &&
+    assert(sent.role == bainova::tokenization::ChatRole::kUser &&
            sent.content == "look: what is it?" && sent.images.size() == 1 &&
            sent.images[0].offset == 6 &&
            *sent.images[0].bytes == std::vector<std::uint8_t>({1, 2, 3}));
@@ -2028,12 +2028,12 @@ void TestCompatibilityRequests() {
   {
     const auto sent = server.backend->LastCall().chat.messages;
     assert(sent.size() == 4 &&
-           sent[2].role == gufo::tokenization::ChatRole::kTool &&
+           sent[2].role == bainova::tokenization::ChatRole::kTool &&
            sent[2].tool_call_id == "toolu_1" &&
            sent[2].content == "swatch.png" && sent[2].images.size() == 1 &&
            sent[2].images[0].offset == 10 &&
            *sent[2].images[0].bytes == std::vector<std::uint8_t>({4, 5, 6}) &&
-           sent[3].role == gufo::tokenization::ChatRole::kUser &&
+           sent[3].role == bainova::tokenization::ChatRole::kUser &&
            sent[3].images.empty() && sent[3].content == "which color?");
   }
   // The streamed path takes the same parsed turn.
@@ -2096,11 +2096,11 @@ void TestCompatibilityRequests() {
 
   // Streamed Messages use Anthropic SSE events over the same filters.
   const auto sse_events = [](const std::string& wire) {
-    std::vector<gufo::json::Value> events;
+    std::vector<bainova::json::Value> events;
     for (auto data = wire.find("data: "); data != std::string::npos;
          data = wire.find("data: ", data + 6)) {
       const auto end = wire.find("\n\n", data);
-      events.push_back(gufo::json::parse(
+      events.push_back(bainova::json::parse(
           std::string_view(wire).substr(data + 6, end - data - 6)));
     }
     return events;
@@ -2185,7 +2185,7 @@ void TestCompatibilityRequests() {
     }
   }
   assert(tool_started && stop_reason == "tool_use" &&
-         gufo::json::parse(partial_json).member_str("city") == "Rome");
+         bainova::json::parse(partial_json).member_str("city") == "Rome");
 
   server.backend->failure = 6;
   const auto failed_messages = server.Post(
@@ -2210,13 +2210,13 @@ void TestModelInputModalities() {
     const auto response = server.Send("GET /v1/models HTTP/1.1\r\n\r\n");
     ExpectStatus(response, 200);
     const auto listing =
-        gufo::json::parse(response.substr(response.find("\r\n\r\n") + 4));
+        bainova::json::parse(response.substr(response.find("\r\n\r\n") + 4));
     assert(listing.member_str("object") == "list");
     const auto& models = listing.find("data")->items();
     assert(models.size() == 1);
     const auto& model = models[0];
     assert(model.member_str("id") == "test");
-    assert(model.member_str("owned_by") == "gufo");
+    assert(model.member_str("owned_by") == "bainova");
     assert(model.member_size("context_length") == 65536);
     const auto* architecture = model.find("architecture");
     assert(architecture != nullptr);
@@ -2229,7 +2229,7 @@ void TestModelInputModalities() {
 
 void TestServedModelNames() {
   RunningServer server;
-  using gufo::json::parse;
+  using bainova::json::parse;
   const auto body_of = [](const std::string& response) {
     return parse(response.substr(response.find("\r\n\r\n") + 4));
   };
@@ -2316,7 +2316,7 @@ void TestServedModelNames() {
 
 void TestRawCompletionStreaming() {
   RunningServer server;
-  using gufo::json::parse;
+  using bainova::json::parse;
   const auto models = server.Send("GET /v1/models HTTP/1.1\r\n\r\n");
   ExpectStatus(models, 200);
   const auto listing = parse(models.substr(models.find("\r\n\r\n") + 4));
@@ -2328,7 +2328,7 @@ void TestRawCompletionStreaming() {
       R"({"prompt":"hello","max_tokens":256,"stream":true,"stream_options":{"include_usage":true},"ignore_eos":true})");
   ExpectStatus(response, 200);
   assert(response.find("text/event-stream") != std::string::npos);
-  std::vector<gufo::json::Value> events;
+  std::vector<bainova::json::Value> events;
   std::size_t offset = 0;
   while ((offset = response.find("data: ", offset)) != std::string::npos) {
     const auto begin = offset + 6;
@@ -2472,7 +2472,7 @@ void TestPromptMemoryRefusalDetails() {
   for (const bool stream : {false, true}) {
     for (const auto* path : {"/v1/completions", "/v1/chat/completions",
                              "/v1/responses", "/v1/messages"}) {
-      auto request = gufo::json::parse(R"({"model":"test"})");
+      auto request = bainova::json::parse(R"({"model":"test"})");
       const std::string_view endpoint(path);
       if (endpoint == "/v1/completions") {
         request["prompt"] = "hello";
@@ -2482,7 +2482,7 @@ void TestPromptMemoryRefusalDetails() {
         request["max_output_tokens"] = 8;
       } else {
         request["messages"] =
-            gufo::json::parse(R"([{"role":"user","content":"hi"}])");
+            bainova::json::parse(R"([{"role":"user","content":"hi"}])");
         request[endpoint == "/v1/messages" ? "max_tokens"
                                            : "max_completion_tokens"] = 8;
       }
@@ -2491,13 +2491,13 @@ void TestPromptMemoryRefusalDetails() {
       ExpectStatus(response, 503);
       assert(response.find("Retry-After: 1") != std::string::npos);
       const auto body =
-          gufo::json::parse(response.substr(response.find("\r\n\r\n") + 4));
+          bainova::json::parse(response.substr(response.find("\r\n\r\n") + 4));
       const auto* error = body.find("error");
       assert(error && error->member_str("code") == "insufficient_memory" &&
              error->member_size("required_bytes") == 4096 &&
              error->member_size("remaining_bytes") == 512);
       const auto* usage = body.find("usage");
-      const auto* details = usage ? usage->find("gufo") : nullptr;
+      const auto* details = usage ? usage->find("bainova") : nullptr;
       assert(details && details->member_size("required_bytes") == 4096 &&
              details->member_size("remaining_bytes") == 512);
     }
@@ -2525,7 +2525,7 @@ void TestDeviceLoss() {
       server.Post("/v1/completions", R"({"prompt":"hello","stream":true})");
   ExpectStatus(stream, 200);
   assert(stream.find("\"code\":\"device_lost\"") != std::string::npos);
-  assert(stream.find(gufo::server::kDeviceLostMessage) != std::string::npos);
+  assert(stream.find(bainova::server::kDeviceLostMessage) != std::string::npos);
   assert(hook_calls == 1);
 
   server.backend->failure = 0;
@@ -2563,7 +2563,7 @@ void TestDeviceLoss() {
     const auto response = first.Post(path, body);
     ExpectStatus(response, 503);
     assert(response.find("\"code\":\"device_lost\"") != std::string::npos);
-    assert(response.find(gufo::server::kDeviceLostMessage) !=
+    assert(response.find(bainova::server::kDeviceLostMessage) !=
            std::string::npos);
     assert(response.find("Retry-After") == std::string::npos);
   }
@@ -2596,7 +2596,7 @@ void TestDeviceLossWhileWriterBlocked() {
                           hook_called.release();
                         }});
   server.server.add("POST", "/blocked", [&](const auto&, auto&) {
-    return gufo::server::HttpResponse{
+    return bainova::server::HttpResponse{
         .headers = {{"Content-Type", "text/event-stream"}},
         .streaming_body = [&](const auto& write) {
           const std::string chunk(8 * 1024 * 1024, 'x');
@@ -2651,7 +2651,7 @@ bool HasIpv6Loopback() {
 }
 
 void TestListenAddresses() {
-  using gufo::server::IsListenAddress;
+  using bainova::server::IsListenAddress;
   for (const char* host : {"127.0.0.1", "0.0.0.0", "::", "::1", "fe80::1%lo"})
     assert(IsListenAddress(host));
   for (const char* host : {"", "localhost", "127.1", "[::1]", "bad.address"})
@@ -2805,7 +2805,7 @@ void ExpectLoading(const std::string& response,
 }
 
 void TestLoadingResponder() {
-  using gufo::server::LoadingResponder;
+  using bainova::server::LoadingResponder;
   // Nothing to hold for an ephemeral port or an address HttpServer rejects.
   assert(!LoadingResponder("127.0.0.1", 0).listening());
   assert(!LoadingResponder("127.0.0.1", 65536).listening());
@@ -2935,7 +2935,7 @@ void TestCompatibilityUtf8() {
     const auto response = server.Post(path, input);
     ExpectStatus(response, 200);
     const auto output =
-        gufo::json::parse(response.substr(response.find("\r\n\r\n") + 4));
+        bainova::json::parse(response.substr(response.find("\r\n\r\n") + 4));
     std::string text;
     if (std::string_view(path) == "/v1/completions")
       text = output.find("choices")->items()[0].member_str("text");
@@ -2954,7 +2954,7 @@ void TestCompatibilityUtf8() {
 }
 
 void TestQueryParameters() {
-  gufo::server::HttpRequest request;
+  bainova::server::HttpRequest request;
   request.query = "notafter=wrong&note=after=wrong&after=right+value%26x";
   assert(request.query_param("after") == "right value&x");
   request.query = "notafter=wrong&note=after=wrong";
@@ -3127,7 +3127,7 @@ void TestHealthAnswersWhileAllLanesAreHeld() {
 // docs/internal/server.md. The bodies are already pinned against the same
 // literal here and in `TestHealthReturnsJson`.
 void TestSaturatedHealthAnswerMatchesIdle() {
-  // The shipped configuration: `gufo serve` turns keep-alive on, so the idle
+  // The shipped configuration: `bainova serve` turns keep-alive on, so the idle
   // answer compared here is the one that says nothing about closing. The short
   // idle timeout keeps this test's read-to-EOF off the five-second default.
   RunningServer server(
@@ -3160,7 +3160,7 @@ void TestSaturatedHealthAnswerMatchesIdle() {
 
 // The transport's `LIVENESS_PATHS` (connection.rs) restates the dispatcher's
 // health alias list, and its `LIVENESS_REPLY_MAX` restates
-// `GUFO_HTTP_LIVENESS_REPLY_MAX`. There is no shared header between a Rust
+// `BAINOVA_HTTP_LIVENESS_REPLY_MAX`. There is no shared header between a Rust
 // const and a C++ route table, so both duplications are pinned by behavior
 // instead: with every lane held, each alias the dispatcher answers must answer
 // 200 off the liveness lane and each path it does not must keep the refusal, so
@@ -3176,7 +3176,7 @@ void TestSaturatedLivenessMatchesTheAliasListAndReplyCap() {
     const auto response = server.Send("GET " + path + " HTTP/1.1\r\n\r\n");
     ExpectStatus(response, 200);
     assert(response.ends_with(R"({"status":"ok"})"));
-    assert(response.size() < GUFO_HTTP_LIVENESS_REPLY_MAX);
+    assert(response.size() < BAINOVA_HTTP_LIVENESS_REPLY_MAX);
   }
   // Readiness is not liveness: it reads service state only the handler can
   // see, so it stays on the refusal even though it is a health-shaped GET.
@@ -3202,7 +3202,7 @@ void TestSaturatedLivenessMatchesTheAliasListAndReplyCap() {
   const auto lost = lost_server.Send("GET /health HTTP/1.1\r\n\r\n");
   ExpectStatus(lost, 503);
   assert(lost.find("\"status\":\"device_lost\"") != std::string::npos);
-  assert(lost.size() < GUFO_HTTP_LIVENESS_REPLY_MAX);
+  assert(lost.size() < BAINOVA_HTTP_LIVENESS_REPLY_MAX);
   for (const net::Socket socket : held) {
     net::CloseSocket(socket);
   }
@@ -3598,7 +3598,7 @@ void TestCompatibilityStopSequences() {
     assert(server.backend->LastCall().stop_sequences ==
            std::vector<std::string>{"END"});
     const auto output =
-        gufo::json::parse(response.substr(response.find("\r\n\r\n") + 4));
+        bainova::json::parse(response.substr(response.find("\r\n\r\n") + 4));
     if (std::string_view(path) == "/v1/messages") {
       assert(output.member_str("stop_reason") == "stop_sequence");
       assert(output.member_str("stop_sequence") == "END");
@@ -3613,31 +3613,31 @@ void TestCompatibilityStopSequences() {
   }
   const auto before = server.backend->calls.load();
   for (const auto* stop : {"null", "\"END\"", "[null]", "[\"\"]", "true"}) {
-    auto body = gufo::json::parse(
+    auto body = bainova::json::parse(
         R"({"messages":[{"role":"user","content":"hello"}],"max_tokens":32})");
-    body["stop_sequences"] = gufo::json::parse(stop);
+    body["stop_sequences"] = bainova::json::parse(stop);
     ExpectStatus(server.Post("/v1/messages", body.dump()), 400);
   }
   ExpectStatus(server.Post("/v1/responses", R"({"input":"hi","stop":"END"})"),
                400);
   assert(server.backend->calls == before);
-  auto body = gufo::json::parse(
+  auto body = bainova::json::parse(
       R"({"messages":[{"role":"user","content":"hello"}],"max_tokens":32,"stop_sequences":[]})");
   for (int i = 0; i < 65; ++i)
     body["stop_sequences"].push_back(std::to_string(i));
   ExpectStatus(server.Post("/v1/messages", body.dump()), 400);
-  body["stop_sequences"] = gufo::json::Value::array();
+  body["stop_sequences"] = bainova::json::Value::array();
   for (int i = 0; i < 5; ++i)
     body["stop_sequences"].push_back(std::string(4096, 'x'));
   ExpectStatus(server.Post("/v1/messages", body.dump()), 400);
   server.backend->forced_stop_sequence.clear();
   for (const int limit : {1, 32}) {
-    body["stop_sequences"] = gufo::json::Value::array();
+    body["stop_sequences"] = bainova::json::Value::array();
     body["max_tokens"] = limit;
     const auto response = server.Post("/v1/messages", body.dump());
     ExpectStatus(response, 200);
     const auto output =
-        gufo::json::parse(response.substr(response.find("\r\n\r\n") + 4));
+        bainova::json::parse(response.substr(response.find("\r\n\r\n") + 4));
     assert(output.member_str("stop_reason") ==
            (limit == 1 ? "max_tokens" : "end_turn"));
     assert(output.find("stop_sequence")->is_null());
@@ -3649,7 +3649,7 @@ void TestCompatibilityThinkingDefaults() {
   for (const bool enabled : {false, true}) {
     server.backend->reasoning = {
         .enabled = enabled,
-        .effort = gufo::ReasoningEffort::kHigh,
+        .effort = bainova::ReasoningEffort::kHigh,
         .preserve_thinking = true,
     };
     for (
@@ -3662,7 +3662,7 @@ void TestCompatibilityThinkingDefaults() {
       ExpectStatus(server.Post(path, body), 200);
       const auto reasoning = server.backend->LastCall().chat.reasoning;
       assert(reasoning.enabled == enabled);
-      assert(reasoning.effort == gufo::ReasoningEffort::kHigh);
+      assert(reasoning.effort == bainova::ReasoningEffort::kHigh);
       assert(reasoning.preserve_thinking == true);
     }
   }
@@ -3670,23 +3670,23 @@ void TestCompatibilityThinkingDefaults() {
 
 void TestResponseSamplingDefaults() {
   RunningServer server;
-  using gufo::sampling::TextModelPreset;
+  using bainova::sampling::TextModelPreset;
   // A provider whose defaults do not depend on thinking, beside Qwen's.
-  gufo::sampling::TextSamplingValues same;
+  bainova::sampling::TextSamplingValues same;
   same.temperature = 1.0F;
   same.top_p = 0.95F;
   for (const bool qwen : {true, false}) {
     server.backend->defaults.provider =
-        qwen ? gufo::sampling::PresetDefaults(TextModelPreset::kQwen38)
-             : gufo::sampling::TextSamplingDefaults{same, same, same};
+        qwen ? bainova::sampling::PresetDefaults(TextModelPreset::kQwen38)
+             : bainova::sampling::TextSamplingDefaults{same, same, same};
     for (const bool server_thinking : {false, true}) {
       server.backend->reasoning.enabled = server_thinking;
       for (const char* effort :
            {"null", "\"none\"", "\"minimal\"", "\"low\"", "\"medium\"",
             "\"high\"", "\"xhigh\"", "\"max\""}) {
-        auto body = gufo::json::parse(
+        auto body = bainova::json::parse(
             R"({"input":"hello","max_output_tokens":1,"temperature":null,"top_p":null,"presence_penalty":null,"reasoning":{},"text":{"format":{"type":"json_object"}}})");
-        body["reasoning"]["effort"] = gufo::json::parse(effort);
+        body["reasoning"]["effort"] = bainova::json::parse(effort);
         const bool thinking = std::string_view(effort) == "null"
                                   ? server_thinking
                                   : std::string_view(effort) != "\"none\"";
@@ -3722,7 +3722,7 @@ void TestResponseSamplingDefaults() {
     }
   }
   // Responses must preserve the same request-owned cache control as Chat.
-  auto body = gufo::json::parse(R"({"input":"hello","max_output_tokens":1})");
+  auto body = bainova::json::parse(R"({"input":"hello","max_output_tokens":1})");
   ExpectStatus(server.Post("/v1/responses", body.dump()), 200);
   assert(server.backend->LastCall().chat.cache_prompt);
   for (const bool stream : {false, true}) {
@@ -3736,16 +3736,16 @@ void TestResponseSamplingDefaults() {
   // As in llama-server, null keeps the default.
   body["cache_prompt"] = false;
   ExpectStatus(server.Post("/v1/responses", body.dump()), 200);
-  body["cache_prompt"] = gufo::json::Value();
+  body["cache_prompt"] = bainova::json::Value();
   ExpectStatus(server.Post("/v1/responses", body.dump()), 200);
   assert(server.backend->LastCall().chat.cache_prompt);
   for (const char* invalid : {"0", "\"false\""}) {
-    body["cache_prompt"] = gufo::json::parse(invalid);
+    body["cache_prompt"] = bainova::json::parse(invalid);
     const int calls = server.backend->calls;
     ExpectStatus(server.Post("/v1/responses", body.dump()), 400);
     assert(server.backend->calls == calls);
   }
-  body["cache_prompt"] = gufo::json::Value();
+  body["cache_prompt"] = bainova::json::Value();
   ExpectStatus(server.Post("/v1/responses", body.dump()), 200);
   assert(server.backend->LastCall().chat.cache_persist);
   for (const bool persist : {false, true}) {
@@ -3756,11 +3756,11 @@ void TestResponseSamplingDefaults() {
   }
   body["cache_persist"] = false;
   ExpectStatus(server.Post("/v1/responses", body.dump()), 200);
-  body["cache_persist"] = gufo::json::Value();
+  body["cache_persist"] = bainova::json::Value();
   ExpectStatus(server.Post("/v1/responses", body.dump()), 200);
   assert(server.backend->LastCall().chat.cache_persist);
   for (const char* invalid : {"0", "\"false\""}) {
-    body["cache_persist"] = gufo::json::parse(invalid);
+    body["cache_persist"] = bainova::json::parse(invalid);
     const int calls = server.backend->calls;
     const auto rejected = server.Post("/v1/responses", body.dump());
     ExpectStatus(rejected, 400);
@@ -3768,7 +3768,7 @@ void TestResponseSamplingDefaults() {
            std::string::npos);
     assert(server.backend->calls == calls);
   }
-  body["cache_persist"] = gufo::json::Value();
+  body["cache_persist"] = bainova::json::Value();
   ExpectStatus(server.Post("/v1/responses", body.dump()), 200);
   assert(server.backend->LastCall().chat.cache_capture);
   for (const bool capture : {false, true}) {
@@ -3779,11 +3779,11 @@ void TestResponseSamplingDefaults() {
   }
   body["cache_capture"] = false;
   ExpectStatus(server.Post("/v1/responses", body.dump()), 200);
-  body["cache_capture"] = gufo::json::Value();
+  body["cache_capture"] = bainova::json::Value();
   ExpectStatus(server.Post("/v1/responses", body.dump()), 200);
   assert(server.backend->LastCall().chat.cache_capture);
   for (const char* invalid : {"0", "\"false\""}) {
-    body["cache_capture"] = gufo::json::parse(invalid);
+    body["cache_capture"] = bainova::json::parse(invalid);
     const int calls = server.backend->calls;
     const auto rejected = server.Post("/v1/responses", body.dump());
     ExpectStatus(rejected, 400);
@@ -3845,7 +3845,7 @@ void TestDeferredStreamHeaders() {
   RunningServer server(
       {.sse_heartbeat_interval = std::chrono::milliseconds(5)});
   server.server.add("POST", "/early-failure", [](const auto&, auto&) {
-    return gufo::server::HttpResponse{
+    return bainova::server::HttpResponse{
         .headers = {{"Content-Type", "text/event-stream"}},
         .streaming_body =
             [](const auto&) {
@@ -3929,7 +3929,7 @@ void TestAdmittedStreamHeaders() {
     lost.backend->failure = 3;
     const auto failed = lost.Post(path, body);
     ExpectStatus(failed, 200);
-    assert(failed.find(gufo::server::kDeviceLostMessage) != std::string::npos);
+    assert(failed.find(bainova::server::kDeviceLostMessage) != std::string::npos);
     assert(failed.find("data: ") != std::string::npos);
     assert(failed.ends_with("0\r\n\r\n"));
   }
@@ -4073,18 +4073,18 @@ void TestCachePersistEcho() {
   };
   // The JSON of each `data:` line except [DONE], in order.
   const auto events = [&](const std::string& response) {
-    std::vector<gufo::json::Value> result;
+    std::vector<bainova::json::Value> result;
     const auto body = payload(response);
     for (std::size_t at = body.find("data: "); at != std::string::npos;
          at = body.find("data: ", at + 6)) {
       const auto end = body.find('\n', at);
       const auto data = body.substr(at + 6, end - at - 6);
       if (data != "[DONE]")
-        result.push_back(gufo::json::parse(data));
+        result.push_back(bainova::json::parse(data));
     }
     return result;
   };
-  const auto echoed = [](const gufo::json::Value& value) {
+  const auto echoed = [](const bainova::json::Value& value) {
     const auto* field = value.find("cache_persist");
     return field != nullptr && field->is_bool()
                ? std::optional<bool>(field->as_bool())
@@ -4102,7 +4102,7 @@ void TestCachePersistEcho() {
     const auto plain =
         server.Post("/v1/chat/completions", "{" + chat + field + "}");
     ExpectStatus(plain, 200);
-    assert(echoed(gufo::json::parse(payload(plain))) == expected);
+    assert(echoed(bainova::json::parse(payload(plain))) == expected);
 
     const auto streamed = events(server.Post(
         "/v1/chat/completions",
@@ -4118,7 +4118,7 @@ void TestCachePersistEcho() {
     const auto response =
         server.Post("/v1/responses", R"({"input":"hello")" + field + "}");
     ExpectStatus(response, 200);
-    assert(echoed(gufo::json::parse(payload(response))) == expected);
+    assert(echoed(bainova::json::parse(payload(response))) == expected);
     const auto lifecycle = events(server.Post(
         "/v1/responses", R"({"input":"hello","stream":true)" + field + "}"));
     assert(!lifecycle.empty() &&
@@ -4130,7 +4130,7 @@ void TestCachePersistEcho() {
       const auto completion =
           server.Post(path, R"({"prompt":"hello")" + field + "}");
       ExpectStatus(completion, 200);
-      assert(echoed(gufo::json::parse(payload(completion))) == expected);
+      assert(echoed(bainova::json::parse(payload(completion))) == expected);
     }
     const auto chunks = events(server.Post(
         "/v1/completions",
@@ -4227,12 +4227,12 @@ void TestRawCompletionPromptProgress() {
 
 // A server with only an embedding service and no text backend answers
 // /v1/embeddings, lists the model, and reports readiness.
-std::shared_ptr<gufo::server::EmbeddingService> MakeEmbeddingService(
+std::shared_ptr<bainova::server::EmbeddingService> MakeEmbeddingService(
     bool ready) {
-  using gufo::server::EmbeddingBatch;
-  using gufo::server::EmbeddingServiceOptions;
-  using gufo::server::EmbeddingStatus;
-  return std::make_shared<gufo::server::EmbeddingService>(
+  using bainova::server::EmbeddingBatch;
+  using bainova::server::EmbeddingServiceOptions;
+  using bainova::server::EmbeddingStatus;
+  return std::make_shared<bainova::server::EmbeddingService>(
       EmbeddingServiceOptions{
           .model_root = "/nonexistent/embeddinggemma",
           .validate_model = !ready,  // Validation fails without a checkpoint.
@@ -4241,8 +4241,8 @@ std::shared_ptr<gufo::server::EmbeddingService> MakeEmbeddingService(
           .prompts = {},
           .default_prompt_name = {},
           .runner =
-              [](const std::vector<gufo::server::EmbeddingInput>& texts,
-                 const gufo::server::EmbeddingRequestOptions&,
+              [](const std::vector<bainova::server::EmbeddingInput>& texts,
+                 const bainova::server::EmbeddingRequestOptions&,
                  EmbeddingBatch* batch, std::string*) {
                 for (const auto& text : texts) {
                   batch->embeddings.push_back({1.0F, 0.0F});
@@ -4270,9 +4270,9 @@ std::string EmbeddingPost(int port, std::string_view body,
 // capability and routes, reports readiness, and answers the media routes
 // before the MiniMax H3 video routes, which stay unconfigured.
 class UpscaleRunner final
-    : public gufo::ext::experimental::FramePostprocessRunner {
+    : public bainova::ext::experimental::FramePostprocessRunner {
 public:
-  gufo::ext::experimental::FramePostprocessCapabilities Capabilities()
+  bainova::ext::experimental::FramePostprocessCapabilities Capabilities()
       const override {
     return {.upscale_factors = {2},
             .interpolate = false,
@@ -4285,12 +4285,12 @@ public:
 
 // Writes a known object so a socket test can check a streamed download.
 class PromptObjectRunner final
-    : public gufo::ext::experimental::ObjectGenerationRunner {
+    : public bainova::ext::experimental::ObjectGenerationRunner {
 public:
-  bool Generate(const gufo::ext::experimental::ObjectGenerationRequest& request,
-                const gufo::ext::CancellationCheck&,
-                const gufo::ext::experimental::MediaProgress&,
-                gufo::ext::experimental::ObjectGenerationResult* result,
+  bool Generate(const bainova::ext::experimental::ObjectGenerationRequest& request,
+                const bainova::ext::CancellationCheck&,
+                const bainova::ext::experimental::MediaProgress&,
+                bainova::ext::experimental::ObjectGenerationResult* result,
                 std::string*) override {
     // Over one streamed chunk, so the download spans several writes.
     const std::string bytes =
@@ -4298,10 +4298,10 @@ public:
     result->data.assign(bytes.begin(), bytes.end());
     return true;
   }
-  gufo::ext::experimental::ObjectGenerationCapabilities Capabilities()
+  bainova::ext::experimental::ObjectGenerationCapabilities Capabilities()
       const override {
-    return {.prompt = gufo::ext::experimental::MediaSupport::kRequired,
-            .image = gufo::ext::experimental::MediaSupport::kUnsupported,
+    return {.prompt = bainova::ext::experimental::MediaSupport::kRequired,
+            .image = bainova::ext::experimental::MediaSupport::kUnsupported,
             .seed = false,
             .steps = false,
             .guidance = false,
@@ -4312,12 +4312,12 @@ public:
 
 void TestMediaService() {
   const auto root =
-      std::filesystem::temp_directory_path() / "gufo-http-server-media-test";
+      std::filesystem::temp_directory_path() / "bainova-http-server-media-test";
   std::filesystem::remove_all(root);
   {
-    auto service = std::make_shared<gufo::server::MediaService>(
+    auto service = std::make_shared<bainova::server::MediaService>(
         std::make_unique<UpscaleRunner>(),
-        gufo::server::MediaServiceOptions{.storage_root = root,
+        bainova::server::MediaServiceOptions{.storage_root = root,
                                           .model_id = "upscaler"});
     HttpServer server("127.0.0.1", 0, nullptr, nullptr, nullptr, nullptr, {},
                       nullptr, nullptr, nullptr, nullptr, service);
@@ -4351,9 +4351,9 @@ void TestMediaService() {
   }
   {
     // A finished job's content streams through the socket whole.
-    auto service = std::make_shared<gufo::server::MediaService>(
+    auto service = std::make_shared<bainova::server::MediaService>(
         std::make_unique<PromptObjectRunner>(),
-        gufo::server::MediaServiceOptions{.storage_root = root,
+        bainova::server::MediaServiceOptions{.storage_root = root,
                                           .model_id = "objects"});
     HttpServer server("127.0.0.1", 0, nullptr, nullptr, nullptr, nullptr, {},
                       nullptr, nullptr, nullptr, nullptr, service);
@@ -4379,20 +4379,20 @@ void TestMediaService() {
 }
 
 void TestDecisionService() {
-  auto service = std::make_shared<gufo::server::DecisionService>();
+  auto service = std::make_shared<bainova::server::DecisionService>();
   service->model_id = "d1-test";
   service->model_aliases = {"d1-alias"};
   service->multimodal = true;
   int calls = 0;
-  service->decide = [&](const gufo::json::Value& request) {
+  service->decide = [&](const bainova::json::Value& request) {
     ++calls;
     if (!request.contains("questions"))
       throw std::invalid_argument("questions required");
-    return gufo::json::parse(
+    return bainova::json::parse(
         R"({"answers":{"refund":{"type":"noul","noul":0.9}},"usage":{"input_tokens":38,"output_tokens":0}})");
   };
   HttpServer server("127.0.0.1", 0, nullptr, nullptr, nullptr, nullptr,
-                    gufo::server::HttpServerOptions{}, nullptr, nullptr,
+                    bainova::server::HttpServerOptions{}, nullptr, nullptr,
                     service);
   std::string error;
   assert(server.start(&error));
@@ -4428,24 +4428,24 @@ void TestDecisionService() {
 // A server with only a rerank service and no text backend answers the three
 // rerank routes, lists the model, and reports readiness. With a text backend
 // but no rerank service, the llama-server stubs keep answering.
-gufo::server::RerankServiceOptions::Runner SizeScoringRunner() {
-  return [](const gufo::server::RerankInput&,
-            std::span<const gufo::server::RerankInput> documents,
-            const gufo::server::RerankRequestOptions&,
-            const std::function<bool()>&, gufo::server::RerankScores* out,
+bainova::server::RerankServiceOptions::Runner SizeScoringRunner() {
+  return [](const bainova::server::RerankInput&,
+            std::span<const bainova::server::RerankInput> documents,
+            const bainova::server::RerankRequestOptions&,
+            const std::function<bool()>&, bainova::server::RerankScores* out,
             std::string*) {
     for (const auto& document : documents) {
       const std::size_t size = document.content.front().value.size();
       out->scores.push_back(static_cast<float>(size));
       out->token_counts.push_back(size + 2);
     }
-    return gufo::server::RerankStatus::kOk;
+    return bainova::server::RerankStatus::kOk;
   };
 }
 
-std::shared_ptr<gufo::server::RerankService> MakeRerankService(bool ready) {
-  return std::make_shared<gufo::server::RerankService>(
-      gufo::server::RerankServiceOptions{
+std::shared_ptr<bainova::server::RerankService> MakeRerankService(bool ready) {
+  return std::make_shared<bainova::server::RerankService>(
+      bainova::server::RerankServiceOptions{
           .model_root = "/nonexistent/reranker",
           .validate_model = !ready,  // Validation fails without a checkpoint.
           .model_id = "rerank-test",
@@ -4463,7 +4463,7 @@ void TestRerankService() {
     auto service = MakeRerankService(true);
     assert(service->ready());
     HttpServer server("127.0.0.1", 0, nullptr, nullptr, nullptr, nullptr,
-                      gufo::server::HttpServerOptions{}, nullptr, nullptr,
+                      bainova::server::HttpServerOptions{}, nullptr, nullptr,
                       nullptr, service);
     std::string error;
     assert(server.start(&error));
@@ -4518,7 +4518,7 @@ void TestRerankService() {
     const auto metrics =
         SendParts("127.0.0.1", port, {"GET /metrics HTTP/1.1\r\n\r\n"});
     ExpectStatus(metrics, 200);
-    assert(metrics.find("gufo_rerank_requests_total{status=\"ok\"}") !=
+    assert(metrics.find("bainova_rerank_requests_total{status=\"ok\"}") !=
            std::string::npos);
     // Routes of other modalities stay absent.
     ExpectStatus(SendParts("127.0.0.1", port,
@@ -4530,7 +4530,7 @@ void TestRerankService() {
   {
     // A text backend beside the service: the service answers, not the stubs.
     HttpServer server("127.0.0.1", 0, std::make_shared<FakeBackend>(), nullptr,
-                      nullptr, nullptr, gufo::server::HttpServerOptions{},
+                      nullptr, nullptr, bainova::server::HttpServerOptions{},
                       nullptr, nullptr, nullptr, MakeRerankService(true));
     std::string error;
     assert(server.start(&error));
@@ -4589,18 +4589,18 @@ void TestRerankService() {
   {
     // A lost device answers 503, runs the shutdown hook once, and fails the
     // health probe from then on.
-    auto service = std::make_shared<gufo::server::RerankService>(
-        gufo::server::RerankServiceOptions{
+    auto service = std::make_shared<bainova::server::RerankService>(
+        bainova::server::RerankServiceOptions{
             .model_root = "/nonexistent/reranker",
             .validate_model = false,
             .model_id = "rerank-test",
             .runner =
-                [](const gufo::server::RerankInput&,
-                   std::span<const gufo::server::RerankInput>,
-                   const gufo::server::RerankRequestOptions&,
-                   const std::function<bool()>&, gufo::server::RerankScores*,
+                [](const bainova::server::RerankInput&,
+                   std::span<const bainova::server::RerankInput>,
+                   const bainova::server::RerankRequestOptions&,
+                   const std::function<bool()>&, bainova::server::RerankScores*,
                    std::string*) {
-                  return gufo::server::RerankStatus::kDeviceLost;
+                  return bainova::server::RerankStatus::kDeviceLost;
                 },
         });
     std::atomic<int> hook_calls{0};
@@ -4631,7 +4631,7 @@ void TestEmbeddingService() {
     auto service = MakeEmbeddingService(true);
     assert(service->ready());
     HttpServer server("127.0.0.1", 0, nullptr, nullptr, nullptr, nullptr,
-                      gufo::server::HttpServerOptions{}, nullptr, service);
+                      bainova::server::HttpServerOptions{}, nullptr, service);
     std::string error;
     assert(server.start(&error));
     std::binary_semaphore finished{0};
@@ -4729,18 +4729,18 @@ void TestEmbeddingService() {
   {
     // A lost device answers 503, runs the shutdown hook once, and fails the
     // health probe from then on.
-    auto service = std::make_shared<gufo::server::EmbeddingService>(
-        gufo::server::EmbeddingServiceOptions{
+    auto service = std::make_shared<bainova::server::EmbeddingService>(
+        bainova::server::EmbeddingServiceOptions{
             .model_root = "/nonexistent/embeddinggemma",
             .validate_model = false,
             .model_id = "embedding-test",
             .prompts = {},
             .default_prompt_name = {},
             .runner =
-                [](const std::vector<gufo::server::EmbeddingInput>&,
-                   const gufo::server::EmbeddingRequestOptions&,
-                   gufo::server::EmbeddingBatch*, std::string*) {
-                  return gufo::server::EmbeddingStatus::kDeviceLost;
+                [](const std::vector<bainova::server::EmbeddingInput>&,
+                   const bainova::server::EmbeddingRequestOptions&,
+                   bainova::server::EmbeddingBatch*, std::string*) {
+                  return bainova::server::EmbeddingStatus::kDeviceLost;
                 },
         });
     std::atomic<int> hook_calls{0};
@@ -4783,7 +4783,7 @@ int main() {
   // The log assertions below match "[LEVEL] [component]" text written to a
   // redirected stderr sink, so the real stderr's TTY state must not add ANSI
   // tint around the level tag.
-  gufo::platform::SetEnv("NO_COLOR", "1");
+  bainova::platform::SetEnv("NO_COLOR", "1");
   TestRequestLogging();
   TestContentTrace();
   TestQuietTiersSuppressLifecycle();

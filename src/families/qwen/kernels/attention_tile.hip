@@ -12,7 +12,7 @@
 #include "src/families/qwen/hip_common/attention_policy.hpp"
 #include "src/families/qwen/kernels/ops/attention.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 
 __global__ void SyncTiledAttentionKvPrefixKernel(
     const float* __restrict__ k_cache, const float* __restrict__ v_cache,
@@ -465,5 +465,5 @@ bool LaunchBatchedAttentionTile(
   return true;
 }
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 #endif  // defined(ENGINE_ENABLE_HIP)

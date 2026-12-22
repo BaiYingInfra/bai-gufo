@@ -18,8 +18,8 @@
 #include "src/families/qwen/qwen4exp_engine/rocm/kernels.hpp"
 #include "src/runtime/sampling/sampling.hpp"
 
-namespace q = gufo::models::qwen4exp;
-namespace sampling = gufo::sampling;
+namespace q = bainova::models::qwen4exp;
+namespace sampling = bainova::sampling;
 namespace {
 
 void Check(hipError_t code) {

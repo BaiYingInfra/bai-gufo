@@ -1,10 +1,10 @@
-#ifndef GUFO_MODELS_QWEN_VISION_ROPE_HPP_
-#define GUFO_MODELS_QWEN_VISION_ROPE_HPP_
+#ifndef BAINOVA_MODELS_QWEN_VISION_ROPE_HPP_
+#define BAINOVA_MODELS_QWEN_VISION_ROPE_HPP_
 #include <cstdint>
 #if defined(__HIPCC__)
 #include <hip/hip_runtime.h>
 #endif
-namespace gufo::models::qwen::vision {
+namespace bainova::models::qwen::vision {
 struct DeviceRope {
   const std::int32_t* positions{
       nullptr};  ///< interleaved [physical token][T,H,W]
@@ -168,5 +168,5 @@ __device__ __forceinline__ void RopeSinCos(float x, float* sine,
 }
 #endif
 
-}  // namespace gufo::models::qwen::vision
+}  // namespace bainova::models::qwen::vision
 #endif

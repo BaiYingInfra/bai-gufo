@@ -25,7 +25,7 @@
 
 #include "src/platform/npu/npu.hpp"
 
-namespace gufo::npu {
+namespace bainova::npu {
 
 class BfpGemm {
 public:
@@ -142,7 +142,7 @@ public:
     Run(std::span<const Call>(&call, 1));
   }
 
-  /// With GUFO_NPU_PROFILE set: the NPU's busy time (union of in-flight
+  /// With BAINOVA_NPU_PROFILE set: the NPU's busy time (union of in-flight
   /// dispatches) since the last call, in ms; 0 otherwise.
   double TakeBusyMs();
 
@@ -156,4 +156,4 @@ private:
   std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace gufo::npu
+}  // namespace bainova::npu

@@ -1,6 +1,6 @@
 // The only code that calls XRT (see xrt_backend.hpp). Nothing here names a
-// Gufo symbol: on Linux this is a module beside an executable that exports
-// Gufo's symbols to extensions, and its own code must not bind to them.
+// Bainova symbol: on Linux this is a module beside an executable that exports
+// Bainova's symbols to extensions, and its own code must not bind to them.
 
 #include "src/platform/npu/xrt_backend.hpp"
 
@@ -16,9 +16,9 @@
 #include <string>
 
 #if defined(_WIN32)
-#define GUFO_NPU_XRT_EXPORT
+#define BAINOVA_NPU_XRT_EXPORT
 #else
-#define GUFO_NPU_XRT_EXPORT __attribute__((visibility("default")))
+#define BAINOVA_NPU_XRT_EXPORT __attribute__((visibility("default")))
 #endif
 
 namespace {
@@ -197,8 +197,8 @@ void RunClose(void* run, int waited) {
   }
 }
 
-constexpr GufoNpuXrt kApi{
-    GUFO_NPU_XRT_VERSION,
+constexpr BainovaNpuXrt kApi{
+    BAINOVA_NPU_XRT_VERSION,
     DeviceCount,
     DeviceOpen,
     DeviceName,
@@ -217,6 +217,6 @@ constexpr GufoNpuXrt kApi{
 
 }  // namespace
 
-extern "C" GUFO_NPU_XRT_EXPORT const GufoNpuXrt* gufo_npu_xrt(void) {
+extern "C" BAINOVA_NPU_XRT_EXPORT const BainovaNpuXrt* bainova_npu_xrt(void) {
   return &kApi;
 }

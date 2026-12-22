@@ -15,7 +15,7 @@
 #include <thread>
 #include <vector>
 
-namespace gufo::platform {
+namespace bainova::platform {
 
 void* CommitZeroedPages(std::size_t bytes) noexcept {
   // Reserving and committing together hands out zero-filled ordinary pages;
@@ -125,4 +125,4 @@ void CloseDeviceFile(std::intptr_t) noexcept {}
 
 void UnmapDeviceFileAt(void*, std::size_t) noexcept {}
 
-}  // namespace gufo::platform
+}  // namespace bainova::platform

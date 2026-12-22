@@ -1,4 +1,4 @@
-// On-device check of the NPU runtime: Q8_0 products through gufo::npu::Q8Gemm
+// On-device check of the NPU runtime: Q8_0 products through bainova::npu::Q8Gemm
 // (the q8gemm design compiled at build time) against a double reference, one
 // call and one batch of shapes. Exits 77 (skipped) without a usable NPU.
 #include <cmath>
@@ -53,7 +53,7 @@ double Check(const Matrix& m, const std::vector<float>& x, int rows,
 int Run(int argc, char** argv) {
   if (argc < 2)
     return 2;
-  namespace npu = gufo::npu;
+  namespace npu = bainova::npu;
   if (npu::ProbeDevices().empty()) {
     std::puts("SKIP: no XDNA NPU");
     return 77;

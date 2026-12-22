@@ -1,5 +1,5 @@
 // Qwen3-Reranker engine: weights, device buffers and the packed forward pass.
-// No Gufo dependency: it takes token ids and returns fp32 margins.
+// No Bainova dependency: it takes token ids and returns fp32 margins.
 #pragma once
 
 #include <cstdint>
@@ -11,7 +11,7 @@
 
 #include "src/models/qwen3_reranker/config.hpp"
 
-namespace gufo::models::qwen3_reranker {
+namespace bainova::models::qwen3_reranker {
 
 // The runner uses the defaults. The tests and the bench change them to check
 // that every setting returns the same bits, and to time the stages.
@@ -91,4 +91,4 @@ private:
   std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace gufo::models::qwen3_reranker
+}  // namespace bainova::models::qwen3_reranker

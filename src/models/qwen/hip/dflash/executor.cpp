@@ -4,8 +4,8 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <gufo/ext/experimental/hip_utils.hpp>
-#include <gufo/ext/experimental/snapshot_transfer.hpp>
+#include <bainova/ext/experimental/hip_utils.hpp>
+#include <bainova/ext/experimental/snapshot_transfer.hpp>
 #include <limits>
 #include <stdexcept>
 #include <string>
@@ -21,7 +21,7 @@
 #include "src/models/qwen/hip/dflash.hpp"
 #include "src/models/qwen/hip/mtp/detail/allocation.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 namespace {
 
 constexpr std::array<std::uint8_t, 8> kDFlashGpuPersistentMagic = {
@@ -1324,5 +1324,5 @@ std::vector<tokenization::TokenId> QwenDFlashGpuExecutor::ForwardBlock(
   return tokens;
 }
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 #endif  // defined(ENGINE_ENABLE_HIP)

@@ -3,12 +3,12 @@
 #include <charconv>
 #include <filesystem>
 #include <fstream>
-#include <gufo/ext/json.hpp>
+#include <bainova/ext/json.hpp>
 #include <sstream>
 #include <string>
 #include <string_view>
 
-namespace gufo::models::embedding_gemma2 {
+namespace bainova::models::embedding_gemma2 {
 namespace {
 
 void ParseU32(const json::Value& object, std::string_view name,
@@ -251,4 +251,4 @@ bool IsSupportedModelConfig(const ModelConfig& config) {
   return true;
 }
 
-}  // namespace gufo::models::embedding_gemma2
+}  // namespace bainova::models::embedding_gemma2

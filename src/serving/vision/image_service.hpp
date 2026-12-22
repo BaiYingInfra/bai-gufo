@@ -1,11 +1,11 @@
-#ifndef GUFO_SERVER_IMAGE_SERVICE_HPP_
-#define GUFO_SERVER_IMAGE_SERVICE_HPP_
+#ifndef BAINOVA_SERVER_IMAGE_SERVICE_HPP_
+#define BAINOVA_SERVER_IMAGE_SERVICE_HPP_
 
 // Image serving shared by the HTTP API layers (OpenAI `image_api`, A1111
 // `sdapi`): provider selection, adapters, request bounds, PNG coding and the
 // generation loop. The API layers own their payloads and never share them.
 
-#include <gufo/image_request.h>
+#include <bainova/image_request.h>
 
 #include <algorithm>
 #include <atomic>
@@ -24,11 +24,11 @@
 
 #include "src/ext/image.hpp"
 
-namespace gufo::ext {
+namespace bainova::ext {
 class Registry;
 }
 
-namespace gufo::server {
+namespace bainova::server {
 
 struct HttpRequest;
 
@@ -180,7 +180,7 @@ struct ImageRequestRejection {
 /// Decodes the body of `request` for `api`, loading its images. Throws what
 /// image decoding throws, std::bad_alloc, or std::runtime_error.
 std::variant<DecodedImageRequest, ImageRequestRejection> DecodeImageRequest(
-    GufoImageApi api, const HttpRequest& request, const ImageService& service);
+    BainovaImageApi api, const HttpRequest& request, const ImageService& service);
 
 /// Runs `count` generations of `request`, the seed advancing by one per
 /// image, and logs each one under `request_id` with `mode`. The request must
@@ -190,5 +190,5 @@ std::vector<GeneratedImage> GenerateImages(
     std::string_view request_id, std::string_view mode,
     const ext::CancellationCheck& cancelled);
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 #endif

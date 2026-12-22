@@ -1,5 +1,5 @@
-#ifndef GUFO_MODELS_QWEN_GEMM_ROUTE_HPP_
-#define GUFO_MODELS_QWEN_GEMM_ROUTE_HPP_
+#ifndef BAINOVA_MODELS_QWEN_GEMM_ROUTE_HPP_
+#define BAINOVA_MODELS_QWEN_GEMM_ROUTE_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -9,7 +9,7 @@
 #include "src/formats/gguf/cpp/gguf_reader.hpp"
 #include "src/runtime/quant/ggml_dequant.hpp"
 
-namespace gufo::models::qwen {
+namespace bainova::models::qwen {
 
 enum class QwenGemmMode : std::uint8_t {
   kCpu,
@@ -83,7 +83,7 @@ struct QwenGemmFormatCapabilities {
     case core::GgmlType::kQ6_K:
     case core::GgmlType::kQ8_K:
       return {.quantized = true,
-              .block_elements = ::gufo::core::QuantizedBlockElements(type),
+              .block_elements = ::bainova::core::QuantizedBlockElements(type),
               .cpu_direct = true,
               .hip_decode_direct = true,
               .hip_prefill_direct = true};
@@ -243,6 +243,6 @@ struct QwenGemmResolution {
                                       : QwenGemmRoute::kHipBf16Baseline256};
 }
 
-}  // namespace gufo::models::qwen
+}  // namespace bainova::models::qwen
 
-#endif  // GUFO_MODELS_QWEN_GEMM_ROUTE_HPP_
+#endif  // BAINOVA_MODELS_QWEN_GEMM_ROUTE_HPP_

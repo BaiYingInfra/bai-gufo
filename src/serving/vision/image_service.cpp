@@ -14,7 +14,7 @@
 #include <system_error>
 #include <variant>
 
-#include "gufo/ext/registry.hpp"
+#include "bainova/ext/registry.hpp"
 #include "src/ext/image.hpp"
 #include "src/formats/base64/cpp/base64.hpp"
 #include "src/formats/image/image.hpp"
@@ -22,7 +22,7 @@
 #include "src/runtime/logging/logging.hpp"
 #include "src/serving/api/api_routes.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 namespace {
 
 template<typename T>
@@ -357,7 +357,7 @@ namespace {
 struct ImageDecoder {
   const ImageService& service;
   ext::ImageRequest request{};
-  std::vector<GufoImageLora> loras{};
+  std::vector<BainovaImageLora> loras{};
   std::optional<ImageRequestRejection> rejection{};
   core::ffi::CallbackFailure failure{};
 };
@@ -367,7 +367,7 @@ std::string_view View(const std::uint8_t* data, std::size_t len) {
                   : std::string_view(reinterpret_cast<const char*>(data), len);
 }
 
-GufoImageText Borrow(std::string_view text) {
+BainovaImageText Borrow(std::string_view text) {
   return {reinterpret_cast<const std::uint8_t*>(text.data()), text.size()};
 }
 
@@ -375,7 +375,7 @@ GufoImageText Borrow(std::string_view text) {
 /// Nullopt for inline text that is not base64.
 std::optional<ext::ImageBuffer> LoadImage(std::int32_t source,
                                           std::span<const std::uint8_t> bytes) {
-  if (source == GUFO_IMAGE_UPLOAD)
+  if (source == BAINOVA_IMAGE_UPLOAD)
     return DecodeImage(bytes);
   const auto text = View(bytes.data(), bytes.size());
   if (text.starts_with("data:"))
@@ -387,7 +387,7 @@ std::optional<ext::ImageBuffer> LoadImage(std::int32_t source,
   return DecodeImage(decoded);
 }
 
-constexpr GufoImageHost kImageHost{
+constexpr BainovaImageHost kImageHost{
     .serves_model = [](void* context, const std::uint8_t* name,
                        std::size_t len) noexcept -> int {
       return core::ffi::Call<ImageDecoder>(
@@ -406,7 +406,7 @@ constexpr GufoImageHost kImageHost{
               return 1;
             *width = image->width;
             *height = image->height;
-            if (source == GUFO_IMAGE_UPLOAD)
+            if (source == BAINOVA_IMAGE_UPLOAD)
               decoder.request.images.push_back(std::move(*image));
             else
               decoder.request.init_image = std::move(image);
@@ -414,10 +414,10 @@ constexpr GufoImageHost kImageHost{
           });
     },
     .accept = [](void* context,
-                 const GufoImageAccepted* accepted) noexcept -> int {
+                 const BainovaImageAccepted* accepted) noexcept -> int {
       return core::ffi::Call<ImageDecoder>(
           context, -1, [&](ImageDecoder& decoder) {
-            const auto text = [](GufoImageText value) {
+            const auto text = [](BainovaImageText value) {
               return std::string(View(value.data, value.len));
             };
             decoder.request.prompt = text(accepted->prompt);
@@ -443,21 +443,21 @@ constexpr GufoImageHost kImageHost{
 }  // namespace
 
 std::variant<DecodedImageRequest, ImageRequestRejection> DecodeImageRequest(
-    GufoImageApi api, const HttpRequest& request, const ImageService& service) {
+    BainovaImageApi api, const HttpRequest& request, const ImageService& service) {
   // sdapi selects adapters by listing path, OpenAI by name.
   const auto& files = service.loras().files;
   const bool sdapi =
-      api == GUFO_IMAGE_API_TXT2IMG || api == GUFO_IMAGE_API_IMG2IMG;
+      api == BAINOVA_IMAGE_API_TXT2IMG || api == BAINOVA_IMAGE_API_IMG2IMG;
   const auto listings =
       sdapi ? service.LoraListings() : std::vector<ImageLoraListing>{};
-  std::vector<GufoImageText> names, paths;
+  std::vector<BainovaImageText> names, paths;
   names.reserve(files.size());
   for (const auto& [name, path] : files)
     names.push_back(Borrow(name));
   for (const auto& listing : listings)
     paths.push_back(Borrow(listing.path));
   const std::string content_type = request.header("content-type");
-  const GufoImageRequest input{
+  const BainovaImageRequest input{
       .api = static_cast<std::int32_t>(api),
       .content_type = Borrow(content_type),
       .body = Borrow(request.body),
@@ -465,26 +465,26 @@ std::variant<DecodedImageRequest, ImageRequestRejection> DecodeImageRequest(
           .names = names.data(), .paths = paths.data(), .count = names.size()}};
   // The request defaults go in; the decoded values come out.
   ImageDecoder decoder{.service = service};
-  GufoImageOptions options{};
+  BainovaImageOptions options{};
   options.width = decoder.request.width;
   options.height = decoder.request.height;
   options.strength = decoder.request.strength;
   const auto status =
-      gufo_image_decode(&input, &options, &kImageHost, &decoder);
+      bainova_image_decode(&input, &options, &kImageHost, &decoder);
   decoder.failure.Rethrow();
   switch (status) {
-    case GUFO_IMAGE_ACCEPTED:
+    case BAINOVA_IMAGE_ACCEPTED:
       break;
-    case GUFO_IMAGE_REJECTED:
+    case BAINOVA_IMAGE_REJECTED:
       if (decoder.rejection)
         return std::move(*decoder.rejection);
       throw std::logic_error("image decoder rejected without a reason");
-    case GUFO_IMAGE_NO_MEMORY:
+    case BAINOVA_IMAGE_NO_MEMORY:
       throw std::bad_alloc();
-    case GUFO_IMAGE_MULTIPART_INTERNAL:
+    case BAINOVA_IMAGE_MULTIPART_INTERNAL:
       throw std::runtime_error("Rust multipart parser failed internally");
-    case GUFO_IMAGE_STOPPED:
-    case GUFO_IMAGE_INTERNAL:
+    case BAINOVA_IMAGE_STOPPED:
+    case BAINOVA_IMAGE_INTERNAL:
       throw std::logic_error("image request decoder failed");
   }
   auto& generation = decoder.request;
@@ -528,4 +528,4 @@ std::variant<DecodedImageRequest, ImageRequestRejection> DecodeImageRequest(
                              .count = options.count};
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server

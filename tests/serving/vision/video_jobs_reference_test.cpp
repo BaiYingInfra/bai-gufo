@@ -15,7 +15,7 @@
 #include <filesystem>
 #include <fstream>
 #include <functional>
-#include <gufo/ext/registry.hpp>
+#include <bainova/ext/registry.hpp>
 #include <iomanip>
 #include <iostream>
 #include <iterator>
@@ -36,13 +36,13 @@
 namespace {
 
 namespace fs = std::filesystem;
-namespace current = gufo::server;
-namespace reference = gufo::server::video_jobs_reference;
-using gufo::ext::CancellationCheck;
-using gufo::ext::VideoParameters;
-using gufo::ext::VideoProgress;
-using gufo::ext::VideoRequest;
-using gufo::ext::VideoTelemetry;
+namespace current = bainova::server;
+namespace reference = bainova::server::video_jobs_reference;
+using bainova::ext::CancellationCheck;
+using bainova::ext::VideoParameters;
+using bainova::ext::VideoProgress;
+using bainova::ext::VideoRequest;
+using bainova::ext::VideoTelemetry;
 
 // A storage root made read-only, restored before a failure exits.
 fs::path read_only_root;
@@ -75,7 +75,7 @@ struct Reference {
 };
 
 VideoParameters Preset(std::string_view name) {
-  const auto* provider = gufo::ext::FindVideoProvider("minimax-h3");
+  const auto* provider = bainova::ext::FindVideoProvider("minimax-h3");
   if (provider == nullptr || !provider->resolve_preset) {
     Fail("no MiniMax H3 provider");
   }
@@ -576,7 +576,7 @@ void Expiry(Run<Api>& run) {
 }
 
 std::string CompletedJson(std::string_view id,
-                          std::string_view schema = "gufo.video-job.v2",
+                          std::string_view schema = "bainova.video-job.v2",
                           std::string_view extra = "") {
   std::string json = "{\"schema\":\"" + std::string(schema) + "\",\"id\":\"" +
                      std::string(id) +
@@ -636,16 +636,16 @@ void Recovery(Run<Api>& run) {
     const std::string id = Id(number + 1);
     job(Replace(CompletedJson(id), from, to), output);
   };
-  job(CompletedJson(Id(1), "gufo.video-job.v1"));
+  job(CompletedJson(Id(1), "bainova.video-job.v1"));
   job(CompletedJson(
-      Id(2), "gufo.video-job.v2",
+      Id(2), "bainova.video-job.v2",
       ",\"keyframes\":{\"first_frame\":{\"file\":\"first_frame.img\","
       "\"sha256\":\"aa\"},\"last_frame\":{\"sha256\":\"bb\"}}"));
-  job(CompletedJson(Id(3), "gufo.video-job.v2",
+  job(CompletedJson(Id(3), "bainova.video-job.v2",
                     ",\"keyframes\":{\"first_frame\":7,\"last_frame\":{}}"));
   with("\"512x512\"", "\"256x256\"", "ppm");
   with("\"mp4\"", "\"ppm\"", "ppm");
-  with("gufo.video-job.v2", "gufo.video-job.v3");
+  with("bainova.video-job.v2", "bainova.video-job.v3");
   with("\"id\":\"video_", "\"id\":\"video_f");
   with("minimax-h3", "minimax-h3-fullres");
   with("minimax-h3", "minimax-h4");
@@ -677,8 +677,8 @@ void Recovery(Run<Api>& run) {
   job("not json", "mp4");
   job("[1,2]", "mp4");
   const std::string partial = job(CompletedJson(Id(number + 1)));
-  std::ofstream(root / partial / "job.json.gufo-partial-1-2") << "partial";
-  fs::create_directories(root / partial / "frames.gufo-partial-3-4");
+  std::ofstream(root / partial / "job.json.bainova-partial-1-2") << "partial";
+  fs::create_directories(root / partial / "frames.bainova-partial-3-4");
   ids.push_back(Id(30));
   fs::create_directory_symlink(outside, root / Id(30));
   fs::create_directories(root / "not-a-job");
@@ -862,14 +862,14 @@ SCENARIO(Clock)
 
 }  // namespace
 
-void minimax_h3_register(gufo::ext::Registry&);
+void minimax_h3_register(bainova::ext::Registry&);
 
 int main() {
-  gufo::ext::Registry registry;
+  bainova::ext::Registry registry;
   minimax_h3_register(registry);
   const fs::path base =
-      fs::temp_directory_path() / ("gufo-video-jobs-reference-" +
-                                   std::to_string(gufo::platform::ProcessId()));
+      fs::temp_directory_path() / ("bainova-video-jobs-reference-" +
+                                   std::to_string(bainova::platform::ProcessId()));
   std::error_code ignored;
   fs::remove_all(base, ignored);
   int failures = 0;

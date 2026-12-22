@@ -7,7 +7,7 @@
 #include <stdexcept>
 #include <utility>
 
-namespace gufo::ext {
+namespace bainova::ext {
 
 std::optional<TextRunnerRamCacheOptions> ParseRamCacheOption(
     std::string_view text, std::string* error) {
@@ -307,4 +307,4 @@ std::vector<const ToolDialect*> AllToolDialects() {
   return result;
 }
 
-}  // namespace gufo::ext
+}  // namespace bainova::ext

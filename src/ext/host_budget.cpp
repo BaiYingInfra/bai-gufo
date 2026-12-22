@@ -12,7 +12,7 @@
 #include "src/platform/os/os_info.hpp"
 #include "src/runtime/mem/ledger.hpp"
 
-namespace gufo::ext {
+namespace bainova::ext {
 
 std::uint64_t CgroupAvailableBytes(const std::filesystem::path& root,
                                    std::string_view membership_text,
@@ -202,4 +202,4 @@ std::size_t HostSnapshotBudgetBytes() {
 std::size_t HostSnapshotCeilingBytes() {
   return ClampToSize(SnapshotCeilingBytes(SampleHostMemory()));
 }
-}  // namespace gufo::ext
+}  // namespace bainova::ext

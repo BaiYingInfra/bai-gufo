@@ -1,4 +1,4 @@
-//! `gufo model install` (model.cpp `Install`, `InstallResolved`, `Apply`,
+//! `bainova model install` (model.cpp `Install`, `InstallResolved`, `Apply`,
 //! `PrintUsage`).
 
 use super::catalog::{self, Component, Model};

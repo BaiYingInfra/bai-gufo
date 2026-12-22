@@ -1,10 +1,10 @@
-//! `gufo decide`: the command line; src/cli/decide runs the request.
+//! `bainova decide`: the command line; src/cli/decide runs the request.
 
 use crate::dispatch::{Host, error, print, usage_error};
 use crate::parser::{Kind, Parser};
 use crate::provider::ProviderOptions;
 
-/// The parsed command line (`GufoCliDecideRequest`).
+/// The parsed command line (`BainovaCliDecideRequest`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Request {
     pub model: Vec<u8>,
@@ -15,11 +15,11 @@ pub(crate) struct Request {
     pub provider_options: Vec<Vec<u8>>,
 }
 
-/// Runs `gufo decide` with the arguments after its name.
+/// Runs `bainova decide` with the arguments after its name.
 pub(crate) fn run(host: &impl Host, args: &[&[u8]]) -> i32 {
     let registry = host.open_registry();
     let mut parser = Parser::new(
-        b"gufo decide [OPTIONS]",
+        b"bainova decide [OPTIONS]",
         b"Answer typed decision questions about text, images and audio with a decision model.",
     );
     let model =

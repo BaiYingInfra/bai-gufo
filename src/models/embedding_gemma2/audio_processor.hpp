@@ -1,5 +1,5 @@
-#ifndef GUFO_MODELS_EMBEDDING_GEMMA2_AUDIO_PROCESSOR_HPP_
-#define GUFO_MODELS_EMBEDDING_GEMMA2_AUDIO_PROCESSOR_HPP_
+#ifndef BAINOVA_MODELS_EMBEDDING_GEMMA2_AUDIO_PROCESSOR_HPP_
+#define BAINOVA_MODELS_EMBEDDING_GEMMA2_AUDIO_PROCESSOR_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace gufo::models::embedding_gemma2 {
+namespace bainova::models::embedding_gemma2 {
 
 inline constexpr std::size_t kAudioSampleRate = 16000;
 inline constexpr std::size_t kMaxAudioSamples = 480000;
@@ -40,5 +40,5 @@ struct SequenceAudio {
     std::span<const float> waveform, std::size_t padding_samples = 0,
     const std::function<bool()>& is_cancelled = {});
 
-}  // namespace gufo::models::embedding_gemma2
+}  // namespace bainova::models::embedding_gemma2
 #endif

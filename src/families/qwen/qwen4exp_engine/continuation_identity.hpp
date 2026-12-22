@@ -1,13 +1,13 @@
 #pragma once
 
 #include <cstdint>
-#include <gufo/ext/continuation.hpp>
+#include <bainova/ext/continuation.hpp>
 #include <string_view>
 #include <vector>
 
 #include "src/families/qwen/qwen4exp_model/model_traits.hpp"
 
-namespace gufo::models::qwen4exp {
+namespace bainova::models::qwen4exp {
 
 bool IsSha256Hex(std::string_view value) noexcept;
 
@@ -30,4 +30,4 @@ std::vector<std::uint8_t> Qwen4expProcessIdentity(
     const void* model, std::uint32_t max_context, bool use_mtp,
     std::uint32_t max_draft_tokens, std::uint32_t decode_concurrency);
 
-}  // namespace gufo::models::qwen4exp
+}  // namespace bainova::models::qwen4exp

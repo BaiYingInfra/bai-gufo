@@ -13,7 +13,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <gufo/ext/experimental/weight_upload.hpp>
+#include <bainova/ext/experimental/weight_upload.hpp>
 #include <limits>
 #include <memory>
 #include <ranges>
@@ -28,7 +28,7 @@
 #include "src/models/qwen3_asr/hip/blas.hpp"
 #include "src/models/qwen3_asr/loader.hpp"
 
-namespace gufo::models::qwen3_asr::hip {
+namespace bainova::models::qwen3_asr::hip {
 namespace {
 
 constexpr std::size_t kMelBins = 128;
@@ -126,7 +126,7 @@ const Tensor& RequireTensor(const TensorStore& store, std::string_view name,
 
 DeviceBuffer<hip_bfloat16> UploadBfloat16FromFile(
     const TensorStore& store, std::string_view name,
-    std::span<const std::uint64_t> shape, gufo::hip::WeightUpload& upload) {
+    std::span<const std::uint64_t> shape, bainova::hip::WeightUpload& upload) {
   const Tensor& tensor = RequireTensor(store, name, shape);
   const auto elements = tensor.NumElements();
   if (!elements.has_value()) {
@@ -146,7 +146,7 @@ DeviceBuffer<hip_bfloat16> UploadBfloat16FromFile(
 }
 
 struct UploadFailureGuard {
-  std::unique_ptr<gufo::hip::WeightUpload>& upload;
+  std::unique_ptr<bainova::hip::WeightUpload>& upload;
   int exceptions{std::uncaught_exceptions()};
   ~UploadFailureGuard() {
     if (std::uncaught_exceptions() > exceptions)
@@ -218,7 +218,7 @@ struct AudioEncoderHipRuntime::Impl {
   void BeginWeightUpload() {
     std::string error;
     weight_upload =
-        gufo::hip::WeightUpload::Create(model.WeightUploadRegions(), &error);
+        bainova::hip::WeightUpload::Create(model.WeightUploadRegions(), &error);
     if (!weight_upload)
       throw std::runtime_error(error);
   }
@@ -588,7 +588,7 @@ struct AudioEncoderHipRuntime::Impl {
   DeviceBuffer<float> ffn;
   DeviceBuffer<hip_bfloat16> ffn_bfloat16;
   DeviceBuffer<std::uint32_t> finite_flag{1U};
-  std::unique_ptr<gufo::hip::WeightUpload> weight_upload;
+  std::unique_ptr<bainova::hip::WeightUpload> weight_upload;
 };
 
 AudioEncoderHipRuntime::AudioEncoderHipRuntime(std::unique_ptr<Impl> impl)
@@ -667,11 +667,11 @@ bool AudioEncoderHipRuntime::EncodeDevice(
   }
 }
 
-}  // namespace gufo::models::qwen3_asr::hip
+}  // namespace bainova::models::qwen3_asr::hip
 
 #else
 
-namespace gufo::models::qwen3_asr::hip {
+namespace bainova::models::qwen3_asr::hip {
 
 AudioEncoderHipRuntime::~AudioEncoderHipRuntime() = default;
 
@@ -710,6 +710,6 @@ bool AudioEncoderHipRuntime::EncodeDevice(std::span<const float>, std::size_t,
   return false;
 }
 
-}  // namespace gufo::models::qwen3_asr::hip
+}  // namespace bainova::models::qwen3_asr::hip
 
 #endif

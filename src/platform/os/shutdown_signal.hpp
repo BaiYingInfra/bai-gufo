@@ -1,5 +1,5 @@
-#ifndef GUFO_CORE_PLATFORM_SHUTDOWN_SIGNAL_HPP_
-#define GUFO_CORE_PLATFORM_SHUTDOWN_SIGNAL_HPP_
+#ifndef BAINOVA_CORE_PLATFORM_SHUTDOWN_SIGNAL_HPP_
+#define BAINOVA_CORE_PLATFORM_SHUTDOWN_SIGNAL_HPP_
 
 #include <csignal>
 
@@ -7,7 +7,7 @@
 #include <cstring>
 #endif
 
-namespace gufo::platform {
+namespace bainova::platform {
 
 /// RAII install of a process shutdown handler (SIGINT/SIGTERM on POSIX,
 /// CTRL_C/CTRL_CLOSE/CTRL_LOGOFF/CTRL_SHUTDOWN console events on Windows).
@@ -54,6 +54,6 @@ inline void IgnoreSocketPipeSignal() noexcept {
 /// Windows).
 void InstallFatalSignalReporter() noexcept;
 
-}  // namespace gufo::platform
+}  // namespace bainova::platform
 
-#endif  // GUFO_CORE_PLATFORM_SHUTDOWN_SIGNAL_HPP_
+#endif  // BAINOVA_CORE_PLATFORM_SHUTDOWN_SIGNAL_HPP_

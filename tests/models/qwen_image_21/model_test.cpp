@@ -14,7 +14,7 @@
 #include "tests/support/model_api_test_support.hpp"
 
 int main(int argc, char** argv) {
-  using namespace gufo::models::qwen_image_21;
+  using namespace bainova::models::qwen_image_21;
   if (argc > 2)
     return 2;
   if (argc == 2) {
@@ -91,9 +91,9 @@ int main(int argc, char** argv) {
   for (std::size_t i = 1; i < schedule.size(); ++i)
     assert(std::isfinite(schedule[i]) && schedule[i] < schedule[i - 1]);
   // Independent checkpoint metadata, not a call to the native schedule builder.
-  const auto turbo_index = gufo::json::parse(R"({"sample_sigmas":
+  const auto turbo_index = bainova::json::parse(R"({"sample_sigmas":
     [1.0,0.978453,0.95418,0.926626,0.89508,0.845148,0.704534,0.414568]})");
-  const auto turbo_scheduler = gufo::json::parse(R"({
+  const auto turbo_scheduler = bainova::json::parse(R"({
     "_class_name":"FlowMatchEulerDiscreteScheduler",
     "base_image_seq_len":256,"max_image_seq_len":8192,
     "base_shift":0.5,"max_shift":0.9,"num_train_timesteps":1000,
@@ -115,7 +115,7 @@ int main(int argc, char** argv) {
   auto base_scheduler = turbo_scheduler;
   base_scheduler["use_dynamic_shifting"] = true;
   base_scheduler["shift_terminal"] = 0.02;
-  assert(!ReadSamplingConfig(gufo::json::Value::object(), base_scheduler)
+  assert(!ReadSamplingConfig(bainova::json::Value::object(), base_scheduler)
               .IsTurbo());
   const auto reject_config = [](const auto& index, const auto& scheduler) {
     bool rejected = false;
@@ -127,13 +127,13 @@ int main(int argc, char** argv) {
     assert(rejected);
   };
   reject_config(turbo_index, base_scheduler);
-  reject_config(gufo::json::Value::object(), turbo_scheduler);
+  reject_config(bainova::json::Value::object(), turbo_scheduler);
   for (const auto* sigmas :
        {"[]", "[1,0.5]", "[1,1,0.9,0.8,0.7,0.6,0.5,0.4]",
         "[1,0.9,0.8,0.7,0.6,0.5,0.4,0]", "[1,0.9,0.8,0.7,0.6,0.5,0.4,1e-100]",
         "[1,0.9,0.8,0.7,0.6,0.5,0.4,\"x\"]"})
     reject_config(
-        gufo::json::parse(std::string("{\"sample_sigmas\":") + sigmas + "}"),
+        bainova::json::parse(std::string("{\"sample_sigmas\":") + sigmas + "}"),
         turbo_scheduler);
   for (const int steps : {2, 7, 9, 40, 100}) {
     bool rejected = false;
@@ -192,19 +192,19 @@ int main(int argc, char** argv) {
   }
   // Background intent reaches the provider unchanged; only transparent
   // requests receive Qwen-Image's RGBA framing, inside the provider (#974).
-  assert(ConditionPrompt("cube", gufo::ext::ImageBackground::kAuto) == "cube");
-  assert(ConditionPrompt("cube", gufo::ext::ImageBackground::kOpaque) ==
+  assert(ConditionPrompt("cube", bainova::ext::ImageBackground::kAuto) == "cube");
+  assert(ConditionPrompt("cube", bainova::ext::ImageBackground::kOpaque) ==
          "cube");
-  assert(ConditionPrompt("cube", gufo::ext::ImageBackground::kTransparent) ==
+  assert(ConditionPrompt("cube", bainova::ext::ImageBackground::kTransparent) ==
          "This is an RGBA image with transparency. cube The image has alpha "
          "channel and the background is transparent.");
   static_assert(kCapabilities.edits && kCapabilities.transparent_background);
   const auto qwen_runner = [](auto callback) {
-    return std::make_shared<gufo::server::CallbackImageRunner>(
+    return std::make_shared<bainova::server::CallbackImageRunner>(
         std::move(callback), kCapabilities);
   };
   int calls = 0;
-  gufo::server::ImageService service(
+  bainova::server::ImageService service(
       qwen_runner([&](const Request& request, const CancellationCheck&) {
         ++calls;
         assert(request.prompt == "a red cube");
@@ -213,16 +213,16 @@ int main(int argc, char** argv) {
         return Result{.image = image, .metrics = {}};
       }),
       "image-test", {"image-alias"});
-  gufo::server::HttpRequest http;
+  bainova::server::HttpRequest http;
   http.method = "POST";
   http.path = "/v1/images/generations";
   http.headers = {{"Content-Type", "application/json"}};
   http.body =
       R"({"model":"image-test","prompt":"a red cube","size":"256x256","n":2,"seed":41,"style":"vivid"})";
   // Unknown members such as DALL-E 3's `style` are ignored.
-  const auto response = gufo::server::HandleImageApiRequest(http, service);
+  const auto response = bainova::server::HandleImageApiRequest(http, service);
   assert(response.status == 200 && calls == 2);
-  const auto json = gufo::json::parse(response.body);
+  const auto json = bainova::json::parse(response.body);
   assert(json.find("data")->size() == 2);
   for (const auto body :
        {R"({"prompt":)", R"({"prompt":"a red cube","seed":-1})",
@@ -232,18 +232,18 @@ int main(int argc, char** argv) {
         R"({"prompt":"a red cube","stream":true})",
         R"({"prompt":"a red cube","size":"256x256junk"})"}) {
     http.body = body;
-    assert(gufo::server::HandleImageApiRequest(http, service).status == 400);
+    assert(bainova::server::HandleImageApiRequest(http, service).status == 400);
   }
   http.body = R"({"prompt":"a red cube","model":"unknown"})";
-  assert(gufo::server::HandleImageApiRequest(http, service).status == 404);
+  assert(bainova::server::HandleImageApiRequest(http, service).status == 404);
   // A repeated --served-model-name alias generates an image (#957).
   http.body =
       R"({"prompt":"a red cube","model":"image-alias","size":"256x256","seed":43})";
-  const auto aliased = gufo::server::HandleImageApiRequest(http, service);
+  const auto aliased = bainova::server::HandleImageApiRequest(http, service);
   assert(aliased.status == 200 && calls == 3);
-  assert(gufo::json::parse(aliased.body).find("data")->size() == 1);
+  assert(bainova::json::parse(aliased.body).find("data")->size() == 1);
   http.body = R"({"prompt":"a red cube","model":"image-typo"})";
-  assert(gufo::server::HandleImageApiRequest(http, service).status == 404);
+  assert(bainova::server::HandleImageApiRequest(http, service).status == 404);
   http.path = "/v1/images/edits";
   http.headers = {
       {"Content-Type", "multipart/form-data; boundary=\"boundary\""}};
@@ -260,13 +260,13 @@ int main(int argc, char** argv) {
     http.body += "\r\n--boundary\r\nContent-Disposition: form-data; name=\"" +
                  std::string(name) + "\"\r\n\r\n" + value;
   http.body += "\r\n--boundary--\r\n";
-  assert(gufo::server::HandleImageApiRequest(http, service).status == 200 &&
+  assert(bainova::server::HandleImageApiRequest(http, service).status == 200 &&
          calls == 4);
   http.body.resize(http.body.size() - 8);
-  assert(gufo::server::HandleImageApiRequest(http, service).status == 400);
+  assert(bainova::server::HandleImageApiRequest(http, service).status == 400);
   int turbo_calls = 0;
   std::vector<Request> turbo_requests;
-  gufo::server::ImageService turbo_service(
+  bainova::server::ImageService turbo_service(
       qwen_runner([&](const Request& request, const CancellationCheck&) {
         // The runner owns checkpoint defaults and step validation.
         auto resolved = request;
@@ -282,17 +282,17 @@ int main(int argc, char** argv) {
   for (const auto* body : {R"({"prompt":"cube","size":"256x256"})",
                            R"({"prompt":"cube","steps":8,"size":"256x256"})"}) {
     http.body = body;
-    assert(gufo::server::HandleImageApiRequest(http, turbo_service).status ==
+    assert(bainova::server::HandleImageApiRequest(http, turbo_service).status ==
            200);
   }
   assert(turbo_calls == 2);
   for (const int steps : {0, 2, 7, 9, 40, 100}) {
     http.body = "{\"prompt\":\"cube\",\"steps\":" + std::to_string(steps) + "}";
-    assert(gufo::server::HandleImageApiRequest(http, turbo_service).status ==
+    assert(bainova::server::HandleImageApiRequest(http, turbo_service).status ==
            400);
   }
   http.path = "/v1/images/edits";
-  assert(gufo::server::HandleImageApiRequest(http, turbo_service).status ==
+  assert(bainova::server::HandleImageApiRequest(http, turbo_service).status ==
          400);
   assert(turbo_calls == 2);
   // Editing shares the ordered-reference path, including RGBA, masks,
@@ -331,9 +331,9 @@ int main(int argc, char** argv) {
   for (const int steps : {-1, 8}) {
     http.body = edit_body({image, mask}, steps, "transparent", 2);
     const auto edited =
-        gufo::server::HandleImageApiRequest(http, turbo_service);
+        bainova::server::HandleImageApiRequest(http, turbo_service);
     assert(edited.status == 200);
-    assert(gufo::json::parse(edited.body).find("data")->size() == 2);
+    assert(bainova::json::parse(edited.body).find("data")->size() == 2);
     for (std::size_t i = turbo_requests.size() - 2; i < turbo_requests.size();
          ++i) {
       const auto& captured = turbo_requests[i];
@@ -342,31 +342,31 @@ int main(int argc, char** argv) {
       assert(captured.images[1].rgba == mask.rgba);
       assert(captured.seed == 77 + i % 2);
       assert(captured.prompt == "edit image one using image two");
-      assert(captured.background == gufo::ext::ImageBackground::kTransparent);
+      assert(captured.background == bainova::ext::ImageBackground::kTransparent);
     }
   }
   http.body = edit_body(std::vector<Image>(10, image), 8, "opaque", 1);
-  assert(gufo::server::HandleImageApiRequest(http, turbo_service).status ==
+  assert(bainova::server::HandleImageApiRequest(http, turbo_service).status ==
          200);
   assert(turbo_requests.back().images.size() == 10);
   assert(turbo_requests.back().background ==
-         gufo::ext::ImageBackground::kOpaque);
+         bainova::ext::ImageBackground::kOpaque);
   const auto accepted = turbo_calls;
   for (const int steps : {0, 7, 9, 40}) {
     http.body = edit_body({image}, steps, "auto", 1);
-    assert(gufo::server::HandleImageApiRequest(http, turbo_service).status ==
+    assert(bainova::server::HandleImageApiRequest(http, turbo_service).status ==
            400);
   }
   http.body = edit_body(std::vector<Image>(11, image), 8, "auto", 1);
-  assert(gufo::server::HandleImageApiRequest(http, turbo_service).status ==
+  assert(bainova::server::HandleImageApiRequest(http, turbo_service).status ==
          400);
   http.body = edit_body({}, 8, "auto", 1);
-  assert(gufo::server::HandleImageApiRequest(http, turbo_service).status ==
+  assert(bainova::server::HandleImageApiRequest(http, turbo_service).status ==
          400);
   assert(turbo_calls == accepted);
   // Adapters: registered by name only (a callback runner opens no files).
   std::vector<Lora> seen;
-  gufo::server::ImageService adapters(
+  bainova::server::ImageService adapters(
       qwen_runner([&](const Request& request, const CancellationCheck&) {
         seen = request.loras;
         return Result{.image = image, .metrics = {}};
@@ -380,7 +380,7 @@ int main(int argc, char** argv) {
   const auto generate = [&](const std::string& loras) {
     http.body = R"({"prompt":"a red cube","size":"256x256")" +
                 (loras.empty() ? "" : ",\"loras\":" + loras) + "}";
-    return gufo::server::HandleImageApiRequest(http, adapters).status;
+    return bainova::server::HandleImageApiRequest(http, adapters).status;
   };
   const std::vector<Lora> defaults{{"style", 0.8F}};
   const std::vector<Lora> both{{"ink", 0.8F}, {"style", 1}};
@@ -398,24 +398,24 @@ int main(int argc, char** argv) {
            R"([{"name":"ink","scale":1e300}])"})
     assert(generate(bad) == 400 && seen.empty());
   // More than 16 distinct registered adapters.
-  gufo::server::ImageLoraOptions seventeen;
+  bainova::server::ImageLoraOptions seventeen;
   std::string many = "[";
   for (int i = 0; i < 17; ++i) {
     const auto name = "a" + std::to_string(i);
     seventeen.files.emplace_back(name, "/x/" + name + ".safetensors");
     many += std::string(i ? "," : "") + R"({"name":")" + name + R"("})";
   }
-  gufo::server::ImageService capped(
+  bainova::server::ImageService capped(
       qwen_runner([&](const Request&, const CancellationCheck&) {
         return Result{.image = image, .metrics = {}};
       }),
       "image-test", {}, std::move(seventeen));
   http.body = R"({"prompt":"a red cube","loras":)" + many + "]}";
-  const auto over = gufo::server::HandleImageApiRequest(http, capped);
+  const auto over = bainova::server::HandleImageApiRequest(http, capped);
   assert(over.status == 400 &&
          over.body.find("at most 16") != std::string::npos);
   http.body = R"({"prompt":"a red cube","loras":[{"name":"unknown"}]})";
-  assert(gufo::server::HandleImageApiRequest(http, adapters)
+  assert(bainova::server::HandleImageApiRequest(http, adapters)
              .body.find("unknown LoRA adapter: unknown") != std::string::npos);
   // Multipart edits carry `loras` as a JSON field.
   http.path = "/v1/images/edits";
@@ -431,15 +431,15 @@ int main(int argc, char** argv) {
     http.body += "\r\n--boundary\r\nContent-Disposition: form-data; name=\"" +
                  std::string(name) + "\"\r\n\r\n" + value;
   http.body += "\r\n--boundary--\r\n";
-  assert(gufo::server::HandleImageApiRequest(http, adapters).status == 200 &&
+  assert(bainova::server::HandleImageApiRequest(http, adapters).status == 200 &&
          seen == negative);
   http.method = "GET";
   http.path = "/sdapi/v1/loras";
   http.headers = {};
   http.body.clear();
-  const auto listed = gufo::server::HandleImageLorasRequest(http, adapters);
+  const auto listed = bainova::server::HandleImageLorasRequest(http, adapters);
   assert(listed.status == 200);
-  const auto list = gufo::json::parse(listed.body);
+  const auto list = bainova::json::parse(listed.body);
   assert(list.is_array() && list.size() == 2);
   const auto& style = list.items()[0];
   const auto& ink = list.items()[1];
@@ -456,10 +456,10 @@ int main(int argc, char** argv) {
   assert(style.find("active_scale")->is_null() &&
          ink.find("active_scale")->is_null());
   http.method = "POST";
-  assert(gufo::server::HandleImageLorasRequest(http, adapters).status == 405);
+  assert(bainova::server::HandleImageLorasRequest(http, adapters).status == 405);
   // Adapters sharing a file name keep unique selection paths, as in
   // stable-diffusion.cpp, and show their full paths.
-  gufo::server::ImageService same_file(
+  bainova::server::ImageService same_file(
       qwen_runner(
           [&](const Request&, const CancellationCheck&) { return Result{}; }),
       "image-test", {},
@@ -468,8 +468,8 @@ int main(int argc, char** argv) {
                  {"c", "/x/c.safetensors"}},
        .defaults = {}});
   http.method = "GET";
-  const auto shared = gufo::json::parse(
-      gufo::server::HandleImageLorasRequest(http, same_file).body);
+  const auto shared = bainova::json::parse(
+      bainova::server::HandleImageLorasRequest(http, same_file).body);
   assert(shared.size() == 3);
   assert(shared.items()[0].member_str("path") == "a/lora.safetensors" &&
          shared.items()[0].member_str("display_path") ==
@@ -479,7 +479,7 @@ int main(int argc, char** argv) {
              "/x/two/lora.safetensors");
   assert(shared.items()[2].member_str("path") == "c.safetensors" &&
          shared.items()[2].member_str("display_path") == "c.safetensors");
-  for (const auto& options : std::vector<gufo::server::ImageLoraOptions>{
+  for (const auto& options : std::vector<bainova::server::ImageLoraOptions>{
            {.files = {{"a b", "/x"}}, .defaults = {}},
            {.files = {{"", "/x"}}, .defaults = {}},
            {.files = {{std::string(65, 'a'), "/x"}}, .defaults = {}},
@@ -489,7 +489,7 @@ int main(int argc, char** argv) {
            {.files = {{"a", "/x"}}, .defaults = {{"a", 12}}}}) {
     bool rejected = false;
     try {
-      gufo::server::ImageService invalid(
+      bainova::server::ImageService invalid(
           qwen_runner([&](const Request&, const CancellationCheck&) {
             return Result{};
           }),
@@ -548,7 +548,7 @@ int main(int argc, char** argv) {
   // Flat request fields (#885): the same names on JSON generations and
   // multipart edits, as SDK `extra_body` sends them.
   Request captured;
-  gufo::server::ImageService guided(
+  bainova::server::ImageService guided(
       qwen_runner([&](const Request& request, const CancellationCheck&) {
         captured = request;
         return Result{.image = image, .metrics = {}};
@@ -559,25 +559,25 @@ int main(int argc, char** argv) {
   http.headers = {{"Content-Type", "application/json"}};
   // Defaults stay the unguided full-strength generation.
   http.body = R"({"prompt":"a red cube","size":"256x256","seed":1})";
-  assert(gufo::server::HandleImageApiRequest(http, guided).status == 200);
+  assert(bainova::server::HandleImageApiRequest(http, guided).status == 200);
   assert(!captured.guidance_scale && captured.negative_prompt.empty() &&
          captured.strength == 1 && !captured.init_image);
   // Unknown members stay ignored, including the earlier nested form.
   http.body =
-      R"({"prompt":"a red cube","size":"256x256","negative_prompt":"blurry","guidance_scale":2.5,"cfg_scale":7,"gufo":{"guidance":9}})";
-  assert(gufo::server::HandleImageApiRequest(http, guided).status == 200);
+      R"({"prompt":"a red cube","size":"256x256","negative_prompt":"blurry","guidance_scale":2.5,"cfg_scale":7,"bainova":{"guidance":9}})";
+  assert(bainova::server::HandleImageApiRequest(http, guided).status == 200);
   assert(captured.guidance_scale == 2.5F &&
          captured.negative_prompt == "blurry");
   http.body = R"({"prompt":"a red cube","negative_prompt":"blurry"})";
-  assert(gufo::server::HandleImageApiRequest(http, guided).status == 200);
+  assert(bainova::server::HandleImageApiRequest(http, guided).status == 200);
   assert(!captured.guidance_scale && ResolveGuidance(captured) == 1);
   // A base64 start image on generations; size auto keeps its canvas.
-  const auto encoded = gufo::core::EncodeBase64(png);
+  const auto encoded = bainova::core::EncodeBase64(png);
   for (const auto& source :
        {encoded, std::string("data:image/png;base64,") + encoded}) {
     http.body =
         R"({"prompt":"a red cube","strength":0.5,"image":")" + source + R"("})";
-    assert(gufo::server::HandleImageApiRequest(http, guided).status == 200);
+    assert(bainova::server::HandleImageApiRequest(http, guided).status == 200);
     assert(captured.strength == 0.5 && captured.init_image &&
            captured.init_image->rgba == image.rgba && captured.images.empty());
     // A 2x2 start image rounds to the smallest 32-pixel canvas.
@@ -592,7 +592,7 @@ int main(int argc, char** argv) {
         R"({"prompt":"a","strength":0.5,"image":"https://example.com/x.png"})",
         R"({"prompt":"a","strength":0.5,"image":"not base64"})"}) {
     http.body = body;
-    assert(gufo::server::HandleImageApiRequest(http, guided).status == 400);
+    assert(bainova::server::HandleImageApiRequest(http, guided).status == 400);
   }
   // Multipart: with strength below 1 the first uploaded image is the start
   // image; scalar fields arrive as plain form fields.
@@ -620,54 +620,54 @@ int main(int argc, char** argv) {
                             {"guidance_scale", "3"},
                             {"negative_prompt", "blurry"},
                             {"style", "vivid"}});
-  assert(gufo::server::HandleImageApiRequest(http, guided).status == 200);
+  assert(bainova::server::HandleImageApiRequest(http, guided).status == 200);
   assert(captured.strength == 0.5 && captured.init_image &&
          captured.images.empty() && captured.guidance_scale == 3.0F &&
          captured.negative_prompt == "blurry" && captured.width == 256);
   // At full strength the image stays a reference.
   http.body = edit_form(
       1, {{"prompt", "a red cube"}, {"size", "256x256"}, {"strength", "1"}});
-  assert(gufo::server::HandleImageApiRequest(http, guided).status == 200);
+  assert(bainova::server::HandleImageApiRequest(http, guided).status == 200);
   assert(captured.images.size() == 1 && !captured.init_image);
   // Start image and references together: below full strength the first
   // image starts the denoise, the others stay references, and size auto
   // keeps the start image's canvas.
   http.body = edit_form(
       3, {{"prompt", "a"}, {"strength", "0.6"}, {"negative_prompt", "blurry"}});
-  assert(gufo::server::HandleImageApiRequest(http, guided).status == 200);
+  assert(bainova::server::HandleImageApiRequest(http, guided).status == 200);
   assert(captured.strength == 0.6 && captured.init_image &&
          captured.images.size() == 2 && captured.width == 32 &&
          captured.height == 32 && captured.negative_prompt == "blurry");
   http.body = edit_form(0, {{"prompt", "a"}, {"strength", "0.5"}});
-  assert(gufo::server::HandleImageApiRequest(http, guided).status == 400);
+  assert(bainova::server::HandleImageApiRequest(http, guided).status == 400);
   http.body = edit_form(1, {{"prompt", "a"}, {"guidance_scale", "x"}});
-  assert(gufo::server::HandleImageApiRequest(http, guided).status == 400);
+  assert(bainova::server::HandleImageApiRequest(http, guided).status == 400);
   // A provider without the capabilities refuses the fields instead of
   // dropping them; one that runs out of device memory answers 503.
-  gufo::server::ImageService plain(
-      std::make_shared<gufo::server::CallbackImageRunner>(
+  bainova::server::ImageService plain(
+      std::make_shared<bainova::server::CallbackImageRunner>(
           [&](const Request&, const CancellationCheck&) {
             return Result{.image = image, .metrics = {}};
           },
-          gufo::ext::ImageCapabilities{.edits = true}),
+          bainova::ext::ImageCapabilities{.edits = true}),
       "image-test");
   http.body = edit_form(1, {{"prompt", "a"}, {"strength", "0.5"}});
-  assert(gufo::server::HandleImageApiRequest(http, plain).status == 400);
+  assert(bainova::server::HandleImageApiRequest(http, plain).status == 400);
   http.path = "/v1/images/generations";
   http.headers = {{"Content-Type", "application/json"}};
   for (const auto* body : {R"({"prompt":"a","negative_prompt":"blurry"})",
                            R"({"prompt":"a","guidance_scale":2})"}) {
     http.body = body;
-    assert(gufo::server::HandleImageApiRequest(http, plain).status == 400);
+    assert(bainova::server::HandleImageApiRequest(http, plain).status == 400);
   }
   http.body = R"({"prompt":"a","guidance_scale":1,"size":"256x256"})";
-  assert(gufo::server::HandleImageApiRequest(http, plain).status == 200);
-  gufo::server::ImageService exhausted(
+  assert(bainova::server::HandleImageApiRequest(http, plain).status == 200);
+  bainova::server::ImageService exhausted(
       qwen_runner([&](const Request&, const CancellationCheck&) -> Result {
-        throw gufo::ext::ImageResourceError("out of GPU memory");
+        throw bainova::ext::ImageResourceError("out of GPU memory");
       }),
       "image-test");
-  const auto refused = gufo::server::HandleImageApiRequest(http, exhausted);
+  const auto refused = bainova::server::HandleImageApiRequest(http, exhausted);
   assert(refused.status == 503 &&
          refused.body.find("insufficient_gpu_memory") != std::string::npos);
   std::cout << "Qwen-Image image and schedule contracts passed\n";

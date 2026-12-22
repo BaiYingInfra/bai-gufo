@@ -1,5 +1,5 @@
-#ifndef GUFO_MODELS_QWEN3_TTS_NPU_POOLED_HPP_
-#define GUFO_MODELS_QWEN3_TTS_NPU_POOLED_HPP_
+#ifndef BAINOVA_MODELS_QWEN3_TTS_NPU_POOLED_HPP_
+#define BAINOVA_MODELS_QWEN3_TTS_NPU_POOLED_HPP_
 
 // Work vectors that keep their memory. The speech decoder needs the same tens
 // of megabytes for every chunk; fresh allocations would fault in and clear
@@ -12,7 +12,7 @@
 #include <utility>
 #include <vector>
 
-namespace gufo::models::qwen3_tts::npu {
+namespace bainova::models::qwen3_tts::npu {
 
 class BlockPool {
 public:
@@ -86,6 +86,6 @@ struct Pooled {
 template<typename T>
 using PooledVector = std::vector<T, Pooled<T>>;
 
-}  // namespace gufo::models::qwen3_tts::npu
+}  // namespace bainova::models::qwen3_tts::npu
 
-#endif  // GUFO_MODELS_QWEN3_TTS_NPU_POOLED_HPP_
+#endif  // BAINOVA_MODELS_QWEN3_TTS_NPU_POOLED_HPP_

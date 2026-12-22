@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure `gufo serve embedding` over HTTP with the standard library only.
+"""Measure `bainova serve embedding` over HTTP with the standard library only.
 
   python3 tools/models/embedding_gemma2/http_bench.py \
       --base-url http://127.0.0.1:8080/v1 --model embeddinggemma-2
@@ -40,7 +40,7 @@ WORKLOADS = [
 def post(base_url, model, texts, api_key):
     body = json.dumps({"model": model, "input": texts}).encode()
     headers = {"Content-Type": "application/json"}
-    # The Gufo server has no authentication layer, but --base-url can target
+    # The Bainova server has no authentication layer, but --base-url can target
     # another endpoint or a reverse proxy that requires a bearer credential.
     if api_key:
         headers["Authorization"] = "Bearer " + api_key
@@ -85,7 +85,7 @@ def main():
     parser.add_argument("--model", default="embeddinggemma-2")
     parser.add_argument("--api-key", default="",
                         help="Optional bearer credential for authenticated "
-                             "endpoints; the Gufo server itself ignores it")
+                             "endpoints; the Bainova server itself ignores it")
     parser.add_argument("--requests", type=int, default=60)
     args = parser.parse_args()
     for concurrency, inputs, words in WORKLOADS:

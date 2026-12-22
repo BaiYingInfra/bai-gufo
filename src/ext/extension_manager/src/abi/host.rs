@@ -1,4 +1,4 @@
-//! `Host` over the C callbacks of `GufoExtensionHost`, with the transfers,
+//! `Host` over the C callbacks of `BainovaExtensionHost`, with the transfers,
 //! the registry metadata and SHA-256 run in Rust (`crate::transfer`). A
 //! missing callback is a caller bug and ends the call with `INTERNAL`.
 #![allow(unsafe_code)]
@@ -17,16 +17,16 @@ use std::path::{Path, PathBuf};
 type Collect = Result<Vec<u8>>;
 
 /// Borrowed views of `items` for one call.
-fn views<'a>(items: impl ExactSizeIterator<Item = &'a [u8]>) -> Result<Vec<GufoExtensionBytes>> {
+fn views<'a>(items: impl ExactSizeIterator<Item = &'a [u8]>) -> Result<Vec<BainovaExtensionBytes>> {
     let mut views = Vec::new();
     views.try_reserve_exact(items.len())?;
-    views.extend(items.map(GufoExtensionBytes::new));
+    views.extend(items.map(BainovaExtensionBytes::new));
     Ok(views)
 }
 
 /// Appends the bytes C++ sends to the `Collect` at `context`.
 pub unsafe extern "C" fn collect(context: *mut c_void, data: *const u8, len: usize) {
-    gufo_ffi::guard((), || {
+    bainova_ffi::guard((), || {
         // SAFETY: `context` is the `Collect` passed with this sink, alive and
         // not otherwise borrowed for the callback that calls it.
         let out = unsafe { &mut *context.cast::<Collect>() };
@@ -34,7 +34,7 @@ pub unsafe extern "C" fn collect(context: *mut c_void, data: *const u8, len: usi
             return;
         };
         // SAFETY: the caller passes `len` readable bytes, or null and 0.
-        *out = match unsafe { gufo_ffi::input(data, len) } {
+        *out = match unsafe { bainova_ffi::input(data, len) } {
             Some(bytes) if text.try_reserve(bytes.len()).is_ok() => {
                 text.extend_from_slice(bytes);
                 return;
@@ -50,14 +50,14 @@ fn context(collect: &mut Collect) -> *mut c_void {
 }
 
 pub struct Callbacks<'a> {
-    table: &'a GufoExtensionHost,
+    table: &'a BainovaExtensionHost,
     hashers: Hashers,
     /// `platform::UserCacheDirectory()`, for the Hugging Face settings.
     user_cache: Option<PathBuf>,
 }
 
 impl<'a> Callbacks<'a> {
-    pub fn new(table: &'a GufoExtensionHost, user_cache: Option<PathBuf>) -> Self {
+    pub fn new(table: &'a BainovaExtensionHost, user_cache: Option<PathBuf>) -> Self {
         Self { table, hashers: Hashers::default(), user_cache }
     }
 
@@ -90,7 +90,7 @@ impl<'a> Callbacks<'a> {
         let code = unsafe {
             call(
                 self.table.context,
-                GufoExtensionBytes::new(argument),
+                BainovaExtensionBytes::new(argument),
                 Some(collect),
                 context(&mut out),
             )
@@ -110,8 +110,8 @@ impl<'a> Callbacks<'a> {
         let code = unsafe {
             call(
                 self.table.context,
-                GufoExtensionBytes::new(first),
-                GufoExtensionBytes::new(second),
+                BainovaExtensionBytes::new(first),
+                BainovaExtensionBytes::new(second),
             )
         };
         self.status(code)
@@ -129,7 +129,7 @@ impl<'a> Callbacks<'a> {
     fn one(&self, call: Option<Unary>, argument: &[u8]) -> Result<()> {
         let call = call.ok_or(Error::Internal)?;
         // SAFETY: as in `message`; `argument` outlives the call.
-        let code = unsafe { call(self.table.context, GufoExtensionBytes::new(argument)) };
+        let code = unsafe { call(self.table.context, BainovaExtensionBytes::new(argument)) };
         self.status(code)
     }
 }
@@ -137,17 +137,17 @@ impl<'a> Callbacks<'a> {
 /// Collects the pairs `builtin_extensions` and `model_sources` report.
 unsafe extern "C" fn each_pair(
     context: *mut c_void,
-    name: GufoExtensionBytes,
-    version: GufoExtensionBytes,
+    name: BainovaExtensionBytes,
+    version: BainovaExtensionBytes,
 ) -> c_int {
-    gufo_ffi::guard(1, || {
+    bainova_ffi::guard(1, || {
         // SAFETY: `context` is the list `pairs` passed with this function,
         // alive for the call.
         let out = unsafe { &mut *context.cast::<Result<Vec<(String, String)>>>() };
         // SAFETY: the caller passes readable byte ranges for the call.
         let (Some(name), Some(version)) =
-            (unsafe { gufo_ffi::input(name.data, name.len) }, unsafe {
-                gufo_ffi::input(version.data, version.len)
+            (unsafe { bainova_ffi::input(name.data, name.len) }, unsafe {
+                bainova_ffi::input(version.data, version.len)
             })
         else {
             *out = Err(Error::Internal);
@@ -171,7 +171,7 @@ impl Host for Callbacks<'_> {
         let call = self.table.write.ok_or(Error::Internal)?;
         // SAFETY: as in `message`; `text` outlives the call.
         let code =
-            unsafe { call(self.table.context, stream as c_int, GufoExtensionBytes::new(text)) };
+            unsafe { call(self.table.context, stream as c_int, BainovaExtensionBytes::new(text)) };
         self.status(code)
     }
 
@@ -214,7 +214,7 @@ impl Host for Callbacks<'_> {
         let code = unsafe {
             call(
                 self.table.context,
-                GufoExtensionBytes::new(program),
+                BainovaExtensionBytes::new(program),
                 views.as_ptr(),
                 views.len(),
                 &mut status,
@@ -271,10 +271,10 @@ impl Host for Callbacks<'_> {
         let code = unsafe {
             call(
                 self.table.context,
-                GufoExtensionBytes::new(manifest),
+                BainovaExtensionBytes::new(manifest),
                 names.as_ptr(),
                 names.len(),
-                GufoExtensionBytes::new(unavailable),
+                BainovaExtensionBytes::new(unavailable),
             )
         };
         self.status(code)
@@ -303,7 +303,7 @@ impl Host for Callbacks<'_> {
 
     fn clone_file(&mut self, from: &Path, to: &Path) -> Result<bool> {
         let call = self.table.clone_file.ok_or(Error::Internal)?;
-        let [from, to] = [from, to].map(|path| GufoExtensionBytes::new(fs::bytes(path)));
+        let [from, to] = [from, to].map(|path| BainovaExtensionBytes::new(fs::bytes(path)));
         let mut cloned = 0u8;
         // SAFETY: as in `message`; the paths and `cloned` outlive the call.
         self.status(unsafe { call(self.table.context, from, to, &mut cloned) })?;
@@ -333,7 +333,7 @@ impl Disk for Callbacks<'_> {
         let mut bytes = 0u64;
         // SAFETY: as in `message`; the path and `bytes` outlive the call.
         let code = unsafe {
-            call(self.table.context, GufoExtensionBytes::new(fs::bytes(path)), &mut bytes)
+            call(self.table.context, BainovaExtensionBytes::new(fs::bytes(path)), &mut bytes)
         };
         self.status(code)?;
         Ok(bytes)

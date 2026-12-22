@@ -14,7 +14,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
-#include <gufo/ext/json.hpp>
+#include <bainova/ext/json.hpp>
 #include <numeric>
 #include <random>
 #include <set>
@@ -22,7 +22,7 @@
 
 #include "src/models/qwen3_reranker/engine.hpp"
 
-using namespace gufo::models::qwen3_reranker;
+using namespace bainova::models::qwen3_reranker;
 
 int main(int argc, char** argv) {
   std::string model, ids_path, out_path, only, order;
@@ -74,7 +74,7 @@ int main(int argc, char** argv) {
   std::ifstream f(ids_path);
   std::stringstream ss;
   ss << f.rdbuf();
-  const auto root = gufo::json::parse(ss.str());
+  const auto root = bainova::json::parse(ss.str());
   std::set<std::string> want;
   if (!only.empty()) {
     std::stringstream os(only);

@@ -6,7 +6,7 @@
 
 #include "src/ext/image.hpp"
 
-namespace gufo::models::qwen_image_21 {
+namespace bainova::models::qwen_image_21 {
 
 [[nodiscard]] bool ProbeQwenImage21(std::string_view model_root);
 [[nodiscard]] bool ResolveQwenImage21Artifacts(std::string_view model_root,
@@ -17,4 +17,4 @@ namespace gufo::models::qwen_image_21 {
     const std::string& model_root, std::string* error = nullptr);
 #endif
 
-}  // namespace gufo::models::qwen_image_21
+}  // namespace bainova::models::qwen_image_21

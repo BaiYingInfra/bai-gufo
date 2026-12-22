@@ -137,7 +137,7 @@ pub fn read_unchecked(path: &Path) -> Result<Vec<u8>> {
 #[cfg(test)]
 pub fn scratch(name: &str) -> PathBuf {
     let root =
-        std::env::temp_dir().join(format!("gufo-extension-manager-{}-{name}", std::process::id()));
+        std::env::temp_dir().join(format!("bainova-extension-manager-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(&root).unwrap();
     root

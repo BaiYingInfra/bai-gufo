@@ -3,14 +3,14 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <gufo/ext/gguf_reader.hpp>
+#include <bainova/ext/gguf_reader.hpp>
 #include <string_view>
 
-namespace gufo::models::inkling2 {
+namespace bainova::models::inkling2 {
 
 using core::GgmlType;
 
-/// ggml type 40. Gufo core does not know it (the reader reports such tensors
+/// ggml type 40. Bainova core does not know it (the reader reports such tensors
 /// as unsized), so the extension sizes it itself.
 inline constexpr GgmlType kNvfp4 = static_cast<GgmlType>(40);
 /// One NVFP4 block (ggml-common.h `block_nvfp4`): 4 sub-blocks of 16 e2m1
@@ -66,4 +66,4 @@ struct TensorRef {
   }
 };
 
-}  // namespace gufo::models::inkling2
+}  // namespace bainova::models::inkling2

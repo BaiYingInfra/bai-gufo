@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Join llama.cpp and gufo verdicts into tests/fixtures/llama_cpp_tool_grammar.json.
+"""Join llama.cpp and bainova verdicts into tests/fixtures/llama_cpp_tool_grammar.json.
 
 Usage: golden.py DIR LLAMA_REVISION OUTPUT. DIR holds cases_qwen.tsv,
-llama_qwen.tsv (llama_probe) and gufo_qwen.tsv (gufo_probe ... required). Every disagreement must match a reviewed reason.
+llama_qwen.tsv (llama_probe) and bainova_qwen.tsv (bainova_probe ... required). Every disagreement must match a reviewed reason.
 """
 
 from collections import Counter
@@ -26,7 +26,7 @@ def verdicts(path, llama):
     return d
 rows, unexplained = [], []
 for fmt in ("qwen",):
-    cfile, lfile, gfile = f"cases_{fmt}.tsv", f"llama_{fmt}.tsv", f"gufo_{fmt}.tsv"
+    cfile, lfile, gfile = f"cases_{fmt}.tsv", f"llama_{fmt}.tsv", f"bainova_{fmt}.tsv"
     cs, ll, gg = cases(f"{S}/{cfile}"), verdicts(f"{S}/{lfile}", True), verdicts(f"{S}/{gfile}", False)
     for label, (schema, cands) in cs.items():
         for i, text in enumerate(cands, 1):
@@ -47,19 +47,19 @@ for fmt in ("qwen",):
                 if gv and not lv and prop in ("all_of_int", "int_empty") and cls == "valid":
                     note = "llama.cpp's grammar rejects this schema-valid value"
                 elif gv and not lv and label.startswith("nested/") and key[1] == "cand1":
-                    note = "gufo also accepts schema property order"
+                    note = "bainova also accepts schema property order"
                 elif gv and not lv and label in ("nested/pattern_props", "nested/unevaluated_true"):
-                    note = "gufo keeps objects with unsupported property applicators open"
+                    note = "bainova keeps objects with unsupported property applicators open"
                 elif label in ("root_ref", "root_typed_ref"):
-                    note = "gufo follows a root $ref, as its native path did before"
+                    note = "bainova follows a root $ref, as its native path did before"
                 elif not gv and lv and cls == "invalid_value":
-                    note = "gufo enforces string const/enum/length, as its native path did before"
+                    note = "bainova enforces string const/enum/length, as its native path did before"
                 elif not gv and lv and prop == "const_tag":
-                    note = "gufo enforces the string const, as its native path did before"
+                    note = "bainova enforces the string const, as its native path did before"
                 else:
                     unexplained.append((fmt, label, cls, lv, gv))
             rows.append({"format": fmt, "case": label, "parameters": json.loads(schema), "output": text,
-                         "class": cls, "llama_cpp": lv, "gufo": gv, **({"difference": note} if note else {})})
+                         "class": cls, "llama_cpp": lv, "bainova": gv, **({"difference": note} if note else {})})
 assert not unexplained, unexplained
 fixture = {"source": f"llama.cpp {revision} common/parsers/qwen3-coder.cpp, tool_choice required; "
            "verdicts from its GBNF grammar engine (Qwen3.8 Flash-Next template)",

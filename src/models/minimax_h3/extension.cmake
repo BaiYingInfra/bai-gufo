@@ -1,7 +1,7 @@
 # MiniMax H3 FL2VA model extension.
 
-gufo_extension_target(
-  NAME gufo_minimax_h3
+bainova_extension_target(
+  NAME bainova_minimax_h3
   SOURCES
     audio_vae.cpp
     conditioning.cpp
@@ -19,32 +19,32 @@ gufo_extension_target(
     video_vae_encoder.cpp
     extension.cpp
   LINK_LIBRARIES
-    gufo_ext_runtime
-    gufo_core
+    bainova_ext_runtime
+    bainova_core
 )
 
-if(TARGET gufo_minimax_h3)
-  target_include_directories(gufo_minimax_h3 PUBLIC
+if(TARGET bainova_minimax_h3)
+  target_include_directories(bainova_minimax_h3 PUBLIC
     ${PROJECT_SOURCE_DIR}
-    ${GUFO_EXTENSION_BUILD_ROOT}
+    ${BAINOVA_EXTENSION_BUILD_ROOT}
   )
 endif()
 
-gufo_extension_target(
-  NAME gufo_minimax_h3_hip
+bainova_extension_target(
+  NAME bainova_minimax_h3_hip
   SOURCES
     runtime_hip.cpp
     provider.cpp
   LINK_LIBRARIES
-    gufo_minimax_h3
+    bainova_minimax_h3
     hip::host
     roc::hipblaslt
     roc::rocblas
 )
 
-if(TARGET gufo_minimax_h3_hip)
+if(TARGET bainova_minimax_h3_hip)
   set_property(SOURCE dit.hip APPEND PROPERTY COMPILE_OPTIONS -O2)
-  gufo_extension_hip_sources(gufo_minimax_h3_hip
+  bainova_extension_hip_sources(bainova_minimax_h3_hip
     SOURCES
       audio_vae.hip
       denoiser.hip
@@ -57,16 +57,16 @@ if(TARGET gufo_minimax_h3_hip)
       vision_tower.hip
       attention.hip
   )
-  target_compile_definitions(gufo_minimax_h3_hip PUBLIC ENGINE_ENABLE_HIP=1)
-  target_include_directories(gufo_minimax_h3_hip PUBLIC
+  target_compile_definitions(bainova_minimax_h3_hip PUBLIC ENGINE_ENABLE_HIP=1)
+  target_include_directories(bainova_minimax_h3_hip PUBLIC
     ${PROJECT_SOURCE_DIR}
-    ${GUFO_EXTENSION_BUILD_ROOT}
+    ${BAINOVA_EXTENSION_BUILD_ROOT}
   )
-  target_include_directories(gufo_minimax_h3_hip SYSTEM PRIVATE
+  target_include_directories(bainova_minimax_h3_hip SYSTEM PRIVATE
     ${HIPCUB_INCLUDE_DIR}
     ${ROCPRIM_INCLUDE_DIR})
 endif()
 
 # Install model-owned assets only when this extension is selected.
-install(FILES "${GUFO_EXTENSION_BUILD_ROOT}/MINIMAX_H3_FL2VA_BF16.source-manifest.json"
-  DESTINATION share/gufo/models/minimax_h3)
+install(FILES "${BAINOVA_EXTENSION_BUILD_ROOT}/MINIMAX_H3_FL2VA_BF16.source-manifest.json"
+  DESTINATION share/bainova/models/minimax_h3)

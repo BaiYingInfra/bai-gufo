@@ -8,7 +8,7 @@
 // and keeping the wave-per-row kernels for all other formats, shapes, and
 // grouped n > 8 passes. They follow the operator formulas in reference.cpp.
 
-namespace gufo::models::qwen4exp::rocm {
+namespace bainova::models::qwen4exp::rocm {
 
 namespace {
 
@@ -289,4 +289,4 @@ void SmallGemm(const void* w, WeightType type, const float* x, float* out,
   }
 }
 
-}  // namespace gufo::models::qwen4exp::rocm
+}  // namespace bainova::models::qwen4exp::rocm

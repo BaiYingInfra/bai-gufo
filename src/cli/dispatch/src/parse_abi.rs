@@ -1,45 +1,45 @@
-//! `gufo_cli_parse_command`: the command line of `prompt`, `chat` or
+//! `bainova_cli_parse_command`: the command line of `prompt`, `chat` or
 //! `bench` read as the dispatcher reads it, for C++ tests that drive those
-//! commands from argument lists; see include/gufo/cli.h.
+//! commands from argument lists; see include/bainova/cli.h.
 
 use std::ffi::c_void;
 
 use crate::abi::{
-    GufoCliBytes, GufoCliParseFloatFn, GufoCliProviderOptionsFn, list_provider_options, read_float,
+    BainovaCliBytes, BainovaCliParseFloatFn, BainovaCliProviderOptionsFn, list_provider_options, read_float,
 };
 use crate::prompt::{CommandLine, TextCommand};
 use crate::{bench, prompt};
 
 /// Receives the result: `status` 0 with the request, 1 with the help text,
 /// 2 with the parse error.
-pub type GufoCliParsedFn = Option<
+pub type BainovaCliParsedFn = Option<
     unsafe extern "C" fn(
         context: *mut c_void,
         status: i32,
-        text: GufoCliBytes,
+        text: BainovaCliBytes,
         request: *const c_void,
     ),
 >;
 
 /// # Safety
-/// As `gufo_cli_parse_command`.
+/// As `bainova_cli_parse_command`.
 #[allow(unsafe_code)]
 #[allow(clippy::too_many_arguments)]
 unsafe fn parse(
-    command: GufoCliBytes,
-    args: *const GufoCliBytes,
+    command: BainovaCliBytes,
+    args: *const BainovaCliBytes,
     count: usize,
     registry: *mut c_void,
-    provider_options: GufoCliProviderOptionsFn,
-    parse_float: GufoCliParseFloatFn,
+    provider_options: BainovaCliProviderOptionsFn,
+    parse_float: BainovaCliParseFloatFn,
     context: *mut c_void,
-    parsed: GufoCliParsedFn,
+    parsed: BainovaCliParsedFn,
 ) -> Option<()> {
     let (list, float, parsed) = (provider_options?, parse_float?, parsed?);
     // SAFETY: as the caller guarantees.
     let command = unsafe { command.get() }?;
     // SAFETY: as the caller guarantees.
-    let args = unsafe { gufo_ffi::input(args, count) }?;
+    let args = unsafe { bainova_ffi::input(args, count) }?;
     // SAFETY: as the caller guarantees.
     let args = args.iter().map(|arg| unsafe { arg.get() }).collect::<Option<Vec<_>>>()?;
     // SAFETY: as the caller guarantees.
@@ -49,7 +49,7 @@ unsafe fn parse(
     // SAFETY: `parsed` may be called with `context`; the text and request
     // outlive each call.
     let send = |status: i32, text: &[u8], request: *const c_void| unsafe {
-        parsed(context, status, GufoCliBytes::new(text), request)
+        parsed(context, status, BainovaCliBytes::new(text), request)
     };
     match command {
         b"prompt" | b"chat" => {
@@ -84,18 +84,18 @@ unsafe fn parse(
 #[allow(unsafe_code)]
 #[allow(clippy::too_many_arguments)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_cli_parse_command(
-    command: GufoCliBytes,
-    args: *const GufoCliBytes,
+pub unsafe extern "C" fn bainova_cli_parse_command(
+    command: BainovaCliBytes,
+    args: *const BainovaCliBytes,
     count: usize,
     registry: *mut c_void,
-    provider_options: GufoCliProviderOptionsFn,
-    parse_float: GufoCliParseFloatFn,
+    provider_options: BainovaCliProviderOptionsFn,
+    parse_float: BainovaCliParseFloatFn,
     context: *mut c_void,
-    parsed: GufoCliParsedFn,
+    parsed: BainovaCliParsedFn,
 ) -> bool {
     // SAFETY: as the caller guarantees.
-    gufo_ffi::guard(None, || unsafe {
+    bainova_ffi::guard(None, || unsafe {
         parse(command, args, count, registry, provider_options, parse_float, context, parsed)
     })
     .is_some()
@@ -105,26 +105,26 @@ pub unsafe extern "C" fn gufo_cli_parse_command(
 #[allow(unsafe_code)]
 mod tests {
     use super::*;
-    use crate::abi::{GufoCliProviderOption, GufoCliProviderOptionFn};
-    use crate::bench::GufoCliBenchRequest;
-    use crate::prompt::GufoCliTextRequest;
+    use crate::abi::{BainovaCliProviderOption, BainovaCliProviderOptionFn};
+    use crate::bench::BainovaCliBenchRequest;
+    use crate::prompt::BainovaCliTextRequest;
 
     unsafe extern "C" fn options(
         _: *mut c_void,
-        _: GufoCliBytes,
+        _: BainovaCliBytes,
         context: *mut c_void,
-        add: GufoCliProviderOptionFn,
+        add: BainovaCliProviderOptionFn,
     ) {
-        let option = GufoCliProviderOption {
-            name: GufoCliBytes::new(b"--level"),
+        let option = BainovaCliProviderOption {
+            name: BainovaCliBytes::new(b"--level"),
             boolean: false,
-            value_hint: GufoCliBytes::new(b"N"),
-            description: GufoCliBytes::new(b"(p)"),
+            value_hint: BainovaCliBytes::new(b"N"),
+            description: BainovaCliBytes::new(b"(p)"),
         };
         // SAFETY: the sink and context the call lends.
         unsafe { add.unwrap()(context, &option) };
     }
-    unsafe extern "C" fn float(_: GufoCliBytes, value: *mut f32) -> bool {
+    unsafe extern "C" fn float(_: BainovaCliBytes, value: *mut f32) -> bool {
         // SAFETY: the out parameter of the call.
         unsafe { *value = 0.5 };
         true
@@ -132,7 +132,7 @@ mod tests {
     unsafe extern "C" fn record(
         context: *mut c_void,
         status: i32,
-        text: GufoCliBytes,
+        text: BainovaCliBytes,
         request: *const c_void,
     ) {
         // SAFETY: the `Vec<String>` the test lends.
@@ -143,11 +143,11 @@ mod tests {
             text.lines().next().unwrap_or_default().to_string()
         } else if seen.first().is_some_and(|command| command == "bench") {
             // SAFETY: a bench request, lent for the call.
-            let request = unsafe { &*request.cast::<GufoCliBenchRequest>() };
+            let request = unsafe { &*request.cast::<BainovaCliBenchRequest>() };
             format!("gen {}", request.n_gen.count)
         } else {
             // SAFETY: a text request, lent for the call.
-            let request = unsafe { &*request.cast::<GufoCliTextRequest>() };
+            let request = unsafe { &*request.cast::<BainovaCliTextRequest>() };
             // SAFETY: as above.
             let prompt = unsafe { request.prompt.get() }.unwrap();
             format!("{} {}", String::from_utf8_lossy(prompt), request.sampling.temperature.value)
@@ -156,12 +156,12 @@ mod tests {
     }
 
     fn call(command: &str, args: &[&[u8]]) -> Vec<String> {
-        let args: Vec<_> = args.iter().map(|arg| GufoCliBytes::new(arg)).collect();
+        let args: Vec<_> = args.iter().map(|arg| BainovaCliBytes::new(arg)).collect();
         let mut seen = vec![command.to_string()];
         // SAFETY: valid ranges and callbacks for the call.
         let ok = unsafe {
-            gufo_cli_parse_command(
-                GufoCliBytes::new(command.as_bytes()),
+            bainova_cli_parse_command(
+                BainovaCliBytes::new(command.as_bytes()),
                 args.as_ptr(),
                 args.len(),
                 std::ptr::null_mut(),

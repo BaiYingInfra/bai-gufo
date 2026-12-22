@@ -21,8 +21,8 @@ class ArtifactTest(unittest.TestCase):
     def fixture(self, directory):
         root = Path(directory) / 'candidate'
         (root / 'libexec').mkdir(parents=True)
-        (root / 'libexec/gufo').write_bytes(b'ELF fixture')
-        manifest = {'schema': 2, 'revision': 'a' * 40, 'version': 'gufo version development (aaaaaaa)',
+        (root / 'libexec/bainova').write_bytes(b'ELF fixture')
+        manifest = {'schema': 2, 'revision': 'a' * 40, 'version': 'bainova version development (aaaaaaa)',
                     'sha256': hashlib.sha256(b'ELF fixture').hexdigest(),
                     'loader': 'runtime/glibc/lib/ld-linux-x86-64.so.2', 'libraries': ['runtime/glibc/lib']}
         return root, manifest
@@ -40,7 +40,7 @@ class ArtifactTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root, manifest = self.fixture(directory)
             (root / 'manifest.json').write_text(json.dumps(manifest))
-            (root / 'libexec/gufo').write_bytes(b'tampered')
+            (root / 'libexec/bainova').write_bytes(b'tampered')
             with patch.object(artifact, 'output') as execute:
                 with self.assertRaisesRegex(ValueError, 'checksum mismatch'):
                     artifact.verify(root, 'a' * 40)
@@ -151,15 +151,15 @@ class ArtifactTest(unittest.TestCase):
     def test_share_copy_is_removable(self):
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / 'store/share'
-            (source / 'licenses/gufo').mkdir(parents=True)
-            (source / 'licenses/gufo/LICENSE').write_text('license')
-            for path in [source / 'licenses/gufo/LICENSE', source / 'licenses/gufo',
+            (source / 'licenses/bainova').mkdir(parents=True)
+            (source / 'licenses/bainova/LICENSE').write_text('license')
+            for path in [source / 'licenses/bainova/LICENSE', source / 'licenses/bainova',
                          source / 'licenses', source]:
                 path.chmod(0o444 if path.is_file() else 0o555)
             try:
                 destination = Path(directory) / 'candidate/share'
                 artifact.copy_share(source, destination)
-                self.assertEqual((destination / 'licenses/gufo/LICENSE').read_text(), 'license')
+                self.assertEqual((destination / 'licenses/bainova/LICENSE').read_text(), 'license')
                 shutil.rmtree(destination)
                 self.assertFalse(destination.exists())
             finally:

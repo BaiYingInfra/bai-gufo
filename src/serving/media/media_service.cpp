@@ -15,7 +15,7 @@
 
 #include "src/formats/json/cpp/json.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 namespace {
 
 namespace experimental = ext::experimental;
@@ -665,4 +665,4 @@ bool RunObjectJob(MediaService& service,
   return true;
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server

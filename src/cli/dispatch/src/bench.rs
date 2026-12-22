@@ -1,21 +1,21 @@
-//! `gufo bench`: the command line of the C++ command it replaces
-//! (src/cli/bench/bench.cpp at gufo-org/gufo#1587); src/cli/bench checks
+//! `bainova bench`: the command line of the C++ command it replaces
+//! (src/cli/bench/bench.cpp at bainova-org/bainova#1587); src/cli/bench checks
 //! and runs the parsed values.
 
-use crate::abi::GufoCliBytes;
+use crate::abi::BainovaCliBytes;
 use crate::dispatch::{Host, Registry, error, print, usage_error};
-use crate::draft::{Draft, DraftOptions, GufoCliDraft, Wording};
-use crate::lora::{GufoCliLora, Lora, LoraOptions};
+use crate::draft::{Draft, DraftOptions, BainovaCliDraft, Wording};
+use crate::lora::{BainovaCliLora, Lora, LoraOptions};
 use crate::parser::{self, Kind, Parsed, Parser};
 use crate::prompt::CommandLine;
 use crate::provider::{Declared, ProviderOptions};
-use crate::sampling::{GufoCliSampling, Sampling, SamplingOptions};
-use crate::values::{GufoCliUnsigned, texts, unsigned};
+use crate::sampling::{BainovaCliSampling, Sampling, SamplingOptions};
+use crate::values::{BainovaCliUnsigned, texts, unsigned};
 
 /// A list of token counts; `set` false keeps the default list.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GufoCliSizes {
+pub struct BainovaCliSizes {
     pub set: bool,
     pub values: *const u64,
     pub count: usize,
@@ -24,20 +24,20 @@ pub struct GufoCliSizes {
 /// The parsed command line (`BenchCommandLine`). Options left unset keep the
 /// C++ defaults.
 #[repr(C)]
-pub struct GufoCliBenchRequest {
-    pub model: GufoCliBytes,
-    pub lora: GufoCliLora,
-    pub n_prompt: GufoCliSizes,
-    pub n_gen: GufoCliSizes,
-    pub n_depth: GufoCliSizes,
-    pub concurrency: GufoCliSizes,
-    pub repetitions: GufoCliUnsigned,
-    pub validate_prefill: GufoCliUnsigned,
-    pub draft: GufoCliDraft,
-    pub sampling: GufoCliSampling,
+pub struct BainovaCliBenchRequest {
+    pub model: BainovaCliBytes,
+    pub lora: BainovaCliLora,
+    pub n_prompt: BainovaCliSizes,
+    pub n_gen: BainovaCliSizes,
+    pub n_depth: BainovaCliSizes,
+    pub concurrency: BainovaCliSizes,
+    pub repetitions: BainovaCliUnsigned,
+    pub validate_prefill: BainovaCliUnsigned,
+    pub draft: BainovaCliDraft,
+    pub sampling: BainovaCliSampling,
     pub enable_yarn: bool,
     pub verbose: bool,
-    pub provider_options: *const GufoCliBytes,
+    pub provider_options: *const BainovaCliBytes,
     pub provider_option_count: usize,
 }
 
@@ -59,21 +59,21 @@ pub(crate) struct Request {
     pub provider_options: Vec<Vec<u8>>,
 }
 
-fn sizes(values: &Option<Vec<u64>>) -> GufoCliSizes {
+fn sizes(values: &Option<Vec<u64>>) -> BainovaCliSizes {
     match values {
-        Some(values) => GufoCliSizes { set: true, values: values.as_ptr(), count: values.len() },
-        None => GufoCliSizes { set: false, values: std::ptr::null(), count: 0 },
+        Some(values) => BainovaCliSizes { set: true, values: values.as_ptr(), count: values.len() },
+        None => BainovaCliSizes { set: false, values: std::ptr::null(), count: 0 },
     }
 }
 
 impl Request {
     /// Calls `run` with the C mirror of the request, valid for the call.
-    pub(crate) fn with_ffi<R>(&self, run: impl FnOnce(&GufoCliBenchRequest) -> R) -> R {
+    pub(crate) fn with_ffi<R>(&self, run: impl FnOnce(&BainovaCliBenchRequest) -> R) -> R {
         let (lora, _files) = self.lora.ffi();
         let options = texts(&self.provider_options);
-        run(&GufoCliBenchRequest {
+        run(&BainovaCliBenchRequest {
             lora,
-            model: GufoCliBytes::new(&self.model),
+            model: BainovaCliBytes::new(&self.model),
             n_prompt: sizes(&self.n_prompt),
             n_gen: sizes(&self.n_gen),
             n_depth: sizes(&self.n_depth),
@@ -126,7 +126,7 @@ struct Options {
 
 fn options(declared: &[Declared]) -> Options {
     let mut parser = Parser::new(
-        b"gufo bench",
+        b"bainova bench",
         b"Benchmark prompt processing (pp) and token generation (tg) throughput.",
     );
     let mut add = |short: &[u8], long: &[u8], hint: &[u8], help: &[u8], group: &[u8], kind| {
@@ -278,7 +278,7 @@ impl Options {
 }
 
 /// Reads `args` (after the command name) with the options providers declare
-/// for `gufo bench`. `float` reads a `float` as `std::stof` does.
+/// for `bainova bench`. `float` reads a `float` as `std::stof` does.
 pub(crate) fn parse(
     args: &[&[u8]],
     declared: &[Declared],
@@ -314,7 +314,7 @@ pub(crate) fn parse(
     }
 }
 
-/// The help of `gufo bench` with the options providers declare for it.
+/// The help of `bainova bench` with the options providers declare for it.
 pub(crate) fn help(declared: &[Declared]) -> Vec<u8> {
     options(declared).parser.help()
 }
@@ -326,7 +326,7 @@ fn print_help(host: &impl Host) {
     host.close_registry(registry);
 }
 
-/// Runs `gufo bench` with the arguments after its name.
+/// Runs `bainova bench` with the arguments after its name.
 pub(crate) fn run(host: &impl Host, args: &[&[u8]]) -> i32 {
     let registry: Registry = host.open_registry();
     let declared = host.provider_options(&registry, b"bench");

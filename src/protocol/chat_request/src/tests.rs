@@ -361,9 +361,9 @@ fn accepted_drafts_emit_their_steps() {
 #[test]
 #[allow(unsafe_code)]
 fn caller_errors_are_internal() {
-    let defaults = GufoChatDefaults {
-        model_id: GufoChatBytes { data: std::ptr::null(), len: 0 },
-        reasoning: GufoChatReasoning {
+    let defaults = BainovaChatDefaults {
+        model_id: BainovaChatBytes { data: std::ptr::null(), len: 0 },
+        reasoning: BainovaChatReasoning {
             enabled: -1,
             effort: -1,
             preserve_thinking: -1,
@@ -375,7 +375,7 @@ fn caller_errors_are_internal() {
         tool_choice: 0,
         lora_count: 0,
     };
-    let empty = GufoChatHost {
+    let empty = BainovaChatHost {
         serves_model: None,
         read_image: None,
         compile_schema: None,
@@ -386,17 +386,17 @@ fn caller_errors_are_internal() {
     let body = b"{}";
     // SAFETY: every pointer is valid or null; no callback runs.
     unsafe {
-        let host: *const GufoChatHost = &empty;
+        let host: *const BainovaChatHost = &empty;
         let context = std::ptr::null_mut();
-        let call = |api, data: *const u8, len, defaults: *const GufoChatDefaults, host| {
-            gufo_chat_decode(api, data, len, defaults, host, context)
+        let call = |api, data: *const u8, len, defaults: *const BainovaChatDefaults, host| {
+            bainova_chat_decode(api, data, len, defaults, host, context)
         };
-        assert_eq!(call(0, body.as_ptr(), 2, &defaults, host), GufoChatDecode::Internal);
-        assert_eq!(call(9, body.as_ptr(), 2, &defaults, host), GufoChatDecode::Internal);
-        assert_eq!(call(0, std::ptr::null(), 2, &defaults, host), GufoChatDecode::Internal);
-        assert_eq!(call(0, body.as_ptr(), 2, std::ptr::null(), host), GufoChatDecode::Internal);
-        let bad = GufoChatDefaults { tool_choice: 7, ..defaults };
-        assert_eq!(call(0, body.as_ptr(), 2, &bad, host), GufoChatDecode::Internal);
+        assert_eq!(call(0, body.as_ptr(), 2, &defaults, host), BainovaChatDecode::Internal);
+        assert_eq!(call(9, body.as_ptr(), 2, &defaults, host), BainovaChatDecode::Internal);
+        assert_eq!(call(0, std::ptr::null(), 2, &defaults, host), BainovaChatDecode::Internal);
+        assert_eq!(call(0, body.as_ptr(), 2, std::ptr::null(), host), BainovaChatDecode::Internal);
+        let bad = BainovaChatDefaults { tool_choice: 7, ..defaults };
+        assert_eq!(call(0, body.as_ptr(), 2, &bad, host), BainovaChatDecode::Internal);
     }
 }
 

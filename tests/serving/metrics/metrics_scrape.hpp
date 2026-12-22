@@ -1,5 +1,5 @@
-#ifndef GUFO_TESTS_CLI_METRICS_SCRAPE_HPP_
-#define GUFO_TESTS_CLI_METRICS_SCRAPE_HPP_
+#ifndef BAINOVA_TESTS_CLI_METRICS_SCRAPE_HPP_
+#define BAINOVA_TESTS_CLI_METRICS_SCRAPE_HPP_
 
 #include <cassert>
 #include <cstdint>
@@ -12,7 +12,7 @@
 #include "src/serving/api/api_routes.hpp"
 #include "tests/serving/api/http_server_test_support.hpp"
 
-namespace gufo::server::testing {
+namespace bainova::server::testing {
 
 inline std::string Get(const HttpServer& server, std::string_view path) {
   sockaddr_in address{};
@@ -70,6 +70,6 @@ inline void Expect(const std::string& body, std::string_view series,
   }
 }
 
-}  // namespace gufo::server::testing
+}  // namespace bainova::server::testing
 
-#endif  // GUFO_TESTS_CLI_METRICS_SCRAPE_HPP_
+#endif  // BAINOVA_TESTS_CLI_METRICS_SCRAPE_HPP_

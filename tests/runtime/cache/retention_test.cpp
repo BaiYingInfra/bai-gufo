@@ -9,8 +9,8 @@
 
 #include "tests/runtime/cache/fake_adapter.hpp"
 #include "tests/runtime/cache/prefix_index_fixture.hpp"
-using namespace gufo::cache;
-using namespace gufo::cache::testing;
+using namespace bainova::cache;
+using namespace bainova::cache::testing;
 namespace {
 struct Log final : RetentionEventSink {
   std::vector<RetentionEvent> events;

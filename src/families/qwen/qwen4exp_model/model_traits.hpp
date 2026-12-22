@@ -1,5 +1,5 @@
-#ifndef GUFO_FAMILIES_QWEN_QWEN4EXP_MODEL_MODEL_TRAITS_HPP_
-#define GUFO_FAMILIES_QWEN_QWEN4EXP_MODEL_MODEL_TRAITS_HPP_
+#ifndef BAINOVA_FAMILIES_QWEN_QWEN4EXP_MODEL_MODEL_TRAITS_HPP_
+#define BAINOVA_FAMILIES_QWEN_QWEN4EXP_MODEL_MODEL_TRAITS_HPP_
 
 // What distinguishes one `qwen4exp` model from another at runtime. The family
 // code is the shared default; each model extension (src/models/<model>/)
@@ -10,8 +10,8 @@
 
 #include <array>
 #include <cstdint>
-#include <gufo/ext/gguf_reader.hpp>
-#include <gufo/ext/sampling.hpp>
+#include <bainova/ext/gguf_reader.hpp>
+#include <bainova/ext/sampling.hpp>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -21,11 +21,11 @@
 #include "src/families/qwen/qwen4exp_model/weights.hpp"
 #include "src/families/qwen/text/chat_template.hpp"
 
-namespace gufo::tokenization {
+namespace bainova::tokenization {
 class QwenTokenizer;
 }
 
-namespace gufo::models::qwen4exp {
+namespace bainova::models::qwen4exp {
 
 /// Groups of tokens above the draft prefix that a request's MTP draft table
 /// takes on demand, each in whole (draft_vocab.hpp, DraftVocab::CatchUp with
@@ -187,6 +187,6 @@ public:
   [[nodiscard]] virtual LoraSites TextLoraSites() const noexcept;
 };
 
-}  // namespace gufo::models::qwen4exp
+}  // namespace bainova::models::qwen4exp
 
-#endif  // GUFO_FAMILIES_QWEN_QWEN4EXP_MODEL_MODEL_TRAITS_HPP_
+#endif  // BAINOVA_FAMILIES_QWEN_QWEN4EXP_MODEL_MODEL_TRAITS_HPP_

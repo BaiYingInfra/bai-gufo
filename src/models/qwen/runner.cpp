@@ -19,18 +19,18 @@
 #include <utility>
 #include <vector>
 
-#include "gufo/ext/component_cache_resources.hpp"
-#include "gufo/ext/experimental/admission_query.hpp"
-#include "gufo/ext/experimental/state_memory.hpp"
-#include "gufo/ext/families/qwen/control_tokens/control_tokens.hpp"
-#include "gufo/ext/families/qwen/text/chat_template.hpp"
-#include "gufo/ext/families/qwen/text/tokenizer.hpp"
-#include "gufo/ext/families/qwen/vision/encoder.hpp"
-#include "gufo/ext/families/qwen/vision/image_cache.hpp"
-#include "gufo/ext/families/qwen/vision/prompt.hpp"
-#include "gufo/ext/gguf_identity.hpp"
-#include "gufo/ext/host_budget.hpp"
-#include "gufo/ext/speculative_verifier.hpp"
+#include "bainova/ext/component_cache_resources.hpp"
+#include "bainova/ext/experimental/admission_query.hpp"
+#include "bainova/ext/experimental/state_memory.hpp"
+#include "bainova/ext/families/qwen/control_tokens/control_tokens.hpp"
+#include "bainova/ext/families/qwen/text/chat_template.hpp"
+#include "bainova/ext/families/qwen/text/tokenizer.hpp"
+#include "bainova/ext/families/qwen/vision/encoder.hpp"
+#include "bainova/ext/families/qwen/vision/image_cache.hpp"
+#include "bainova/ext/families/qwen/vision/prompt.hpp"
+#include "bainova/ext/gguf_identity.hpp"
+#include "bainova/ext/host_budget.hpp"
+#include "bainova/ext/speculative_verifier.hpp"
 #include "src/families/qwen/config/qwen_config.hpp"
 #include "src/families/qwen/hip_common/attention_policy.hpp"
 #include "src/families/qwen/hip_common/execution_policy.hpp"
@@ -42,10 +42,10 @@
 #include "src/models/qwen/prefill_groups.hpp"
 #include "src/models/qwen/probe.hpp"
 
-namespace gufo::models::qwen {
+namespace bainova::models::qwen {
 namespace {
 
-using namespace gufo::ext;
+using namespace bainova::ext;
 
 constexpr std::size_t kQwenMaxResumeTokens = 9;
 // A step that keeps more rows than an ordinary verification (a wide copy)
@@ -101,7 +101,7 @@ tokenization::ChatTemplateOptions QwenChatOptions(const ChatRequest& request,
                                                   std::uint32_t max_context) {
   auto options = tokenization::ResolveQwenChatOptions(request.reasoning,
                                                       request.add_vision_id);
-  // gufo #285: the rendered prompt may be as long as the context can hold.
+  // bainova #285: the rendered prompt may be as long as the context can hold.
   options.max_output_bytes =
       tokenization::RenderedPromptBoundBytes(max_context);
   return options;
@@ -851,13 +851,13 @@ public:
     // OS video-memory budget.
     std::size_t snapshot_capacity = HostSnapshotBudgetBytes();
     std::size_t snapshot_ceiling = HostSnapshotCeilingBytes();
-    if (const auto memory = gufo::hip::QueryAdmissionMemory()) {
+    if (const auto memory = bainova::hip::QueryAdmissionMemory()) {
       capacity = memory->free_bytes;
       snapshot_capacity =
           std::min<std::size_t>(snapshot_capacity, memory->hip_free_bytes);
       snapshot_ceiling =
           std::min<std::size_t>(snapshot_ceiling, memory->hip_free_bytes);
-      gufo::hip::LogStateCapacity(
+      bainova::hip::LogStateCapacity(
           *memory, *capacity,
           usage.request_state_bytes + usage.temporary_scratch_bytes, 0);
     }
@@ -1635,6 +1635,6 @@ std::shared_ptr<ext::TextModelRunner> CreateQwenTextRunner(
   return runner;
 }
 
-}  // namespace gufo::models::qwen
+}  // namespace bainova::models::qwen
 
 #endif  // ENGINE_ENABLE_HIP

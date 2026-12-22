@@ -1,6 +1,6 @@
 use super::*;
 use crate::dataset::tests::pinned_suite_path;
-use gufo_json::{Limits, parse_value};
+use bainova_json::{Limits, parse_value};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpListener;
 use std::sync::{Arc, Mutex};
@@ -9,13 +9,13 @@ use std::thread;
 #[test]
 fn sanitized_commands() {
     let mut options = EvalOptions::default();
-    assert_eq!(sanitized_command(&options), "gufo eval --output <output>");
+    assert_eq!(sanitized_command(&options), "bainova eval --output <output>");
     options.base_url = "http://h".into();
     options.questions = 3;
     options.greedy = true;
     assert_eq!(
         sanitized_command(&options),
-        "gufo eval --base-url <endpoint> --questions 3 --greedy --output <output>"
+        "bainova eval --base-url <endpoint> --questions 3 --greedy --output <output>"
     );
 }
 
@@ -33,7 +33,7 @@ fn output_paths_print_quoted() {
 
 #[test]
 fn reports_are_replaced_whole() {
-    let directory = std::env::temp_dir().join(format!("gufo-eval-report-{}", std::process::id()));
+    let directory = std::env::temp_dir().join(format!("bainova-eval-report-{}", std::process::id()));
     std::fs::create_dir_all(&directory).unwrap();
     let output = directory.join("r.json");
     write_report(&output, &object_of([("a", number(1.0))])).unwrap();
@@ -110,7 +110,7 @@ fn evaluates_and_reports_each_case() {
         completion("Answer: A sk-key", "length"),
         (400, r#"{"error":{"code":"context_length_exceeded"}}"#.to_owned()),
     ]);
-    let directory = std::env::temp_dir().join(format!("gufo-eval-run-{}", std::process::id()));
+    let directory = std::env::temp_dir().join(format!("bainova-eval-run-{}", std::process::id()));
     std::fs::create_dir_all(&directory).unwrap();
     let output = directory.join("report.json");
     let options =
@@ -120,7 +120,7 @@ fn evaluates_and_reports_each_case() {
         revision: "abc-dirty".into(),
         env: Box::new(|name| match name {
             "OPENAI_API_KEY" => "sk-key".to_owned(),
-            "GUFO_EVAL_SERVER_LABEL" => "label".to_owned(),
+            "BAINOVA_EVAL_SERVER_LABEL" => "label".to_owned(),
             _ => String::new(),
         }),
     };
@@ -140,7 +140,7 @@ fn evaluates_and_reports_each_case() {
     assert_eq!(get(&["run", "evaluator_worktree"]), r#""dirty""#);
     assert_eq!(
         get(&["run", "command"]),
-        r#""gufo eval --base-url <endpoint> --questions 3 --greedy --output <output>""#
+        r#""bainova eval --base-url <endpoint> --questions 3 --greedy --output <output>""#
     );
     assert_eq!(get(&["run", "temperature"]), "0");
     assert_eq!(get(&["run", "server"]), r#"{"label":"label","commit":null,"configuration":null}"#);

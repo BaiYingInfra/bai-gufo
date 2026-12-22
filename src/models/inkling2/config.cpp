@@ -6,7 +6,7 @@
 #include <variant>
 #include <vector>
 
-namespace gufo::models::inkling2 {
+namespace bainova::models::inkling2 {
 
 std::uint32_t Inkling2Config::PhysOfVisit(std::uint32_t v) const {
   const auto core_visits = n_passes * CoreLen();
@@ -217,4 +217,4 @@ bool ParseConfig(const core::GgufReader& reader, Inkling2Config* out,
   return true;
 }
 
-}  // namespace gufo::models::inkling2
+}  // namespace bainova::models::inkling2

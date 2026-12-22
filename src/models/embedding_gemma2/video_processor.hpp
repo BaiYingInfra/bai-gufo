@@ -1,5 +1,5 @@
-#ifndef GUFO_MODELS_EMBEDDING_GEMMA2_VIDEO_PROCESSOR_HPP_
-#define GUFO_MODELS_EMBEDDING_GEMMA2_VIDEO_PROCESSOR_HPP_
+#ifndef BAINOVA_MODELS_EMBEDDING_GEMMA2_VIDEO_PROCESSOR_HPP_
+#define BAINOVA_MODELS_EMBEDDING_GEMMA2_VIDEO_PROCESSOR_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -10,7 +10,7 @@
 
 #include "image_processor.hpp"
 
-namespace gufo::models::embedding_gemma2 {
+namespace bainova::models::embedding_gemma2 {
 /// The pinned video processor's per-frame `max_soft_tokens`; frames accept
 /// the same budgets as images (`kImageSoftTokenBudgets`).
 inline constexpr std::uint32_t kDefaultVideoSoftTokens = 140;
@@ -44,5 +44,5 @@ struct VideoFrame {
 /// Reference per-frame image boundaries, video placeholders and optional mm:ss.
 [[nodiscard]] std::string FrameVideo(const std::vector<VideoFrame>& frames,
                                      const VideoOptions& options);
-}  // namespace gufo::models::embedding_gemma2
+}  // namespace bainova::models::embedding_gemma2
 #endif

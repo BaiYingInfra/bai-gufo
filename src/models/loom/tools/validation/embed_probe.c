@@ -1,4 +1,4 @@
-// On-GPU check of the logits readback through libloom_text_embed alone (no Gufo):
+// On-GPU check of the logits readback through libloom_text_embed alone (no Bainova):
 //   embed_probe PACKAGE_DIR [STEPS=24] [ROWS=3] > result.json
 // Opens the package with logits on and ROWS resident rows, prefills a different prompt on each, then for STEPS
 // steps checks, for every row, that the exported logit row's argmax is the token the device selected (the request

@@ -1,4 +1,4 @@
-//! The command line of `gufo eval`, parsed with clap; help and errors are
+//! The command line of `bainova eval`, parsed with clap; help and errors are
 //! clap's.
 
 use clap::error::ErrorKind;
@@ -57,7 +57,7 @@ fn command() -> Command {
             .help_heading(heading)
     };
     Command::new("eval")
-        .bin_name("gufo eval")
+        .bin_name("bainova eval")
         .about(
             "Run the pinned Antirez DS4 capability questions against an OpenAI-compatible server.",
         )

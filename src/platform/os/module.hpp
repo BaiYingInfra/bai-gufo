@@ -1,10 +1,10 @@
-#ifndef GUFO_CORE_PLATFORM_MODULE_HPP_
-#define GUFO_CORE_PLATFORM_MODULE_HPP_
+#ifndef BAINOVA_CORE_PLATFORM_MODULE_HPP_
+#define BAINOVA_CORE_PLATFORM_MODULE_HPP_
 
 #include <filesystem>
 #include <string_view>
 
-namespace gufo::platform {
+namespace bainova::platform {
 /// Loads a module that stays mapped for the rest of the process: its code may
 /// back providers, sessions and device kernels long after registration.
 /// Unresolved symbols fail the load. Throws LibraryError.
@@ -20,5 +20,5 @@ namespace gufo::platform {
 [[nodiscard]] bool ModuleLoaded(const char* file_name);
 /// File suffix of a loadable module on this platform: ".so" or ".dll".
 [[nodiscard]] std::string_view ModuleFileSuffix() noexcept;
-}  // namespace gufo::platform
+}  // namespace bainova::platform
 #endif

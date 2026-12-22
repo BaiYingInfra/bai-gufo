@@ -5,7 +5,7 @@
 // rollback and the fused GDN decode step. They follow the layouts and operator
 // formulas in reference.cpp.
 
-namespace gufo::models::qwen4exp::rocm {
+namespace bainova::models::qwen4exp::rocm {
 
 namespace {
 
@@ -677,7 +677,7 @@ __global__ void GdnEpilogueKernel(const float* raw, const float* z,
   }
 }
 
-// Two-row LDS reuse adapted from mikealanni/gufo f450218743bc (MIT).
+// Two-row LDS reuse adapted from mikealanni/bainova f450218743bc (MIT).
 /// Prefill Gated DeltaNet of one value head per block over convolved rows:
 /// the q/k norms and gates, the row-split recurrence and the epilogue in one
 /// launch, each value by the expressions the separate kernels used, so the
@@ -1888,4 +1888,4 @@ bool GatedDeltaNetBatch(const GdnBatchItem* items, std::uint32_t count,
   return hipGetLastError() == hipSuccess;
 }
 
-}  // namespace gufo::models::qwen4exp::rocm
+}  // namespace bainova::models::qwen4exp::rocm

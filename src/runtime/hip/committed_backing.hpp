@@ -1,5 +1,5 @@
-#ifndef GUFO_CORE_HIP_COMMITTED_BACKING_HPP_
-#define GUFO_CORE_HIP_COMMITTED_BACKING_HPP_
+#ifndef BAINOVA_CORE_HIP_COMMITTED_BACKING_HPP_
+#define BAINOVA_CORE_HIP_COMMITTED_BACKING_HPP_
 
 #include <algorithm>
 #include <cstddef>
@@ -17,7 +17,7 @@
 #include "src/runtime/hip/heap_placement.hpp"
 #include "src/runtime/mem/lendable.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 
 /// True when a host-page registration that moved device heap free memory
 /// from `free_before` to `free_after` still leaves kDispatchReserve, or took
@@ -190,5 +190,5 @@ private:
   std::jthread ahead_;
 };
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 #endif

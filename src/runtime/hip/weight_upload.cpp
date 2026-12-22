@@ -17,7 +17,7 @@
 #include "src/platform/os/fs.hpp"
 #include "src/runtime/hip/host_allocations.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 namespace {
 
 constexpr std::size_t kAlignment = 4096;
@@ -496,4 +496,4 @@ bool WeightUpload::Finish(std::string* error) {
   return s.Status(error);
 }
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip

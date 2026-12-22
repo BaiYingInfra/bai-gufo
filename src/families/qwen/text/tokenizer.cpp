@@ -25,7 +25,7 @@
 #include "src/formats/gguf/cpp/gguf_reader.hpp"
 #include "src/formats/json/cpp/json.hpp"
 
-namespace gufo::tokenization {
+namespace bainova::tokenization {
 
 namespace {
 
@@ -1172,4 +1172,4 @@ bool QwenTokenizer::IsSpecialToken(TokenId id) const noexcept {
   return is_special_token_.contains(id);
 }
 
-}  // namespace gufo::tokenization
+}  // namespace bainova::tokenization

@@ -9,7 +9,7 @@
 
 #include "tests/fixtures/gguf_builder.hpp"
 
-namespace gufo::test_fixture {
+namespace bainova::test_fixture {
 // Regenerate a fixture by calling WriteTextLora with the same directory and
 // seed. All dimensions are in GGUF order. Padding is deterministic too.
 struct FactorFixture {
@@ -65,4 +65,4 @@ inline GgufBuilder TextLoraMetadata(std::string_view arch = "fixture") {
   b.AddMetadataString("adapter.type", "lora");
   return b;
 }
-}  // namespace gufo::test_fixture
+}  // namespace bainova::test_fixture

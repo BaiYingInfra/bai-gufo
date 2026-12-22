@@ -33,7 +33,7 @@ constexpr std::size_t kMatrixK = 256;
 constexpr std::size_t kBatch = 4;
 constexpr float kStaleSentinel = -12345.0F;
 
-using gufo::hip::HipblasGemmRefusal;
+using bainova::hip::HipblasGemmRefusal;
 
 void Expect(bool condition, const std::string& message) {
   if (!condition) {
@@ -129,19 +129,19 @@ int main() {
 
   // Everything is good: the eligible dispatch runs, writes Y, and matches the
   // product computed here in double.
-  gufo::hip::ResetHipblasLtPlanCounters();
-  const std::uint64_t plans_before = gufo::hip::HipblasLtPlanResolutions() +
-                                     gufo::hip::HipblasLtPlanCacheHits();
-  gufo::hip::LaunchHipblasGEMMBF16(handle.handle, buffers.a_bf16,
+  bainova::hip::ResetHipblasLtPlanCounters();
+  const std::uint64_t plans_before = bainova::hip::HipblasLtPlanResolutions() +
+                                     bainova::hip::HipblasLtPlanCacheHits();
+  bainova::hip::LaunchHipblasGEMMBF16(handle.handle, buffers.a_bf16,
                                    buffers.x_bf16, buffers.y, kBatch, kMatrixM,
                                    kMatrixK, nullptr);
   HIP_CHECK(hipDeviceSynchronize());
 
-  const std::uint64_t plans_after = gufo::hip::HipblasLtPlanResolutions() +
-                                    gufo::hip::HipblasLtPlanCacheHits();
+  const std::uint64_t plans_after = bainova::hip::HipblasLtPlanResolutions() +
+                                    bainova::hip::HipblasLtPlanCacheHits();
   Expect(plans_after == plans_before,
          "the hipBLAS entry point resolved or read a hipBLASLt plan");
-  Expect(gufo::hip::HipblasGemmRefusals(HipblasGemmRefusal::kNullInput) == 0,
+  Expect(bainova::hip::HipblasGemmRefusals(HipblasGemmRefusal::kNullInput) == 0,
          "an eligible dispatch was refused for pointers it had");
 
   const std::vector<float> written = buffers.ReadY();
@@ -167,10 +167,10 @@ int main() {
   // A refused dispatch is loud and leaves nothing to be read as a result: it
   // throws, so the caller cannot reach the buffer at all.
   const std::uint64_t refusals_before =
-      gufo::hip::HipblasGemmRefusals(HipblasGemmRefusal::kNullInput);
+      bainova::hip::HipblasGemmRefusals(HipblasGemmRefusal::kNullInput);
   bool threw = false;
   try {
-    gufo::hip::LaunchHipblasGEMMBF16(handle.handle, nullptr, buffers.x_bf16,
+    bainova::hip::LaunchHipblasGEMMBF16(handle.handle, nullptr, buffers.x_bf16,
                                      buffers.y, kBatch, kMatrixM, kMatrixK,
                                      nullptr);
   } catch (const std::runtime_error& error) {
@@ -182,7 +182,7 @@ int main() {
            "the refusal message does not say Y was left unwritten: " + what);
   }
   Expect(threw, "a null weight pointer returned instead of throwing");
-  Expect(gufo::hip::HipblasGemmRefusals(HipblasGemmRefusal::kNullInput) ==
+  Expect(bainova::hip::HipblasGemmRefusals(HipblasGemmRefusal::kNullInput) ==
              refusals_before + 1,
          "the thrown refusal was not counted exactly once");
 

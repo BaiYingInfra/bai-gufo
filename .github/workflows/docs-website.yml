@@ -43,5 +43,5 @@ jobs:
         run: |
           set -euo pipefail
           jq -n --arg ref "$REVISION" \
-            '{event_type: "gufo-docs", client_payload: {ref: $ref}}' \
-            | gh api --method POST repos/gufo-org/website/dispatches --input -
+            '{event_type: "bainova-docs", client_payload: {ref: $ref}}' \
+            | gh api --method POST repos/bainova-org/website/dispatches --input -

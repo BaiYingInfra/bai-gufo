@@ -9,7 +9,7 @@
 #include "src/runtime/hip/state_region.hpp"
 #include "src/runtime/mem/remap_barrier.hpp"
 
-namespace gufo::mem {
+namespace bainova::mem {
 
 SharedPage::SharedPage(std::shared_ptr<PagePool> pool,
                        hipMemGenericAllocationHandle_t handle)
@@ -334,4 +334,4 @@ std::vector<bool> RestorePlan::Apply(std::size_t rows) {
   return region_.Restore(pages_, rows);
 }
 
-}  // namespace gufo::mem
+}  // namespace bainova::mem

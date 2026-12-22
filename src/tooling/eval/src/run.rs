@@ -11,7 +11,7 @@ use crate::response::{
     parse_single_model,
 };
 use crate::sanitize::Redactor;
-use gufo_json::{Numbers, Value, access, dump};
+use bainova_json::{Numbers, Value, access, dump};
 use std::ffi::OsString;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
@@ -47,7 +47,7 @@ fn request_json(model: &ModelInfo, messages: Value, greedy: bool) -> Value {
 
 /// The command as run, without the endpoint or output path.
 fn sanitized_command(options: &EvalOptions) -> String {
-    let mut command = String::from("gufo eval");
+    let mut command = String::from("bainova eval");
     if options.base_url != DEFAULT_BASE_URL {
         command.push_str(" --base-url <endpoint>");
     }
@@ -281,15 +281,15 @@ pub fn execute(options: &EvalOptions, context: &RunContext) -> i32 {
     let env = &context.env;
     let mut bearer_token = env("OPENAI_API_KEY");
     if bearer_token.is_empty() {
-        bearer_token = env("GUFO_EVAL_API_KEY");
+        bearer_token = env("BAINOVA_EVAL_API_KEY");
     }
     let client = HttpClient::new(&options.base_url, &bearer_token, REQUEST_TIMEOUT);
     let mut model = match parse_single_model(&client.get("/models")) {
         Ok(model) => model,
         Err(error) => return fail(&error, 1),
     };
-    let model_revision = env("GUFO_EVAL_MODEL_REVISION");
-    let artifact_id = env("GUFO_EVAL_ARTIFACT_ID");
+    let model_revision = env("BAINOVA_EVAL_MODEL_REVISION");
+    let artifact_id = env("BAINOVA_EVAL_ARTIFACT_ID");
     if !model_revision.is_empty() {
         model.revision = model_revision;
     }
@@ -317,9 +317,9 @@ pub fn execute(options: &EvalOptions, context: &RunContext) -> i32 {
         (
             "server",
             object_of([
-                ("label", identity(env("GUFO_EVAL_SERVER_LABEL"))),
-                ("commit", identity(env("GUFO_EVAL_SERVER_COMMIT"))),
-                ("configuration", identity(env("GUFO_EVAL_SERVER_CONFIG"))),
+                ("label", identity(env("BAINOVA_EVAL_SERVER_LABEL"))),
+                ("commit", identity(env("BAINOVA_EVAL_SERVER_COMMIT"))),
+                ("configuration", identity(env("BAINOVA_EVAL_SERVER_CONFIG"))),
             ]),
         ),
         (
@@ -333,7 +333,7 @@ pub fn execute(options: &EvalOptions, context: &RunContext) -> i32 {
         ),
     ]);
     let mut report = object_of([
-        ("schema", string("gufo.eval-result.v1")),
+        ("schema", string("bainova.eval-result.v1")),
         ("benchmark", string(suite.benchmark.clone())),
         (
             "benchmark_source",

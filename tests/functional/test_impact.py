@@ -1,4 +1,4 @@
-"""Selection invariants; these tests never load weights or start Gufo."""
+"""Selection invariants; these tests never load weights or start Bainova."""
 
 import copy
 import json

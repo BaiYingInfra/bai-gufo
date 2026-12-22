@@ -8,7 +8,7 @@
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use gufo_json::{Limits, Number, Numbers, Object, Value, ValueError, dump, parse_value};
+use bainova_json::{Limits, Number, Numbers, Object, Value, ValueError, dump, parse_value};
 
 pub const SAMPLE_RATE: u32 = 24_000;
 /// One user turn holds at most two minutes of audio.
@@ -1579,7 +1579,7 @@ fn send_audio_delta(
     send: &mut dyn FnMut(&str) -> bool,
 ) -> Result<(), ()> {
     let seq = shared.sequence.fetch_add(1, Ordering::Relaxed) + 1;
-    let encoded_len = gufo_base64::encoded_len(pcm.len()).ok_or(())?;
+    let encoded_len = bainova_base64::encoded_len(pcm.len()).ok_or(())?;
     let buf = &mut active.scratch;
     buf.clear();
     buf.try_reserve(
@@ -1596,7 +1596,7 @@ fn send_audio_delta(
     let mut raw = std::mem::take(buf).into_bytes();
     let start = raw.len();
     raw.resize(start + encoded_len, 0);
-    gufo_base64::encode(pcm, &mut raw[start..]);
+    bainova_base64::encode(pcm, &mut raw[start..]);
     *buf = String::from_utf8(raw).expect("JSON prefix and base64 are valid UTF-8");
     buf.push_str(r#"","event_id":"#);
     push_event_id(buf, &shared.id, seq);
@@ -1654,7 +1654,7 @@ pub(crate) fn as_f64(value: &Value) -> Option<f64> {
     value.as_number().map(Number::value)
 }
 
-pub(crate) use gufo_json::access::member_str;
+pub(crate) use bainova_json::access::member_str;
 
 pub(crate) fn push_member(obj: &mut Object, key: &str, value: Value) {
     let _ = obj.push(key.to_string(), value);
@@ -1710,18 +1710,18 @@ pub(crate) fn decode_pcm16(text: &str, limit: usize) -> Option<Vec<u8>> {
     if !bytes.len().is_multiple_of(4) || bytes.len() / 4 > limit.div_ceil(3) {
         return None;
     }
-    let cap = gufo_base64::decoded_capacity(bytes.len());
+    let cap = bainova_base64::decoded_capacity(bytes.len());
     let mut out = Vec::new();
     out.try_reserve_exact(cap).ok()?;
     out.resize(cap, 0);
-    let written = gufo_base64::decode(bytes, true, limit, &mut out).ok()?;
+    let written = bainova_base64::decode(bytes, true, limit, &mut out).ok()?;
     out.truncate(written);
     out.len().is_multiple_of(2).then_some(out)
 }
 
 #[cfg(test)]
 fn encode_base64(bytes: &[u8]) -> String {
-    let Some(len) = gufo_base64::encoded_len(bytes.len()) else {
+    let Some(len) = bainova_base64::encoded_len(bytes.len()) else {
         return String::new();
     };
     let mut out = Vec::new();
@@ -1729,7 +1729,7 @@ fn encode_base64(bytes: &[u8]) -> String {
         return String::new();
     }
     out.resize(len, 0);
-    gufo_base64::encode(bytes, &mut out);
+    bainova_base64::encode(bytes, &mut out);
     String::from_utf8(out).expect("base64 is valid UTF-8")
 }
 
@@ -2535,7 +2535,7 @@ mod tests {
         // Both modalities speak; transcription can be switched off again.
         for (update, audio) in [
             (
-                r#"{"type":"session.update","session":{"output_modalities":["audio","text"],"audio":{"input":{"transcription":{"model":"voice","prompt":"Names: Gufo."}}}}}"#,
+                r#"{"type":"session.update","session":{"output_modalities":["audio","text"],"audio":{"input":{"transcription":{"model":"voice","prompt":"Names: Bainova."}}}}}"#,
                 true,
             ),
             (

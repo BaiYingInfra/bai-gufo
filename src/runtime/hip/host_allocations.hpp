@@ -1,12 +1,12 @@
-#ifndef GUFO_CORE_HIP_HOST_ALLOCATIONS_HPP_
-#define GUFO_CORE_HIP_HOST_ALLOCATIONS_HPP_
+#ifndef BAINOVA_CORE_HIP_HOST_ALLOCATIONS_HPP_
+#define BAINOVA_CORE_HIP_HOST_ALLOCATIONS_HPP_
 
 #include <hip/hip_runtime.h>
 
 #include <cstddef>
 #include <vector>
 
-namespace gufo::hip {
+namespace bainova::hip {
 
 // Owns GPU-visible host buffers and their long-term pins together. Each buffer
 // is anonymous memory, pinned long-term, then registered with HIP (coherent,
@@ -45,5 +45,5 @@ private:
   std::vector<Allocation> allocations_;
 };
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 #endif

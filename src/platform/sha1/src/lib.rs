@@ -1,4 +1,4 @@
-//! SHA-1 (FIPS 180-4), streaming and without allocation. Gufo uses it for
+//! SHA-1 (FIPS 180-4), streaming and without allocation. Bainova uses it for
 //! protocol and content identifiers, such as the WebSocket
 //! `Sec-WebSocket-Accept` key, never for security.
 

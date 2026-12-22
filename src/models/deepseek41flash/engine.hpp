@@ -1,10 +1,10 @@
-#ifndef GUFO_MODELS_DEEPSEEK_V41_FLASH_ENGINE_HPP_
-#define GUFO_MODELS_DEEPSEEK_V41_FLASH_ENGINE_HPP_
+#ifndef BAINOVA_MODELS_DEEPSEEK_V41_FLASH_ENGINE_HPP_
+#define BAINOVA_MODELS_DEEPSEEK_V41_FLASH_ENGINE_HPP_
 
 #include <cstddef>
 #include <cstdint>
 #include <functional>
-#include <gufo/ext/session_mode.hpp>
+#include <bainova/ext/session_mode.hpp>
 #include <memory>
 #include <span>
 #include <string>
@@ -14,7 +14,7 @@
 #include "chat_template.hpp"
 #include "runtime/model.h"
 
-namespace gufo::models::deepseek_v41_flash {
+namespace bainova::models::deepseek_v41_flash {
 
 struct ModelOptions {
   std::uint32_t max_context = 4096;
@@ -105,10 +105,10 @@ public:
   [[nodiscard]] bool StreamsExperts() const noexcept;
   /// The streamed expert store serving sizes once the sessions exist; null
   /// for a resident model.
-  [[nodiscard]] gufo::expert_stream::Store* ExpertStore() const noexcept;
+  [[nodiscard]] bainova::expert_stream::Store* ExpertStore() const noexcept;
   /// Unmaps the wide prefill rows of every session (Session::MapWideScratch).
   void ReleaseWideScratch() const;
-  /// Without serving (`gufo prompt`, `gufo bench`): sizes and fills the
+  /// Without serving (`bainova prompt`, `bainova bench`): sizes and fills the
   /// streamed expert cache from the memory available now, leaving headroom
   /// for the sessions; call right after Load. Serving sizes it through
   /// ResourceClaim instead. True for resident weights.
@@ -248,6 +248,6 @@ private:
   friend class Session;
 };
 
-}  // namespace gufo::models::deepseek_v41_flash
+}  // namespace bainova::models::deepseek_v41_flash
 
-#endif  // GUFO_MODELS_DEEPSEEK_V41_FLASH_ENGINE_HPP_
+#endif  // BAINOVA_MODELS_DEEPSEEK_V41_FLASH_ENGINE_HPP_

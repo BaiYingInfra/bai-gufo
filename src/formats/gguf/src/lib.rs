@@ -6,14 +6,14 @@
 
 mod header;
 
-use gufo_ffi::guard_or;
+use bainova_ffi::guard_or;
 use std::ffi::{c_int, c_void};
 
 use header::{ArrayKind, Failure, Items, Limits, Sink, Stopped, Tensor, Value};
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum GufoGgufParse {
+pub enum BainovaGgufParse {
     Complete = 0,
     Rejected = 1,
     NoMemory = 2,
@@ -22,12 +22,12 @@ pub enum GufoGgufParse {
 }
 
 /// Bytes inside the parsed buffer, or items the parser holds during a call.
-pub use gufo_ffi::Text as GufoGgufSlice;
+pub use bainova_ffi::Text as BainovaGgufSlice;
 
-/// Which field of `GufoGgufMetadata` holds the value.
+/// Which field of `BainovaGgufMetadata` holds the value.
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum GufoGgufKind {
+pub enum BainovaGgufKind {
     Unsigned = 0,
     Signed = 1,
     Float = 2,
@@ -41,22 +41,22 @@ pub enum GufoGgufKind {
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
-pub struct GufoGgufMetadata {
-    pub key: GufoGgufSlice,
+pub struct BainovaGgufMetadata {
+    pub key: BainovaGgufSlice,
     pub value_type: u32,
-    pub kind: GufoGgufKind,
+    pub kind: BainovaGgufKind,
     pub unsigned_value: u64,
     pub signed_value: i64,
     pub float_value: f64,
-    pub string: GufoGgufSlice,
+    pub string: BainovaGgufSlice,
     pub count: usize,
 }
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
-pub struct GufoGgufItems {
-    pub kind: GufoGgufKind,
-    pub strings: *const GufoGgufSlice,
+pub struct BainovaGgufItems {
+    pub kind: BainovaGgufKind,
+    pub strings: *const BainovaGgufSlice,
     pub unsigneds: *const u64,
     pub signeds: *const i64,
     pub floats: *const f64,
@@ -67,8 +67,8 @@ pub struct GufoGgufItems {
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
-pub struct GufoGgufTensor {
-    pub name: GufoGgufSlice,
+pub struct BainovaGgufTensor {
+    pub name: BainovaGgufSlice,
     pub dimensions: *const u64,
     pub dimension_count: usize,
     pub ggml_type: u32,
@@ -80,7 +80,7 @@ pub struct GufoGgufTensor {
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
-pub struct GufoGgufLimits {
+pub struct BainovaGgufLimits {
     pub descriptor_budget: usize,
     pub metadata_entry_bytes: usize,
     pub tensor_entry_bytes: usize,
@@ -90,14 +90,14 @@ pub struct GufoGgufLimits {
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Default)]
-pub struct GufoGgufHeader {
+pub struct BainovaGgufHeader {
     pub version: u32,
     pub alignment: u64,
     pub descriptor_bytes: usize,
 }
 
 /// Returns the encoded bytes of a tensor, or 0 when they cannot be sized.
-pub type GufoGgufTensorBytesFn = unsafe extern "C" fn(
+pub type BainovaGgufTensorBytesFn = unsafe extern "C" fn(
     context: *mut c_void,
     ggml_type: u32,
     elements: u64,
@@ -105,40 +105,40 @@ pub type GufoGgufTensorBytesFn = unsafe extern "C" fn(
 ) -> usize;
 
 /// Takes the entry counts; returns nonzero to stop.
-pub type GufoGgufCountsFn =
+pub type BainovaGgufCountsFn =
     unsafe extern "C" fn(context: *mut c_void, metadata_count: usize, tensor_count: usize) -> c_int;
 
 /// Takes a block of array items; returns nonzero to stop.
-pub type GufoGgufItemsFn =
-    unsafe extern "C" fn(context: *mut c_void, items: *const GufoGgufItems) -> c_int;
+pub type BainovaGgufItemsFn =
+    unsafe extern "C" fn(context: *mut c_void, items: *const BainovaGgufItems) -> c_int;
 
 /// Takes one metadata entry; returns nonzero to stop.
-pub type GufoGgufMetadataFn =
-    unsafe extern "C" fn(context: *mut c_void, entry: *const GufoGgufMetadata) -> c_int;
+pub type BainovaGgufMetadataFn =
+    unsafe extern "C" fn(context: *mut c_void, entry: *const BainovaGgufMetadata) -> c_int;
 
 /// Takes one tensor; returns nonzero to stop.
-pub type GufoGgufTensorFn =
-    unsafe extern "C" fn(context: *mut c_void, tensor: *const GufoGgufTensor) -> c_int;
+pub type BainovaGgufTensorFn =
+    unsafe extern "C" fn(context: *mut c_void, tensor: *const BainovaGgufTensor) -> c_int;
 
 /// Takes bytes valid during the call only.
-pub type GufoGgufBytesFn = unsafe extern "C" fn(context: *mut c_void, data: *const u8, len: usize);
+pub type BainovaGgufBytesFn = unsafe extern "C" fn(context: *mut c_void, data: *const u8, len: usize);
 
 /// The caller's callbacks, which it allows to be called with `context` until
 /// the parse returns.
 struct Callbacks {
     context: *mut c_void,
-    tensor_bytes: GufoGgufTensorBytesFn,
-    counts: GufoGgufCountsFn,
-    items: GufoGgufItemsFn,
-    metadata: GufoGgufMetadataFn,
-    tensor: GufoGgufTensorFn,
+    tensor_bytes: BainovaGgufTensorBytesFn,
+    counts: BainovaGgufCountsFn,
+    items: BainovaGgufItemsFn,
+    metadata: BainovaGgufMetadataFn,
+    tensor: BainovaGgufTensorFn,
 }
 
 impl<'a> Sink<'a> for Callbacks {
-    type Str = GufoGgufSlice;
+    type Str = BainovaGgufSlice;
 
-    fn string(bytes: &'a [u8]) -> GufoGgufSlice {
-        GufoGgufSlice::within(bytes)
+    fn string(bytes: &'a [u8]) -> BainovaGgufSlice {
+        BainovaGgufSlice::within(bytes)
     }
 
     #[allow(unsafe_code)]
@@ -159,12 +159,12 @@ impl<'a> Sink<'a> for Callbacks {
     #[allow(unsafe_code)]
     fn items(
         &mut self,
-        items: Items<'_, GufoGgufSlice>,
+        items: Items<'_, BainovaGgufSlice>,
         first: usize,
         len: usize,
     ) -> Result<(), Stopped> {
-        let mut block = GufoGgufItems {
-            kind: GufoGgufKind::Strings,
+        let mut block = BainovaGgufItems {
+            kind: BainovaGgufKind::Strings,
             strings: std::ptr::null(),
             unsigneds: std::ptr::null(),
             signeds: std::ptr::null(),
@@ -179,17 +179,17 @@ impl<'a> Sink<'a> for Callbacks {
                 block.count = items.len();
             }
             Items::Unsigneds(items) => {
-                block.kind = GufoGgufKind::Unsigneds;
+                block.kind = BainovaGgufKind::Unsigneds;
                 block.unsigneds = items.as_ptr();
                 block.count = items.len();
             }
             Items::Signeds(items) => {
-                block.kind = GufoGgufKind::Signeds;
+                block.kind = BainovaGgufKind::Signeds;
                 block.signeds = items.as_ptr();
                 block.count = items.len();
             }
             Items::Floats(items) => {
-                block.kind = GufoGgufKind::Floats;
+                block.kind = BainovaGgufKind::Floats;
                 block.floats = items.as_ptr();
                 block.count = items.len();
             }
@@ -209,40 +209,40 @@ impl<'a> Sink<'a> for Callbacks {
         value_type: u32,
         value: Value<'a>,
     ) -> Result<(), Stopped> {
-        let mut entry = GufoGgufMetadata {
-            key: GufoGgufSlice::within(key),
+        let mut entry = BainovaGgufMetadata {
+            key: BainovaGgufSlice::within(key),
             value_type,
-            kind: GufoGgufKind::Unsigned,
+            kind: BainovaGgufKind::Unsigned,
             unsigned_value: 0,
             signed_value: 0,
             float_value: 0.0,
-            string: GufoGgufSlice::EMPTY,
+            string: BainovaGgufSlice::EMPTY,
             count: 0,
         };
         match value {
             Value::Unsigned(value) => entry.unsigned_value = value,
             Value::Signed(value) => {
-                entry.kind = GufoGgufKind::Signed;
+                entry.kind = BainovaGgufKind::Signed;
                 entry.signed_value = value;
             }
             Value::Float(value) => {
-                entry.kind = GufoGgufKind::Float;
+                entry.kind = BainovaGgufKind::Float;
                 entry.float_value = value;
             }
             Value::Bool(value) => {
-                entry.kind = GufoGgufKind::Bool;
+                entry.kind = BainovaGgufKind::Bool;
                 entry.unsigned_value = value.into();
             }
             Value::String(value) => {
-                entry.kind = GufoGgufKind::String;
-                entry.string = GufoGgufSlice::within(value);
+                entry.kind = BainovaGgufKind::String;
+                entry.string = BainovaGgufSlice::within(value);
             }
             Value::Array(kind, len) => {
                 entry.kind = match kind {
-                    ArrayKind::Strings => GufoGgufKind::Strings,
-                    ArrayKind::Unsigneds => GufoGgufKind::Unsigneds,
-                    ArrayKind::Signeds => GufoGgufKind::Signeds,
-                    ArrayKind::Floats => GufoGgufKind::Floats,
+                    ArrayKind::Strings => BainovaGgufKind::Strings,
+                    ArrayKind::Unsigneds => BainovaGgufKind::Unsigneds,
+                    ArrayKind::Signeds => BainovaGgufKind::Signeds,
+                    ArrayKind::Floats => BainovaGgufKind::Floats,
                 };
                 entry.count = len;
             }
@@ -258,8 +258,8 @@ impl<'a> Sink<'a> for Callbacks {
     #[allow(unsafe_code)]
     fn tensor(&mut self, tensor: &Tensor<'a>) -> Result<(), Stopped> {
         let dimensions = tensor.dimensions();
-        let parsed = GufoGgufTensor {
-            name: GufoGgufSlice::within(tensor.name),
+        let parsed = BainovaGgufTensor {
+            name: BainovaGgufSlice::within(tensor.name),
             dimensions: dimensions.as_ptr(),
             dimension_count: dimensions.len(),
             ggml_type: tensor.ggml_type,
@@ -293,22 +293,22 @@ impl<'a> Sink<'a> for Callbacks {
 #[allow(unsafe_code)]
 #[allow(clippy::too_many_arguments)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_gguf_parse_header(
+pub unsafe extern "C" fn bainova_gguf_parse_header(
     data: *const u8,
     len: usize,
-    limits: *const GufoGgufLimits,
-    tensor_bytes: Option<GufoGgufTensorBytesFn>,
-    counts: Option<GufoGgufCountsFn>,
-    items: Option<GufoGgufItemsFn>,
-    metadata: Option<GufoGgufMetadataFn>,
-    tensor: Option<GufoGgufTensorFn>,
-    error: Option<GufoGgufBytesFn>,
+    limits: *const BainovaGgufLimits,
+    tensor_bytes: Option<BainovaGgufTensorBytesFn>,
+    counts: Option<BainovaGgufCountsFn>,
+    items: Option<BainovaGgufItemsFn>,
+    metadata: Option<BainovaGgufMetadataFn>,
+    tensor: Option<BainovaGgufTensorFn>,
+    error: Option<BainovaGgufBytesFn>,
     context: *mut c_void,
-    header: *mut GufoGgufHeader,
-) -> GufoGgufParse {
-    guard_or(GufoGgufParse::Internal, || {
+    header: *mut BainovaGgufHeader,
+) -> BainovaGgufParse {
+    guard_or(BainovaGgufParse::Internal, || {
         // SAFETY: the caller guarantees `len` readable bytes.
-        let bytes = unsafe { gufo_ffi::input(data, len) }?;
+        let bytes = unsafe { bainova_ffi::input(data, len) }?;
         // SAFETY: the caller passes a readable `limits`; `as_ref` rejects null.
         let limits = unsafe { limits.as_ref() }?;
         // SAFETY: the caller passes a writable `header`; `as_mut` rejects null.
@@ -328,30 +328,30 @@ pub unsafe extern "C" fn gufo_gguf_parse_header(
         let mut callbacks = Callbacks { context, tensor_bytes, counts, items, metadata, tensor };
         Some(match header::parse(bytes, &limits, &mut callbacks) {
             Ok(parsed) => {
-                *out = GufoGgufHeader {
+                *out = BainovaGgufHeader {
                     version: parsed.version,
                     alignment: parsed.alignment,
                     descriptor_bytes: parsed.descriptor_bytes,
                 };
-                GufoGgufParse::Complete
+                BainovaGgufParse::Complete
             }
             Err(Failure::Rejected(rejection)) => {
                 let Some(error) = error else {
-                    return Some(GufoGgufParse::Rejected);
+                    return Some(BainovaGgufParse::Rejected);
                 };
                 match rejection.message() {
                     Ok(Some(message)) => {
                         // SAFETY: the caller allows calling `error` with
                         // `context`; `message` lives until it returns.
                         unsafe { error(context, message.as_ptr(), message.len()) };
-                        GufoGgufParse::Rejected
+                        BainovaGgufParse::Rejected
                     }
-                    Ok(None) => GufoGgufParse::Rejected,
-                    Err(_) => GufoGgufParse::NoMemory,
+                    Ok(None) => BainovaGgufParse::Rejected,
+                    Err(_) => BainovaGgufParse::NoMemory,
                 }
             }
-            Err(Failure::NoMemory) => GufoGgufParse::NoMemory,
-            Err(Failure::Stopped) => GufoGgufParse::Stopped,
+            Err(Failure::NoMemory) => BainovaGgufParse::NoMemory,
+            Err(Failure::Stopped) => BainovaGgufParse::Stopped,
         })
     })
 }
@@ -391,7 +391,7 @@ mod tests {
 
     unsafe extern "C" fn take_metadata(
         context: *mut c_void,
-        entry: *const GufoGgufMetadata,
+        entry: *const BainovaGgufMetadata,
     ) -> c_int {
         let seen = seen(context);
         // SAFETY: the parser passes a live entry whose slices are valid now.
@@ -399,17 +399,17 @@ mod tests {
         // SAFETY: as above.
         let key = unsafe { std::slice::from_raw_parts(entry.key.data, entry.key.len) };
         seen.keys.push(key.to_vec());
-        if entry.kind == GufoGgufKind::Strings {
+        if entry.kind == BainovaGgufKind::Strings {
             assert_eq!(entry.count, seen.strings.len());
         }
         c_int::from(seen.stop)
     }
 
-    unsafe extern "C" fn take_items(context: *mut c_void, items: *const GufoGgufItems) -> c_int {
+    unsafe extern "C" fn take_items(context: *mut c_void, items: *const BainovaGgufItems) -> c_int {
         let seen = seen(context);
         // SAFETY: the parser passes a live block whose slices are valid now.
         let items = unsafe { &*items };
-        assert_eq!(items.kind, GufoGgufKind::Strings);
+        assert_eq!(items.kind, BainovaGgufKind::Strings);
         assert_eq!(items.first, seen.strings.len());
         // SAFETY: as above.
         let strings = unsafe { std::slice::from_raw_parts(items.strings, items.count) };
@@ -421,7 +421,7 @@ mod tests {
         0
     }
 
-    unsafe extern "C" fn take_tensor(context: *mut c_void, tensor: *const GufoGgufTensor) -> c_int {
+    unsafe extern "C" fn take_tensor(context: *mut c_void, tensor: *const BainovaGgufTensor) -> c_int {
         // SAFETY: the parser passes a live tensor whose slices are valid now.
         let tensor = unsafe { &*tensor };
         // SAFETY: as above.
@@ -438,7 +438,7 @@ mod tests {
         seen(context).error = unsafe { std::slice::from_raw_parts(data, len) }.to_vec();
     }
 
-    const LIMITS: GufoGgufLimits = GufoGgufLimits {
+    const LIMITS: BainovaGgufLimits = BainovaGgufLimits {
         descriptor_budget: 1 << 20,
         metadata_entry_bytes: 104,
         tensor_entry_bytes: 208,
@@ -446,10 +446,10 @@ mod tests {
         allow_unsized_tensors: 0,
     };
 
-    fn call(bytes: &[u8], seen: &mut Seen, header: &mut GufoGgufHeader) -> GufoGgufParse {
+    fn call(bytes: &[u8], seen: &mut Seen, header: &mut BainovaGgufHeader) -> BainovaGgufParse {
         // SAFETY: every pointer is live for the call.
         unsafe {
-            gufo_gguf_parse_header(
+            bainova_gguf_parse_header(
                 bytes.as_ptr(),
                 bytes.len(),
                 &LIMITS,
@@ -494,8 +494,8 @@ mod tests {
     fn delivers_entries_and_tensors() {
         let bytes = file();
         let mut seen = Seen::default();
-        let mut header = GufoGgufHeader::default();
-        assert_eq!(call(&bytes, &mut seen, &mut header), GufoGgufParse::Complete);
+        let mut header = BainovaGgufHeader::default();
+        assert_eq!(call(&bytes, &mut seen, &mut header), BainovaGgufParse::Complete);
         assert_eq!((header.version, header.alignment), (3, 32));
         assert_eq!(seen.counts, Some((1, 1)));
         assert_eq!(seen.keys, [b"tokens".to_vec()]);
@@ -508,8 +508,8 @@ mod tests {
         let mut bytes = file();
         bytes.pop();
         let mut seen = Seen::default();
-        let mut header = GufoGgufHeader::default();
-        assert_eq!(call(&bytes, &mut seen, &mut header), GufoGgufParse::Rejected);
+        let mut header = BainovaGgufHeader::default();
+        assert_eq!(call(&bytes, &mut seen, &mut header), BainovaGgufParse::Rejected);
         assert_eq!(seen.error, b"Tensor extent or alignment is invalid: w");
         assert!(seen.tensors.is_empty());
         assert_eq!(header.version, 0);
@@ -517,7 +517,7 @@ mod tests {
         let mut seen = Seen::default();
         // SAFETY: every pointer is live for the call.
         let parsed = unsafe {
-            gufo_gguf_parse_header(
+            bainova_gguf_parse_header(
                 bytes.as_ptr(),
                 bytes.len(),
                 &LIMITS,
@@ -531,19 +531,19 @@ mod tests {
                 &mut header,
             )
         };
-        assert_eq!(parsed, GufoGgufParse::Rejected);
+        assert_eq!(parsed, BainovaGgufParse::Rejected);
 
         let mut seen = Seen { stop: true, ..Seen::default() };
-        assert_eq!(call(&file(), &mut seen, &mut header), GufoGgufParse::Stopped);
+        assert_eq!(call(&file(), &mut seen, &mut header), BainovaGgufParse::Stopped);
     }
 
     #[test]
     fn rejects_caller_errors() {
-        let mut header = GufoGgufHeader::default();
+        let mut header = BainovaGgufHeader::default();
         // SAFETY: null pointers and missing callbacks are reported.
         unsafe {
             assert_eq!(
-                gufo_gguf_parse_header(
+                bainova_gguf_parse_header(
                     std::ptr::null(),
                     1,
                     &LIMITS,
@@ -556,11 +556,11 @@ mod tests {
                     std::ptr::null_mut(),
                     &mut header,
                 ),
-                GufoGgufParse::Internal
+                BainovaGgufParse::Internal
             );
             let bytes = file();
             assert_eq!(
-                gufo_gguf_parse_header(
+                bainova_gguf_parse_header(
                     bytes.as_ptr(),
                     bytes.len(),
                     &LIMITS,
@@ -573,7 +573,7 @@ mod tests {
                     std::ptr::null_mut(),
                     &mut header,
                 ),
-                GufoGgufParse::Internal
+                BainovaGgufParse::Internal
             );
         }
     }

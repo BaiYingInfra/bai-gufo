@@ -9,7 +9,7 @@
 #include "src/formats/audio_decode/cpp/audio.hpp"
 #include "src/platform/ffi/cpp/rust_callback.hpp"
 
-namespace core = gufo::core;
+namespace core = bainova::core;
 void Require(bool value) {
   if (!value)
     throw std::runtime_error("WAV expected-result check failed");

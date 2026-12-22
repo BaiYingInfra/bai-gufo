@@ -15,7 +15,7 @@
 #include <hip/hip_runtime_api.h>
 #endif
 
-namespace gufo::server {
+namespace bainova::server {
 namespace {
 
 /// GPU memory at a failed load, after its partial allocations are freed.
@@ -136,4 +136,4 @@ void ShutdownAfterDeviceLoss() {
   (void)std::raise(SIGTERM);
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server

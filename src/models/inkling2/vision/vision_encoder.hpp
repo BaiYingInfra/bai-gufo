@@ -18,7 +18,7 @@
 
 #include "vision_image.hpp"
 
-namespace gufo::models::inkling2::vision {
+namespace bainova::models::inkling2::vision {
 
 class VisionEncoder {
 public:
@@ -73,4 +73,4 @@ private:
   std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace gufo::models::inkling2::vision
+}  // namespace bainova::models::inkling2::vision

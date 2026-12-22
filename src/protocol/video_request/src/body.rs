@@ -3,9 +3,9 @@
 
 use crate::form::{Fields, Item};
 use crate::{
-    Failure, GufoVideoAccepted, GufoVideoText, Host, Outcome, bad_request, options, reject,
+    Failure, BainovaVideoAccepted, BainovaVideoText, Host, Outcome, bad_request, options, reject,
 };
-use gufo_json::{Numbers, Value, dump};
+use bainova_json::{Numbers, Value, dump};
 
 impl<'a> Item<'a> {
     /// The string a C++ `json::Value` held: form text, "" for an upload.
@@ -27,13 +27,13 @@ pub fn copy(bytes: &[u8]) -> Outcome<Vec<u8>> {
     Ok(out)
 }
 
-/// A keyframe's `GufoVideoKeyframe` and bytes; C++ loads it.
-fn keyframe(item: Option<Item<'_>>) -> (u8, GufoVideoText) {
+/// A keyframe's `BainovaVideoKeyframe` and bytes; C++ loads it.
+fn keyframe(item: Option<Item<'_>>) -> (u8, BainovaVideoText) {
     match (item, item.and_then(Item::text)) {
-        (None, _) => (0, GufoVideoText::new(b"")),
-        (Some(Item::Upload(bytes)), _) => (1, GufoVideoText::new(bytes)),
-        (_, Some(text)) if text.starts_with(b"data:") => (2, GufoVideoText::new(text)),
-        _ => (3, GufoVideoText::new(b"")),
+        (None, _) => (0, BainovaVideoText::new(b"")),
+        (Some(Item::Upload(bytes)), _) => (1, BainovaVideoText::new(bytes)),
+        (_, Some(text)) if text.starts_with(b"data:") => (2, BainovaVideoText::new(text)),
+        _ => (3, BainovaVideoText::new(b"")),
     }
 }
 
@@ -86,13 +86,13 @@ pub fn decode(fields: Fields<'_>, host: &mut impl Host) -> Outcome<()> {
     };
     let first = keyframe(fields.find("first_frame"));
     let last = keyframe(fields.find("last_frame"));
-    let mut accepted = GufoVideoAccepted {
-        model: GufoVideoText::new(model),
-        prompt: GufoVideoText::new(prompt),
-        size: GufoVideoText::new(size),
-        seconds: GufoVideoText::new(seconds),
-        preset: GufoVideoText::new(model_preset.unwrap_or(preset)),
-        output_format: GufoVideoText::new(b"mp4"),
+    let mut accepted = BainovaVideoAccepted {
+        model: BainovaVideoText::new(model),
+        prompt: BainovaVideoText::new(prompt),
+        size: BainovaVideoText::new(size),
+        seconds: BainovaVideoText::new(seconds),
+        preset: BainovaVideoText::new(model_preset.unwrap_or(preset)),
+        output_format: BainovaVideoText::new(b"mp4"),
         first_frame: first.1,
         last_frame: last.1,
         seed: 42,
@@ -102,7 +102,7 @@ pub fn decode(fields: Fields<'_>, host: &mut impl Host) -> Outcome<()> {
         first_frame_source: first.0,
         last_frame_source: last.0,
     };
-    options::read(fields.find("gufo"), &mut accepted, model_preset)?;
+    options::read(fields.find("bainova"), &mut accepted, model_preset)?;
     // The bytes `accepted` points to live until the end of this function.
     host.accept(&accepted)
 }

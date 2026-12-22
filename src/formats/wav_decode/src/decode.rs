@@ -241,7 +241,7 @@ mod tests {
     fn decode(bytes: &[u8], limits: &Limits) -> Result<Vec<f32>, Error> {
         let wav = parse(bytes, limits)?;
         let mut out = vec![0.0; wav.samples()];
-        // In two parts, as gufo-audio-decode decodes in blocks.
+        // In two parts, as bainova-audio-decode decodes in blocks.
         let (head, tail) = out.split_at_mut(wav.samples() / 2);
         wav.decode(0, head)?;
         wav.decode(head.len(), tail)?;

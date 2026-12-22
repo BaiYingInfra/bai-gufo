@@ -1,13 +1,13 @@
-#ifndef GUFO_MODELS_QWEN_HIP_EXECUTOR_HPP_
-#define GUFO_MODELS_QWEN_HIP_EXECUTOR_HPP_
+#ifndef BAINOVA_MODELS_QWEN_HIP_EXECUTOR_HPP_
+#define BAINOVA_MODELS_QWEN_HIP_EXECUTOR_HPP_
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
 #include <functional>
-#include <gufo/ext/families/qwen/text/tokenizer.hpp>
-#include <gufo/ext/model_config.hpp>
+#include <bainova/ext/families/qwen/text/tokenizer.hpp>
+#include <bainova/ext/model_config.hpp>
 #include <memory>
 #include <optional>
 #include <span>
@@ -26,10 +26,10 @@
 #include <hip/hip_runtime.h>
 #include <hipblas/hipblas.h>
 
-#include <gufo/ext/experimental/hip_graph_decode_executor.hpp>
-#include <gufo/ext/experimental/state_memory.hpp>
-#include <gufo/ext/families/qwen/kernels/ops/token.hpp>
-#include <gufo/ext/families/qwen/vision/device_input.hpp>
+#include <bainova/ext/experimental/hip_graph_decode_executor.hpp>
+#include <bainova/ext/experimental/state_memory.hpp>
+#include <bainova/ext/families/qwen/kernels/ops/token.hpp>
+#include <bainova/ext/families/qwen/vision/device_input.hpp>
 
 #include "src/families/qwen/hip_common/execution_policy.hpp"
 #include "src/families/qwen/kernels/ops/gemm.hpp"
@@ -37,7 +37,7 @@
 #include "src/models/qwen/hip/lora.hpp"
 #include "src/models/qwen/hip/prompt_hidden_buffer.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 
 class QwenPrefillCancelled final : public std::runtime_error {
 public:
@@ -392,7 +392,7 @@ public:
   /// [layer][position][width] or FP32 planes [layer][head][position][dim],
   /// buffer 0. Recurrent state stays the arena's own: it swaps between two
   /// buffers for replay (RecurrentStateBytes).
-  [[nodiscard]] static gufo::mem::StateDeclaration DeclareState(
+  [[nodiscard]] static bainova::mem::StateDeclaration DeclareState(
       const core::ModelConfig& config, std::uint32_t max_context,
       QwenExecutionPolicy policy);
   /// Attention K/V bytes at `max_context` (DeclareState): the demand-mapped
@@ -401,7 +401,7 @@ public:
                                            std::uint32_t max_context,
                                            QwenExecutionPolicy policy);
   /// The account of this arena's K/V region (shared session state, #715).
-  [[nodiscard]] const std::shared_ptr<gufo::mem::StateAccount>& state_account()
+  [[nodiscard]] const std::shared_ptr<bainova::mem::StateAccount>& state_account()
       const noexcept {
     return account_;
   }
@@ -434,9 +434,9 @@ private:
 
   core::ModelConfig config_;
   /// The declared state (DeclareState); account_ and kv_region_ are its.
-  std::unique_ptr<gufo::mem::SessionState> state_;
-  std::shared_ptr<gufo::mem::StateAccount> account_;
-  std::shared_ptr<gufo::mem::Region> kv_region_;
+  std::unique_ptr<bainova::mem::SessionState> state_;
+  std::shared_ptr<bainova::mem::StateAccount> account_;
+  std::shared_ptr<bainova::mem::Region> kv_region_;
   std::uint32_t max_context_;
   std::uint32_t max_batch_;
   QwenExecutionPolicy policy_;
@@ -627,7 +627,7 @@ public:
   [[nodiscard]] static QwenGpuMemoryUsage EstimateMemoryUsage(
       const core::ModelConfig& config, std::uint32_t max_context,
       QwenExecutionPolicy policy = QwenExecutionPolicy::Production());
-  [[nodiscard]] const std::shared_ptr<gufo::mem::StateAccount>& state_account()
+  [[nodiscard]] const std::shared_ptr<bainova::mem::StateAccount>& state_account()
       const noexcept {
     return arena_.state_account();
   }
@@ -744,8 +744,8 @@ private:
   bool replaying_ssm_state_{false};
 };
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 
 #endif  // defined(ENGINE_ENABLE_HIP)
 
-#endif  // GUFO_MODELS_QWEN_HIP_EXECUTOR_HPP_
+#endif  // BAINOVA_MODELS_QWEN_HIP_EXECUTOR_HPP_

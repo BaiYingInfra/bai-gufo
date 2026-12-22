@@ -1,14 +1,14 @@
-// Every loom-fun package as a Gufo model, resolved when it is installed:
-// `gufo model install loom-fun/<repo>`. The package revision built for this
+// Every loom-fun package as a Bainova model, resolved when it is installed:
+// `bainova model install loom-fun/<repo>`. The package revision built for this
 // runtime's Loom SDK, and one component per origin its card's parameter files
 // come from, at the revision the card pins.
-#ifndef GUFO_LOOM_SOURCE_HPP_
-#define GUFO_LOOM_SOURCE_HPP_
+#ifndef BAINOVA_LOOM_SOURCE_HPP_
+#define BAINOVA_LOOM_SOURCE_HPP_
 
 #include <algorithm>
 #include <cctype>
-#include <gufo/ext/json.hpp>
-#include <gufo/ext/model_source.hpp>
+#include <bainova/ext/json.hpp>
+#include <bainova/ext/model_source.hpp>
 #include <map>
 #include <stdexcept>
 #include <string>
@@ -18,7 +18,7 @@
 
 #include "loom_package.hpp"
 
-namespace gufo::loom::source {
+namespace bainova::loom::source {
 
 inline constexpr std::string_view kOwner = "loom-fun";
 
@@ -100,7 +100,7 @@ inline ext::ModelSourceModel Resolve(std::string_view repo,
   }
   if (!text)
     throw std::runtime_error("loom: " + std::string(repo) +
-                             " is not a text model package; Gufo serves "
+                             " is not a text model package; Bainova serves "
                              "Loom text packages only");
   // A package for another SDK series fails inside Loom: refuse it here.
   const auto config = json::parse(hub.file(repo, revision, "llm_config.json"));
@@ -111,7 +111,7 @@ inline ext::ModelSourceModel Resolve(std::string_view repo,
   if (package::SdkSeries(built) != package::SdkSeries(sdk))
     throw std::runtime_error("loom: " + std::string(repo) + "@" +
                              revision.substr(0, 8) + " is built for Loom SDK " +
-                             built + ", and this Gufo runs Loom SDK " +
+                             built + ", and this Bainova runs Loom SDK " +
                              std::string(sdk) + "; the package has no v" +
                              std::string(sdk) + " tag");
 
@@ -187,6 +187,6 @@ inline ext::ModelSourceModel Resolve(std::string_view repo,
   return model;
 }
 
-}  // namespace gufo::loom::source
+}  // namespace bainova::loom::source
 
-#endif  // GUFO_LOOM_SOURCE_HPP_
+#endif  // BAINOVA_LOOM_SOURCE_HPP_

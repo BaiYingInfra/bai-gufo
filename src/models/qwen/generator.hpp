@@ -1,12 +1,12 @@
-#ifndef GUFO_MODELS_QWEN_GENERATOR_HPP_
-#define GUFO_MODELS_QWEN_GENERATOR_HPP_
+#ifndef BAINOVA_MODELS_QWEN_GENERATOR_HPP_
+#define BAINOVA_MODELS_QWEN_GENERATOR_HPP_
 
 #include <cstddef>
 #include <cstdint>
 #include <functional>
-#include <gufo/ext/families/qwen/text/tokenizer.hpp>
-#include <gufo/ext/gguf_reader.hpp>
-#include <gufo/ext/sampling.hpp>
+#include <bainova/ext/families/qwen/text/tokenizer.hpp>
+#include <bainova/ext/gguf_reader.hpp>
+#include <bainova/ext/sampling.hpp>
 #include <memory>
 #include <optional>
 #include <span>
@@ -16,7 +16,7 @@
 #include "src/models/qwen/forward.hpp"
 #include "src/models/qwen/state.hpp"
 
-namespace gufo::models {
+namespace bainova::models {
 
 /// Generation parameters for controlling the auto-regressive decode loop.
 struct GenerationOptions {
@@ -60,6 +60,6 @@ private:
   QwenScratchArena arena_;
 };
 
-}  // namespace gufo::models
+}  // namespace bainova::models
 
-#endif  // GUFO_MODELS_QWEN_GENERATOR_HPP_
+#endif  // BAINOVA_MODELS_QWEN_GENERATOR_HPP_

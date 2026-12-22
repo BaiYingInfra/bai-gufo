@@ -14,8 +14,8 @@
 #include "src/runtime/cache/slot.hpp"
 #include "tests/runtime/cache/fake_adapter.hpp"
 
-using namespace gufo::cache;
-using namespace gufo::cache::testing;
+using namespace bainova::cache;
+using namespace bainova::cache::testing;
 using namespace std::chrono_literals;
 namespace {
 // A submitted read completes only after the test grants one permit. The fake

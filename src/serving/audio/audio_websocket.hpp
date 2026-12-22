@@ -1,9 +1,9 @@
-#ifndef GUFO_SERVER_AUDIO_WEBSOCKET_HPP_
-#define GUFO_SERVER_AUDIO_WEBSOCKET_HPP_
+#ifndef BAINOVA_SERVER_AUDIO_WEBSOCKET_HPP_
+#define BAINOVA_SERVER_AUDIO_WEBSOCKET_HPP_
 
 #include "src/serving/api/api_routes.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 HttpResponse HandleTtsWebSocket(const HttpRequest& request,
                                 TtsService& service);
 HttpResponse HandleAsrWebSocket(const HttpRequest& request,
@@ -14,6 +14,6 @@ HttpResponse HandleVoiceWebSocket(const HttpRequest& request,
                                   AsrService& service);
 // A browser client of the conversation WebSocket, served at /voice.
 std::string_view VoicePage();
-}  // namespace gufo::server
+}  // namespace bainova::server
 
-#endif  // GUFO_SERVER_AUDIO_WEBSOCKET_HPP_
+#endif  // BAINOVA_SERVER_AUDIO_WEBSOCKET_HPP_

@@ -1,5 +1,5 @@
-#ifndef GUFO_SERVER_TEXT_GENERATION_BACKEND_HPP_
-#define GUFO_SERVER_TEXT_GENERATION_BACKEND_HPP_
+#ifndef BAINOVA_SERVER_TEXT_GENERATION_BACKEND_HPP_
+#define BAINOVA_SERVER_TEXT_GENERATION_BACKEND_HPP_
 
 #include <algorithm>
 #include <atomic>
@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-#include "gufo/ext/text.hpp"
+#include "bainova/ext/text.hpp"
 #include "src/families/qwen/text/chat_template.hpp"
 #include "src/families/qwen/text/tokenizer.hpp"
 #include "src/runtime/model/reasoning.hpp"
@@ -25,7 +25,7 @@
 #include "src/serving/text/logprobs.hpp"
 #include "src/serving/text/text_lora.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
 enum class TextGenerationErrorCode : std::uint8_t {
   kQueueFull,
@@ -171,8 +171,8 @@ public:
     kCancelled,
   };
 
-  using InitialOutputState = gufo::ext::InitialOutputState;
-  using ReasoningMarkup = gufo::ext::ReasoningMarkup;
+  using InitialOutputState = bainova::ext::InitialOutputState;
+  using ReasoningMarkup = bainova::ext::ReasoningMarkup;
 
   /// Output that starts as content, after a reasoning block the prompt closed
   /// or with no reasoning at all.
@@ -607,6 +607,6 @@ TextGenerationBackend::start_chat(const ChatRequest& request,
                                                      sampling, is_cancelled);
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 
-#endif  // GUFO_SERVER_TEXT_GENERATION_BACKEND_HPP_
+#endif  // BAINOVA_SERVER_TEXT_GENERATION_BACKEND_HPP_

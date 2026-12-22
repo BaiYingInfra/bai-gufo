@@ -1,7 +1,7 @@
 use std::ffi::{c_int, c_void};
 use std::sync::Arc;
 
-use gufo_ffi::{guard, guard_or};
+use bainova_ffi::{guard, guard_or};
 
 use crate::registry::{Error, Family, Kind, Registry, Series};
 
@@ -31,7 +31,7 @@ fn kind(value: u32) -> Option<Kind> {
 }
 
 #[repr(C)]
-pub struct GufoMetricsLabel {
+pub struct BainovaMetricsLabel {
     pub name: *const u8,
     pub name_len: usize,
     pub value: *const u8,
@@ -41,36 +41,36 @@ pub struct GufoMetricsLabel {
 type WriteFn = extern "C" fn(*mut c_void, *const u8, usize) -> c_int;
 
 /// # Safety
-/// `data` and `len` satisfy `gufo_ffi::input`.
+/// `data` and `len` satisfy `bainova_ffi::input`.
 #[allow(unsafe_code)]
 unsafe fn text<'a>(data: *const u8, len: usize) -> Option<&'a str> {
     // SAFETY: forwarded from the caller.
-    let bytes = unsafe { gufo_ffi::input(data, len) }?;
+    let bytes = unsafe { bainova_ffi::input(data, len) }?;
     std::str::from_utf8(bytes).ok()
 }
 
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub extern "C" fn gufo_metrics_registry_new() -> *mut c_void {
+pub extern "C" fn bainova_metrics_registry_new() -> *mut c_void {
     guard(std::ptr::null_mut(), || Box::into_raw(Box::new(Registry::new())).cast())
 }
 
 /// # Safety
-/// `registry` is null or from `gufo_metrics_registry_new`, not freed before,
+/// `registry` is null or from `bainova_metrics_registry_new`, not freed before,
 /// and no other thread uses it or any handle taken from it during or after.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_metrics_registry_free(registry: *mut c_void) {
+pub unsafe extern "C" fn bainova_metrics_registry_free(registry: *mut c_void) {
     // SAFETY: the caller owns the registry and gives it up here.
-    unsafe { gufo_ffi::free_box(registry.cast::<Registry>()) }
+    unsafe { bainova_ffi::free_box(registry.cast::<Registry>()) }
 }
 
 /// # Safety
-/// `registry` is live; `name`, `help` and `bounds` satisfy `gufo_ffi::input`
+/// `registry` is live; `name`, `help` and `bounds` satisfy `bainova_ffi::input`
 /// with their lengths; `out` is writable.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_metrics_family_new(
+pub unsafe extern "C" fn bainova_metrics_family_new(
     registry: *const c_void,
     kind_value: u32,
     name: *const u8,
@@ -91,7 +91,7 @@ pub unsafe extern "C" fn gufo_metrics_family_new(
         // SAFETY: the caller supplies readable buffers of these lengths.
         let (Some(name), Some(help), Some(bounds)) =
             (unsafe { text(name, name_len) }, unsafe { text(help, help_len) }, unsafe {
-                gufo_ffi::input(bounds, bounds_len)
+                bainova_ffi::input(bounds, bounds_len)
             })
         else {
             return INVALID;
@@ -110,14 +110,14 @@ pub unsafe extern "C" fn gufo_metrics_family_new(
 }
 
 /// # Safety
-/// `family` is from `gufo_metrics_family_new` on a live registry; `labels`
-/// holds `labels_len` entries whose strings satisfy `gufo_ffi::input`; `out`
+/// `family` is from `bainova_metrics_family_new` on a live registry; `labels`
+/// holds `labels_len` entries whose strings satisfy `bainova_ffi::input`; `out`
 /// is writable.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_metrics_series_new(
+pub unsafe extern "C" fn bainova_metrics_series_new(
     family: *const c_void,
-    labels: *const GufoMetricsLabel,
+    labels: *const BainovaMetricsLabel,
     labels_len: usize,
     out: *mut *const c_void,
 ) -> u32 {
@@ -129,7 +129,7 @@ pub unsafe extern "C" fn gufo_metrics_series_new(
             return None;
         };
         // SAFETY: the caller supplies `labels_len` readable entries.
-        let entries = unsafe { gufo_ffi::input(labels, labels_len) }?;
+        let entries = unsafe { bainova_ffi::input(labels, labels_len) }?;
         let mut pairs = Vec::with_capacity(entries.len());
         for entry in entries {
             // SAFETY: the caller supplies readable strings of these lengths.
@@ -151,10 +151,10 @@ pub unsafe extern "C" fn gufo_metrics_series_new(
 }
 
 /// # Safety
-/// `family` is from `gufo_metrics_family_new` on a live registry.
+/// `family` is from `bainova_metrics_family_new` on a live registry.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_metrics_family_set_visible(family: *const c_void, visible: bool) {
+pub unsafe extern "C" fn bainova_metrics_family_set_visible(family: *const c_void, visible: bool) {
     guard((), || {
         // SAFETY: the caller supplies a live family or null.
         if let Some(family) = unsafe { family.cast::<Family>().as_ref() } {
@@ -167,7 +167,7 @@ pub unsafe extern "C" fn gufo_metrics_family_set_visible(family: *const c_void, 
 /// `registry` is live; `write` is callable with `context`.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_metrics_render(
+pub unsafe extern "C" fn bainova_metrics_render(
     registry: *const c_void,
     write: Option<WriteFn>,
     context: *mut c_void,
@@ -185,7 +185,7 @@ pub unsafe extern "C" fn gufo_metrics_render(
 }
 
 /// # Safety
-/// `cell` is null or from `gufo_metrics_series_new` on a live registry.
+/// `cell` is null or from `bainova_metrics_series_new` on a live registry.
 #[allow(unsafe_code)]
 unsafe fn with_cell(cell: *const c_void, update: impl FnOnce(&Series)) {
     guard((), || {
@@ -199,7 +199,7 @@ unsafe fn with_cell(cell: *const c_void, update: impl FnOnce(&Series)) {
 macro_rules! cell_update {
     ($name:ident, $arg:ty, $method:ident) => {
         /// # Safety
-        /// `cell` is null or from `gufo_metrics_series_new` on a live registry.
+        /// `cell` is null or from `bainova_metrics_series_new` on a live registry.
         #[allow(unsafe_code)]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $name(cell: *const c_void, value: $arg) {
@@ -209,11 +209,11 @@ macro_rules! cell_update {
     };
 }
 
-cell_update!(gufo_metrics_u64_add, u64, add_u64);
-cell_update!(gufo_metrics_u64_set, u64, set_u64);
-cell_update!(gufo_metrics_u64_max, u64, max_u64);
-cell_update!(gufo_metrics_f64_add, f64, add_f64);
-cell_update!(gufo_metrics_f64_set, f64, set_f64);
-cell_update!(gufo_metrics_i64_add, i64, add_i64);
-cell_update!(gufo_metrics_i64_set, i64, set_i64);
-cell_update!(gufo_metrics_histogram_observe, f64, observe);
+cell_update!(bainova_metrics_u64_add, u64, add_u64);
+cell_update!(bainova_metrics_u64_set, u64, set_u64);
+cell_update!(bainova_metrics_u64_max, u64, max_u64);
+cell_update!(bainova_metrics_f64_add, f64, add_f64);
+cell_update!(bainova_metrics_f64_set, f64, set_f64);
+cell_update!(bainova_metrics_i64_add, i64, add_i64);
+cell_update!(bainova_metrics_i64_set, i64, set_i64);
+cell_update!(bainova_metrics_histogram_observe, f64, observe);

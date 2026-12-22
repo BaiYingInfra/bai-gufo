@@ -1,10 +1,10 @@
-//! The C ABI in `include/gufo/http_client.h`.
+//! The C ABI in `include/bainova/http_client.h`.
 
 use std::ffi::{c_char, c_int, c_void};
 use std::net::IpAddr;
 use std::time::Duration;
 
-use gufo_ffi::{Text, guard, input, pointer};
+use bainova_ffi::{Text, guard, input, pointer};
 
 use crate::{Abort, Error, Head, Hooks, Method, Request};
 
@@ -14,14 +14,14 @@ const CALLBACK_FAILED: i32 = 2;
 const DIRECT: u32 = 1;
 const HTTPS_ONLY: u32 = 2;
 
-/// `GufoHttpHeader`.
+/// `BainovaHttpHeader`.
 #[repr(C)]
 pub struct Header {
     pub(crate) name: Text,
     pub(crate) value: Text,
 }
 
-/// `GufoHttpRequest`.
+/// `BainovaHttpRequest`.
 #[repr(C)]
 pub struct FetchRequest {
     pub(crate) method: u32,
@@ -34,14 +34,14 @@ pub struct FetchRequest {
     pub(crate) max_body_bytes: u64,
     pub(crate) flags: u32,
     pub(crate) max_redirects: u32,
-    pub(crate) head: GufoHttpHeadSink,
-    pub(crate) allow_address: GufoHttpAddressFilter,
+    pub(crate) head: BainovaHttpHeadSink,
+    pub(crate) allow_address: BainovaHttpAddressFilter,
     pub(crate) low_speed_bytes: u32,
     pub(crate) low_speed_seconds: u32,
-    pub(crate) cancelled: GufoHttpCancelled,
+    pub(crate) cancelled: BainovaHttpCancelled,
 }
 
-/// `GufoHttpResponse`.
+/// `BainovaHttpResponse`.
 #[repr(C)]
 pub struct Response {
     pub(crate) status: u16,
@@ -50,14 +50,14 @@ pub struct Response {
     pub(crate) header_count: usize,
 }
 
-/// The C `GufoHttpBodySink`.
-pub type GufoHttpBodySink = Option<unsafe extern "C" fn(*mut c_void, *const u8, usize) -> c_int>;
-/// The C `GufoHttpHeadSink`.
-pub type GufoHttpHeadSink = Option<unsafe extern "C" fn(*mut c_void, *const Response) -> c_int>;
-/// The C `GufoHttpCancelled`.
-pub type GufoHttpCancelled = Option<unsafe extern "C" fn(*mut c_void) -> c_int>;
-/// The C `GufoHttpAddressFilter`.
-pub type GufoHttpAddressFilter =
+/// The C `BainovaHttpBodySink`.
+pub type BainovaHttpBodySink = Option<unsafe extern "C" fn(*mut c_void, *const u8, usize) -> c_int>;
+/// The C `BainovaHttpHeadSink`.
+pub type BainovaHttpHeadSink = Option<unsafe extern "C" fn(*mut c_void, *const Response) -> c_int>;
+/// The C `BainovaHttpCancelled`.
+pub type BainovaHttpCancelled = Option<unsafe extern "C" fn(*mut c_void) -> c_int>;
+/// The C `BainovaHttpAddressFilter`.
+pub type BainovaHttpAddressFilter =
     Option<unsafe extern "C" fn(*mut c_void, *const u8, usize, u32) -> c_int>;
 
 /// Sends `request`; see the header.
@@ -68,9 +68,9 @@ pub type GufoHttpAddressFilter =
 /// accepts `context` for the call.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_http_fetch(
+pub unsafe extern "C" fn bainova_http_fetch(
     request: *const FetchRequest,
-    sink: GufoHttpBodySink,
+    sink: BainovaHttpBodySink,
     context: *mut c_void,
     status_code: *mut u16,
     error_code: *mut *const c_char,

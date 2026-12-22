@@ -11,7 +11,7 @@
 
 #include "src/formats/json/cpp/json.hpp"
 
-namespace model = gufo::models::embedding_gemma2;
+namespace model = bainova::models::embedding_gemma2;
 namespace {
 void Check(bool condition, const std::string& message) {
   if (!condition)
@@ -28,11 +28,11 @@ std::vector<std::uint8_t> Bytes(const std::string& hex) {
 }  // namespace
 int main() {
   try {
-    std::ifstream file(GUFO_EMBEDDING_GEMMA2_AUDIO_DECODER_GOLDEN);
+    std::ifstream file(BAINOVA_EMBEDDING_GEMMA2_AUDIO_DECODER_GOLDEN);
     Check(file.good(), "independent decoder fixture must exist");
     std::ostringstream content;
     content << file.rdbuf();
-    const auto fixture = gufo::json::parse(content.str());
+    const auto fixture = bainova::json::parse(content.str());
     double worst = 0;
     double worst_resampled = -1000;
     for (const auto& probe : fixture.find("cases")->items()) {

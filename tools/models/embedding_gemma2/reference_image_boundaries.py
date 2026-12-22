@@ -2,7 +2,7 @@
 """Independent processor/count oracle for image request and context boundaries.
 
 Use transformers 50e35cc0ca18ec19b80653690de553e6decf74f5 and the pinned
-checkpoint. No Gufo code or model forward is used; image_golden.json supplies
+checkpoint. No Bainova code or model forward is used; image_golden.json supplies
 only reproducible input specifications, never expected processor outputs.
 """
 import argparse

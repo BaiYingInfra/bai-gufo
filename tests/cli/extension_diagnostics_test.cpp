@@ -1,7 +1,7 @@
 #include "src/cli/extension_diagnostics.hpp"
 
-#include <gufo/ext/registry.hpp>
-#include <gufo/ext/text.hpp>
+#include <bainova/ext/registry.hpp>
+#include <bainova/ext/text.hpp>
 #include <iostream>
 #include <string>
 #include <string_view>
@@ -11,7 +11,7 @@
 
 // Stand in for the generated registry: three text providers and two embedding
 // providers declare shared keys, across extensions and capabilities.
-void gufo::ext::RegisterBuiltExtensions(gufo::ext::Registry& registry) {
+void bainova::ext::RegisterBuiltExtensions(bainova::ext::Registry& registry) {
   registry.BeginExtension({.name = "first", .version = "1", .source = ""});
   registry.AddProvider({
       .id = "first-text",
@@ -42,7 +42,7 @@ void gufo::ext::RegisterBuiltExtensions(gufo::ext::Registry& registry) {
       .keys = {"safetensors:pair"},
   });
 }
-std::string_view gufo::ext::ExtensionSelectionMode() {
+std::string_view bainova::ext::ExtensionSelectionMode() {
   return "explicit";
 }
 
@@ -57,7 +57,7 @@ void Require(bool condition, std::string_view what) {
   }
 }
 
-std::vector<std::string> Ids(const gufo::json::Value& shared) {
+std::vector<std::string> Ids(const bainova::json::Value& shared) {
   std::vector<std::string> ids;
   for (const auto& provider : shared.find("probeOrder")->items()) {
     ids.push_back(provider.member_str("id"));
@@ -68,7 +68,7 @@ std::vector<std::string> Ids(const gufo::json::Value& shared) {
 }  // namespace
 
 int main() {
-  const auto report = gufo::json::parse(gufo::cli::ExtensionDiagnostics(true));
+  const auto report = bainova::json::parse(bainova::cli::ExtensionDiagnostics(true));
   const auto& shared = report.find("sharedKeys")->items();
   Require(shared.size() == 2, "one entry per shared key and capability");
   if (shared.size() == 2) {
@@ -102,7 +102,7 @@ int main() {
             "only text providers report unsized-tensor probing");
   }
 
-  const std::string human = gufo::cli::ExtensionDiagnostics(false);
+  const std::string human = bainova::cli::ExtensionDiagnostics(false);
   const std::string expected =
       "  shared key gguf:shared (text_generation): the first probe to accept "
       "a file serves it, asked in this order\n"

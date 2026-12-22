@@ -21,7 +21,7 @@
 // qwen3dec_layout.txt). Weight records are REC bytes per stream s, record r
 // and core j of the stream's pair: [stream][record][core], the cores of
 // stream s being j = 2 (s % 2) and 2 (s % 2) + 1 of column s / 2.
-namespace gufo::npu {
+namespace bainova::npu {
 namespace {
 
 // Records are kRec bytes: with hidden 2048 one group of four rows, with
@@ -98,8 +98,8 @@ struct Qwen3Decoder::Impl {
   std::vector<std::uint32_t> next;
   int next_pos{-1};
   Run pending;
-  // GUFO_NPU_PROFILE: start-to-done and readback times, every 32 tokens.
-  bool profile{std::getenv("GUFO_NPU_PROFILE") != nullptr};
+  // BAINOVA_NPU_PROFILE: start-to-done and readback times, every 32 tokens.
+  bool profile{std::getenv("BAINOVA_NPU_PROFILE") != nullptr};
   std::chrono::steady_clock::time_point started;
   double npu_ms{}, read_ms{}, start_ms{};
   int timed{};
@@ -485,4 +485,4 @@ void Qwen3Decoder::Hidden(float* out) {
     out[i] = ho[std::size_t(i)] + ho[std::size_t(H) + std::size_t(i)];
 }
 
-}  // namespace gufo::npu
+}  // namespace bainova::npu

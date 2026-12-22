@@ -20,7 +20,7 @@
 #include <variant>
 #include <vector>
 
-#include "gufo/ext/registry.hpp"
+#include "bainova/ext/registry.hpp"
 #include "src/ext/video.hpp"
 #include "src/formats/base64/cpp/base64.hpp"
 #include "src/formats/image/image.hpp"
@@ -30,19 +30,19 @@
 #include "src/serving/vision/video_jobs/cpp/video_jobs.hpp"
 #include "tests/serving/api/video_api_reference.hpp"
 
-void minimax_h3_register(gufo::ext::Registry&);
+void minimax_h3_register(bainova::ext::Registry&);
 
 namespace {
 
-namespace server = gufo::server;
-namespace reference = gufo::server::video_api_reference;
+namespace server = bainova::server;
+namespace reference = bainova::server::video_api_reference;
 using server::HttpRequest;
 using server::HttpResponse;
 using server::VideoJobRequest;
 
 enum Cell { kJson, kForm };
 constexpr const char* kCellNames[] = {"json", "multipart"};
-constexpr const char* kBoundary = "gufoV";
+constexpr const char* kBoundary = "bainovaV";
 
 int cases[2] = {};
 int accepted[2] = {};
@@ -156,12 +156,12 @@ std::string Png(std::uint32_t width, std::uint32_t height, bool noise) {
   for (std::size_t i = 0; i < rgba.size(); ++i)
     rgba[i] =
         i % 4 == 3 ? 255 : static_cast<std::uint8_t>(noise ? random() : i * 37);
-  const auto png = gufo::core::EncodePngRgba(width, height, rgba);
+  const auto png = bainova::core::EncodePngRgba(width, height, rgba);
   return {png.begin(), png.end()};
 }
 
 std::string DataUrl(std::string_view bytes) {
-  return "data:image/png;base64," + gufo::core::EncodeBase64(bytes);
+  return "data:image/png;base64," + bainova::core::EncodeBase64(bytes);
 }
 
 struct Fixtures {
@@ -222,7 +222,7 @@ struct Generator {
     return static_cast<int>(random() % 100) < percent;
   }
 
-  /// A valid body: top-level members and the `gufo` object's members.
+  /// A valid body: top-level members and the `bainova` object's members.
   std::pair<Members, Members> Valid(Cell cell) {
     // JSON text and its 24-fps frame count.
     static const std::vector<std::string> durations{
@@ -237,7 +237,7 @@ struct Generator {
                                                  "video"};
     static const std::vector<std::string> prompts{
         "\"a red fox\"", "\"a goalkeeper saves a shot\"", "\"caf\\u00e9\""};
-    Members top, gufo;
+    Members top, bainova;
     const auto& model = Pick(models);
     top.push_back({"model", '"' + model + '"'});
     // Form text is bytes; the prompt must reach the request unchanged.
@@ -246,7 +246,7 @@ struct Generator {
     top.push_back({"prompt", Pick(cell == kForm ? form_prompts : prompts)});
     const auto& seconds = Pick(durations);
     top.push_back({"seconds", seconds});
-    const int frames = gufo::ext::FindVideoProvider("minimax-h3")
+    const int frames = bainova::ext::FindVideoProvider("minimax-h3")
                            ->resolve_duration_frames(Unquote(seconds), nullptr)
                            .value_or(1);
     const bool root =
@@ -254,11 +254,11 @@ struct Generator {
     const bool dev = model == "minimax-h3-dev" || (root && Chance(25));
     if (dev) {
       top.push_back({"size", "\"256x256\""});
-      gufo.push_back({"output_format", "\"ppm\""});
+      bainova.push_back({"output_format", "\"ppm\""});
       if (root)
-        gufo.push_back({"preset", "\"dev\""});
+        bainova.push_back({"preset", "\"dev\""});
       if (Chance(50))
-        gufo.push_back({"selected_frame", std::to_string(random() % frames)});
+        bainova.push_back({"selected_frame", std::to_string(random() % frames)});
     } else if (model == "minimax-h3-fullres" || (root && Chance(30))) {
       if (!root || Chance(70))
         top.push_back({"size", "\"1344x768\""});
@@ -266,12 +266,12 @@ struct Generator {
       top.push_back({"size", "\"512x512\""});
     }
     if (Chance(20))
-      gufo.push_back({"output_format", "\"mp4\""});
+      bainova.push_back({"output_format", "\"mp4\""});
     if (Chance(40))
-      gufo.push_back(
+      bainova.push_back(
           {"seed", Pick<std::string>({"0", "42", "9007199254740991", "7"})});
     if (Chance(40))
-      gufo.push_back({"frames", std::to_string(frames)});
+      bainova.push_back({"frames", std::to_string(frames)});
     if (Chance(30)) {
       for (const char* field : {"first_frame", "last_frame"}) {
         if (!Chance(60))
@@ -286,11 +286,11 @@ struct Generator {
     if (Chance(20))
       top.push_back({"user", "\"u1\""});
     std::shuffle(top.begin(), top.end(), random);
-    std::shuffle(gufo.begin(), gufo.end(), random);
-    return {top, gufo};
+    std::shuffle(bainova.begin(), bainova.end(), random);
+    return {top, bainova};
   }
 
-  void Mutate(Members& top, Members& gufo, bool& truncate) {
+  void Mutate(Members& top, Members& bainova, bool& truncate) {
     static const std::vector<std::string> swaps{"1",  "\"x\"", "true", "[]",
                                                 "{}", "-1.5",  "\"\"", "null"};
     static const std::vector<std::string> edges{"-1",
@@ -301,7 +301,7 @@ struct Generator {
                                                 "2147483647",
                                                 "2147483648",
                                                 "0"};
-    Members& either = gufo.empty() || Chance(50) ? top : gufo;
+    Members& either = bainova.empty() || Chance(50) ? top : bainova;
     switch (random() % 10) {
       case 0:
         if (!either.empty())
@@ -320,25 +320,25 @@ struct Generator {
       case 3: {
         const std::string key =
             Pick<std::string>({"seed", "frames", "selected_frame", "seconds"});
-        auto& target = key == "seconds" ? top : gufo;
+        auto& target = key == "seconds" ? top : bainova;
         std::erase_if(target, [&](const Member& m) { return m.name == key; });
         target.push_back({key, Pick(edges)});
         break;
       }
       case 4:
-        gufo.push_back({"steps", "4"});
+        bainova.push_back({"steps", "4"});
         break;
       case 5:
-        std::erase_if(gufo, [](const Member& m) { return m.name == "preset"; });
-        gufo.push_back(
+        std::erase_if(bainova, [](const Member& m) { return m.name == "preset"; });
+        bainova.push_back(
             {"preset", Pick<std::string>({"\"fast\"", "\"exact\"", "\"dev\"",
                                           "\"fullres\"", "\"exact-1344x768\"",
                                           "\"nope\""})});
         break;
       case 6:
         std::erase_if(
-            gufo, [](const Member& m) { return m.name == "output_format"; });
-        gufo.push_back({"output_format", "\"gif\""});
+            bainova, [](const Member& m) { return m.name == "output_format"; });
+        bainova.push_back({"output_format", "\"gif\""});
         break;
       case 7:
         truncate = true;
@@ -356,23 +356,23 @@ struct Generator {
   }
 };
 
-/// The body for `cell`, with `gufo` as a member unless it is empty.
-std::string Encode(Cell cell, Members top, const Members& gufo) {
-  if (!gufo.empty())
-    top.push_back({"gufo", Json(gufo)});
+/// The body for `cell`, with `bainova` as a member unless it is empty.
+std::string Encode(Cell cell, Members top, const Members& bainova) {
+  if (!bainova.empty())
+    top.push_back({"bainova", Json(bainova)});
   return cell == kJson ? Json(top) : Form(top);
 }
 
 void Grid(Harness& harness, Generator& generator, Cell cell) {
   for (int body = 0; body < 150; ++body) {
-    const auto [top, gufo] = generator.Valid(cell);
+    const auto [top, bainova] = generator.Valid(cell);
     for (int variant = 0; variant < 8; ++variant) {
       auto mutated_top = top;
-      auto mutated_gufo = gufo;
+      auto mutated_bainova = bainova;
       bool truncate = false;
       if (variant > 0)
-        generator.Mutate(mutated_top, mutated_gufo, truncate);
-      std::string text = Encode(cell, mutated_top, mutated_gufo);
+        generator.Mutate(mutated_top, mutated_bainova, truncate);
+      std::string text = Encode(cell, mutated_top, mutated_bainova);
       if (truncate)
         text.resize(generator.random() % (text.size() + 1));
       harness.Check(
@@ -411,7 +411,7 @@ void JsonEdges(Harness& harness) {
            {{"references", "1"}, {"model", "1"}},
            {{"first_frame", "\"data:image/png;base64,!!!\""}},
            {{"first_frame", "\"data:text/plain;base64," +
-                                gufo::core::EncodeBase64(images.valid[0]) +
+                                bainova::core::EncodeBase64(images.valid[0]) +
                                 '"'}},
            {{"last_frame", "\"http://x\""}},
            {{"first_frame", "7"}},
@@ -430,11 +430,11 @@ void JsonEdges(Harness& harness) {
            {{"model", "\"MiniMax-H3\""}},
            {{"size", "null"}},
            {{"prompt", "\"\""}},
-           {{"gufo", "[]"}},
-           {{"gufo", "{\"seed\":-0}"}},
-           {{"gufo", "{\"seed\":1e300}"}},
-           {{"gufo", "{\"frames\":121.0}"}},
-           {{"gufo", "{\"preset\":null}"}}})
+           {{"bainova", "[]"}},
+           {{"bainova", "{\"seed\":-0}"}},
+           {{"bainova", "{\"seed\":1e300}"}},
+           {{"bainova", "{\"frames\":121.0}"}},
+           {{"bainova", "{\"preset\":null}"}}})
     json(Json(With(kBase, more)), "json " + Json(more));
   // The media type check: C isspace trims, ASCII case folds.
   const std::string body = Json(kBase);
@@ -472,11 +472,11 @@ void FormEdges(Harness& harness) {
     repeat.push_back({"\xff", "b"});
     form(Form(repeat), "name ff repeated");
   }
-  edge({{"gufo", "\xff"}}, "gufo ff");
-  edge({{"gufo", "{\"seed\":3}"}}, "gufo object");
-  edge({{"gufo", "[1]"}}, "gufo array");
-  edge({{"gufo", "{"}}, "gufo invalid");
-  edge({{"gufo", "{\"seed\":3}", true}}, "gufo file");
+  edge({{"bainova", "\xff"}}, "bainova ff");
+  edge({{"bainova", "{\"seed\":3}"}}, "bainova object");
+  edge({{"bainova", "[1]"}}, "bainova array");
+  edge({{"bainova", "{"}}, "bainova invalid");
+  edge({{"bainova", "{\"seed\":3}", true}}, "bainova file");
   edge({{"model", "minimax-h3", true}}, "model file");
   edge({{"prompt", "x", true}}, "prompt file");
   edge({{"seconds", "5", true}}, "seconds file");
@@ -489,23 +489,23 @@ void FormEdges(Harness& harness) {
   edge({{"first_frame", "http://x"}}, "text http");
   edge({{"other", "x", true}}, "other file");
   // Field limits: 16 fields pass, 17 do not; a repeat before or after a bad
-  // `gufo` field.
+  // `bainova` field.
   Members many = base;
   for (int i = 0; many.size() < 16; ++i)
     many.push_back({"f" + std::to_string(i), "x"});
   form(Form(many), "16 fields");
   many.push_back({"f99", "x"});
   form(Form(many), "17 fields");
-  form(Form(With(base, {{"x", "1"}, {"gufo", "{"}})), "bad gufo");
+  form(Form(With(base, {{"x", "1"}, {"bainova", "{"}})), "bad bainova");
   {
     Members repeat = base;
     repeat.push_back({"prompt", "y"});
-    repeat.push_back({"gufo", "{"});
-    form(Form(repeat), "repeat before bad gufo");
+    repeat.push_back({"bainova", "{"});
+    form(Form(repeat), "repeat before bad bainova");
     Members late = base;
-    late.insert(late.begin(), Member{"gufo", "{"});
+    late.insert(late.begin(), Member{"bainova", "{"});
     late.push_back({"prompt", "y"});
-    form(Form(late), "repeat after bad gufo");
+    form(Form(late), "repeat after bad bainova");
   }
   // Malformed forms.
   const std::string body = Form(base);
@@ -525,7 +525,7 @@ void FormEdges(Harness& harness) {
   large += std::string("--") + kBoundary +
            "\r\nContent-Disposition: form-data; name=\"first_frame\"; "
            "filename=\"f.png\"\r\n\r\n";
-  large.append(gufo::core::kMaxEncodedImageBytes + 1, 'x');
+  large.append(bainova::core::kMaxEncodedImageBytes + 1, 'x');
   large += std::string("\r\n--") + kBoundary + "--\r\n";
   form(large, "upload 20 MiB + 1");
 }
@@ -586,7 +586,7 @@ void Timing(const server::VideoJobService& service, int repeats) {
 
 int main(int argc, char** argv) {
   server::Logger::SetLevel(server::LogLevel::kError);
-  gufo::ext::Registry registry;
+  bainova::ext::Registry registry;
   minimax_h3_register(registry);
   images.valid = {Png(16, 16, false), Png(33, 20, false)};
   images.truncated = images.valid[0].substr(0, images.valid[0].size() / 2);

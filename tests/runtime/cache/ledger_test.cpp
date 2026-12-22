@@ -13,7 +13,7 @@
 #include <utility>
 #include <vector>
 
-using namespace gufo::cache;
+using namespace bainova::cache;
 
 namespace {
 constexpr auto Free = ResourceCategory::kBackingFree;

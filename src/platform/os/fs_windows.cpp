@@ -21,7 +21,7 @@
 #define FILE_FLAG_OPEN_REPARSE_POINT 0x00200000
 #endif
 
-namespace gufo::platform {
+namespace bainova::platform {
 namespace {
 
 constexpr std::size_t kMaxTransfer = 0x7fffffff;  // INT_MAX per call.
@@ -615,4 +615,4 @@ bool RestrictToOwner(const std::filesystem::path&) noexcept {
   return true;
 }
 
-}  // namespace gufo::platform
+}  // namespace bainova::platform

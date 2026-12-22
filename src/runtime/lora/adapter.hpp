@@ -1,5 +1,5 @@
-#ifndef GUFO_CORE_LORA_ADAPTER_HPP_
-#define GUFO_CORE_LORA_ADAPTER_HPP_
+#ifndef BAINOVA_CORE_LORA_ADAPTER_HPP_
+#define BAINOVA_CORE_LORA_ADAPTER_HPP_
 
 #include <cstddef>
 #include <filesystem>
@@ -14,7 +14,7 @@
 // tensor layouts, alpha/scale rules and validation. A model describes which
 // base tensors its module names patch with a `Schema`; merging the terms
 // into its weights stays with the model's runtime.
-namespace gufo::lora {
+namespace bainova::lora {
 
 enum class Dtype { kBf16, kF16, kF32 };
 
@@ -86,5 +86,5 @@ private:
   std::string format_;
 };
 
-}  // namespace gufo::lora
+}  // namespace bainova::lora
 #endif

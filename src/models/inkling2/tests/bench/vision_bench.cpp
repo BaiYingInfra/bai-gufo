@@ -20,7 +20,7 @@
 
 namespace {
 
-using gufo::models::inkling2::vision::VisionEncoder;
+using bainova::models::inkling2::vision::VisionEncoder;
 
 double Now() {
   return std::chrono::duration<double, std::milli>(

@@ -36,7 +36,7 @@
 #include "tests/families/qwen/qwen4exp/qwen4exp_test_ops.hpp"
 #include "tests/support/temporary_directory.hpp"
 
-namespace gufo::models::qwen4exp::rocm {
+namespace bainova::models::qwen4exp::rocm {
 
 using core::GgmlType;
 
@@ -402,11 +402,11 @@ struct ExecutorTestAccess {
   }
 };
 
-}  // namespace gufo::models::qwen4exp::rocm
+}  // namespace bainova::models::qwen4exp::rocm
 
 namespace {
 
-namespace qfn = gufo::models::qwen4exp;
+namespace qfn = bainova::models::qwen4exp;
 namespace rocm = qfn::rocm;
 using rocm::Executor;
 using rocm::Session;
@@ -492,9 +492,9 @@ void DecodeGraphChecks(const Executor& exec) {
     Access::SetDecodeOverlap(exec, overlap);
     for (const auto prompt_size : {4U, c.indexer_top_k + 8}) {
       for (std::uint32_t width = 1; width <= 8; ++width) {
-        auto eager = exec.CreateSession(gufo::core::SessionMode::kSpeculative,
+        auto eager = exec.CreateSession(bainova::core::SessionMode::kSpeculative,
                                         128, &error);
-        auto replay = exec.CreateSession(gufo::core::SessionMode::kSpeculative,
+        auto replay = exec.CreateSession(bainova::core::SessionMode::kSpeculative,
                                          128, &error);
         if (!eager || !replay)
           Throw("graph sessions", error);
@@ -548,9 +548,9 @@ void DecodeGraphChecks(const Executor& exec) {
   // work (the overlapped layout is still forced). Prefix capture and
   // eager-before-capture execution stay enabled.
   auto failed =
-      exec.CreateSession(gufo::core::SessionMode::kAutoregressive, 128, &error);
+      exec.CreateSession(bainova::core::SessionMode::kAutoregressive, 128, &error);
   auto peer =
-      exec.CreateSession(gufo::core::SessionMode::kAutoregressive, 128, &error);
+      exec.CreateSession(bainova::core::SessionMode::kAutoregressive, 128, &error);
   if (!failed || !peer)
     Throw("capture cancellation sessions", error);
   const std::array<std::int32_t, 4> prompt{3, 7, 11, 19};
@@ -598,7 +598,7 @@ int WideChecks(const Executor& exec) {
   int failures = 0;
   const auto prefill = [&](std::uint32_t length) {
     auto session =
-        exec.CreateSession(gufo::core::SessionMode::kSpeculative, 2304, &error);
+        exec.CreateSession(bainova::core::SessionMode::kSpeculative, 2304, &error);
     if (!session)
       Throw("wide session", error);
     std::vector<std::int32_t> prompt(length);
@@ -682,7 +682,7 @@ void InvalidRouterChecks(Executor& exec, const rocm::DeviceModel& model) {
   const auto& router = model.layers().front().router;
   const std::vector<std::int32_t> prompt(128, 7);
   const auto prefill = [&](std::string* error, std::span<float> logits) {
-    auto session = exec.CreateSession(gufo::core::SessionMode::kAutoregressive,
+    auto session = exec.CreateSession(bainova::core::SessionMode::kAutoregressive,
                                       256, error);
     if (!session)
       Throw("router regression session", *error);
@@ -771,7 +771,7 @@ void CheckQ6KUploadAndExecution() {
   }
   c.ple_rows = c.ple_heads * 1024;
 
-  struct HostSource final : gufo::ext::qwen::qwen4exp::WeightSource {
+  struct HostSource final : bainova::ext::qwen::qwen4exp::WeightSource {
     bool Probe(const std::string&) const override { return true; }
     bool Open(const std::string&, const std::string&, std::string*) override {
       return true;
@@ -780,7 +780,7 @@ void CheckQ6KUploadAndExecution() {
     bool BindMtp(const qfn::Config&, qfn::MtpWeights*, std::string*) override {
       return true;
     }
-    std::unique_ptr<gufo::tokenization::QwenTokenizer> Tokenizer(
+    std::unique_ptr<bainova::tokenization::QwenTokenizer> Tokenizer(
         const qfn::Config&, std::string*) override {
       return nullptr;
     }
@@ -788,7 +788,7 @@ void CheckQ6KUploadAndExecution() {
                                            std::string*) override {
       return nullptr;
     }
-    std::span<const gufo::core::GgufMappedRegion> Regions(bool) const override {
+    std::span<const bainova::core::GgufMappedRegion> Regions(bool) const override {
       return {};
     }
     std::string ModelName() const override { return "synthetic-q6k"; }
@@ -809,7 +809,7 @@ void CheckQ6KUploadAndExecution() {
     std::memcpy(dst, &h, 2);
   };
   std::vector<std::vector<std::uint8_t>> owned;
-  auto make_ref = [&](gufo::core::GgmlType type, std::uint64_t rows,
+  auto make_ref = [&](bainova::core::GgmlType type, std::uint64_t rows,
                       std::uint64_t cols, std::uint64_t experts,
                       std::vector<std::uint8_t> bytes, std::string_view name) {
     owned.push_back(std::move(bytes));
@@ -830,7 +830,7 @@ void CheckQ6KUploadAndExecution() {
       const float v = center + spread * uniform();
       std::memcpy(bytes.data() + 4 * i, &v, 4);
     }
-    return make_ref(gufo::core::GgmlType::kF32, rows, cols, 1, std::move(bytes),
+    return make_ref(bainova::core::GgmlType::kF32, rows, cols, 1, std::move(bytes),
                     name);
   };
   auto make_q8 = [&](std::uint64_t rows, std::uint64_t cols,
@@ -845,7 +845,7 @@ void CheckQ6KUploadAndExecution() {
         block[2 + j] = static_cast<std::uint8_t>(
             static_cast<std::int8_t>((next_u64() % 127) - 63));
     }
-    return make_ref(gufo::core::GgmlType::kQ8_0, rows, cols, 1,
+    return make_ref(bainova::core::GgmlType::kQ8_0, rows, cols, 1,
                     std::move(bytes), name);
   };
   auto make_q6k = [&](std::uint64_t rows, std::uint64_t cols,
@@ -865,7 +865,7 @@ void CheckQ6KUploadAndExecution() {
             static_cast<std::int8_t>((next_u64() % 15) - 7));
       put_half(block + 208, d);
     }
-    return make_ref(gufo::core::GgmlType::kQ6_K, rows, cols, experts,
+    return make_ref(bainova::core::GgmlType::kQ6_K, rows, cols, experts,
                     std::move(bytes), name);
   };
   auto make_mixer = [&](bool inject, std::string_view tag) {
@@ -923,12 +923,12 @@ void CheckQ6KUploadAndExecution() {
   auto model = rocm::DeviceModel::Upload(w, nullptr, source, &error);
   if (!model)
     Throw("Q6_K DeviceModel::Upload", error);
-  if (model->layers()[0].ple_key.type != gufo::core::GgmlType::kQ8_0 ||
-      model->layers()[0].ple_value.type != gufo::core::GgmlType::kQ8_0)
+  if (model->layers()[0].ple_key.type != bainova::core::GgmlType::kQ8_0 ||
+      model->layers()[0].ple_value.type != bainova::core::GgmlType::kQ8_0)
     throw std::runtime_error("Q6_K ple_key/ple_value were not re-encoded Q8_0");
-  if (model->layers()[0].ffn_gate_exps.type != gufo::core::GgmlType::kQ6_K ||
-      model->layers()[0].ffn_up_exps.type != gufo::core::GgmlType::kQ6_K ||
-      model->layers()[0].ffn_down_exps.type != gufo::core::GgmlType::kQ6_K)
+  if (model->layers()[0].ffn_gate_exps.type != bainova::core::GgmlType::kQ6_K ||
+      model->layers()[0].ffn_up_exps.type != bainova::core::GgmlType::kQ6_K ||
+      model->layers()[0].ffn_down_exps.type != bainova::core::GgmlType::kQ6_K)
     throw std::runtime_error("Q6_K routed experts did not stay Q6_K");
 
   TemporaryDirectory temp("qfn-q6k-upload");
@@ -945,24 +945,24 @@ void CheckQ6KUploadAndExecution() {
     out.write(reinterpret_cast<const char*>(rows.data()),
               static_cast<std::streamsize>(rows.size() * 2));
   }
-  const auto file = gufo::platform::OpenReadFile(path);
+  const auto file = bainova::platform::OpenReadFile(path);
   auto ngram = qfn::NgramTable::Open(file, 0, c.ple_rows, c.ple_head_dim,
-                                     gufo::core::GgmlType::kBF16, &error);
-  gufo::platform::CloseFile(file);
+                                     bainova::core::GgmlType::kBF16, &error);
+  bainova::platform::CloseFile(file);
   if (!ngram)
     Throw("Q6_K ngram table", error);
 
   auto exec = Executor::Create(
       *model, ngram.get(),
       {.ops =
-           &gufo::models::qwen4exp::rocm::testing::OpsForHidden(c.hidden_size),
+           &bainova::models::qwen4exp::rocm::testing::OpsForHidden(c.hidden_size),
        .max_batch = 1024U,
        .max_logit_rows = 8,
        .max_speculative = 8},
       &error);
   if (!exec)
     Throw("Q6_K executor", error);
-  auto session = exec->CreateSession(gufo::core::SessionMode::kAutoregressive,
+  auto session = exec->CreateSession(bainova::core::SessionMode::kAutoregressive,
                                      2048, &error);
   if (!session)
     Throw("Q6_K session", error);
@@ -1005,7 +1005,7 @@ void CheckQ6KUploadAndExecution() {
     Throw("Q6_K 12-token forward", error);
   check_finite(logits, "Q6_K 12-token forward");
   // Two 6-token sessions exercise ForwardBatch chunking over Q6_K experts.
-  auto session2 = exec->CreateSession(gufo::core::SessionMode::kAutoregressive,
+  auto session2 = exec->CreateSession(bainova::core::SessionMode::kAutoregressive,
                                       2048, &error);
   if (!session2)
     Throw("Q6_K session2", error);
@@ -1062,18 +1062,18 @@ int main(int argc, char** argv) {
       if (!out)
         throw std::runtime_error("n-gram table write");
     }
-    const auto file = gufo::platform::OpenReadFile(path);
+    const auto file = bainova::platform::OpenReadFile(path);
     auto ngram =
         qfn::NgramTable::Open(file, 0, config.ple_rows, config.ple_head_dim,
-                              gufo::core::GgmlType::kBF16, &error);
-    gufo::platform::CloseFile(file);
+                              bainova::core::GgmlType::kBF16, &error);
+    bainova::platform::CloseFile(file);
     if (!ngram)
       Throw("n-gram table", error);
     // A whole 2,030-token prompt in one pass needs the wide scratch. The
     // focused graph regression needs only short prompts around a small budget.
     auto exec = Executor::Create(
         *model, ngram.get(),
-        {.ops = &gufo::models::qwen4exp::rocm::testing::OpsForHidden(
+        {.ops = &bainova::models::qwen4exp::rocm::testing::OpsForHidden(
              config.hidden_size),
          .max_batch = focused ? 128U : 2048U,
          .max_logit_rows = 8,

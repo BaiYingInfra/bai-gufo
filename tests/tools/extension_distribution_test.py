@@ -27,7 +27,7 @@ class DistributionTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
-        self.binary = self.root / "gufo"
+        self.binary = self.root / "bainova"
         self.binary.write_bytes(b"binary")
         self.license = self.root / "LICENSE"
         self.license.write_text("License notice")
@@ -38,7 +38,7 @@ class DistributionTests(unittest.TestCase):
               require_clean_revision=False):
         def run(command, **kwargs):
             return SimpleNamespace(returncode=0, stderr="", stdout=(json.dumps(self.provenance)
-                                   if "diagnose" in command else "gufo version test"))
+                                   if "diagnose" in command else "bainova version test"))
         with patch.object(install.subprocess, "run", side_effect=run):
             return install.audit(self.binary, mode, extensions,
                                  [self.license] if licenses is None else licenses, data, runtime,

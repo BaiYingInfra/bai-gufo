@@ -1,10 +1,10 @@
-#ifndef GUFO_MODELS_QWEN_HIP_EXECUTION_POLICY_HPP_
-#define GUFO_MODELS_QWEN_HIP_EXECUTION_POLICY_HPP_
+#ifndef BAINOVA_MODELS_QWEN_HIP_EXECUTION_POLICY_HPP_
+#define BAINOVA_MODELS_QWEN_HIP_EXECUTION_POLICY_HPP_
 
 #include <cstddef>
 #include <cstdint>
 
-namespace gufo::hip {
+namespace bainova::hip {
 
 enum class QwenKvCacheStorage : std::uint8_t {
   kFp32,
@@ -176,6 +176,6 @@ constexpr QwenGraphRejection& operator|=(QwenGraphRejection& lhs,
   return rejected;
 }
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 
-#endif  // GUFO_MODELS_QWEN_HIP_EXECUTION_POLICY_HPP_
+#endif  // BAINOVA_MODELS_QWEN_HIP_EXECUTION_POLICY_HPP_

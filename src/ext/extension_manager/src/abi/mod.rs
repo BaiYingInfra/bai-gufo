@@ -1,4 +1,4 @@
-//! The C interface: include/gufo/extension_manager.h.
+//! The C interface: include/bainova/extension_manager.h.
 #![allow(unsafe_code)]
 
 mod host;
@@ -9,32 +9,32 @@ mod store;
 mod types;
 
 pub use hub::{
-    gufo_model_fetch, gufo_model_hub_endpoint, gufo_model_hub_escape, gufo_model_hub_get,
+    bainova_model_fetch, bainova_model_hub_endpoint, bainova_model_hub_escape, bainova_model_hub_get,
 };
 pub use model::{model_resolve_arguments, model_run};
 pub use run::extension_run;
-pub use store::gufo_extension_store_read;
+pub use store::bainova_extension_store_read;
 pub use types::{
-    GufoExtensionBytes, GufoExtensionConfig, GufoExtensionHost, GufoExtensionInstalled,
-    GufoExtensionStatus, GufoModelItem,
+    BainovaExtensionBytes, BainovaExtensionConfig, BainovaExtensionHost, BainovaExtensionInstalled,
+    BainovaExtensionStatus, BainovaModelItem,
 };
 
 use crate::config::Config;
 use crate::error::Error;
 use crate::fs;
 use std::ffi::c_void;
-use types::GufoExtensionSink;
+use types::BainovaExtensionSink;
 
 /// A copy of borrowed C bytes; `None` for null with a nonzero length.
 ///
 /// # Safety
 /// `bytes` names `len` readable bytes for the call, or null and 0.
-unsafe fn owned(bytes: GufoExtensionBytes) -> Option<Vec<u8>> {
+unsafe fn owned(bytes: BainovaExtensionBytes) -> Option<Vec<u8>> {
     // SAFETY: as the caller guarantees.
-    unsafe { gufo_ffi::input(bytes.data, bytes.len) }.map(<[u8]>::to_vec)
+    unsafe { bainova_ffi::input(bytes.data, bytes.len) }.map(<[u8]>::to_vec)
 }
 
-impl GufoExtensionConfig {
+impl BainovaExtensionConfig {
     /// # Safety
     /// Every byte range is readable for the call.
     unsafe fn decode(&self) -> Option<Config> {
@@ -69,21 +69,21 @@ impl GufoExtensionConfig {
 /// `sink` may be called with `context` for the call.
 unsafe fn report(
     error: Error,
-    sink: GufoExtensionSink,
+    sink: BainovaExtensionSink,
     context: *mut c_void,
-) -> GufoExtensionStatus {
+) -> BainovaExtensionStatus {
     match error {
         Error::Message(text) => match sink {
             Some(sink) => {
                 // SAFETY: as the caller guarantees; `text` outlives the call.
-                unsafe { sink(context, GufoExtensionBytes::new(&text).data, text.len()) };
-                GufoExtensionStatus::Rejected
+                unsafe { sink(context, BainovaExtensionBytes::new(&text).data, text.len()) };
+                BainovaExtensionStatus::Rejected
             }
-            None => GufoExtensionStatus::Internal,
+            None => BainovaExtensionStatus::Internal,
         },
-        Error::Stopped => GufoExtensionStatus::Stopped,
-        Error::NoMemory => GufoExtensionStatus::NoMemory,
-        Error::Internal => GufoExtensionStatus::Internal,
+        Error::Stopped => BainovaExtensionStatus::Stopped,
+        Error::NoMemory => BainovaExtensionStatus::NoMemory,
+        Error::Internal => BainovaExtensionStatus::Internal,
     }
 }
 

@@ -1,4 +1,4 @@
-//! Models of reviewed extensions this gufo can install but has neither built
+//! Models of reviewed extensions this bainova can install but has neither built
 //! in nor installed (catalog.cpp `AddRegistry`), read from each newest
 //! compatible release's commit. Local extensions stay authoritative.
 
@@ -8,7 +8,7 @@ use crate::error::{Error, Result, parse};
 use crate::fields::member_str;
 use crate::host::Host;
 use crate::index::{self, Release};
-use gufo_json::Value;
+use bainova_json::Value;
 use std::path::Path;
 
 fn release_models(

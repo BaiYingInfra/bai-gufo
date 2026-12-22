@@ -31,11 +31,11 @@ void Require(bool ok, const char* condition, int line) {
 
 int main() {
   namespace fs = std::filesystem;
-  namespace platform = gufo::platform;
+  namespace platform = bainova::platform;
 
   const auto root =
       fs::temp_directory_path() /
-      ("gufo_fs_test_" +
+      ("bainova_fs_test_" +
        std::to_string(
            std::chrono::steady_clock::now().time_since_epoch().count()));
   fs::create_directories(root);
@@ -81,7 +81,7 @@ int main() {
   }
 
   // Write / Read / ReadAt round trip, including the INT_MAX clamp path.
-  const std::string payload = "gufo filesystem leaf";
+  const std::string payload = "bainova filesystem leaf";
   CHECK(platform::Write(created, payload.data(), payload.size(), ec) ==
         payload.size());
   {

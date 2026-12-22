@@ -4,8 +4,8 @@
 
 #include <algorithm>
 #include <cstdint>
-#include <gufo/ext/experimental/state_memory.hpp>
-#include <gufo/ext/platform/os_info.hpp>
+#include <bainova/ext/experimental/state_memory.hpp>
+#include <bainova/ext/platform/os_info.hpp>
 #include <sstream>
 
 #if defined(_WIN32)
@@ -19,7 +19,7 @@
 #include <windows.h>
 #endif
 
-namespace gufo::models::qwen_image_21::hip {
+namespace bainova::models::qwen_image_21::hip {
 namespace {
 
 #if defined(_WIN32)
@@ -133,4 +133,4 @@ DeviceMemory QueryDeviceMemory() {
   return memory;
 }
 
-}  // namespace gufo::models::qwen_image_21::hip
+}  // namespace bainova::models::qwen_image_21::hip

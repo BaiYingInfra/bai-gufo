@@ -10,7 +10,7 @@ use crate::fields::{array, member_str, object_member, text};
 use crate::fs;
 use crate::host::Host;
 use crate::store;
-use gufo_json::Value;
+use bainova_json::Value;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct File {

@@ -9,7 +9,7 @@
 #include <functional>
 #include <stdexcept>
 
-namespace gufo::sampling::reference {
+namespace bainova::sampling::reference {
 namespace {
 
 constexpr float kApproxFloor = -40.0F;
@@ -317,4 +317,4 @@ void LogitRow::Scan() {
     throw std::runtime_error("logit distribution contains no finite values");
 }
 
-}  // namespace gufo::sampling::reference
+}  // namespace bainova::sampling::reference

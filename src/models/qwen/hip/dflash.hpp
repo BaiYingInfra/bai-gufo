@@ -1,15 +1,15 @@
-#ifndef GUFO_MODELS_QWEN_HIP_DFLASH_HPP_
-#define GUFO_MODELS_QWEN_HIP_DFLASH_HPP_
+#ifndef BAINOVA_MODELS_QWEN_HIP_DFLASH_HPP_
+#define BAINOVA_MODELS_QWEN_HIP_DFLASH_HPP_
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
-#include <gufo/ext/draft_backend.hpp>
-#include <gufo/ext/families/qwen/draft_vocab/draft_vocab.hpp>
-#include <gufo/ext/families/qwen/text/tokenizer.hpp>
-#include <gufo/ext/gguf_reader.hpp>
-#include <gufo/ext/prompt_lookup.hpp>
+#include <bainova/ext/draft_backend.hpp>
+#include <bainova/ext/families/qwen/draft_vocab/draft_vocab.hpp>
+#include <bainova/ext/families/qwen/text/tokenizer.hpp>
+#include <bainova/ext/gguf_reader.hpp>
+#include <bainova/ext/prompt_lookup.hpp>
 #include <memory>
 #include <span>
 #include <string>
@@ -23,7 +23,7 @@
 #if defined(ENGINE_ENABLE_HIP)
 #include <hip/hip_runtime.h>
 
-namespace gufo::hip {
+namespace bainova::hip {
 
 namespace kernels {
 struct DFlashSampling;
@@ -486,7 +486,7 @@ private:
   std::uint64_t draft_subset_blocks_{0};
 };
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 #endif  // defined(ENGINE_ENABLE_HIP)
 
-#endif  // GUFO_MODELS_QWEN_HIP_DFLASH_HPP_
+#endif  // BAINOVA_MODELS_QWEN_HIP_DFLASH_HPP_

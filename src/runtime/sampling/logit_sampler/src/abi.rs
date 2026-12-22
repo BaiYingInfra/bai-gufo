@@ -1,35 +1,35 @@
-//! The C interface in `include/gufo/logit_sampler.h`.
+//! The C interface in `include/bainova/logit_sampler.h`.
 
 use std::ffi::c_void;
 
-use gufo_ffi::guard;
+use bainova_ffi::guard;
 
 use crate::selected::Allowed;
 use crate::types::Sink;
 use crate::types::{
-    Error, GufoSamplingCandidate, GufoSamplingConfig, GufoSamplingLogprob, GufoSamplingPenalty,
-    GufoSamplingProbability, GufoSamplingStatus, Result,
+    Error, BainovaSamplingCandidate, BainovaSamplingConfig, BainovaSamplingLogprob, BainovaSamplingPenalty,
+    BainovaSamplingProbability, BainovaSamplingStatus, Result,
 };
 use crate::{build, constrained, draw, greedy, linear, logprobs, rng, selected};
 
-pub type GufoSamplingAppendFn = Option<
+pub type BainovaSamplingAppendFn = Option<
     unsafe extern "C" fn(
         context: *mut c_void,
-        entries: *const GufoSamplingProbability,
+        entries: *const BainovaSamplingProbability,
         len: usize,
     ) -> bool,
 >;
-pub type GufoSamplingAllowsFn =
+pub type BainovaSamplingAllowsFn =
     Option<unsafe extern "C" fn(context: *mut c_void, token: u32) -> bool>;
-pub type GufoSamplingMaskFn = Option<
+pub type BainovaSamplingMaskFn = Option<
     unsafe extern "C" fn(context: *mut c_void, mask: *mut *const u8, mask_len: *mut usize) -> bool,
 >;
 
 /// A caller-owned entry vector that Rust appends to through `append`.
 #[repr(C)]
-pub struct GufoSamplingOutput {
+pub struct BainovaSamplingOutput {
     pub context: *mut c_void,
-    pub append: GufoSamplingAppendFn,
+    pub append: BainovaSamplingAppendFn,
 }
 
 /// The grammar's verdict per token: `mask` when not null (bytes, zero
@@ -37,20 +37,20 @@ pub struct GufoSamplingOutput {
 /// `lazy_limit` nonzero and `build_mask` set, the query after `lazy_limit`
 /// calls to `allows` builds the whole mask, which answers from then on.
 #[repr(C)]
-pub struct GufoSamplingAllowed {
+pub struct BainovaSamplingAllowed {
     pub mask: *const u8,
     pub mask_len: usize,
     pub context: *mut c_void,
-    pub allows: GufoSamplingAllowsFn,
+    pub allows: BainovaSamplingAllowsFn,
     pub lazy_limit: usize,
-    pub build_mask: GufoSamplingMaskFn,
+    pub build_mask: BainovaSamplingMaskFn,
 }
 
-impl Sink for &GufoSamplingOutput {
+impl Sink for &BainovaSamplingOutput {
     /// Appends `entries` to the caller's vector; a callback that fails has
     /// recorded why for the caller.
     #[allow(unsafe_code)]
-    fn append(&mut self, entries: &[GufoSamplingProbability]) -> Result<()> {
+    fn append(&mut self, entries: &[BainovaSamplingProbability]) -> Result<()> {
         let append = self.append.ok_or(Error::Internal)?;
         // SAFETY: the exported functions' contracts cover the callback, which
         // only reads `entries` during the call.
@@ -62,20 +62,20 @@ impl Sink for &GufoSamplingOutput {
     }
 }
 
-impl GufoSamplingOutput {
-    fn write(&self, entries: &[GufoSamplingProbability]) -> Result<()> {
+impl BainovaSamplingOutput {
+    fn write(&self, entries: &[BainovaSamplingProbability]) -> Result<()> {
         Sink::append(&mut &*self, entries)
     }
 }
 
-/// `GufoSamplingAllowed` read as a mask or a callback.
+/// `BainovaSamplingAllowed` read as a mask or a callback.
 struct Query<'a> {
     mask: Option<&'a [u8]>,
     context: *mut c_void,
-    allows: GufoSamplingAllowsFn,
+    allows: BainovaSamplingAllowsFn,
     /// Callback queries left before the mask is built; `None` for never.
     lazy_left: Option<usize>,
-    build_mask: GufoSamplingMaskFn,
+    build_mask: BainovaSamplingMaskFn,
     /// Set when `build_mask` failed: the caller rethrows its failure, so
     /// every later query only rejects.
     failed: bool,
@@ -96,7 +96,7 @@ impl Query<'_> {
             return;
         }
         // SAFETY: as above; null is accepted only at length 0.
-        match unsafe { gufo_ffi::input(data, len) } {
+        match unsafe { bainova_ffi::input(data, len) } {
             Some(mask) => self.mask = Some(mask),
             None => self.failed = true,
         }
@@ -138,9 +138,9 @@ impl Query<'_> {
 }
 
 /// Runs `call` under a panic guard and returns its status.
-fn status(call: impl FnOnce() -> Result<()>) -> GufoSamplingStatus {
-    guard(GufoSamplingStatus::Internal, || match call() {
-        Ok(()) => GufoSamplingStatus::Ok,
+fn status(call: impl FnOnce() -> Result<()>) -> BainovaSamplingStatus {
+    guard(BainovaSamplingStatus::Internal, || match call() {
+        Ok(()) => BainovaSamplingStatus::Ok,
         Err(error) => error,
     })
 }
@@ -148,17 +148,17 @@ fn status(call: impl FnOnce() -> Result<()>) -> GufoSamplingStatus {
 /// A slice from a pointer and length; null only at length 0.
 ///
 /// # Safety
-/// As for `gufo_ffi::input`.
+/// As for `bainova_ffi::input`.
 #[allow(unsafe_code)]
 unsafe fn input<'a, T>(data: *const T, len: usize) -> Result<&'a [T]> {
     // SAFETY: forwarded to the caller.
-    unsafe { gufo_ffi::input(data, len) }.ok_or(Error::Internal)
+    unsafe { bainova_ffi::input(data, len) }.ok_or(Error::Internal)
 }
 
 /// A logit row, whose indices become token IDs: at most `u32::MAX` logits.
 ///
 /// # Safety
-/// As for `gufo_ffi::input`.
+/// As for `bainova_ffi::input`.
 #[allow(unsafe_code)]
 unsafe fn row<'a>(logits: *const f32, len: usize) -> Result<&'a [f32]> {
     if len > u32::MAX as usize {
@@ -192,7 +192,7 @@ unsafe fn get_mut<'a, T>(value: *mut T) -> Result<&'a mut T> {
 /// `allowed` is null or valid for the call, with a mask of `mask_len` bytes
 /// or callbacks that may be called with its context.
 #[allow(unsafe_code)]
-unsafe fn query<'a>(allowed: *const GufoSamplingAllowed) -> Result<Query<'a>> {
+unsafe fn query<'a>(allowed: *const BainovaSamplingAllowed) -> Result<Query<'a>> {
     // SAFETY: forwarded to the caller.
     let allowed = unsafe { get(allowed) }?;
     let mask = if allowed.mask.is_null() {
@@ -218,7 +218,7 @@ unsafe fn query<'a>(allowed: *const GufoSamplingAllowed) -> Result<Query<'a>> {
 /// `state` is null or points to a writable value.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_sampling_next_random(state: *mut u64) -> u64 {
+pub unsafe extern "C" fn bainova_sampling_next_random(state: *mut u64) -> u64 {
     // SAFETY: the caller upholds the contract above.
     guard(0, || unsafe { state.as_mut() }.map_or(0, rng::next_random))
 }
@@ -229,7 +229,7 @@ pub unsafe extern "C" fn gufo_sampling_next_random(state: *mut u64) -> u64 {
 /// `state` is null or points to a writable value.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_sampling_uniform(state: *mut u64) -> f64 {
+pub unsafe extern "C" fn bainova_sampling_uniform(state: *mut u64) -> f64 {
     // SAFETY: the caller upholds the contract above.
     guard(0.0, || unsafe { state.as_mut() }.map_or(0.0, rng::uniform))
 }
@@ -242,16 +242,16 @@ pub unsafe extern "C" fn gufo_sampling_uniform(state: *mut u64) -> f64 {
 /// and `token` are valid.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_sampling_greedy(
-    config: *const GufoSamplingConfig,
+pub unsafe extern "C" fn bainova_sampling_greedy(
+    config: *const BainovaSamplingConfig,
     logits: *const f32,
     len: usize,
-    penalties: *const GufoSamplingPenalty,
+    penalties: *const BainovaSamplingPenalty,
     penalty_count: usize,
     mask: *const u8,
     mask_len: usize,
     token: *mut u32,
-) -> GufoSamplingStatus {
+) -> BainovaSamplingStatus {
     status(|| {
         // SAFETY: the caller upholds the contract above for every pointer.
         let (config, logits, penalties, token) = unsafe {
@@ -274,18 +274,18 @@ pub unsafe extern "C" fn gufo_sampling_greedy(
 /// (a single token keeps a non-zero probability); a draw then fails.
 ///
 /// # Safety
-/// As for `gufo_sampling_greedy`; `rng_state` is null or valid.
+/// As for `bainova_sampling_greedy`; `rng_state` is null or valid.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_sampling_sample_row(
-    config: *const GufoSamplingConfig,
+pub unsafe extern "C" fn bainova_sampling_sample_row(
+    config: *const BainovaSamplingConfig,
     logits: *const f32,
     len: usize,
-    penalties: *const GufoSamplingPenalty,
+    penalties: *const BainovaSamplingPenalty,
     penalty_count: usize,
     rng_state: *mut u64,
     token: *mut u32,
-) -> GufoSamplingStatus {
+) -> BainovaSamplingStatus {
     status(|| {
         // SAFETY: the caller upholds the contract above for every pointer.
         let (config, logits, penalties, rng_state, token) = unsafe {
@@ -304,22 +304,22 @@ pub unsafe extern "C" fn gufo_sampling_sample_row(
 
 /// Appends the whole-row softmax weights (temperature and min-p only) of
 /// every finite logit, in token order, to `out`, and writes their sum to
-/// `*total`; normalize them with `gufo_sampling_normalize_total`.
+/// `*total`; normalize them with `bainova_sampling_normalize_total`.
 ///
 /// # Safety
-/// As for `gufo_sampling_greedy`; `out` is valid and its callback appends to
+/// As for `bainova_sampling_greedy`; `out` is valid and its callback appends to
 /// a vector that nothing else uses during the call; `total` is valid.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_sampling_linear_weights(
-    config: *const GufoSamplingConfig,
+pub unsafe extern "C" fn bainova_sampling_linear_weights(
+    config: *const BainovaSamplingConfig,
     logits: *const f32,
     len: usize,
-    penalties: *const GufoSamplingPenalty,
+    penalties: *const BainovaSamplingPenalty,
     penalty_count: usize,
-    out: *const GufoSamplingOutput,
+    out: *const BainovaSamplingOutput,
     total: *mut f64,
-) -> GufoSamplingStatus {
+) -> BainovaSamplingStatus {
     status(|| {
         // SAFETY: the caller upholds the contract above for every pointer.
         let (config, logits, penalties, mut out, total) = unsafe {
@@ -340,17 +340,17 @@ pub unsafe extern "C" fn gufo_sampling_linear_weights(
 /// the top-p and min-p filters, best first, to `out`.
 ///
 /// # Safety
-/// As for `gufo_sampling_linear_weights`, without `total`.
+/// As for `bainova_sampling_linear_weights`, without `total`.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_sampling_selected_distribution(
-    config: *const GufoSamplingConfig,
+pub unsafe extern "C" fn bainova_sampling_selected_distribution(
+    config: *const BainovaSamplingConfig,
     logits: *const f32,
     len: usize,
-    penalties: *const GufoSamplingPenalty,
+    penalties: *const BainovaSamplingPenalty,
     penalty_count: usize,
-    out: *const GufoSamplingOutput,
-) -> GufoSamplingStatus {
+    out: *const BainovaSamplingOutput,
+) -> BainovaSamplingStatus {
     status(|| {
         // SAFETY: the caller upholds the contract above for every pointer.
         let (config, logits, penalties, out) = unsafe {
@@ -364,24 +364,24 @@ pub unsafe extern "C" fn gufo_sampling_selected_distribution(
     })
 }
 
-/// `gufo_sampling_selected_distribution` for top-k under a grammar, which
+/// `bainova_sampling_selected_distribution` for top-k under a grammar, which
 /// is queried only for tokens that could enter the top-k.
 ///
 /// # Safety
-/// As for `gufo_sampling_linear_weights`, without `total`; `allowed` is
+/// As for `bainova_sampling_linear_weights`, without `total`; `allowed` is
 /// valid, with a mask as long as the row or a callback that takes its
 /// context.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_sampling_constrained_top_k(
-    config: *const GufoSamplingConfig,
+pub unsafe extern "C" fn bainova_sampling_constrained_top_k(
+    config: *const BainovaSamplingConfig,
     logits: *const f32,
     len: usize,
-    penalties: *const GufoSamplingPenalty,
+    penalties: *const BainovaSamplingPenalty,
     penalty_count: usize,
-    allowed: *const GufoSamplingAllowed,
-    out: *const GufoSamplingOutput,
-) -> GufoSamplingStatus {
+    allowed: *const BainovaSamplingAllowed,
+    out: *const BainovaSamplingOutput,
+) -> BainovaSamplingStatus {
     status(|| {
         // SAFETY: the caller upholds the contract above for every pointer.
         let (config, logits, penalties, mut allowed, out) = unsafe {
@@ -401,17 +401,17 @@ pub unsafe extern "C" fn gufo_sampling_constrained_top_k(
 /// Writes the normalized top-k distribution of a complete candidate union.
 ///
 /// # Safety
-/// As for `gufo_sampling_linear_weights`, without `total`.
+/// As for `bainova_sampling_linear_weights`, without `total`.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_sampling_candidate_distribution(
-    config: *const GufoSamplingConfig,
-    candidates: *const GufoSamplingCandidate,
+pub unsafe extern "C" fn bainova_sampling_candidate_distribution(
+    config: *const BainovaSamplingConfig,
+    candidates: *const BainovaSamplingCandidate,
     len: usize,
-    penalties: *const GufoSamplingPenalty,
+    penalties: *const BainovaSamplingPenalty,
     penalty_count: usize,
-    out: *const GufoSamplingOutput,
-) -> GufoSamplingStatus {
+    out: *const BainovaSamplingOutput,
+) -> BainovaSamplingStatus {
     status(|| {
         // SAFETY: the caller upholds the contract above for every pointer.
         let (config, candidates, penalties, out) = unsafe {
@@ -426,22 +426,22 @@ pub unsafe extern "C" fn gufo_sampling_candidate_distribution(
 /// full-row top-k; clears it otherwise.
 ///
 /// # Safety
-/// As for `gufo_sampling_constrained_top_k`; `unpenalized_count <= len`;
+/// As for `bainova_sampling_constrained_top_k`; `unpenalized_count <= len`;
 /// `proven` is valid.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_sampling_constrained_candidate_distribution(
-    config: *const GufoSamplingConfig,
-    candidates: *const GufoSamplingCandidate,
+pub unsafe extern "C" fn bainova_sampling_constrained_candidate_distribution(
+    config: *const BainovaSamplingConfig,
+    candidates: *const BainovaSamplingCandidate,
     len: usize,
     unpenalized_count: usize,
     vocabulary: usize,
-    penalties: *const GufoSamplingPenalty,
+    penalties: *const BainovaSamplingPenalty,
     penalty_count: usize,
-    allowed: *const GufoSamplingAllowed,
+    allowed: *const BainovaSamplingAllowed,
     proven: *mut bool,
-    out: *const GufoSamplingOutput,
-) -> GufoSamplingStatus {
+    out: *const BainovaSamplingOutput,
+) -> BainovaSamplingStatus {
     status(|| {
         // SAFETY: the caller upholds the contract above for `proven`.
         let proven = unsafe { get_mut(proven) }?;
@@ -476,20 +476,20 @@ pub unsafe extern "C" fn gufo_sampling_constrained_candidate_distribution(
 }
 
 /// Writes the reference distribution's filtered softmax weights, best
-/// first; normalize them with `gufo_sampling_normalize`.
+/// first; normalize them with `bainova_sampling_normalize`.
 ///
 /// # Safety
-/// As for `gufo_sampling_linear_weights`, without `total`.
+/// As for `bainova_sampling_linear_weights`, without `total`.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_sampling_build_distribution(
-    config: *const GufoSamplingConfig,
+pub unsafe extern "C" fn bainova_sampling_build_distribution(
+    config: *const BainovaSamplingConfig,
     logits: *const f32,
     len: usize,
-    penalties: *const GufoSamplingPenalty,
+    penalties: *const BainovaSamplingPenalty,
     penalty_count: usize,
-    out: *const GufoSamplingOutput,
-) -> GufoSamplingStatus {
+    out: *const BainovaSamplingOutput,
+) -> BainovaSamplingStatus {
     status(|| {
         // SAFETY: the caller upholds the contract above for every pointer.
         let (config, logits, penalties, out) = unsafe {
@@ -506,15 +506,15 @@ pub unsafe extern "C" fn gufo_sampling_build_distribution(
 /// `entries` holds `len` writable entries (null only at 0); `kept` is valid.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_sampling_normalize(
-    entries: *mut GufoSamplingProbability,
+pub unsafe extern "C" fn bainova_sampling_normalize(
+    entries: *mut BainovaSamplingProbability,
     len: usize,
     kept: *mut usize,
-) -> GufoSamplingStatus {
+) -> BainovaSamplingStatus {
     status(|| {
         // SAFETY: the caller upholds the contract above for every pointer.
         let (entries, kept) =
-            unsafe { (gufo_ffi::output(entries, len).ok_or(Error::Internal)?, get_mut(kept)?) };
+            unsafe { (bainova_ffi::output(entries, len).ok_or(Error::Internal)?, get_mut(kept)?) };
         *kept = draw::normalize(entries)?;
         Ok(())
     })
@@ -523,19 +523,19 @@ pub unsafe extern "C" fn gufo_sampling_normalize(
 /// Divides every value by `total` and keeps the non-zero entries in order.
 ///
 /// # Safety
-/// As for `gufo_sampling_normalize`.
+/// As for `bainova_sampling_normalize`.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_sampling_normalize_total(
-    entries: *mut GufoSamplingProbability,
+pub unsafe extern "C" fn bainova_sampling_normalize_total(
+    entries: *mut BainovaSamplingProbability,
     len: usize,
     total: f64,
     kept: *mut usize,
-) -> GufoSamplingStatus {
+) -> BainovaSamplingStatus {
     status(|| {
         // SAFETY: the caller upholds the contract above for every pointer.
         let (entries, kept) =
-            unsafe { (gufo_ffi::output(entries, len).ok_or(Error::Internal)?, get_mut(kept)?) };
+            unsafe { (bainova_ffi::output(entries, len).ok_or(Error::Internal)?, get_mut(kept)?) };
         *kept = draw::normalize_total(entries, total)?;
         Ok(())
     })
@@ -549,12 +549,12 @@ pub unsafe extern "C" fn gufo_sampling_normalize_total(
 /// valid; `token` is valid.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_sampling_sample(
-    entries: *const GufoSamplingProbability,
+pub unsafe extern "C" fn bainova_sampling_sample(
+    entries: *const BainovaSamplingProbability,
     len: usize,
     rng_state: *mut u64,
     token: *mut u32,
-) -> GufoSamplingStatus {
+) -> BainovaSamplingStatus {
     status(|| {
         // SAFETY: the caller upholds the contract above for every pointer.
         let (entries, rng_state, token) =
@@ -568,12 +568,12 @@ pub unsafe extern "C" fn gufo_sampling_sample(
 /// sparse draft row.
 ///
 /// # Safety
-/// As for `gufo_sampling_sample`; `candidate_ids` and
+/// As for `bainova_sampling_sample`; `candidate_ids` and
 /// `candidate_probabilities` hold their counts.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_sampling_sample_residual(
-    entries: *const GufoSamplingProbability,
+pub unsafe extern "C" fn bainova_sampling_sample_residual(
+    entries: *const BainovaSamplingProbability,
     len: usize,
     candidate_ids: *const u32,
     candidate_count: usize,
@@ -581,7 +581,7 @@ pub unsafe extern "C" fn gufo_sampling_sample_residual(
     probability_count: usize,
     rng_state: *mut u64,
     token: *mut u32,
-) -> GufoSamplingStatus {
+) -> BainovaSamplingStatus {
     status(|| {
         // SAFETY: the caller upholds the contract above for every pointer.
         let (entries, ids, probabilities, rng_state, token) = unsafe {
@@ -606,15 +606,15 @@ pub unsafe extern "C" fn gufo_sampling_sample_residual(
 /// only at 0); the other pointers are valid.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_sampling_logprobs(
+pub unsafe extern "C" fn bainova_sampling_logprobs(
     logits: *const f32,
     len: usize,
     selected: u32,
     count: usize,
-    selected_out: *mut GufoSamplingLogprob,
-    top: *mut GufoSamplingLogprob,
+    selected_out: *mut BainovaSamplingLogprob,
+    top: *mut BainovaSamplingLogprob,
     top_len: *mut usize,
-) -> GufoSamplingStatus {
+) -> BainovaSamplingStatus {
     status(|| {
         if count > logprobs::MAX_LOGPROBS {
             return Err(Error::LogprobSelection);
@@ -624,7 +624,7 @@ pub unsafe extern "C" fn gufo_sampling_logprobs(
             (
                 row(logits, len)?,
                 get_mut(selected_out)?,
-                gufo_ffi::output(top, count).ok_or(Error::Internal)?,
+                bainova_ffi::output(top, count).ok_or(Error::Internal)?,
                 get_mut(top_len)?,
             )
         };
@@ -643,14 +643,14 @@ pub unsafe extern "C" fn gufo_sampling_logprobs(
 /// their lengths (null only at 0).
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_sampling_mask_logits(
+pub unsafe extern "C" fn bainova_sampling_mask_logits(
     logits: *mut f32,
     len: usize,
     ids: *const u32,
     ids_len: usize,
     mask: *const u8,
     mask_len: usize,
-) -> GufoSamplingStatus {
+) -> BainovaSamplingStatus {
     status(|| {
         if len > u32::MAX as usize {
             return Err(Error::Internal);
@@ -658,7 +658,7 @@ pub unsafe extern "C" fn gufo_sampling_mask_logits(
         // SAFETY: the caller upholds the contract above for every pointer.
         let (logits, ids, mask) = unsafe {
             (
-                gufo_ffi::output(logits, len).ok_or(Error::Internal)?,
+                bainova_ffi::output(logits, len).ok_or(Error::Internal)?,
                 input(ids, ids_len)?,
                 input(mask, mask_len)?,
             )
@@ -711,7 +711,7 @@ mod tests {
     }
 
     fn lazy_query(grammar: &mut Grammar, lazy_limit: usize) -> Query<'static> {
-        let allowed = GufoSamplingAllowed {
+        let allowed = BainovaSamplingAllowed {
             mask: std::ptr::null(),
             mask_len: 0,
             context: std::ptr::from_mut(grammar).cast(),

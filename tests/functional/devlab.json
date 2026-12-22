@@ -221,7 +221,7 @@
       ]
     },
     "inkling2-dflash2": {
-      "repo": "gufo-org/Inkling-2-Mini-DFlash2-GGUF",
+      "repo": "bainova-org/Inkling-2-Mini-DFlash2-GGUF",
       "revision": "96e03104870e60b3ac1220ed24150bba9c4eb5a6",
       "patterns": [
         "Inkling-2-Mini-DFlash2-Q4_K_M.gguf"
@@ -272,7 +272,7 @@
       ]
     },
     "qwen4-35b-a3b-dflash2": {
-      "repo": "gufo-org/Qwen4-35B-A3B-DFlash2-GGUF",
+      "repo": "bainova-org/Qwen4-35B-A3B-DFlash2-GGUF",
       "revision": "66d7eb473e4a26ce6331e7cf78a2551b439e341a",
       "patterns": [
         "Qwen4-35B-A3B-DFlash2-Q4_K_M.gguf"
@@ -516,7 +516,7 @@
           "rerank"
         ],
         "environment": {
-          "GUFO_QWEN3_RERANKER_MODEL": "asset"
+          "BAINOVA_QWEN3_RERANKER_MODEL": "asset"
         }
       }
     },
@@ -604,7 +604,7 @@
         "src/models/minimax_h3/**",
         "tests/models/minimax_h3*",
         "tools/h3/**",
-        "tools/gufo/h3*",
+        "tools/bainova/h3*",
         "tests/cli/video/**",
         "tests/serving/api/video_*",
         "tests/serving/vision/video_*",
@@ -731,8 +731,8 @@
       ],
       "paths": [
         "src/platform/npu/**",
-        "include/gufo/ext/experimental/npu.hpp",
-        "cmake/GufoNpuDesigns.cmake",
+        "include/bainova/ext/experimental/npu.hpp",
+        "cmake/BainovaNpuDesigns.cmake",
         ".devops/nix/xrt/**",
         ".devops/nix/iron/**",
         "tests/platform/npu/**"
@@ -946,7 +946,7 @@
       ],
       "paths": [
         "src/families/qwen/npu/**",
-        "include/gufo/ext/families/qwen/npu/**",
+        "include/bainova/ext/families/qwen/npu/**",
         "tests/families/qwen/npu*"
       ]
     },
@@ -968,8 +968,8 @@
       "paths": [
         "src/families/qwen/qwen4exp_*/**",
         "tests/families/qwen/qwen4exp/**",
-        "include/gufo/ext/families/qwen/qwen4exp_*/**",
-        "include/gufo/ext/families/qwen/models/flash_next/**"
+        "include/bainova/ext/families/qwen/qwen4exp_*/**",
+        "include/bainova/ext/families/qwen/models/flash_next/**"
       ],
       "owners": [
         "flash-next-q4",

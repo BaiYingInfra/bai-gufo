@@ -1,7 +1,7 @@
 //! Appended audio: buffered or pushed to a live stream, and, with server
 //! turn detection, speech starts and stops that commit turns themselves.
 
-use gufo_json::{Object, Value};
+use bainova_json::{Object, Value};
 
 use super::{Failure, Host, MIN_COMMIT_BYTES, Session, Step, Stop, config, delta, event, text};
 use crate::session::{MAX_TURN_BYTES, SAMPLE_RATE, decode_pcm16, num_i64, push_member};

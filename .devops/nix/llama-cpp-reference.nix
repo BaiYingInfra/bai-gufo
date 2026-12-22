@@ -18,7 +18,7 @@ let
     rev: flags:
     builtins.filter (f: !(lib.hasPrefix "-DLLAMA_BUILD_COMMIT" f)) flags
     ++ [ "-DLLAMA_BUILD_COMMIT:STRING=${builtins.substring 0 8 rev}" ];
-  # Build against the gfx1151 ROCm set Gufo uses, not nixpkgs' all-target
+  # Build against the gfx1151 ROCm set Bainova uses, not nixpkgs' all-target
   # default, which nothing caches and rebuilds ROCm LLVM and rocBLAS.
   rocm = llama-cpp.override {
     inherit rocmPackages;

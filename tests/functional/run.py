@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run SDK and continuation checks against an isolated Gufo text server.
+"""Run SDK and continuation checks against an isolated Bainova text server.
 
 Pass the production server command after --. Only loopback requests are made.
 The runner owns its process and cache directory, and restarts it for disk checks.
@@ -200,7 +200,7 @@ def compare_runs(baseline_dir, candidate_dir):
 
 
 # Windows Popen cannot deliver SIGINT. A server started in its own process
-# group receives CTRL_BREAK_EVENT instead, which gufo handles like SIGINT.
+# group receives CTRL_BREAK_EVENT instead, which bainova handles like SIGINT.
 SERVER_POPEN = ({"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}
                 if os.name == "nt" else {})
 
@@ -297,7 +297,7 @@ def main():
                         help="Disk budget for the cache restart checks; size it so one "
                              "cache run's checkpoints fit (see README)")
     parser.add_argument("command", nargs=argparse.REMAINDER,
-                        help="-- ./result/bin/gufo serve llm --model PATH [server options]")
+                        help="-- ./result/bin/bainova serve llm --model PATH [server options]")
     args = parser.parse_args()
     if not math.isfinite(args.request_timeout) or args.request_timeout <= 0:
         parser.error("--request-timeout must be finite and positive")
@@ -309,7 +309,7 @@ def main():
         parser.error("--allow-missing-progress is only for --record-baseline")
     command = args.command[1:] if args.command[:1] == ["--"] else args.command
     if len(command) < 3 or command[1] != "serve" or "llm" not in command:
-        parser.error("pass a gufo serve llm command after --")
+        parser.error("pass a bainova serve llm command after --")
     for reserved in ("--host", "--port", "--cache-disk", "--cache-disk-bytes",
                      "--cache-disk-staging-bytes"):
         if option(command, reserved) is not None:

@@ -9,15 +9,15 @@
 #include <stdexcept>
 #include <string_view>
 
-#include "gufo/tokenizer_json.h"
+#include "bainova/tokenizer_json.h"
 
-namespace gufo::models::qwen_image_21 {
+namespace bainova::models::qwen_image_21 {
 
 namespace {
 
 constexpr std::uintmax_t kMaximumTokenizerBytes = 512ULL << 20U;
 
-std::string_view View(GufoTokenizerJsonBytes b) noexcept {
+std::string_view View(BainovaTokenizerJsonBytes b) noexcept {
   return b.len == 0
              ? std::string_view{}
              : std::string_view(reinterpret_cast<const char*>(b.data), b.len);
@@ -57,20 +57,20 @@ std::string ReadTokenizerFile(const std::filesystem::path& path) {
 Tokenizer::Tokenizer(const std::filesystem::path& root) {
   const std::string contents =
       ReadTokenizerFile(root / "processor/tokenizer.json");
-  GufoTokenizerJson* raw = nullptr;
+  BainovaTokenizerJson* raw = nullptr;
   std::string parse_err;
-  if (gufo_tokenizer_json_parse(
+  if (bainova_tokenizer_json_parse(
           reinterpret_cast<const std::uint8_t*>(contents.data()),
           contents.size(), 151936, &raw, &CopyError,
-          &parse_err) != GUFO_TOKENIZER_JSON_OK) {
+          &parse_err) != BAINOVA_TOKENIZER_JSON_OK) {
     throw std::runtime_error(parse_err.empty() ? "invalid Qwen-Image tokenizer"
                                                : parse_err);
   }
-  std::unique_ptr<GufoTokenizerJson, void (*)(GufoTokenizerJson*)> parsed(
-      raw, &gufo_tokenizer_json_free);
+  std::unique_ptr<BainovaTokenizerJson, void (*)(BainovaTokenizerJson*)> parsed(
+      raw, &bainova_tokenizer_json_free);
 
-  GufoTokenizerJsonMeta meta{};
-  if (gufo_tokenizer_json_meta(parsed.get(), &meta) != GUFO_TOKENIZER_JSON_OK ||
+  BainovaTokenizerJsonMeta meta{};
+  if (bainova_tokenizer_json_meta(parsed.get(), &meta) != BAINOVA_TOKENIZER_JSON_OK ||
       !meta.has_vocab || !meta.has_merges || !meta.has_added_tokens ||
       meta.pre_tokenizer_sub_count != 2) {
     throw std::runtime_error("invalid Qwen-Image tokenizer");
@@ -110,19 +110,19 @@ Tokenizer::Tokenizer(const std::filesystem::path& root) {
       throw std::runtime_error("duplicate tokenizer entry");
     tokens[id] = word;
   };
-  const std::size_t vocab_len = gufo_tokenizer_json_vocab_len(parsed.get());
+  const std::size_t vocab_len = bainova_tokenizer_json_vocab_len(parsed.get());
   for (std::size_t i = 0; i < vocab_len; ++i) {
-    GufoTokenizerJsonVocabEntry entry{};
-    if (gufo_tokenizer_json_vocab_at(parsed.get(), i, &entry) !=
-        GUFO_TOKENIZER_JSON_OK)
+    BainovaTokenizerJsonVocabEntry entry{};
+    if (bainova_tokenizer_json_vocab_at(parsed.get(), i, &entry) !=
+        BAINOVA_TOKENIZER_JSON_OK)
       throw std::runtime_error("invalid tokenizer entry");
     install(entry.id, std::string(View(entry.token)));
   }
-  const std::size_t added_len = gufo_tokenizer_json_added_len(parsed.get());
+  const std::size_t added_len = bainova_tokenizer_json_added_len(parsed.get());
   for (std::size_t i = 0; i < added_len; ++i) {
-    GufoTokenizerJsonAddedToken entry{};
-    if (gufo_tokenizer_json_added_at(parsed.get(), i, &entry) !=
-        GUFO_TOKENIZER_JSON_OK)
+    BainovaTokenizerJsonAddedToken entry{};
+    if (bainova_tokenizer_json_added_at(parsed.get(), i, &entry) !=
+        BAINOVA_TOKENIZER_JSON_OK)
       throw std::runtime_error("invalid tokenizer entry");
     require_false(entry.has_single_word && entry.flags_valid, entry.single_word,
                   "single_word");
@@ -138,13 +138,13 @@ Tokenizer::Tokenizer(const std::filesystem::path& root) {
   }
   while (!tokens.empty() && tokens.back().empty())
     tokens.pop_back();
-  const std::size_t merges_len = gufo_tokenizer_json_merges_len(parsed.get());
+  const std::size_t merges_len = bainova_tokenizer_json_merges_len(parsed.get());
   std::vector<std::string> pairs;
   pairs.reserve(merges_len);
   for (std::size_t i = 0; i < merges_len; ++i) {
-    GufoTokenizerJsonMergeEntry entry{};
-    if (gufo_tokenizer_json_merge_at(parsed.get(), i, &entry) !=
-        GUFO_TOKENIZER_JSON_OK)
+    BainovaTokenizerJsonMergeEntry entry{};
+    if (bainova_tokenizer_json_merge_at(parsed.get(), i, &entry) !=
+        BAINOVA_TOKENIZER_JSON_OK)
       throw std::runtime_error("invalid tokenizer merge");
     pairs.push_back(std::string(View(entry.left)) + " " +
                     std::string(View(entry.right)));
@@ -206,4 +206,4 @@ std::vector<std::uint32_t> Tokenizer::Encode(std::string_view input) const {
   return result;
 }
 
-}  // namespace gufo::models::qwen_image_21
+}  // namespace bainova::models::qwen_image_21

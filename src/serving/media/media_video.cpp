@@ -12,7 +12,7 @@
 #include "src/formats/json/cpp/json.hpp"
 #include "src/platform/os/process.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 namespace {
 
 constexpr double kMinFps = 0.1;
@@ -282,4 +282,4 @@ bool RawFrameWriter::Close() {
   return !output_.fail();
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server

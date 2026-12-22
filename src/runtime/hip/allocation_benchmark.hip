@@ -24,11 +24,11 @@
 #include "src/platform/os/os_info.hpp"
 #include "src/platform/os/pages.hpp"
 
-#ifndef GUFO_REVISION
-#define GUFO_REVISION "unknown"
+#ifndef BAINOVA_REVISION
+#define BAINOVA_REVISION "unknown"
 #endif
 
-namespace gufo::diagnostics {
+namespace bainova::diagnostics {
 namespace {
 
 constexpr std::size_t kSafetyHeadroom = 4ULL * 1024ULL * 1024ULL * 1024ULL;
@@ -1050,7 +1050,7 @@ AllocationBenchmarkReport RunHipAllocationBenchmark(
     const MachineFingerprint& fingerprint) {
   AllocationBenchmarkReport report;
   report.timestamp = CurrentIso8601Utc();
-  report.engine_revision = GUFO_REVISION;
+  report.engine_revision = BAINOVA_REVISION;
   report.options = options;
   report.inventory = inventory;
   report.fingerprint = fingerprint;
@@ -1130,6 +1130,6 @@ AllocationBenchmarkReport RunHipAllocationBenchmark(
   return report;
 }
 
-}  // namespace gufo::diagnostics
+}  // namespace bainova::diagnostics
 
 #endif  // defined(ENGINE_ENABLE_HIP)

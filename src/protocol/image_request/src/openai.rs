@@ -3,8 +3,8 @@
 //! OpenAI-compatible servers, unknown members are ignored.
 
 use crate::fields::{Fields, Item};
-use crate::{GufoImageOptions, Host, Loras, Outcome, Source, bad_request, loras, rejected, size};
-use gufo_json::Value;
+use crate::{BainovaImageOptions, Host, Loras, Outcome, Source, bad_request, loras, rejected, size};
+use bainova_json::Value;
 
 /// `kMaxImageSeed`: seeds are exact in a JSON double.
 pub const MAX_SEED: u64 = (1 << 53) - 1;
@@ -15,7 +15,7 @@ pub fn decode(
     fields: Fields<'_>,
     uploads: Option<&[(i32, i32)]>,
     loras: &Loras<'_>,
-    options: &mut GufoImageOptions,
+    options: &mut BainovaImageOptions,
     host: &mut impl Host,
 ) -> Outcome<()> {
     if fields.find("prompt").is_none() {

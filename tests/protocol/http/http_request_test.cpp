@@ -1,4 +1,4 @@
-#include <gufo/http.h>
+#include <bainova/http.h>
 
 #include <array>
 #include <cstdint>
@@ -29,7 +29,7 @@ struct Outcome {
   bool operator==(const Outcome&) const = default;
 };
 
-std::string Text(GufoHttpSlice slice) {
+std::string Text(BainovaHttpSlice slice) {
   return std::string(reinterpret_cast<const char*>(slice.data), slice.len);
 }
 
@@ -49,15 +49,15 @@ int AddField(void* opaque, const std::uint8_t* name, std::size_t name_len,
 // The parser's result on the first `len` bytes; `status` reports partial
 // heads.
 Outcome New(std::string_view buffer, std::size_t known_partial,
-            GufoHttpParse* status) {
-  GufoHttpHead head{};
+            BainovaHttpParse* status) {
+  BainovaHttpHead head{};
   Headers headers;
-  *status = gufo_http_parse_head(
+  *status = bainova_http_parse_head(
       reinterpret_cast<const std::uint8_t*>(buffer.data()), buffer.size(),
       known_partial, &head, AddField, &headers);
-  if (*status == GUFO_HTTP_INTERNAL)
-    throw std::runtime_error("gufo_http_parse_head failed internally");
-  if (*status != GUFO_HTTP_COMPLETE || head.framing_valid == 0)
+  if (*status == BAINOVA_HTTP_INTERNAL)
+    throw std::runtime_error("bainova_http_parse_head failed internally");
+  if (*status != BAINOVA_HTTP_COMPLETE || head.framing_valid == 0)
     return {};
   return {true,
           head.len,
@@ -71,7 +71,7 @@ Outcome New(std::string_view buffer, std::size_t known_partial,
 }
 
 Outcome New(std::string_view buffer) {
-  GufoHttpParse status{};
+  BainovaHttpParse status{};
   return New(buffer, 0, &status);
 }
 
@@ -80,9 +80,9 @@ Outcome New(std::string_view buffer) {
 Outcome NewByteByByte(std::string_view buffer) {
   std::size_t known = 0;
   for (std::size_t len = 1; len <= buffer.size(); ++len) {
-    GufoHttpParse status{};
+    BainovaHttpParse status{};
     Outcome outcome = New(buffer.substr(0, len), known, &status);
-    if (status != GUFO_HTTP_PARTIAL)
+    if (status != BAINOVA_HTTP_PARTIAL)
       return outcome;
     known = len;
   }

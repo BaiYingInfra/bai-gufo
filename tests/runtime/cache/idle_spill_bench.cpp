@@ -12,8 +12,8 @@
 #include "src/runtime/hip/committed_backing.hpp"
 #include "src/runtime/hip/transfer_pool.hpp"
 
-using namespace gufo;
-using namespace gufo::cache;
+using namespace bainova;
+using namespace bainova::cache;
 using Clock = std::chrono::steady_clock;
 namespace {
 void Check(hipError_t status) {

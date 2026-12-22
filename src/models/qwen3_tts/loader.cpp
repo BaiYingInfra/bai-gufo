@@ -5,16 +5,16 @@
 #include <cstdint>
 #include <cstring>
 #include <filesystem>
-#include <gufo/ext/platform/mapped_file.hpp>
-#include <gufo/ext/platform/prefault.hpp>
-#include <gufo/ext/safetensors.hpp>
+#include <bainova/ext/platform/mapped_file.hpp>
+#include <bainova/ext/platform/prefault.hpp>
+#include <bainova/ext/safetensors.hpp>
 #include <span>
 #include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
 
-namespace gufo::models::qwen3_tts {
+namespace bainova::models::qwen3_tts {
 namespace {
 
 /// RAII mmap holder; moved into LoadResult::mappings.
@@ -224,4 +224,4 @@ bool LooksLikeQwen3Tts(const std::string& model_dir) {
   return config.has_value() && IsSupportedModelConfig(*config);
 }
 
-}  // namespace gufo::models::qwen3_tts
+}  // namespace bainova::models::qwen3_tts

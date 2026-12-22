@@ -1,22 +1,22 @@
-//! C ABI of the transcription session (`include/gufo/realtime_voice.h`).
+//! C ABI of the transcription session (`include/bainova/realtime_voice.h`).
 
 use std::ffi::c_void;
 use std::ptr::NonNull;
 
-use gufo_ffi::{guard, input};
+use bainova_ffi::{guard, input};
 
 use super::{Call, Failure, Handle, Host, OnText, Session};
-use crate::{GufoRealtimeVoiceBytes, GufoRealtimeVoiceStatus};
+use crate::{BainovaRealtimeVoiceBytes, BainovaRealtimeVoiceStatus};
 
 /// Opaque transcription session handle. Single-threaded: one receive loop
 /// drives it.
-pub struct GufoRealtimeTranscription {
+pub struct BainovaRealtimeTranscription {
     inner: Session<CHost>,
 }
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum GufoRealtimeCall {
+pub enum BainovaRealtimeCall {
     Ok = 0,
     Failed = 1,
     Threw = 2,
@@ -24,7 +24,7 @@ pub enum GufoRealtimeCall {
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct GufoRealtimeVadEvent {
+pub struct BainovaRealtimeVadEvent {
     pub start: bool,
     /// A stopped turn with too little voiced audio.
     pub noise: bool,
@@ -37,22 +37,22 @@ type Ctx = *mut c_void;
 /// One runner call: text to `on_text`, then the transcript (OK) or the
 /// failure (FAILED, THREW) to `on_result`.
 #[repr(C)]
-pub struct GufoRealtimeRun {
+pub struct BainovaRealtimeRun {
     pub call: Ctx,
     pub on_text: unsafe extern "C" fn(Ctx, *const u8, usize) -> bool,
     pub on_result: unsafe extern "C" fn(Ctx, *const u8, usize),
 }
 
-type Bytes = GufoRealtimeVoiceBytes;
-type Code = GufoRealtimeCall;
-type Run = *const GufoRealtimeRun;
+type Bytes = BainovaRealtimeVoiceBytes;
+type Code = BainovaRealtimeCall;
+type Run = *const BainovaRealtimeRun;
 type Transcribe =
     unsafe extern "C" fn(Ctx, *const u8, usize, Bytes, Bytes, *mut usize, *mut usize, Run) -> Code;
-type VadEventFn = unsafe extern "C" fn(Ctx, *const GufoRealtimeVadEvent);
+type VadEventFn = unsafe extern "C" fn(Ctx, *const BainovaRealtimeVadEvent);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GufoRealtimeTranscriptionHost {
+pub struct BainovaRealtimeTranscriptionHost {
     pub context: Ctx,
     pub send_text: Option<unsafe extern "C" fn(Ctx, *const u8, usize) -> bool>,
     pub cancelled: Option<unsafe extern "C" fn(Ctx) -> bool>,
@@ -69,8 +69,8 @@ pub struct GufoRealtimeTranscriptionHost {
     pub vad_free: Option<unsafe extern "C" fn(Ctx, Ctx)>,
 }
 
-/// A `GufoRealtimeTranscriptionHost` whose callbacks are all present.
-struct CHost(GufoRealtimeTranscriptionHost);
+/// A `BainovaRealtimeTranscriptionHost` whose callbacks are all present.
+struct CHost(BainovaRealtimeTranscriptionHost);
 
 /// What a running call's callbacks write to.
 struct Pending<'a> {
@@ -102,7 +102,7 @@ unsafe extern "C" fn on_result(call: Ctx, data: *const u8, len: usize) {
 }
 
 #[allow(unsafe_code)]
-unsafe extern "C" fn on_vad_event(events: Ctx, event: *const GufoRealtimeVadEvent) {
+unsafe extern "C" fn on_vad_event(events: Ctx, event: *const BainovaRealtimeVadEvent) {
     guard((), || {
         // SAFETY: `events` is the list that the running `vad_push` borrows,
         // and `event` is null or valid for the call.
@@ -113,10 +113,10 @@ unsafe extern "C" fn on_vad_event(events: Ctx, event: *const GufoRealtimeVadEven
     });
 }
 
-/// Runs a host call with the callbacks of a `GufoRealtimeRun`.
+/// Runs a host call with the callbacks of a `BainovaRealtimeRun`.
 fn run(on_text_fn: OnText, call: impl FnOnce(Run) -> Code) -> (Code, String) {
     let mut pending = Pending { on_text: on_text_fn, result: String::new() };
-    let run = GufoRealtimeRun { call: (&mut pending as *mut Pending).cast(), on_text, on_result };
+    let run = BainovaRealtimeRun { call: (&mut pending as *mut Pending).cast(), on_text, on_result };
     let code = call(&run);
     (code, pending.result)
 }
@@ -139,7 +139,7 @@ fn outcome((code, result): (Code, String)) -> Call {
     }
 }
 
-// `gufo_realtime_transcription_new`'s caller keeps the callbacks and context
+// `bainova_realtime_transcription_new`'s caller keeps the callbacks and context
 // valid; every pointer passed below outlives the call it is passed to, and
 // the session frees each handle once.
 #[allow(unsafe_code)]
@@ -174,8 +174,8 @@ impl Host for CHost {
     ) -> (Call, usize, usize) {
         let (transcribe, context) = (self.0.transcribe.expect("validated"), self.0.context);
         let (language, prompt) = (
-            GufoRealtimeVoiceBytes::new(language.as_bytes()),
-            GufoRealtimeVoiceBytes::new(prompt.as_bytes()),
+            BainovaRealtimeVoiceBytes::new(language.as_bytes()),
+            BainovaRealtimeVoiceBytes::new(prompt.as_bytes()),
         );
         let (mut chunks, mut samples) = (0, 0);
         let (data, len) = (pcm16.as_ptr(), pcm16.len());
@@ -188,7 +188,7 @@ impl Host for CHost {
 
     fn live_open(&self, language: &str) -> Result<Handle, String> {
         let (live_open, context) = (self.0.live_open.expect("validated"), self.0.context);
-        let language = GufoRealtimeVoiceBytes::new(language.as_bytes());
+        let language = BainovaRealtimeVoiceBytes::new(language.as_bytes());
         // SAFETY: as above.
         open(|run| unsafe { live_open(context, language, run) })
     }
@@ -221,7 +221,7 @@ impl Host for CHost {
         &self,
         vad: Handle,
         samples: &[f32],
-        events: &mut Vec<GufoRealtimeVadEvent>,
+        events: &mut Vec<BainovaRealtimeVadEvent>,
     ) -> bool {
         let push = self.0.vad_push.expect("validated");
         let (data, n, events) = (samples.as_ptr(), samples.len(), (events as *mut Vec<_>).cast());
@@ -244,14 +244,14 @@ impl Host for CHost {
 /// re-enter it.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_realtime_transcription_new(
+pub unsafe extern "C" fn bainova_realtime_transcription_new(
     id: *const u8,
     id_len: usize,
     model: *const u8,
     model_len: usize,
     supports_live: bool,
-    host: *const GufoRealtimeTranscriptionHost,
-) -> *mut GufoRealtimeTranscription {
+    host: *const BainovaRealtimeTranscriptionHost,
+) -> *mut BainovaRealtimeTranscription {
     guard(std::ptr::null_mut(), || {
         // SAFETY: the caller passes readable bytes and a null or valid host.
         let (id, model, host) =
@@ -276,24 +276,24 @@ pub unsafe extern "C" fn gufo_realtime_transcription_new(
         }
         let (id, model) = (String::from_utf8_lossy(id), String::from_utf8_lossy(model));
         let inner = Session::new(id.into_owned(), model.into_owned(), supports_live, CHost(*host));
-        Box::into_raw(Box::new(GufoRealtimeTranscription { inner }))
+        Box::into_raw(Box::new(BainovaRealtimeTranscription { inner }))
     })
 }
 
-gufo_ffi::export_free! {
+bainova_ffi::export_free! {
     /// Frees a session with the live stream and detector it holds. Null is a
     /// no-op.
-    /// `handle` comes from `gufo_realtime_transcription_new`.
-    gufo_realtime_transcription_free(GufoRealtimeTranscription)
+    /// `handle` comes from `bainova_realtime_transcription_new`.
+    bainova_realtime_transcription_free(BainovaRealtimeTranscription)
 }
 
 /// OK while the socket is open, CLOSED once it closed, INTERNAL on invalid
 /// input (or, through `guard`, a panic).
-fn status(open: Option<bool>) -> GufoRealtimeVoiceStatus {
+fn status(open: Option<bool>) -> BainovaRealtimeVoiceStatus {
     match open {
-        Some(true) => GufoRealtimeVoiceStatus::Ok,
-        Some(false) => GufoRealtimeVoiceStatus::Closed,
-        None => GufoRealtimeVoiceStatus::Internal,
+        Some(true) => BainovaRealtimeVoiceStatus::Ok,
+        Some(false) => BainovaRealtimeVoiceStatus::Closed,
+        None => BainovaRealtimeVoiceStatus::Internal,
     }
 }
 
@@ -303,10 +303,10 @@ fn status(open: Option<bool>) -> GufoRealtimeVoiceStatus {
 /// `session` is null or a live, unaliased handle.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_realtime_transcription_start(
-    session: *mut GufoRealtimeTranscription,
-) -> GufoRealtimeVoiceStatus {
-    guard(GufoRealtimeVoiceStatus::Internal, || {
+pub unsafe extern "C" fn bainova_realtime_transcription_start(
+    session: *mut BainovaRealtimeTranscription,
+) -> BainovaRealtimeVoiceStatus {
+    guard(BainovaRealtimeVoiceStatus::Internal, || {
         // SAFETY: the caller passes a null or live, unaliased handle.
         status(unsafe { session.as_mut() }.map(|session| session.inner.start()))
     })
@@ -319,12 +319,12 @@ pub unsafe extern "C" fn gufo_realtime_transcription_start(
 /// readable bytes (or is null at length 0).
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_realtime_transcription_handle(
-    session: *mut GufoRealtimeTranscription,
+pub unsafe extern "C" fn bainova_realtime_transcription_handle(
+    session: *mut BainovaRealtimeTranscription,
     raw: *const u8,
     len: usize,
-) -> GufoRealtimeVoiceStatus {
-    guard(GufoRealtimeVoiceStatus::Internal, || {
+) -> BainovaRealtimeVoiceStatus {
+    guard(BainovaRealtimeVoiceStatus::Internal, || {
         // SAFETY: the caller passes a null or live, unaliased handle and `len`
         // readable bytes.
         let (session, raw) = unsafe { (session.as_mut(), input(raw, len)) };

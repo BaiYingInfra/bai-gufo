@@ -1,9 +1,9 @@
-#ifndef GUFO_MODELS_DEEPSEEK_V41_FLASH_RUNTIME_MODEL_DATA_INTERNAL_H_
-#define GUFO_MODELS_DEEPSEEK_V41_FLASH_RUNTIME_MODEL_DATA_INTERNAL_H_
+#ifndef BAINOVA_MODELS_DEEPSEEK_V41_FLASH_RUNTIME_MODEL_DATA_INTERNAL_H_
+#define BAINOVA_MODELS_DEEPSEEK_V41_FLASH_RUNTIME_MODEL_DATA_INTERNAL_H_
 
 #include <cstddef>
 #include <cstdint>
-#include <gufo/ext/platform/mapped_file.hpp>
+#include <bainova/ext/platform/mapped_file.hpp>
 
 #include "model.h"
 #include "tensor_types.h"
@@ -108,8 +108,8 @@ struct ds41_tensor {
 struct ds41_model {
   uint64_t size;  // the combined layout's extent
   uint32_t n_shards;
-  gufo::platform::PlatformFile shard_fd[DS41_MAX_SHARDS];
-  gufo::platform::RawMappedFile shard_map[DS41_MAX_SHARDS];
+  bainova::platform::PlatformFile shard_fd[DS41_MAX_SHARDS];
+  bainova::platform::RawMappedFile shard_map[DS41_MAX_SHARDS];
   const uint8_t* shard_data[DS41_MAX_SHARDS];
   uint64_t shard_offset[DS41_MAX_SHARDS];
   uint64_t shard_size[DS41_MAX_SHARDS];
@@ -214,4 +214,4 @@ uint64_t ds41_align_up(uint64_t value, uint64_t alignment);
 const char* ds41_tensor_type_name(uint32_t type);
 uint64_t ds41_routed_expert_row_bytes(const ds41_tensor* tensor);
 
-#endif  // GUFO_MODELS_DEEPSEEK_V41_FLASH_RUNTIME_MODEL_DATA_INTERNAL_H_
+#endif  // BAINOVA_MODELS_DEEPSEEK_V41_FLASH_RUNTIME_MODEL_DATA_INTERNAL_H_

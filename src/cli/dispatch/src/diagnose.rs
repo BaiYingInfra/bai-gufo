@@ -1,11 +1,11 @@
-//! `gufo diagnose`: the command line, parsed with clap; src/cli/diagnose
+//! `bainova diagnose`: the command line, parsed with clap; src/cli/diagnose
 //! checks the values and runs the diagnostics.
 
-use crate::abi::GufoCliBytes;
+use crate::abi::BainovaCliBytes;
 use crate::dispatch::{Host, error, print};
 use crate::parser::{Kind, Parser};
 
-/// The parsed command line (`GufoCliDiagnoseRequest`, `DiagnoseOptions`).
+/// The parsed command line (`BainovaCliDiagnoseRequest`, `DiagnoseOptions`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Request {
     pub json: bool,
@@ -23,35 +23,35 @@ pub(crate) struct Request {
 
 /// `Request` for the host; the ranges borrow it.
 #[repr(C)]
-pub struct GufoCliDiagnoseRequest {
+pub struct BainovaCliDiagnoseRequest {
     pub json: bool,
     pub fingerprint: bool,
-    pub validate_artifact: GufoCliBytes,
-    pub benchmark: GufoCliBytes,
-    pub backends: GufoCliBytes,
+    pub validate_artifact: BainovaCliBytes,
+    pub benchmark: BainovaCliBytes,
+    pub backends: BainovaCliBytes,
     pub warmup: u32,
     pub repetitions: u32,
     pub duration_ms: u32,
-    pub working_set_mib: GufoCliBytes,
-    pub output: GufoCliBytes,
-    pub section: GufoCliBytes,
+    pub working_set_mib: BainovaCliBytes,
+    pub output: BainovaCliBytes,
+    pub section: BainovaCliBytes,
 }
 
 impl Request {
     /// The C mirror of the request, valid while `self` is.
-    pub(crate) fn ffi(&self) -> GufoCliDiagnoseRequest {
-        GufoCliDiagnoseRequest {
+    pub(crate) fn ffi(&self) -> BainovaCliDiagnoseRequest {
+        BainovaCliDiagnoseRequest {
             json: self.json,
             fingerprint: self.fingerprint,
-            validate_artifact: GufoCliBytes::new(&self.validate_artifact),
-            benchmark: GufoCliBytes::new(&self.benchmark),
-            backends: GufoCliBytes::new(&self.backends),
+            validate_artifact: BainovaCliBytes::new(&self.validate_artifact),
+            benchmark: BainovaCliBytes::new(&self.benchmark),
+            backends: BainovaCliBytes::new(&self.backends),
             warmup: self.warmup,
             repetitions: self.repetitions,
             duration_ms: self.duration_ms,
-            working_set_mib: GufoCliBytes::new(&self.working_set_mib),
-            output: GufoCliBytes::new(&self.output),
-            section: GufoCliBytes::new(&self.section),
+            working_set_mib: BainovaCliBytes::new(&self.working_set_mib),
+            output: BainovaCliBytes::new(&self.output),
+            section: BainovaCliBytes::new(&self.section),
         }
     }
 }
@@ -59,7 +59,7 @@ impl Request {
 /// The parser and the indices of its options.
 fn parser() -> (Parser, [usize; 11]) {
     let mut parser = Parser::new(
-        b"gufo diagnose",
+        b"bainova diagnose",
         b"Run non-interactive system, hardware, and benchmark diagnostics for AMD RDNA 3.5 APUs.",
     );
     let mut add = |long: &[u8], hint: &[u8], description: &[u8], kind| {
@@ -154,7 +154,7 @@ pub(crate) fn parse(args: &[&[u8]]) -> Result<Option<Request>, Vec<u8>> {
     }))
 }
 
-/// Runs `gufo diagnose` with the arguments after its name.
+/// Runs `bainova diagnose` with the arguments after its name.
 pub(crate) fn run(host: &impl Host, args: &[&[u8]]) -> i32 {
     match parse(args) {
         Err(message) => {

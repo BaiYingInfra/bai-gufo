@@ -1,5 +1,5 @@
 [package]
-name = "gufo-websocket"
+name = "bainova-websocket"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -7,6 +7,6 @@ publish.workspace = true
 license.workspace = true
 
 [dependencies]
-gufo-base64 = { path = "../../formats/base64" }
-gufo-ffi = { path = "../../platform/ffi" }
-gufo-sha1 = { path = "../../platform/sha1" }
+bainova-base64 = { path = "../../formats/base64" }
+bainova-ffi = { path = "../../platform/ffi" }
+bainova-sha1 = { path = "../../platform/sha1" }

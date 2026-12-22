@@ -1,6 +1,6 @@
 #include "src/serving/api/video_api.hpp"
 
-#include <gufo/video_request.h>
+#include <bainova/video_request.h>
 
 #include <algorithm>
 #include <charconv>
@@ -21,7 +21,7 @@
 #include "src/formats/json/cpp/json.hpp"
 #include "src/platform/ffi/cpp/rust_callback.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 namespace {
 
 std::optional<int> ResolveDurationFrames(std::string_view seconds,
@@ -131,8 +131,8 @@ struct VideoDecoder {
   int duration_frames{0};
   std::optional<int> frames{};
   std::optional<int> selected_frame{};
-  std::int32_t first_source{GUFO_VIDEO_KEYFRAME_NONE};
-  std::int32_t last_source{GUFO_VIDEO_KEYFRAME_NONE};
+  std::int32_t first_source{BAINOVA_VIDEO_KEYFRAME_NONE};
+  std::int32_t last_source{BAINOVA_VIDEO_KEYFRAME_NONE};
   std::string first_url{};
   std::string last_url{};
   std::string duration_error{};
@@ -145,11 +145,11 @@ std::string_view View(const std::uint8_t* data, std::size_t len) {
                   : std::string_view(reinterpret_cast<const char*>(data), len);
 }
 
-std::string Text(GufoVideoText text) {
+std::string Text(BainovaVideoText text) {
   return std::string(View(text.data, text.len));
 }
 
-constexpr GufoVideoHost kVideoHost{
+constexpr BainovaVideoHost kVideoHost{
     .normalize_model = [](void* context, const std::uint8_t* name,
                           std::size_t len) noexcept -> int {
       return core::ffi::Call<VideoDecoder>(
@@ -165,7 +165,7 @@ constexpr GufoVideoHost kVideoHost{
     },
     .duration_frames = [](void* context, const std::uint8_t* seconds,
                           std::size_t len, std::int32_t* frames,
-                          GufoVideoText* error) noexcept -> int {
+                          BainovaVideoText* error) noexcept -> int {
       return core::ffi::Call<VideoDecoder>(
           context, -1, [&](VideoDecoder& decoder) {
             const auto resolved = ResolveDurationFrames(
@@ -181,7 +181,7 @@ constexpr GufoVideoHost kVideoHost{
           });
     },
     .accept = [](void* context,
-                 const GufoVideoAccepted* accepted) noexcept -> int {
+                 const BainovaVideoAccepted* accepted) noexcept -> int {
       return core::ffi::Call<VideoDecoder>(
           context, -1, [&](VideoDecoder& decoder) {
             auto& request = decoder.request;
@@ -198,12 +198,12 @@ constexpr GufoVideoHost kVideoHost{
             if (accepted->selected_frame >= 0)
               decoder.selected_frame = accepted->selected_frame;
             // Uploads are copied once, into the request; data URLs load later.
-            const auto keyframe = [](std::uint8_t source, GufoVideoText bytes,
+            const auto keyframe = [](std::uint8_t source, BainovaVideoText bytes,
                                      std::vector<std::uint8_t>* upload,
                                      std::string* url) {
-              if (source == GUFO_VIDEO_KEYFRAME_UPLOAD)
+              if (source == BAINOVA_VIDEO_KEYFRAME_UPLOAD)
                 upload->assign(bytes.data, bytes.data + bytes.len);
-              else if (source == GUFO_VIDEO_KEYFRAME_DATA_URL)
+              else if (source == BAINOVA_VIDEO_KEYFRAME_DATA_URL)
                 *url = Text(bytes);
               return static_cast<std::int32_t>(source);
             };
@@ -433,7 +433,7 @@ std::optional<std::pair<std::string_view, bool>> ParseVideoPath(
 std::variant<VideoJobRequest, HttpResponse> DecodeVideoRequest(
     const HttpRequest& request, const VideoJobService& service) {
   const std::string content_type = request.header("content-type");
-  const GufoVideoRequest input{
+  const BainovaVideoRequest input{
       .content_type = {reinterpret_cast<const std::uint8_t*>(
                            content_type.data()),
                        content_type.size()},
@@ -441,21 +441,21 @@ std::variant<VideoJobRequest, HttpResponse> DecodeVideoRequest(
                request.body.size()},
   };
   VideoDecoder decoder{.service = service};
-  const auto status = gufo_video_decode(&input, &kVideoHost, &decoder);
+  const auto status = bainova_video_decode(&input, &kVideoHost, &decoder);
   decoder.failure.Rethrow();
   switch (status) {
-    case GUFO_VIDEO_ACCEPTED:
+    case BAINOVA_VIDEO_ACCEPTED:
       break;
-    case GUFO_VIDEO_REJECTED:
+    case BAINOVA_VIDEO_REJECTED:
       if (decoder.rejection)
         return std::move(*decoder.rejection);
       throw std::logic_error("video decoder rejected without a reason");
-    case GUFO_VIDEO_NO_MEMORY:
+    case BAINOVA_VIDEO_NO_MEMORY:
       throw std::bad_alloc();
-    case GUFO_VIDEO_MULTIPART_INTERNAL:
+    case BAINOVA_VIDEO_MULTIPART_INTERNAL:
       throw std::runtime_error("Rust multipart parser failed internally");
-    case GUFO_VIDEO_STOPPED:
-    case GUFO_VIDEO_INTERNAL:
+    case BAINOVA_VIDEO_STOPPED:
+    case BAINOVA_VIDEO_INTERNAL:
       throw std::logic_error("video request decoder failed");
   }
   auto& job = decoder.request;
@@ -482,7 +482,7 @@ std::variant<VideoJobRequest, HttpResponse> DecodeVideoRequest(
     }
   } else {
     return Error(400, "Bad Request",
-                 "'gufo.output_format' must be 'mp4' or 'ppm'",
+                 "'bainova.output_format' must be 'mp4' or 'ppm'",
                  "invalid_output_format");
   }
   std::string parameter_error;
@@ -491,7 +491,7 @@ std::variant<VideoJobRequest, HttpResponse> DecodeVideoRequest(
   }
   if (parameters->frames != decoder.duration_frames) {
     return Error(400, "Bad Request",
-                 "'gufo.frames' must match the aligned 'seconds' duration",
+                 "'bainova.frames' must match the aligned 'seconds' duration",
                  "invalid_frames");
   }
 
@@ -502,10 +502,10 @@ std::variant<VideoJobRequest, HttpResponse> DecodeVideoRequest(
   const auto load_keyframe = [](std::string_view field, std::int32_t source,
                                 const std::string& url,
                                 std::vector<std::uint8_t>* out) {
-    if (source == GUFO_VIDEO_KEYFRAME_NONE) {
+    if (source == BAINOVA_VIDEO_KEYFRAME_NONE) {
       return std::optional<std::string>{};
     }
-    if (source == GUFO_VIDEO_KEYFRAME_DATA_URL) {
+    if (source == BAINOVA_VIDEO_KEYFRAME_DATA_URL) {
       // Only inline data URLs: the video endpoint never fetches remote
       // imagery on the client's behalf.
       try {
@@ -518,7 +518,7 @@ std::variant<VideoJobRequest, HttpResponse> DecodeVideoRequest(
             "'" + std::string(field) +
             "' could not be read; provide an image data URL or file upload"};
       }
-    } else if (source != GUFO_VIDEO_KEYFRAME_UPLOAD) {
+    } else if (source != BAINOVA_VIDEO_KEYFRAME_UPLOAD) {
       return std::optional<std::string>{
           "'" + std::string(field) +
           "' must be a base64 image data URL or file upload"};
@@ -592,4 +592,4 @@ HttpResponse HandleVideoApiRequest(const HttpRequest& request,
                "method_not_allowed");
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server

@@ -16,7 +16,7 @@
 
 #include "src/models/embedding_gemma2/hip/blas.hpp"
 
-namespace hip = gufo::models::embedding_gemma2::hip;
+namespace hip = bainova::models::embedding_gemma2::hip;
 
 namespace {
 

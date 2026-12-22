@@ -6,7 +6,7 @@
 #include <string_view>
 #include <vector>
 
-namespace gufo::ext {
+namespace bainova::ext {
 
 /// Scheme tag for full-content GGUF identities.
 inline constexpr std::string_view kGgufIdentityScheme = "gguf-sha256-v1";
@@ -50,4 +50,4 @@ public:
   virtual void Invalidate() noexcept = 0;
 };
 
-}  // namespace gufo::ext
+}  // namespace bainova::ext

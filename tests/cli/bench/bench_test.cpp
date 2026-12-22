@@ -21,7 +21,7 @@ void Expect(bool condition, const char* message) {
 
 void TestDefaultOptions() {
   const std::array<const char*, 0> args{};
-  const auto options = gufo::test::ParseBenchOptions(args);
+  const auto options = bainova::test::ParseBenchOptions(args);
   Expect(options.has_value(), "default options parse");
   Expect(options->model_path.empty(), "no implicit model path");
   Expect(options->n_prompts == std::vector<std::size_t>{2048},
@@ -38,17 +38,17 @@ void TestDefaultOptions() {
 void TestDs4SamplingOptions() {
   const std::array<const char*, 4> args = {"--temperature", "0.6", "--seed",
                                            "7"};
-  const auto options = gufo::test::ParseBenchOptions(args);
+  const auto options = bainova::test::ParseBenchOptions(args);
   Expect(options && options->sampling.temperature == 0.6F &&
              options->sampling.seed == 7,
          "benchmark retains temperature and seed");
   for (const char* value : {"-1", "nan", "inf"}) {
     const std::array<const char*, 2> invalid = {"--temperature", value};
-    Expect(!gufo::test::ParseBenchOptions(invalid),
+    Expect(!bainova::test::ParseBenchOptions(invalid),
            "invalid benchmark temperature is rejected");
   }
   const std::array<const char*, 2> invalid_seed = {"--seed", "-1"};
-  Expect(!gufo::test::ParseBenchOptions(invalid_seed),
+  Expect(!bainova::test::ParseBenchOptions(invalid_seed),
          "negative benchmark seed is rejected");
 }
 
@@ -79,7 +79,7 @@ void TestFlashMtpSamplingOptions() {
                         "0.2",
                         "--presence-penalty",
                         "0.1"};
-  const auto options = gufo::test::ParseBenchOptions(args);
+  const auto options = bainova::test::ParseBenchOptions(args);
   Expect(options.has_value(), "Flash MTP sampling options parse");
   const auto& s = options->sampling;
   Expect(options->draft_tokens == 3 && s.temperature == 0.8F && s.seed == 73 &&
@@ -96,12 +96,12 @@ void TestMissingDraftModel() {
   for (const auto* backend : {"mtp", "dflash2", "dspark", "off"}) {
     std::string error;
     const std::array<const char*, 2> args = {"--speculative", backend};
-    Expect(gufo::test::ParseBenchOptions(args, &error).has_value(),
+    Expect(bainova::test::ParseBenchOptions(args, &error).has_value(),
            "a speculative backend parses without its draft model");
   }
   std::string error;
   const std::array<const char*, 2> unknown = {"--speculative", "eagle"};
-  Expect(!gufo::test::ParseBenchOptions(unknown, &error).has_value(),
+  Expect(!bainova::test::ParseBenchOptions(unknown, &error).has_value(),
          "an unknown speculative backend is rejected");
 }
 
@@ -110,7 +110,7 @@ void TestDepthOptions() {
       "--n-prompt",    "2048",      "--n-gen",
       "128",           "--n-depth", "4096,8192,12288,16384",
       "--repetitions", "1"};
-  const auto options = gufo::test::ParseBenchOptions(args);
+  const auto options = bainova::test::ParseBenchOptions(args);
   Expect(options.has_value(), "depth options parse");
   Expect(options->n_prompts == std::vector<std::size_t>{2048},
          "prompt length parsed");
@@ -125,13 +125,13 @@ void TestDepthOptions() {
 void TestInvalidDepth() {
   std::string error;
   const std::array<const char*, 2> args = {"--n-depth", "invalid"};
-  Expect(!gufo::test::ParseBenchOptions(args, &error).has_value(),
+  Expect(!bainova::test::ParseBenchOptions(args, &error).has_value(),
          "invalid depth rejected");
   Expect(!error.empty(), "invalid depth reports an error");
 
   const std::array<const char*, 6> ignored = {
       "--draft-tokens", "3", "--min-draft-tokens", "4", "--draft-policy", "x"};
-  Expect(gufo::test::ParseBenchOptions(ignored, &error).has_value(),
+  Expect(bainova::test::ParseBenchOptions(ignored, &error).has_value(),
          "deprecated draft flags are accepted and ignored");
 }
 
@@ -139,17 +139,17 @@ void TestInvalidWorkload() {
   for (const char* option : {"-p", "-n", "-d"}) {
     for (const char* count : {"32x", "32,bad", "32,", ",32", "-1"}) {
       const char* args[] = {option, count};
-      Expect(!gufo::test::ParseBenchOptions(args),
+      Expect(!bainova::test::ParseBenchOptions(args),
              "malformed workload is rejected");
     }
   }
   const char* no_runs[] = {"-r", "0"};
-  Expect(!gufo::test::ParseBenchOptions(no_runs),
+  Expect(!bainova::test::ParseBenchOptions(no_runs),
          "zero repetitions are rejected");
   const char* empty[] = {"-p", "0", "-n", "0"};
-  Expect(!gufo::test::ParseBenchOptions(empty), "empty benchmark is rejected");
+  Expect(!bainova::test::ParseBenchOptions(empty), "empty benchmark is rejected");
   const char* decode[] = {"-p", "0", "-n", "64"};
-  const auto options = gufo::test::ParseBenchOptions(decode);
+  const auto options = bainova::test::ParseBenchOptions(decode);
   Expect(options && options->n_prompts.empty() && options->n_gens.size() == 1,
          "zero still disables an individual workload");
 }
@@ -158,11 +158,11 @@ void TestInvalidWorkload() {
 // reserves (depth + prompt or generation + 1) instead of enabling YaRN
 // silently.
 void TestFlashNextYarnRule() {
-  using gufo::models::qwen4exp::Qwen4expBenchContext;
-  using gufo::models::qwen4exp::ResolveQwen4expBenchYarn;
+  using bainova::models::qwen4exp::Qwen4expBenchContext;
+  using bainova::models::qwen4exp::ResolveQwen4expBenchYarn;
 
   const std::array<const char*, 0> none{};
-  auto defaults = gufo::test::ParseBenchOptions(none);
+  auto defaults = bainova::test::ParseBenchOptions(none);
   Expect(defaults && !defaults->enable_yarn, "YaRN is off by default");
   Expect(Qwen4expBenchContext(*defaults) == 4096,
          "default workload reserves the 4096-token floor");
@@ -170,11 +170,11 @@ void TestFlashNextYarnRule() {
   const std::array<const char*, 7> within = {
       "--n-depth", "260000", "--n-prompt",   "2047",
       "--n-gen",   "128",    "--enable-yarn"};
-  auto options = gufo::test::ParseBenchOptions(within);
+  auto options = bainova::test::ParseBenchOptions(within);
   Expect(options && options->enable_yarn, "--enable-yarn parses");
   Expect(Qwen4expBenchContext(*options) == 262048,
          "depth + prompt + 1 sizes the benchmark context");
-  std::optional<gufo::models::qwen4exp::RopeScaling> scaling;
+  std::optional<bainova::models::qwen4exp::RopeScaling> scaling;
   std::string error;
   Expect(!ResolveQwen4expBenchYarn(*options, 262144, &scaling, &error) &&
              error ==
@@ -189,7 +189,7 @@ void TestFlashNextYarnRule() {
 
   const std::array<const char*, 6> beyond = {
       "--n-depth", "260000", "--n-prompt", "4096", "--n-gen", "0"};
-  options = gufo::test::ParseBenchOptions(beyond);
+  options = bainova::test::ParseBenchOptions(beyond);
   Expect(options && Qwen4expBenchContext(*options) == 264097,
          "a deep benchmark reserves past the native context");
   Expect(!ResolveQwen4expBenchYarn(*options, 262144, &scaling, &error) &&
@@ -201,13 +201,13 @@ void TestFlashNextYarnRule() {
   options->enable_yarn = true;
   Expect(ResolveQwen4expBenchYarn(*options, 262144, &scaling, &error) &&
              scaling && scaling->original_context == 262144 &&
-             gufo::models::qwen4exp::ScaledContextLength(*scaling, 262144) >=
+             bainova::models::qwen4exp::ScaledContextLength(*scaling, 262144) >=
                  264097,
          "--enable-yarn derives a factor covering the benchmark context");
 
   const std::array<const char*, 6> generation = {
       "--n-depth", "262000", "--n-prompt", "0", "--n-gen", "512"};
-  options = gufo::test::ParseBenchOptions(generation);
+  options = bainova::test::ParseBenchOptions(generation);
   Expect(options && Qwen4expBenchContext(*options) == 262513,
          "depth + generation + 1 sizes the benchmark context too");
   Expect(!ResolveQwen4expBenchYarn(*options, 262144, &scaling, &error),
@@ -224,7 +224,7 @@ int main() {
   TestDepthOptions();
   for (const auto* flag : {"--n-depth", "--validate-prefill"}) {
     std::string error;
-    Expect(!gufo::test::ParseBenchOptions(
+    Expect(!bainova::test::ParseBenchOptions(
                std::array{"-m", "base", "--lora", "a", flag, "1"}, &error) &&
                error.find(flag) != error.npos,
            "unsupported adapter benchmark names the requested option");

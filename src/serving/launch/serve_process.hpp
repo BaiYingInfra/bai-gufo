@@ -1,14 +1,14 @@
-#ifndef GUFO_SERVING_LAUNCH_SERVE_PROCESS_HPP_
-#define GUFO_SERVING_LAUNCH_SERVE_PROCESS_HPP_
+#ifndef BAINOVA_SERVING_LAUNCH_SERVE_PROCESS_HPP_
+#define BAINOVA_SERVING_LAUNCH_SERVE_PROCESS_HPP_
 
-// Process-wide parts of `gufo serve`: the model load log lines, the
+// Process-wide parts of `bainova serve`: the model load log lines, the
 // terminate handler and the lost-device shutdown.
 #include <chrono>
 #include <filesystem>
 #include <string>
 #include <string_view>
 
-namespace gufo::server {
+namespace bainova::server {
 
 class ModelLoadLog {
 public:
@@ -40,6 +40,6 @@ inline constexpr int kDeviceLostExitStatus = 75;
 // joining requests or freeing device memory may block on the dead device.
 void ShutdownAfterDeviceLoss();
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 
-#endif  // GUFO_SERVING_LAUNCH_SERVE_PROCESS_HPP_
+#endif  // BAINOVA_SERVING_LAUNCH_SERVE_PROCESS_HPP_

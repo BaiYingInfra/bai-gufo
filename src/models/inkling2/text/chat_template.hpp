@@ -57,7 +57,7 @@ struct Tool {
   std::string definition_json;
 };
 
-/// Provider-neutral effort levels (Gufo's ReasoningEffort) and the template's
+/// Provider-neutral effort levels (Bainova's ReasoningEffort) and the template's
 /// names.
 enum class ReasoningLevel { kMinimal, kLow, kMedium, kHigh, kXHigh, kMax };
 
@@ -69,7 +69,7 @@ struct RenderOptions {
   std::optional<double> effort_number;
   /// Unset or true: reasoning_content is rendered for every assistant message,
   /// as the template does. False: dropped for assistant messages before the
-  /// last user message (a Gufo-level option; the template has no such rule).
+  /// last user message (a Bainova-level option; the template has no such rule).
   std::optional<bool> preserve_thinking;
   /// Placeholder tokens written per image (the template writes one).
   std::size_t image_placeholders{1};
@@ -97,7 +97,7 @@ struct RenderOptions {
   Prefix generation_prefix{Prefix::kNone};
 };
 
-/// Maps Gufo's reasoning controls onto the template: enabled=false is "none",
+/// Maps Bainova's reasoning controls onto the template: enabled=false is "none",
 /// an effort maps to its namesake, enabled=true or unset with no effort leaves
 /// the template default.
 [[nodiscard]] std::optional<std::string> EffortNameFor(

@@ -34,7 +34,7 @@ fn defaults_and_values() {
 fn help_wins_until_an_earlier_error() {
     assert_eq!(parse(&args(&["--greedy", "--help", "--bogus"])), Ok(Parsed::Help));
     assert!(error(&["--bogus", "--help"]).starts_with("error: unexpected argument '--bogus'"));
-    assert!(help().contains("Usage: gufo eval [OPTIONS]"));
+    assert!(help().contains("Usage: bainova eval [OPTIONS]"));
     assert!(help().contains("--questions <N>"));
 }
 

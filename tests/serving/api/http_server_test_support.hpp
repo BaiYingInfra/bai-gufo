@@ -1,5 +1,5 @@
-#ifndef GUFO_TESTS_CLI_HTTP_SERVER_TEST_SUPPORT_HPP_
-#define GUFO_TESTS_CLI_HTTP_SERVER_TEST_SUPPORT_HPP_
+#ifndef BAINOVA_TESTS_CLI_HTTP_SERVER_TEST_SUPPORT_HPP_
+#define BAINOVA_TESTS_CLI_HTTP_SERVER_TEST_SUPPORT_HPP_
 
 // The HTTP server test harness, shared by the main suite and the POSIX-only
 // signal-shutdown suite.
@@ -27,10 +27,10 @@
 #include "src/serving/api/api_routes.hpp"
 
 namespace {
-namespace net = gufo::net;
+namespace net = bainova::net;
 
-using gufo::server::HttpServer;
-using gufo::server::TextGenerationBackend;
+using bainova::server::HttpServer;
+using bainova::server::TextGenerationBackend;
 
 // The body of a chunked HTTP/1.1 response, as the client reassembles it.
 inline std::string ChunkedBody(const std::string& response) {
@@ -88,9 +88,9 @@ class FakeBackend final : public TextGenerationBackend {
 public:
   struct Call {
     std::string prompt;
-    gufo::server::ChatRequest chat{};
+    bainova::server::ChatRequest chat{};
     std::size_t max_tokens = 0;
-    gufo::sampling::SamplingConfig sampling;
+    bainova::sampling::SamplingConfig sampling;
     std::string client_id;
     std::vector<std::string> stop_sequences;
     std::string trace_request;
@@ -128,15 +128,15 @@ public:
   std::string served_build;
   std::shared_ptr<GenerationRequest> start_complete(
       std::string_view prompt, std::size_t max_tokens,
-      const gufo::sampling::SamplingConfig& sampling,
+      const bainova::sampling::SamplingConfig& sampling,
       const CancellationCheck& cancellation, bool stream, bool ignore_eos,
       std::string_view client_id,
       const std::vector<std::string>& stop_sequences, bool return_progress,
       bool cache_prompt, bool cache_persist, bool cache_capture,
-      std::span<const gufo::ext::TextLoraScale> lora = {}) override {
+      std::span<const bainova::ext::TextLoraScale> lora = {}) override {
     if (reject_memory)
-      throw gufo::server::TextGenerationError(
-          gufo::server::TextGenerationErrorCode::kInsufficientMemory,
+      throw bainova::server::TextGenerationError(
+          bainova::server::TextGenerationErrorCode::kInsufficientMemory,
           "prompt exceeds host headroom", 4096, 512);
     last_ignore_eos = ignore_eos;
     return std::make_shared<ProgressRequest>(
@@ -147,12 +147,12 @@ public:
         progress, admit.load());
   }
   std::shared_ptr<GenerationRequest> start_chat(
-      const gufo::server::ChatRequest& request, std::size_t max_tokens,
-      const gufo::sampling::SamplingConfig& sampling,
+      const bainova::server::ChatRequest& request, std::size_t max_tokens,
+      const bainova::sampling::SamplingConfig& sampling,
       const CancellationCheck& cancellation, bool stream) override {
     if (reject_memory)
-      throw gufo::server::TextGenerationError(
-          gufo::server::TextGenerationErrorCode::kInsufficientMemory,
+      throw bainova::server::TextGenerationError(
+          bainova::server::TextGenerationErrorCode::kInsufficientMemory,
           "prompt exceeds host headroom", 4096, 512);
     return std::make_shared<ProgressRequest>(
         TextGenerationBackend::start_chat(request, max_tokens, sampling,
@@ -162,11 +162,11 @@ public:
   SamplingDefaults sampling_defaults() const override { return defaults; }
   SamplingDefaults defaults;
   bool reject_memory{false};
-  gufo::ReasoningOptions reasoning_defaults() const override {
+  bainova::ReasoningOptions reasoning_defaults() const override {
     return reasoning;
   }
   InitialOutputState initial_output_state(
-      const gufo::server::ChatRequest& request) const override {
+      const bainova::server::ChatRequest& request) const override {
     return initial_output_state_override.value_or(
         TextGenerationBackend::initial_output_state(request));
   }
@@ -174,7 +174,7 @@ public:
     return text.size();
   }
   std::optional<std::size_t> count_chat_tokens(
-      const gufo::server::ChatRequest& request) const override {
+      const bainova::server::ChatRequest& request) const override {
     counted_chat = request;
     counted_messages = request.messages.size();
     counted_tools = request.tools.size();
@@ -186,11 +186,11 @@ public:
   }
   std::optional<std::size_t> chat_token_count;
   int count_failure{0};
-  mutable gufo::server::ChatRequest counted_chat;
+  mutable bainova::server::ChatRequest counted_chat;
   mutable std::size_t counted_messages{0};
   mutable std::size_t counted_tools{0};
   std::optional<std::string> render_chat_prompt(
-      const gufo::server::ChatRequest& request) const override {
+      const bainova::server::ChatRequest& request) const override {
     rendered_chat = request;
     if (render_error)
       throw std::invalid_argument(*render_error);
@@ -198,7 +198,7 @@ public:
   }
   std::optional<std::string> rendered_prompt;
   std::optional<std::string> render_error;
-  mutable gufo::server::ChatRequest rendered_chat;
+  mutable bainova::server::ChatRequest rendered_chat;
   std::optional<std::vector<std::uint32_t>> tokenize(
       std::string_view text) const override {
     tokenized_text = std::string(text);
@@ -207,7 +207,7 @@ public:
   std::optional<std::vector<std::uint32_t>> token_ids;
   mutable std::string tokenized_text;
   Result complete(std::string_view prompt, std::size_t limit,
-                  const gufo::sampling::SamplingConfig& sampling,
+                  const bainova::sampling::SamplingConfig& sampling,
                   const CancellationCheck& cancel, const TokenCallback& token,
                   std::string_view client_id = "anonymous",
                   const std::vector<std::string>& stop_sequences = {},
@@ -222,14 +222,14 @@ public:
     if (failure == 2)
       throw std::invalid_argument("invalid prompt");
     if (failure == 9)
-      throw gufo::core::PromptTooLong(300000, 262143,
+      throw bainova::core::PromptTooLong(300000, 262143,
                                       "prompt exceeds the context");
     // A failed probe: the scheduler reports device loss from then on.
     if (failure == 3) {
       lost = true;
-      throw gufo::server::TextGenerationError(
-          gufo::server::TextGenerationErrorCode::kDeviceLost,
-          gufo::server::kDeviceLostMessage);
+      throw bainova::server::TextGenerationError(
+          bainova::server::TextGenerationErrorCode::kDeviceLost,
+          bainova::server::kDeviceLostMessage);
     }
     // A failure on a device that still accepts work.
     if (failure == 4)
@@ -255,7 +255,7 @@ public:
                .sampling = sampling,
                .client_id = std::string(client_id),
                .stop_sequences = stop_sequences,
-               .trace_request = gufo::server::Trace::CurrentRequest()};
+               .trace_request = bainova::server::Trace::CurrentRequest()};
       result.text = output_;
     }
     result.prompt_tokens = 10;
@@ -275,7 +275,7 @@ public:
       result.stop_sequence = forced_stop_sequence;
     }
     if (sampling.logprobs) {
-      gufo::server::DecodedLogprobs probabilities;
+      bainova::server::DecodedLogprobs probabilities;
       probabilities.entries.push_back({3, result.text, -3.0});
       if (*sampling.logprobs > 0)
         probabilities.entries.push_back({1, "alternative", -0.5});
@@ -283,7 +283,7 @@ public:
     }
     if (token && failure != 8) {
       std::this_thread::sleep_for(token_delay);
-      (void)token(gufo::server::TokenPiece(
+      (void)token(bainova::server::TokenPiece(
           result.text,
           result.logprobs.empty() ? nullptr : &result.logprobs.front()));
     }
@@ -291,14 +291,14 @@ public:
       throw std::runtime_error("context exceeded");
     if (failure == 7) {
       lost = true;
-      throw gufo::server::TextGenerationError(
-          gufo::server::TextGenerationErrorCode::kDeviceLost,
-          gufo::server::kDeviceLostMessage);
+      throw bainova::server::TextGenerationError(
+          bainova::server::TextGenerationErrorCode::kDeviceLost,
+          bainova::server::kDeviceLostMessage);
     }
     return result;
   }
-  Result chat(const gufo::server::ChatRequest& request, std::size_t limit,
-              const gufo::sampling::SamplingConfig& sampling,
+  Result chat(const bainova::server::ChatRequest& request, std::size_t limit,
+              const bainova::sampling::SamplingConfig& sampling,
               const CancellationCheck& cancel,
               const TokenCallback& token) override {
     auto result = complete("", limit, sampling, cancel, token,
@@ -321,7 +321,7 @@ public:
   std::atomic<int> failure{0};
   std::atomic<bool> lost{false};
   std::string forced_stop_sequence;
-  gufo::ReasoningOptions reasoning;
+  bainova::ReasoningOptions reasoning;
   std::optional<InitialOutputState> initial_output_state_override;
   bool wait_for_disconnect{false};
   std::atomic<bool> disconnected{false};
@@ -336,7 +336,7 @@ private:
 
 class RunningServer {
 public:
-  explicit RunningServer(gufo::server::HttpServerOptions options = {},
+  explicit RunningServer(bainova::server::HttpServerOptions options = {},
                          bool handle_signals = false,
                          std::string host = "127.0.0.1",
                          std::shared_ptr<TextGenerationBackend> selected = {})
@@ -344,21 +344,21 @@ public:
         server(std::move(host), 0, selected ? selected : backend, nullptr,
                nullptr, nullptr, std::move(options)) {
     server.add("GET", "/peer", [](const auto& request, auto&) {
-      return gufo::server::HttpResponse{.body = request.client_id};
+      return bainova::server::HttpResponse{.body = request.client_id};
     });
     server.add("POST", "/echo", [](const auto& request, auto&) {
-      return gufo::server::HttpResponse{.body = request.body};
+      return bainova::server::HttpResponse{.body = request.body};
     });
     server.add("POST", "/stream-error", [](const auto&, auto&) {
-      return gufo::server::HttpResponse{
+      return bainova::server::HttpResponse{
           .streaming_body = [](const auto& write) {
             (void)write("first chunk");
             throw std::runtime_error("injected stream failure");
           }};
     });
     server.add("POST", "/stream", [](const auto& request, auto&) {
-      auto log = std::make_shared<gufo::server::HttpResponse::StreamLog>();
-      return gufo::server::HttpResponse{
+      auto log = std::make_shared<bainova::server::HttpResponse::StreamLog>();
+      return bainova::server::HttpResponse{
           .streaming_body =
               [log, fail = !request.body.empty(),
                reported = request.body == "reported"](const auto& write) {
@@ -373,7 +373,7 @@ public:
       };
     });
     server.add("POST", "/sse-idle", [](const auto&, auto&) {
-      return gufo::server::HttpResponse{
+      return bainova::server::HttpResponse{
           .headers = {{"Content-Type", "text/event-stream"}},
           .streaming_body =
               [](const auto& write) {
@@ -387,7 +387,7 @@ public:
     // Streams one event, then holds the response open until the test
     // releases `held_stream`.
     server.add("POST", "/sse-held", [this](const auto&, auto&) {
-      return gufo::server::HttpResponse{
+      return bainova::server::HttpResponse{
           .headers = {{"Content-Type", "text/event-stream"}},
           .streaming_body =
               [this](const auto& write) {
@@ -398,7 +398,7 @@ public:
       };
     });
     server.add("POST", "/sse-finish", [](const auto& request, auto&) {
-      return gufo::server::HttpResponse{
+      return bainova::server::HttpResponse{
           .headers = {{"Content-Type", "text/event-stream"}},
           .streaming_body = [fail = !request.body.empty()](const auto& write) {
             (void)write("data: first\n\n");
@@ -487,4 +487,4 @@ void ExpectStatus(const std::string& response, int status) {
 }
 }  // namespace
 
-#endif  // GUFO_TESTS_CLI_HTTP_SERVER_TEST_SUPPORT_HPP_
+#endif  // BAINOVA_TESTS_CLI_HTTP_SERVER_TEST_SUPPORT_HPP_

@@ -12,8 +12,8 @@
 
 namespace {
 
-using gufo::json::parse;
-using gufo::json::Value;
+using bainova::json::parse;
+using bainova::json::Value;
 
 void ExpectInvalid(std::string_view input) {
   try {

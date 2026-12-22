@@ -14,8 +14,8 @@
 #include "src/models/embedding_gemma2/loader.hpp"
 #include "src/models/embedding_gemma2/tensor.hpp"
 
-namespace gufo::models::embedding_gemma2::npu {
-namespace host = gufo::npu::host;
+namespace bainova::models::embedding_gemma2::npu {
+namespace host = bainova::npu::host;
 
 namespace {
 
@@ -43,8 +43,8 @@ struct Layer {
 }  // namespace
 
 struct VisionTower::Impl {
-  gufo::npu::BfpGemm& gemm;
-  gufo::npu::BfpGemm::Scratch scratch;
+  bainova::npu::BfpGemm& gemm;
+  bainova::npu::BfpGemm::Scratch scratch;
   int input, projection;
   std::vector<std::uint16_t> table;  // [2][10240][768] bf16
   std::vector<Layer> layers;
@@ -53,10 +53,10 @@ struct VisionTower::Impl {
       act, pooled, features;
   std::vector<std::uint16_t> q16, scores16;
 
-  explicit Impl(gufo::npu::BfpGemm& g) : gemm(g) {}
+  explicit Impl(bainova::npu::BfpGemm& g) : gemm(g) {}
 
-  // GUFO_NPU_PROFILE: per-stage milliseconds of the last image.
-  bool profile{std::getenv("GUFO_NPU_PROFILE") != nullptr};
+  // BAINOVA_NPU_PROFILE: per-stage milliseconds of the last image.
+  bool profile{std::getenv("BAINOVA_NPU_PROFILE") != nullptr};
   double t_gemm{}, t_qk{}, t_soft{}, t_pv{}, t_host{};
   using Clock = std::chrono::steady_clock;
   // Process CPU seconds (every thread on Linux), for the profile.
@@ -202,8 +202,8 @@ struct VisionTower::Impl {
         }
       });
       // Scores stay bf16: each output tile lands in its head's rows.
-      std::vector<gufo::npu::BfpGemm::Epilogue> epilogues(hs);
-      std::vector<gufo::npu::BfpGemm::Call> calls;
+      std::vector<bainova::npu::BfpGemm::Epilogue> epilogues(hs);
+      std::vector<bainova::npu::BfpGemm::Call> calls;
       for (std::size_t j = 0; j < hs; ++j) {
         std::uint16_t* dst = scores16.data() + j * per_head;
         epilogues[j] = [dst, n](int r0, int rows, int n0, int w,
@@ -404,7 +404,7 @@ struct VisionTower::Impl {
   }
 };
 
-VisionTower::VisionTower(gufo::npu::BfpGemm& gemm, const std::string& model_dir)
+VisionTower::VisionTower(bainova::npu::BfpGemm& gemm, const std::string& model_dir)
     : impl_(std::make_unique<Impl>(gemm)) {
   impl_->Load(model_dir);
 }
@@ -416,4 +416,4 @@ std::vector<float> VisionTower::Run(const ImagePatches& image,
   return impl_->Run(image, cancelled);
 }
 
-}  // namespace gufo::models::embedding_gemma2::npu
+}  // namespace bainova::models::embedding_gemma2::npu

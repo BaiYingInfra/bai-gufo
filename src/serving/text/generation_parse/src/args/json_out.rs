@@ -2,7 +2,7 @@
 
 use super::{Argument, Call};
 use crate::config::Error;
-use gufo_json::{Limits, Numbers, Object, Value, ValueError, dump, parse_value};
+use bainova_json::{Limits, Numbers, Object, Value, ValueError, dump, parse_value};
 
 /// The arguments object. Numbers keep the spelling the model generated, as
 /// llama.cpp returns them (`Numbers::AsParsed`): above 2^53, and 1.0 or 1e5,

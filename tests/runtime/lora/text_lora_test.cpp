@@ -8,8 +8,8 @@
 #include "src/runtime/lora/text_adapter.hpp"
 #include "tests/support/temporary_directory.hpp"
 
-using namespace gufo;
-using namespace gufo::test_fixture;
+using namespace bainova;
+using namespace bainova::test_fixture;
 using core::GgmlType;
 
 namespace {
@@ -93,7 +93,7 @@ int main(int argc, char** argv) {
   }
   CheckLeaseInstallation();
   CheckSelectionFeedback();
-  TemporaryDirectory directory("gufo-text-lora");
+  TemporaryDirectory directory("bainova-text-lora");
   const auto path = directory.path() / "adapter.gguf";
   auto write = [&](const auto& data, const auto& tensors) {
     WriteTextLora(path, data, tensors);

@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "api_version": ">= 0.3.0",
   "entry": "qwen3_tts_register",
-  "registration_target": "gufo_qwen3_tts",
+  "registration_target": "bainova_qwen3_tts",
   "depends": [],
   "platforms": [
     "linux",
@@ -21,7 +21,7 @@
       "model_ids": [
         "qwen3-tts"
       ],
-      "target": "gufo_qwen3_tts_hip",
+      "target": "bainova_qwen3_tts_hip",
       "entry": "qwen3_tts_provider_register",
       "serving": {
         "voices": true
@@ -71,10 +71,10 @@
     }
   ],
   "targets": {
-    "gufo_qwen3_tts": {
+    "bainova_qwen3_tts": {
       "requires": []
     },
-    "gufo_qwen3_tts_hip": {
+    "bainova_qwen3_tts_hip": {
       "requires": [
         "hip"
       ]

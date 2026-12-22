@@ -5,9 +5,9 @@
 #include <utility>
 #include <vector>
 
-#include "gufo/ext/families/qwen/text/chat_template.hpp"
+#include "bainova/ext/families/qwen/text/chat_template.hpp"
 
-namespace gufo::models {
+namespace bainova::models {
 
 QwenGenerator::QwenGenerator(
     QwenModelWeights weights,
@@ -99,4 +99,4 @@ std::vector<tokenization::TokenId> QwenGenerator::Generate(
   return output_tokens;
 }
 
-}  // namespace gufo::models
+}  // namespace bainova::models

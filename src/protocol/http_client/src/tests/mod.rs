@@ -132,7 +132,7 @@ fn run_with(
         if head.headers.contains_key("x-abort") { Err(Abort) } else { Ok(()) }
     };
     let id = FILES.fetch_add(1, Ordering::Relaxed);
-    let ca = std::env::temp_dir().join(format!("gufo-http-client-{}-{id}.pem", std::process::id()));
+    let ca = std::env::temp_dir().join(format!("bainova-http-client-{}-{id}.pem", std::process::id()));
     std::fs::write(&ca, CA).unwrap();
     let mut pairs = vec![("NIX_SSL_CERT_FILE", ca.to_str().unwrap())];
     pairs.extend_from_slice(extra);

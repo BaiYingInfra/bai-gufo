@@ -1,9 +1,9 @@
 //! The members after the voice: output format, speed, token budget, seed and
 //! sampling.
 
-use crate::{GufoSpeechOptions, MAX_NEW_TOKENS, Outcome, bad_request};
-use gufo_json::Value;
-use gufo_json::access::number;
+use crate::{BainovaSpeechOptions, MAX_NEW_TOKENS, Outcome, bad_request};
+use bainova_json::Value;
+use bainova_json::access::number;
 
 /// `ReadUnsigned`: leaves `output` when absent, else a nonnegative integral
 /// number up to `maximum`.
@@ -35,7 +35,7 @@ fn read_float(root: &Value, name: &str, output: &mut f32) -> bool {
     output.is_finite()
 }
 
-fn valid_sampling(options: &GufoSpeechOptions) -> bool {
+fn valid_sampling(options: &BainovaSpeechOptions) -> bool {
     let temperature = |value: f32| value.is_finite() && value > 0.0;
     let top_p = |value: f32| value.is_finite() && value > 0.0 && value <= 1.0;
     temperature(options.temperature)
@@ -49,7 +49,7 @@ fn boolean(root: &Value, name: &str) -> Result<Option<bool>, ()> {
     root.get(name).map(|value| value.as_bool().ok_or(())).transpose()
 }
 
-pub fn read(root: &Value, options: &mut GufoSpeechOptions) -> Outcome<'static, ()> {
+pub fn read(root: &Value, options: &mut BainovaSpeechOptions) -> Outcome<'static, ()> {
     let stream = root.get("stream_format");
     if stream.is_some_and(|stream| !matches!(stream.as_str(), Some("audio" | "sse"))) {
         let message = "'stream_format' must be 'audio' or 'sse'";

@@ -14,12 +14,12 @@
 #include "src/platform/os/mapped_file.hpp"
 #include "tests/support/temporary_directory.hpp"
 
-#ifdef GUFO_TEST_WEIGHT_UPLOAD
+#ifdef BAINOVA_TEST_WEIGHT_UPLOAD
 #include "src/models/qwen_image_21/hip/runtime.hpp"
 #endif
 
 namespace {
-using gufo::models::qwen_image_21::Weights;
+using bainova::models::qwen_image_21::Weights;
 
 void Write(const std::filesystem::path& path, const std::string& text) {
   std::filesystem::create_directories(path.parent_path());
@@ -29,7 +29,7 @@ void Write(const std::filesystem::path& path, const std::string& text) {
 }
 
 struct Fixture {
-  TemporaryDirectory directory{"gufo-image-weights"};
+  TemporaryDirectory directory{"bainova-image-weights"};
   const std::filesystem::path root = directory.path();
 
   Fixture() {
@@ -152,7 +152,7 @@ void FilesAndGroups(const Fixture& fixture) {
     std::filesystem::rename(file.source_path, old);
     Write(file.source_path, "replacement must not supply tensor bytes");
     std::vector<char> bytes(weight->bytes);
-    assert(gufo::platform::ReadFileAt(file.file_descriptor, bytes.data(),
+    assert(bainova::platform::ReadFileAt(file.file_descriptor, bytes.data(),
                                       bytes.size(),
                                       weight->offset) == bytes.size());
     assert(std::memcmp(bytes.data(), weight->data, bytes.size()) == 0);
@@ -161,9 +161,9 @@ void FilesAndGroups(const Fixture& fixture) {
   }
 }
 
-#ifdef GUFO_TEST_WEIGHT_UPLOAD
+#ifdef BAINOVA_TEST_WEIGHT_UPLOAD
 void Upload(Fixture& fixture) {
-  namespace gpu = gufo::models::qwen_image_21::hip;
+  namespace gpu = bainova::models::qwen_image_21::hip;
   // Each F32 tensor needs 96 MiB before conversion. Three cross the batch
   // budget and exercise draining, conversion, packing, and pool reuse.
   for (const char* name : {"a", "b", "c"})
@@ -212,9 +212,9 @@ void Upload(Fixture& fixture) {
 int main() {
   Fixture fixture;
   FilesAndGroups(fixture);
-#ifdef GUFO_TEST_WEIGHT_UPLOAD
+#ifdef BAINOVA_TEST_WEIGHT_UPLOAD
   int devices = 0;
-  gufo::models::qwen_image_21::hip::Check(hipGetDeviceCount(&devices));
+  bainova::models::qwen_image_21::hip::Check(hipGetDeviceCount(&devices));
   if (!devices)
     return 77;
   Upload(fixture);

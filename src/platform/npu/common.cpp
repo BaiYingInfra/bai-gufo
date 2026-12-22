@@ -14,7 +14,7 @@
 #include "src/platform/os/library.hpp"
 #include "src/platform/os/os_info.hpp"
 
-namespace gufo::npu {
+namespace bainova::npu {
 namespace {
 
 std::string ReadLine(const std::filesystem::path& path) {
@@ -198,17 +198,17 @@ std::span<const std::uint32_t> DispatchLibrary::Generate(
 std::filesystem::path FindDesign(std::string_view name) {
   const std::string file = std::string(name) + ".xclbin";
   std::vector<std::filesystem::path> candidates;
-  if (const char* env = std::getenv("GUFO_NPU_DESIGNS"); env && *env)
+  if (const char* env = std::getenv("BAINOVA_NPU_DESIGNS"); env && *env)
     candidates.push_back(std::filesystem::path(env) / name);
   try {
     const auto exe = platform::ExecutablePath();
-    candidates.push_back(exe.parent_path().parent_path() / "share" / "gufo" /
+    candidates.push_back(exe.parent_path().parent_path() / "share" / "bainova" /
                          "npu" / name);
     candidates.push_back(exe.parent_path() / "npu" / name);
   } catch (const std::exception&) {
   }
-#ifdef GUFO_NPU_BUILD_DESIGNS
-  candidates.push_back(std::filesystem::path(GUFO_NPU_BUILD_DESIGNS) / name);
+#ifdef BAINOVA_NPU_BUILD_DESIGNS
+  candidates.push_back(std::filesystem::path(BAINOVA_NPU_BUILD_DESIGNS) / name);
 #endif
   std::string tried;
   for (const auto& dir : candidates) {
@@ -226,7 +226,7 @@ std::filesystem::path FindDesign(std::string_view name) {
     tried += (tried.empty() ? "" : ", ") + dir.string();
   }
   throw Error("NPU design " + std::string(name) + " not found (tried " + tried +
-              "; set GUFO_NPU_DESIGNS)");
+              "; set BAINOVA_NPU_DESIGNS)");
 }
 
-}  // namespace gufo::npu
+}  // namespace bainova::npu

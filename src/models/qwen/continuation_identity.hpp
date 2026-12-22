@@ -7,11 +7,11 @@
 #include "src/families/qwen/hip_common/execution_policy.hpp"
 #include "src/models/qwen/dflash_policy.hpp"
 
-namespace gufo::speculative {
+namespace bainova::speculative {
 struct SpeculativeOptions;
 }
 
-namespace gufo::models::qwen {
+namespace bainova::models::qwen {
 
 inline constexpr std::uint32_t kQwenComponentPayloadVersion = 2;
 
@@ -48,11 +48,11 @@ std::vector<std::uint8_t> QwenProcessIdentity(const void* model,
                                               const void* draft,
                                               std::uint32_t max_context);
 
-}  // namespace gufo::models::qwen
+}  // namespace bainova::models::qwen
 
-namespace gufo::server {
+namespace bainova::server {
 using models::qwen::kQwenComponentPayloadVersion;
 using models::qwen::QwenCompatibilityIdentity;
 using models::qwen::QwenProcessIdentity;
 using models::qwen::QwenStateAbi;
-}  // namespace gufo::server
+}  // namespace bainova::server

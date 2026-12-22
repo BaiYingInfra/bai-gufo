@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "api_version": ">= 0.3.0",
   "entry": "qwen3_reranker_register",
-  "registration_target": "gufo_qwen3_reranker",
+  "registration_target": "bainova_qwen3_reranker",
   "depends": [],
   "platforms": [
     "linux",
@@ -20,7 +20,7 @@
       "model_ids": [
         "qwen3-reranker-0.6b"
       ],
-      "target": "gufo_qwen3_reranker_hip",
+      "target": "bainova_qwen3_reranker_hip",
       "entry": "qwen3_reranker_provider_register"
     }
   ],
@@ -56,10 +56,10 @@
     }
   ],
   "targets": {
-    "gufo_qwen3_reranker": {
+    "bainova_qwen3_reranker": {
       "requires": []
     },
-    "gufo_qwen3_reranker_hip": {
+    "bainova_qwen3_reranker_hip": {
       "requires": [
         "hip"
       ]

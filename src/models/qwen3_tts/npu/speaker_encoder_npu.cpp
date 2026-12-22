@@ -14,7 +14,7 @@
 #include "src/models/qwen3_tts/npu/npu_conv.hpp"
 #include "src/models/qwen3_tts/speaker_features.hpp"
 
-namespace gufo::models::qwen3_tts::npu {
+namespace bainova::models::qwen3_tts::npu {
 namespace {
 
 constexpr std::size_t kChannels = 512;
@@ -246,4 +246,4 @@ bool SpeakerEncoderNpuRuntime::Encode(const AudioBuffer& audio,
   }
 }
 
-}  // namespace gufo::models::qwen3_tts::npu
+}  // namespace bainova::models::qwen3_tts::npu

@@ -45,8 +45,8 @@ BARRIER_TEST_NOINLINE void operator delete(void* memory, std::size_t) noexcept {
 
 namespace {
 
-using gufo::mem::DeviceWorkScope;
-using gufo::mem::RemapBarrier;
+using bainova::mem::DeviceWorkScope;
+using bainova::mem::RemapBarrier;
 using Clock = std::chrono::steady_clock;
 
 // The barrier's calls allocate nothing, its first use included: they are

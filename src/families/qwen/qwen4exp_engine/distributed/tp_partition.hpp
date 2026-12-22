@@ -1,5 +1,5 @@
-#ifndef GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_DISTRIBUTED_TP_PARTITION_HPP_
-#define GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_DISTRIBUTED_TP_PARTITION_HPP_
+#ifndef BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_DISTRIBUTED_TP_PARTITION_HPP_
+#define BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_DISTRIBUTED_TP_PARTITION_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -8,7 +8,7 @@
 
 #include "src/families/qwen/qwen4exp_model/weights.hpp"
 
-namespace gufo::models::qwen4exp::distributed {
+namespace bainova::models::qwen4exp::distributed {
 
 /// The routed experts' intermediate dimension split evenly across ranks. Every
 /// rank holds units [ff_begin, ff_begin + ff_count) of every expert: those
@@ -52,6 +52,6 @@ struct RoutedWeightPlan {
     const ModelWeights& weights, const TpPartition& partition,
     const MtpWeights* mtp_weights = nullptr, std::string* error = nullptr);
 
-}  // namespace gufo::models::qwen4exp::distributed
+}  // namespace bainova::models::qwen4exp::distributed
 
-#endif  // GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_DISTRIBUTED_TP_PARTITION_HPP_
+#endif  // BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_DISTRIBUTED_TP_PARTITION_HPP_

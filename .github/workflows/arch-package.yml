@@ -1,6 +1,6 @@
 name: Arch Linux package
 
-# Builds the AUR recipe kept in Toolboxes (aur/gufo) against a release pull
+# Builds the AUR recipe kept in Toolboxes (aur/bainova) against a release pull
 # request in a clean Arch Linux container, so recipe breakage shows up before
 # the tag. Only release pull requests change version.txt; ordinary pull
 # requests never start this workflow. Run it by hand to check main.
@@ -27,6 +27,6 @@ jobs:
            github.event.pull_request.head.repo.full_name == github.repository) }}
     # Toolboxes has no release tags, so Dependabot cannot bump this pin; update
     # it by hand to the new Toolboxes main commit when aur_build.yml changes.
-    uses: gufo-org/toolboxes/.github/workflows/aur_build.yml@41983f9ff4b71decbadd1c2b9a7df6db65c9e474 # main
+    uses: bainova-org/toolboxes/.github/workflows/aur_build.yml@41983f9ff4b71decbadd1c2b9a7df6db65c9e474 # main
     with:
-      gufo-ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      bainova-ref: ${{ github.event.pull_request.head.sha || github.sha }}

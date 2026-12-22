@@ -1,15 +1,15 @@
-#ifndef GUFO_MODELS_QWEN_CONTINUATION_LAYOUT_HPP_
-#define GUFO_MODELS_QWEN_CONTINUATION_LAYOUT_HPP_
+#ifndef BAINOVA_MODELS_QWEN_CONTINUATION_LAYOUT_HPP_
+#define BAINOVA_MODELS_QWEN_CONTINUATION_LAYOUT_HPP_
 
-#include <gufo/ext/adapter.hpp>
-#include <gufo/ext/model_config.hpp>
-#include <gufo/ext/types.hpp>
+#include <bainova/ext/adapter.hpp>
+#include <bainova/ext/model_config.hpp>
+#include <bainova/ext/types.hpp>
 #include <span>
 #include <vector>
 
 #include "src/families/qwen/hip_common/execution_policy.hpp"
 
-namespace gufo::models::qwen {
+namespace bainova::models::qwen {
 
 enum class ContinuationPart {
   kMetadata,
@@ -60,5 +60,5 @@ private:
   std::vector<ContinuationComponent> components_;
 };
 
-}  // namespace gufo::models::qwen
+}  // namespace bainova::models::qwen
 #endif

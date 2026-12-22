@@ -1,10 +1,10 @@
-#ifndef GUFO_MODELS_QWEN_IMAGE_21_HIP_MEMORY_HPP_
-#define GUFO_MODELS_QWEN_IMAGE_21_HIP_MEMORY_HPP_
+#ifndef BAINOVA_MODELS_QWEN_IMAGE_21_HIP_MEMORY_HPP_
+#define BAINOVA_MODELS_QWEN_IMAGE_21_HIP_MEMORY_HPP_
 
 #include <cstdint>
 #include <string>
 
-namespace gufo::models::qwen_image_21::hip {
+namespace bainova::models::qwen_image_21::hip {
 
 /// Device memory as seen by this process. On Windows the GPU's local
 /// (dedicated) and non-local (shared, host RAM) segments come from DXGI;
@@ -31,5 +31,5 @@ struct DeviceMemory {
 
 DeviceMemory QueryDeviceMemory();
 
-}  // namespace gufo::models::qwen_image_21::hip
+}  // namespace bainova::models::qwen_image_21::hip
 #endif

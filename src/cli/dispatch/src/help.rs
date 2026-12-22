@@ -1,4 +1,4 @@
-//! The top-level command line of `gufo`, as a clap command: its help and
+//! The top-level command line of `bainova`, as a clap command: its help and
 //! its usage errors. Each command reads the arguments after its name.
 
 use clap::error::ErrorKind;
@@ -28,7 +28,7 @@ fn command(program: &[u8]) -> Command {
     let after = format!(
         "Run '{program} help <COMMAND>' or '{program} <COMMAND> --help' for details on a command"
     );
-    let mut command = Command::new("gufo")
+    let mut command = Command::new("bainova")
         .bin_name(program)
         .about("Fast LLM & DiT video inference engine for AMD RDNA 3.5 APUs (gfx1151 Strix Halo, gfx1150 Strix Point).")
         .after_help(after)
@@ -86,10 +86,10 @@ mod tests {
 
     #[test]
     fn help_names_the_program() {
-        let text = String::from_utf8(help(b"/opt/gufo")).unwrap();
-        assert!(text.contains("Usage: /opt/gufo [COMMAND]"), "{text}");
+        let text = String::from_utf8(help(b"/opt/bainova")).unwrap();
+        assert!(text.contains("Usage: /opt/bainova [COMMAND]"), "{text}");
         assert!(text.contains(
-            "Run '/opt/gufo help <COMMAND>' or '/opt/gufo <COMMAND> --help' for details"
+            "Run '/opt/bainova help <COMMAND>' or '/opt/bainova <COMMAND> --help' for details"
         ));
         assert!(
             text.contains("  eval        Evaluate an OpenAI-compatible text server\n"),
@@ -100,7 +100,7 @@ mod tests {
 
     #[test]
     fn unknown_commands_are_usage_errors() {
-        let text = String::from_utf8(unknown_command(b"gufo", b"nope")).unwrap();
+        let text = String::from_utf8(unknown_command(b"bainova", b"nope")).unwrap();
         assert!(text.starts_with("error: unrecognized subcommand 'nope'\n"), "{text}");
     }
 }

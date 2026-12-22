@@ -1,5 +1,5 @@
-#ifndef GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_MTP_COSTS_HPP_
-#define GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_MTP_COSTS_HPP_
+#ifndef BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_MTP_COSTS_HPP_
+#define BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_MTP_COSTS_HPP_
 
 #include <algorithm>
 #include <array>
@@ -8,7 +8,7 @@
 
 #include "src/families/qwen/qwen4exp_model/model_traits.hpp"
 
-namespace gufo::models::qwen4exp {
+namespace bainova::models::qwen4exp {
 
 // Seeded sampled policy uses fixed configured capacity for reproducibility;
 // greedy batch policy uses these curves to bootstrap each physical occupancy,
@@ -51,6 +51,6 @@ namespace gufo::models::qwen4exp {
   return costs;
 }
 
-}  // namespace gufo::models::qwen4exp
+}  // namespace bainova::models::qwen4exp
 
-#endif  // GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_MTP_COSTS_HPP_
+#endif  // BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_MTP_COSTS_HPP_

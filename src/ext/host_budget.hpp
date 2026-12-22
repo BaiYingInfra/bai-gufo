@@ -8,7 +8,7 @@
 #include <string>
 #include <string_view>
 
-namespace gufo::ext {
+namespace bainova::ext {
 
 /// MemAvailable from /proc/meminfo text minus CmaFree, in bytes. Free CMA
 /// pages count as available but only hold movable pages, not GPU
@@ -73,7 +73,7 @@ struct HostMemorySample {
 /// max(CmaFree, mem::HostReserveBytes()) minus MemAvailable, or 0. Memory
 /// actually in use, not state promised to sessions: a page the RAM cache
 /// borrowed from that promise and gives back raises the promise as much as
-/// MemAvailable, so only real memory measures what a release achieves. Gufo's
+/// MemAvailable, so only real memory measures what a release achieves. Bainova's
 /// own growth stops well above it (mem::HostFreeFloorBytes), so a shortfall
 /// means memory another process took (#932). The cgroup limit is not used:
 /// state pages are not charged to it.
@@ -90,4 +90,4 @@ struct HostMemorySample {
 /// SnapshotCeilingBytes() of a fresh sample.
 [[nodiscard]] std::size_t HostSnapshotCeilingBytes();
 
-}  // namespace gufo::ext
+}  // namespace bainova::ext

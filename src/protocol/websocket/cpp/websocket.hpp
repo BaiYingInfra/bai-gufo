@@ -1,13 +1,13 @@
-#ifndef GUFO_PROTOCOL_WEBSOCKET_HPP_
-#define GUFO_PROTOCOL_WEBSOCKET_HPP_
+#ifndef BAINOVA_PROTOCOL_WEBSOCKET_HPP_
+#define BAINOVA_PROTOCOL_WEBSOCKET_HPP_
 
 #include <cstdint>
 #include <string>
 #include <string_view>
 
-struct GufoWsSession;
+struct BainovaWsSession;
 
-namespace gufo::server {
+namespace bainova::server {
 
 // RFC 6455 handshake: a Sec-WebSocket-Key is 16 bytes in canonical base64.
 [[nodiscard]] bool IsWebSocketKey(std::string_view key);
@@ -16,11 +16,11 @@ namespace gufo::server {
 // when the digest fails.
 [[nodiscard]] std::string WebSocketAccept(std::string_view key);
 
-// Thin C++ wrapper over the Rust `GufoWsSession` driven by hyper's upgraded
-// stream and `gufo-websocket`'s RFC 6455 frame reader.
+// Thin C++ wrapper over the Rust `BainovaWsSession` driven by hyper's upgraded
+// stream and `bainova-websocket`'s RFC 6455 frame reader.
 class WebSocket {
 public:
-  explicit WebSocket(GufoWsSession* session);
+  explicit WebSocket(BainovaWsSession* session);
   ~WebSocket();
   WebSocket(const WebSocket&) = delete;
   WebSocket& operator=(const WebSocket&) = delete;
@@ -31,8 +31,8 @@ public:
   bool cancelled() const;
 
 private:
-  GufoWsSession* session_;
+  BainovaWsSession* session_;
 };
 
-}  // namespace gufo::server
-#endif  // GUFO_PROTOCOL_WEBSOCKET_HPP_
+}  // namespace bainova::server
+#endif  // BAINOVA_PROTOCOL_WEBSOCKET_HPP_

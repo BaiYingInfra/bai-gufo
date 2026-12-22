@@ -2,7 +2,7 @@
 
 #include "src/families/qwen/qwen4exp_kernels/qwen4exp_default_ops.hip.hpp"
 
-namespace gufo::models::qwen4_35b_a3b::rocm {
+namespace bainova::models::qwen4_35b_a3b::rocm {
 
 const qwen4exp::rocm::Qwen4expOps& Ops() noexcept {
   // Every entry is the family default today.
@@ -11,4 +11,4 @@ const qwen4exp::rocm::Qwen4expOps& Ops() noexcept {
   return kOps;
 }
 
-}  // namespace gufo::models::qwen4_35b_a3b::rocm
+}  // namespace bainova::models::qwen4_35b_a3b::rocm

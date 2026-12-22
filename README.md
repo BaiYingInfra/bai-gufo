@@ -1,30 +1,30 @@
-# Gufo: The ***Open Source*** Strix Halo AI engine
+# Bainova: The ***Open Source*** Strix Halo AI engine
 
 <p align="center">
-  <img src="assets/gufo-logo.jpg" alt="Gufo logo" width="180">
+  <img src="assets/bainova-logo.jpg" alt="Bainova logo" width="180">
 </p>
 
 <p align="center">
-  <a href="https://github.com/gufo-org/gufo/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/gufo-org/gufo?label=release&amp;logo=github&amp;style=flat&amp;labelColor=141714&amp;color=2f5d3a"></a>
-  <a href="https://gufo.blog/docs"><img alt="Documentation" src="https://img.shields.io/badge/docs-gufo.blog-2f5d3a?logo=readthedocs&amp;logoColor=white&amp;style=flat&amp;labelColor=141714&amp;color=2f5d3a"></a>
-  <a href="docs/extension-api.md#versions"><img alt="Extension API series" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgufo-org%2Fgufo%2Fmain%2Finclude%2Fgufo%2Fext%2Fapi-series.json&amp;query=%24.minor&amp;prefix=0.&amp;label=extension%20API&amp;logo=cplusplus&amp;style=flat&amp;labelColor=141714&amp;color=2f5d3a"></a>
-  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/gufo-org/gufo?logo=opensourceinitiative&amp;logoColor=white&amp;style=flat&amp;labelColor=141714&amp;color=2f5d3a"></a>
+  <a href="https://github.com/bainova-org/bainova/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/bainova-org/bainova?label=release&amp;logo=github&amp;style=flat&amp;labelColor=141714&amp;color=2f5d3a"></a>
+  <a href="https://bainova.blog/docs"><img alt="Documentation" src="https://img.shields.io/badge/docs-bainova.blog-2f5d3a?logo=readthedocs&amp;logoColor=white&amp;style=flat&amp;labelColor=141714&amp;color=2f5d3a"></a>
+  <a href="docs/extension-api.md#versions"><img alt="Extension API series" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbainova-org%2Fbainova%2Fmain%2Finclude%2Fbainova%2Fext%2Fapi-series.json&amp;query=%24.minor&amp;prefix=0.&amp;label=extension%20API&amp;logo=cplusplus&amp;style=flat&amp;labelColor=141714&amp;color=2f5d3a"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/bainova-org/bainova?logo=opensourceinitiative&amp;logoColor=white&amp;style=flat&amp;labelColor=141714&amp;color=2f5d3a"></a>
 </p>
 
 <p align="center">
-  <a href="https://gufo.blog/blog"><img alt="Blog" src="https://img.shields.io/badge/blog-gufo.blog-2f5d3a?logo=rss&amp;logoColor=white&amp;style=flat&amp;labelColor=141714"></a>
-  <a href="https://huggingface.co/gufo-org"><img alt="Hugging Face" src="https://img.shields.io/badge/hugging%20face-gufo--org-2f5d3a?logo=huggingface&amp;style=flat&amp;labelColor=141714"></a>
-  <a href="https://x.com/gufoengine"><img alt="Follow on X" src="https://img.shields.io/badge/follow-%40gufoengine-2f5d3a?logo=x&amp;logoColor=white&amp;style=flat&amp;labelColor=141714"></a>
+  <a href="https://bainova.blog/blog"><img alt="Blog" src="https://img.shields.io/badge/blog-bainova.blog-2f5d3a?logo=rss&amp;logoColor=white&amp;style=flat&amp;labelColor=141714"></a>
+  <a href="https://huggingface.co/bainova-org"><img alt="Hugging Face" src="https://img.shields.io/badge/hugging%20face-bainova--org-2f5d3a?logo=huggingface&amp;style=flat&amp;labelColor=141714"></a>
+  <a href="https://x.com/bainovaengine"><img alt="Follow on X" src="https://img.shields.io/badge/follow-%40bainovaengine-2f5d3a?logo=x&amp;logoColor=white&amp;style=flat&amp;labelColor=141714"></a>
 </p>
 
-Gufo is an open-source inference engine for one machine: AMD Strix Halo, the
+Bainova is an open-source inference engine for one machine: AMD Strix Halo, the
 Ryzen AI MAX+ 395 with its Radeon 8060S (`gfx1151`) and up to 128 GiB of
 unified memory. It serves text, embedding, speech, image and video models over
 OpenAI-compatible APIs, from a single binary with kernels tuned for that chip.
 It runs on Linux, where releases are built and tested, and natively on
 Windows.
 
-Gufo supports one model per use case, the best that fits, and checks each one
+Bainova supports one model per use case, the best that fits, and checks each one
 against the original before optimizing it. Its cache is built for coding agents
 that resend long conversations, and extensions let you bring your own model.
 
@@ -47,18 +47,18 @@ that resend long conversations, and extensions let you bring your own model.
 | [Loom packages](docs/models/loom.md) | Every [loom-fun](https://huggingface.co/loom-fun) text package on AMD Loom kernels | Each model's own |
 
 Each model page lists the files to download, the modes and the measured speed.
-Gufo's own code is MIT; the weights keep their publishers' terms.
+Bainova's own code is MIT; the weights keep their publishers' terms.
 
-Extensions add more models without changing Gufo. With `gufo` set up as in the
+Extensions add more models without changing Bainova. With `bainova` set up as in the
 [quickstart](#quickstart), install a reviewed one from the
-[extension registry](https://github.com/gufo-org/gufo-extension):
+[extension registry](https://github.com/bainova-org/bainova-extension):
 
 ```sh
-gufo extension install lfm3
+bainova extension install lfm3
 ```
 
 [Extensions](docs/extensions.md) explains what that runs and how to trust it;
-the [catalogue](https://gufo.blog/extensions) lists the official and community
+the [catalogue](https://bainova.blog/extensions) lists the official and community
 extensions.
 
 ## Quickstart
@@ -76,24 +76,24 @@ hf download incoai/Qwen3.8-Flash-Next-DFlash2-GGUF \
   --local-dir models/flash-next
 ```
 
-Define `gufo` to run in the container, with the GPU and the models folder:
+Define `bainova` to run in the container, with the GPU and the models folder:
 
 ```sh
-gufo() {
+bainova() {
   podman run --rm -it --network host \
     --userns=keep-id:uid=1000,gid=1000 --group-add keep-groups \
     --device /dev/kfd --device /dev/dri --device /dev/accel/accel0 \
     --ulimit memlock=-1 \
     -v ./models:/models:ro \
-    -v gufo-extensions:/home/gufo/.local/share/gufo/extensions \
-    ghcr.io/gufo-org/toolboxes/gufo-runtime:latest gufo "$@"
+    -v bainova-extensions:/home/bainova/.local/share/bainova/extensions \
+    ghcr.io/bainova-org/toolboxes/bainova-runtime:latest bainova "$@"
 }
 ```
 
 Serve the model, then ask it something from another terminal:
 
 ```sh
-gufo serve llm --served-model-name flash-next \
+bainova serve llm --served-model-name flash-next \
   --model /models/flash-next/UD-Q4_K_XL/Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf \
   --speculative dflash2 --dflash-model /models/flash-next/Qwen3.8-Flash-Next-DFlash2-Q4_K_M.gguf
 
@@ -109,7 +109,7 @@ or Arch Linux package, Nix, a source build or Windows, see
 
 ## Documentation
 
-The documentation is on [gufo.blog/docs](https://gufo.blog/docs), one version
+The documentation is on [bainova.blog/docs](https://bainova.blog/docs), one version
 per release, and in [`docs/`](docs/README.md) for the development version.
 
 - **Get started:** [install](docs/install.md), [models](docs/models/README.md),
@@ -121,7 +121,7 @@ per release, and in [`docs/`](docs/README.md) for the development version.
   [writing an extension](docs/writing-extensions.md),
   [extension API](docs/extension-api.md).
 
-The [changelog](CHANGELOG.md) and [releases](https://github.com/gufo-org/gufo/releases)
+The [changelog](CHANGELOG.md) and [releases](https://github.com/bainova-org/bainova/releases)
 list what changed.
 
 ## Principles
@@ -141,20 +141,20 @@ list what changed.
 
 ## Contributing
 
-Contributions are welcome: Gufo needs the Strix Halo community to keep
-improving. [CONTRIBUTING.md](CONTRIBUTING.md) explains what belongs in Gufo
-and what belongs in an extension. To add a model without changing Gufo,
+Contributions are welcome: Bainova needs the Strix Halo community to keep
+improving. [CONTRIBUTING.md](CONTRIBUTING.md) explains what belongs in Bainova
+and what belongs in an extension. To add a model without changing Bainova,
 [write an extension](docs/writing-extensions.md).
 
-Community projects built on Gufo include
-[Gufo RDMA for Dual Strix Halo](https://github.com/neuhaus/gufo), which runs
+Community projects built on Bainova include
+[Bainova RDMA for Dual Strix Halo](https://github.com/neuhaus/bainova), which runs
 models across two machines and isn't merged yet.
 
 ## License
 
-Gufo's original code is [MIT licensed](LICENSE). Its design builds on other
+Bainova's original code is [MIT licensed](LICENSE). Its design builds on other
 open-source engines, listed in [reference projects](docs/reference-projects.md). Adapted code and dependencies
 keep their own notices in [NOTICE](NOTICE),
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and `licenses/`, installed
-under `share/licenses/gufo`. Model weights aren't bundled and keep their
+under `share/licenses/bainova`. Model weights aren't bundled and keep their
 publishers' terms.

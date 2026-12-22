@@ -10,12 +10,12 @@
 
 namespace {
 
-using gufo::core::GgmlType;
-using gufo::models::qwen4exp::ModelWeights;
-using gufo::models::qwen4exp::MtpWeights;
-using gufo::models::qwen4exp::TensorRef;
-using gufo::models::qwen4exp::distributed::PlanRoutedBytes;
-using gufo::models::qwen4exp::distributed::TpPartition;
+using bainova::core::GgmlType;
+using bainova::models::qwen4exp::ModelWeights;
+using bainova::models::qwen4exp::MtpWeights;
+using bainova::models::qwen4exp::TensorRef;
+using bainova::models::qwen4exp::distributed::PlanRoutedBytes;
+using bainova::models::qwen4exp::distributed::TpPartition;
 
 void Require(bool condition, const char* message) {
   if (!condition) {

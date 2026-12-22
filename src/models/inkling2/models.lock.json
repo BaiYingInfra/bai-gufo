@@ -38,7 +38,7 @@
       },
       "dflash2": {
         "source": {
-          "hf": "gufo-org/Inkling-2-Mini-DFlash2-GGUF",
+          "hf": "bainova-org/Inkling-2-Mini-DFlash2-GGUF",
           "revision": "96e03104870e60b3ac1220ed24150bba9c4eb5a6"
         },
         "include": [

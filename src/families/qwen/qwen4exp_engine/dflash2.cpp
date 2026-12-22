@@ -3,10 +3,10 @@
 #include <algorithm>
 #include <cstdint>
 #include <cstring>
-#include <gufo/ext/experimental/hip_utils.hpp>
-#include <gufo/ext/experimental/weight_upload.hpp>
-#include <gufo/ext/gguf_reader.hpp>
-#include <gufo/ext/platform/prefault.hpp>
+#include <bainova/ext/experimental/hip_utils.hpp>
+#include <bainova/ext/experimental/weight_upload.hpp>
+#include <bainova/ext/gguf_reader.hpp>
+#include <bainova/ext/platform/prefault.hpp>
 #include <span>
 #include <stdexcept>
 #include <string_view>
@@ -15,7 +15,7 @@
 
 #include "src/families/qwen/qwen4exp_engine/rocm/dflash2_kernels.hpp"
 
-namespace gufo::models::qwen4exp {
+namespace bainova::models::qwen4exp {
 namespace {
 void Check(hipError_t e, const char* what) {
   if (e != hipSuccess)
@@ -56,7 +56,7 @@ struct Mat {
 
 struct Dflash2::Impl {
   std::unique_ptr<GgufReader> reader;
-  std::unique_ptr<::gufo::hip::WeightUpload> upload;
+  std::unique_ptr<::bainova::hip::WeightUpload> upload;
   Target target{};
   d2::Shape sh{};  // the drafter's widths (a d2::kShapes entry)
   std::vector<void*> allocs;
@@ -284,7 +284,7 @@ std::unique_ptr<Dflash2> Dflash2::Open(const std::string& path,
       std::string e;
       if (!D.upload)
         D.upload =
-            ::gufo::hip::WeightUpload::Create(D.reader->GetMappedRegions(), &e);
+            ::bainova::hip::WeightUpload::Create(D.reader->GetMappedRegions(), &e);
       if (!D.upload || !D.upload->CopyMapped(src, bytes, dst, &e))
         throw std::runtime_error("weight upload: " + e);
     };
@@ -403,7 +403,7 @@ std::unique_ptr<Dflash2> Dflash2::Open(const std::string& path,
     d2::EmbedRow(nullptr, sh, target.token_embd, D.d_anchor, D.mask);
     Check(hipDeviceSynchronize(), "mask");
     for (const auto& region : D.reader->GetMappedRegions())
-      ::gufo::platform::ReleaseMappedPages(region.data, region.size);
+      ::bainova::platform::ReleaseMappedPages(region.data, region.size);
     std::unique_ptr<Dflash2> out(new Dflash2(std::move(ip)));
     out->weight_bytes_ = total;
     out->width_ = static_cast<std::size_t>(E);
@@ -806,7 +806,7 @@ void Dflash2::Propose(hipStream_t s, std::span<Request> req) {
         }
         if (hipStreamEndCapture(s, &graph) == hipSuccess && graph != nullptr) {
           hipGraphExec_t exec = nullptr;
-          if (gufo::hip::InstantiateGraph(&exec, graph) == hipSuccess &&
+          if (bainova::hip::InstantiateGraph(&exec, graph) == hipSuccess &&
               exec != nullptr) {
             it = D.propose_graphs.emplace(key, exec).first;
           }
@@ -890,4 +890,4 @@ void Dflash2::Propose(hipStream_t s, std::span<Request> req) {
   }
 }
 
-}  // namespace gufo::models::qwen4exp
+}  // namespace bainova::models::qwen4exp

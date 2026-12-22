@@ -2,7 +2,7 @@
 
 #include <cstdlib>
 #include <functional>
-#include <gufo/ext/registry.hpp>
+#include <bainova/ext/registry.hpp>
 #include <iostream>
 #include <optional>
 #include <string>
@@ -20,18 +20,18 @@ void Expect(bool condition, const char* message) {
   }
 }
 
-// The arguments `gufo video --model /models/h3 [--output out.mp4] A fox`
+// The arguments `bainova video --model /models/h3 [--output out.mp4] A fox`
 // gives, before `edit`. src/cli/dispatch reads the command line itself.
-std::optional<gufo::cli::VideoCliOptions> Resolve(
-    const std::function<void(gufo::cli::VideoArguments&)>& edit,
+std::optional<bainova::cli::VideoCliOptions> Resolve(
+    const std::function<void(bainova::cli::VideoArguments&)>& edit,
     std::string* error, bool output = true) {
-  auto arguments = gufo::cli::DefaultVideoArguments();
+  auto arguments = bainova::cli::DefaultVideoArguments();
   arguments.options.request.model_root = "/models/h3";
   arguments.options.request.prompt = "A fox";
   if (output)
     arguments.options.request.output_path = "out.mp4";
   edit(arguments);
-  return gufo::cli::ResolveVideoOptions(std::move(arguments), error);
+  return bainova::cli::ResolveVideoOptions(std::move(arguments), error);
 }
 
 void TestPresets() {
@@ -49,13 +49,13 @@ void TestPresets() {
   Expect(options->parameters_path == "out.mp4.parameters.json" &&
              options->telemetry_path == "out.mp4.telemetry.json",
          "reports default beside the output");
-  const auto* provider = gufo::ext::FindVideoProvider("minimax-h3");
+  const auto* provider = bainova::ext::FindVideoProvider("minimax-h3");
   Expect(provider != nullptr && provider->parameters_json != nullptr,
          "minimax-h3 provider available");
   const std::string parameters = provider->parameters_json(
       options->request.parameters, 42,
       "df0ff96bcdb3a350f115cc39daaf0d7523814258890aa90c06fa784e3ad06169");
-  Expect(parameters.find("gufo.minimax-h3-text-generation.v1") !=
+  Expect(parameters.find("bainova.minimax-h3-text-generation.v1") !=
              std::string::npos,
          "versioned parameter schema");
   Expect(parameters.find("\"token_reduction\": false") != std::string::npos,
@@ -124,7 +124,7 @@ void TestDevelopmentAndOverrides() {
 
 void TestSelectedFramesAndFailures() {
   std::string error;
-  const auto dev = [](gufo::cli::VideoArguments& a) {
+  const auto dev = [](bainova::cli::VideoArguments& a) {
     a.overrides.preset = "dev";
     a.options.request.frames_directory = "frames";
   };
@@ -173,10 +173,10 @@ void TestSelectedFramesAndFailures() {
 
 }  // namespace
 
-void minimax_h3_register(gufo::ext::Registry&);
+void minimax_h3_register(bainova::ext::Registry&);
 
 int main() {
-  gufo::ext::Registry registry;
+  bainova::ext::Registry registry;
   minimax_h3_register(registry);
   TestPresets();
   TestDevelopmentAndOverrides();

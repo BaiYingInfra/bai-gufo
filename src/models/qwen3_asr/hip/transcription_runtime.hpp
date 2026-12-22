@@ -1,5 +1,5 @@
-#ifndef GUFO_MODELS_QWEN3_ASR_HIP_TRANSCRIPTION_RUNTIME_HPP_
-#define GUFO_MODELS_QWEN3_ASR_HIP_TRANSCRIPTION_RUNTIME_HPP_
+#ifndef BAINOVA_MODELS_QWEN3_ASR_HIP_TRANSCRIPTION_RUNTIME_HPP_
+#define BAINOVA_MODELS_QWEN3_ASR_HIP_TRANSCRIPTION_RUNTIME_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -8,7 +8,7 @@
 
 #include "src/models/qwen3_asr/transcription.hpp"
 
-namespace gufo::models::qwen3_asr::hip {
+namespace bainova::models::qwen3_asr::hip {
 
 /// End-to-end native HIP transcription for Qwen3-ASR-1.7B.
 class TranscriptionHipRuntime {
@@ -46,6 +46,6 @@ private:
   std::shared_ptr<Impl> impl_;
 };
 
-}  // namespace gufo::models::qwen3_asr::hip
+}  // namespace bainova::models::qwen3_asr::hip
 
-#endif  // GUFO_MODELS_QWEN3_ASR_HIP_TRANSCRIPTION_RUNTIME_HPP_
+#endif  // BAINOVA_MODELS_QWEN3_ASR_HIP_TRANSCRIPTION_RUNTIME_HPP_

@@ -7,14 +7,14 @@ use crate::block::{BlockMax, SKIP_BLOCK};
 use crate::penalty::Cursor;
 use crate::scratch;
 use crate::types::{
-    Error, GufoSamplingConfig, GufoSamplingPenalty, GufoSamplingProbability, Result, better,
+    Error, BainovaSamplingConfig, BainovaSamplingPenalty, BainovaSamplingProbability, Result, better,
     filled, std_max,
 };
 
 pub struct LogitRow<'a> {
     pub(crate) logits: &'a [f32],
-    pub(crate) config: &'a GufoSamplingConfig,
-    pub(crate) penalties: &'a [GufoSamplingPenalty],
+    pub(crate) config: &'a BainovaSamplingConfig,
+    pub(crate) penalties: &'a [BainovaSamplingPenalty],
     pub(crate) block_max: Vec<f64>,
     /// Blocks with a penalty or +inf, whose maximum was taken token by token.
     pub(crate) scalar_block: Vec<bool>,
@@ -48,8 +48,8 @@ impl<'a> LogitRow<'a> {
     /// Scans the row; fails when no logit is finite or a penalty is not.
     pub fn new(
         logits: &'a [f32],
-        config: &'a GufoSamplingConfig,
-        penalties: &'a [GufoSamplingPenalty],
+        config: &'a BainovaSamplingConfig,
+        penalties: &'a [BainovaSamplingPenalty],
     ) -> Result<Self> {
         let blocks = logits.len().div_ceil(SKIP_BLOCK);
         let mut row = Self {
@@ -110,7 +110,7 @@ impl<'a> LogitRow<'a> {
     pub fn collect(
         &self,
         limit: usize,
-        out: &mut Vec<GufoSamplingProbability>,
+        out: &mut Vec<BainovaSamplingProbability>,
         sorted: bool,
     ) -> Result<()> {
         out.clear();
@@ -146,7 +146,7 @@ impl<'a> LogitRow<'a> {
                 }
                 let value = cursor.adjust_finite(self.config, index, logit)?;
                 if value >= threshold {
-                    out.push(GufoSamplingProbability { token: index as u32, value });
+                    out.push(BainovaSamplingProbability { token: index as u32, value });
                 }
             }
         }
@@ -223,15 +223,15 @@ mod tests {
 
     fn brute_force(
         logits: &[f32],
-        config: &GufoSamplingConfig,
-        penalties: &[GufoSamplingPenalty],
+        config: &BainovaSamplingConfig,
+        penalties: &[BainovaSamplingPenalty],
         limit: usize,
-    ) -> Vec<GufoSamplingProbability> {
+    ) -> Vec<BainovaSamplingProbability> {
         let mut all: Vec<_> = logits
             .iter()
             .enumerate()
             .filter(|(_, logit)| logit.is_finite())
-            .map(|(index, &logit)| GufoSamplingProbability {
+            .map(|(index, &logit)| BainovaSamplingProbability {
                 token: index as u32,
                 value: crate::penalty::adjusted_logit(config, penalties, index as u32, logit),
             })
@@ -249,11 +249,11 @@ mod tests {
         logits[301] = f32::NEG_INFINITY;
         logits[4000] = -0.0;
         let config =
-            GufoSamplingConfig { repeat_penalty: 1.3, presence_penalty: 0.5, ..Default::default() };
+            BainovaSamplingConfig { repeat_penalty: 1.3, presence_penalty: 0.5, ..Default::default() };
         let penalties = [
-            GufoSamplingPenalty { token: 5, generated_count: 1, repeated: 1 },
-            GufoSamplingPenalty { token: 700, generated_count: 0, repeated: 1 },
-            GufoSamplingPenalty { token: 4999, generated_count: 2, repeated: 0 },
+            BainovaSamplingPenalty { token: 5, generated_count: 1, repeated: 1 },
+            BainovaSamplingPenalty { token: 700, generated_count: 0, repeated: 1 },
+            BainovaSamplingPenalty { token: 4999, generated_count: 2, repeated: 0 },
         ];
         let row = LogitRow::new(&logits, &config, &penalties).unwrap();
         let mut out = Vec::new();
@@ -265,7 +265,7 @@ mod tests {
 
     #[test]
     fn rows_without_finite_values_fail() {
-        let config = GufoSamplingConfig::default();
+        let config = BainovaSamplingConfig::default();
         let logits = [f32::NAN, f32::INFINITY, f32::NEG_INFINITY];
         assert_eq!(LogitRow::new(&logits, &config, &[]).err(), Some(Error::NoFiniteLogits));
     }

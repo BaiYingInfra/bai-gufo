@@ -20,7 +20,7 @@
 // Structure: token operand direct from global memory to VGPRs (prefetch depth
 // D), weights through an LDS double buffer (one barrier per K stage),
 // fragments exchanged across the half-waves with lane^16, grouped raster so
-// concurrent blocks share operand tiles in L2/MALL. Derived from Gufo's
+// concurrent blocks share operand tiles in L2/MALL. Derived from Bainova's
 // BlockedBf16Wmma (tools/bench/bf16_gemm_bench.hip): same WMMA math and
 // fragment-order staging; the pipeline and the epilogues are new.
 #pragma once
@@ -32,7 +32,7 @@
 #include <stdexcept>
 
 #include "src/models/qwen3_reranker/hip/rr_rope.hpp"
-namespace gufo::models::qwen3_reranker::rr {
+namespace bainova::models::qwen3_reranker::rr {
 namespace gemm_detail {
 using v16s = __attribute__((__vector_size__(16 * sizeof(short)))) short;
 using v8f = __attribute__((__vector_size__(8 * sizeof(float)))) float;
@@ -642,4 +642,4 @@ inline void Gemm(const uint16_t* w, const uint16_t* x, float* y, int tokens,
                  int n, int k, int ldw, int ldx, int ldy, hipStream_t st = 0) {
   GemmEpi(w, x, tokens, n, k, ldw, ldx, gemm_detail::EpiF32{y, ldy}, st);
 }
-}  // namespace gufo::models::qwen3_reranker::rr
+}  // namespace bainova::models::qwen3_reranker::rr

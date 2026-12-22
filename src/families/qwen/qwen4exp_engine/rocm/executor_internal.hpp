@@ -1,5 +1,5 @@
-#ifndef GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_EXECUTOR_INTERNAL_HPP_
-#define GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_EXECUTOR_INTERNAL_HPP_
+#ifndef BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_EXECUTOR_INTERNAL_HPP_
+#define BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_EXECUTOR_INTERNAL_HPP_
 
 // What executor.cpp, executor_layers.cpp and executor_passes.cpp share: the
 // executor's private helpers, tuning constants and snapshot storage types.
@@ -16,10 +16,10 @@
 #include <cstring>
 #include <exception>
 #include <functional>
-#include <gufo/ext/experimental/managed_alloc.hpp>
-#include <gufo/ext/experimental/snapshot_transfer.hpp>
-#include <gufo/ext/experimental/state_memory.hpp>
-#include <gufo/ext/platform/pages.hpp>
+#include <bainova/ext/experimental/managed_alloc.hpp>
+#include <bainova/ext/experimental/snapshot_transfer.hpp>
+#include <bainova/ext/experimental/state_memory.hpp>
+#include <bainova/ext/platform/pages.hpp>
 #include <limits>
 #include <memory>
 #include <stdexcept>
@@ -36,7 +36,7 @@
 #include "src/families/qwen/qwen4exp_engine/rocm/kernels.hpp"
 #include "src/families/qwen/qwen4exp_mmq/qwen4exp_mmq.h"
 
-namespace gufo::models::qwen4exp::rocm {
+namespace bainova::models::qwen4exp::rocm {
 namespace executor_detail {
 
 using core::GgmlType;
@@ -341,7 +341,7 @@ public:
   /// A transfer on a stream of its own, reused across transfers: creating a
   /// stream can stall for milliseconds, and a shared stream would make a
   /// capture wait for a peer's bulk materialization.
-  [[nodiscard]] std::unique_ptr<gufo::hip::SnapshotTransfer> Transfer() {
+  [[nodiscard]] std::unique_ptr<bainova::hip::SnapshotTransfer> Transfer() {
     hipStream_t stream = nullptr;
     {
       std::lock_guard lock(streams_mutex_);
@@ -353,7 +353,7 @@ public:
     if (stream == nullptr)
       CheckStatus(hipStreamCreateWithFlags(&stream, hipStreamNonBlocking),
                   "snapshot transfer stream");
-    return std::make_unique<gufo::hip::SnapshotTransfer>(
+    return std::make_unique<bainova::hip::SnapshotTransfer>(
         stream, [owner = shared_from_this()](hipStream_t done) {
           std::lock_guard lock(owner->streams_mutex_);
           owner->free_streams_.push_back(done);
@@ -473,6 +473,6 @@ struct SnapshotRegistry {
                 std::uint32_t blocks, std::uint32_t mtp_blocks);
 };
 
-}  // namespace gufo::models::qwen4exp::rocm
+}  // namespace bainova::models::qwen4exp::rocm
 
-#endif  // GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_EXECUTOR_INTERNAL_HPP_
+#endif  // BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_EXECUTOR_INTERNAL_HPP_

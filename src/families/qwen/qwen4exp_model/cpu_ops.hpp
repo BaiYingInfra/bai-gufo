@@ -1,5 +1,5 @@
-#ifndef GUFO_FAMILIES_QWEN_QWEN4EXP_MODEL_CPU_OPS_HPP_
-#define GUFO_FAMILIES_QWEN_QWEN4EXP_MODEL_CPU_OPS_HPP_
+#ifndef BAINOVA_FAMILIES_QWEN_QWEN4EXP_MODEL_CPU_OPS_HPP_
+#define BAINOVA_FAMILIES_QWEN_QWEN4EXP_MODEL_CPU_OPS_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -10,7 +10,7 @@
 
 /// Scalar CPU operators for the reference model: one row at a time, every
 /// format decoded on the fly. Correctness oracle only; nothing here is tuned.
-namespace gufo::models::qwen4exp::cpu {
+namespace bainova::models::qwen4exp::cpu {
 
 /// Decodes one row of `t` (expert `e`) into `out` (t.cols floats).
 void DequantizeRow(const TensorRef& t, std::uint64_t e, std::uint64_t row,
@@ -42,6 +42,6 @@ void Rope(float* x, std::uint32_t heads, std::uint32_t head_dim,
           std::uint32_t rotary_dim, std::uint32_t pos, float theta,
           const YarnRope& yarn = {});
 
-}  // namespace gufo::models::qwen4exp::cpu
+}  // namespace bainova::models::qwen4exp::cpu
 
-#endif  // GUFO_FAMILIES_QWEN_QWEN4EXP_MODEL_CPU_OPS_HPP_
+#endif  // BAINOVA_FAMILIES_QWEN_QWEN4EXP_MODEL_CPU_OPS_HPP_

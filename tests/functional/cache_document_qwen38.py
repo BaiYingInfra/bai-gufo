@@ -8,7 +8,7 @@ tokens from disk and produce, greedily, the same reply as on a fresh server
 without a cache (#1255). Every request's timings and usage are retained.
 
   python3 tests/functional/cache_document_qwen38.py --output DIR \\
-    -- build/release/gufo serve llm --model M.gguf --context 65536
+    -- build/release/bainova serve llm --model M.gguf --context 65536
 """
 
 import argparse
@@ -60,8 +60,8 @@ def request(port, text, max_tokens, artifact):
     return {"content": payload["choices"][0]["message"].get("content") or "",
             "prompt_tokens": usage["prompt_tokens"],
             "cached_tokens": usage["cached_tokens"],
-            "disk_hit": usage["gufo"]["cache_disk_hit"],
-            "checkpoint_ids": usage["gufo"]["component_cache"][
+            "disk_hit": usage["bainova"]["cache_disk_hit"],
+            "checkpoint_ids": usage["bainova"]["component_cache"][
                 "captured_checkpoint_ids"],
             "timings": payload.get("timings"), "elapsed_s": elapsed}
 
@@ -77,7 +77,7 @@ def main():
     args = parser.parse_args()
     command = args.command[1:] if args.command[:1] == ["--"] else args.command
     if len(command) < 3 or command[1:3] != ["serve", "llm"]:
-        parser.error("pass a production gufo serve llm command after --")
+        parser.error("pass a production bainova serve llm command after --")
     for flag in ("--host", "--port", "--cache-disk", "--served-model-name"):
         if option(command, flag) is not None:
             parser.error(f"the test owns {flag}")

@@ -1,4 +1,4 @@
-//! The C interface, `include/gufo/video_jobs.h`: the service behind an
+//! The C interface, `include/bainova/video_jobs.h`: the service behind an
 //! opaque handle, and the host's callbacks behind [`Host`].
 
 use crate::host::{Generation, Host, HostFailed, LogLevel, Signals, Telemetry};
@@ -6,20 +6,20 @@ use crate::model::{Output, Parameters};
 use crate::os;
 use crate::service::{Options, Refusal, Refused, Request, Service};
 use crate::snapshot::{Snapshot, Status};
-use gufo_ffi::{guard, guard_or, input, try_box};
+use bainova_ffi::{guard, guard_or, input, try_box};
 use std::ffi::c_void;
 use std::path::Path;
 
-pub use gufo_ffi::Text as GufoVideoJobsBytes;
+pub use bainova_ffi::Text as BainovaVideoJobsBytes;
 
 /// The service handle.
-pub struct GufoVideoJobs {
+pub struct BainovaVideoJobs {
     service: Service<CHost>,
 }
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum GufoVideoJobStatus {
+pub enum BainovaVideoJobStatus {
     Queued = 0,
     InProgress = 1,
     Completed = 2,
@@ -29,7 +29,7 @@ pub enum GufoVideoJobStatus {
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum GufoVideoJobResult {
+pub enum BainovaVideoJobResult {
     Ok = 0,
     Invalid = 1,
     QueueFull = 2,
@@ -42,51 +42,51 @@ pub enum GufoVideoJobResult {
 /// The host's answer about a duration, as a raw integer: a value outside
 /// the C enum must not become a Rust enum. FAILED, and any value but KNOWN
 /// and UNKNOWN, reads as a failure.
-pub type GufoVideoJobDuration = i32;
+pub type BainovaVideoJobDuration = i32;
 const KNOWN: i32 = 0;
 const UNKNOWN: i32 = 1;
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum GufoVideoJobLogLevel {
+pub enum BainovaVideoJobLogLevel {
     Info = 0,
     Error = 1,
 }
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
-pub struct GufoVideoJobSnapshot {
-    pub id: GufoVideoJobsBytes,
-    pub status: GufoVideoJobStatus,
+pub struct BainovaVideoJobSnapshot {
+    pub id: BainovaVideoJobsBytes,
+    pub status: BainovaVideoJobStatus,
     pub progress: i32,
     pub created_at: i64,
     pub completed_at: i64,
     pub expires_at: i64,
-    pub model: GufoVideoJobsBytes,
-    pub size: GufoVideoJobsBytes,
-    pub seconds: GufoVideoJobsBytes,
-    pub output_format: GufoVideoJobsBytes,
-    pub error_code: GufoVideoJobsBytes,
-    pub error_message: GufoVideoJobsBytes,
-    pub first_frame_sha256: GufoVideoJobsBytes,
-    pub last_frame_sha256: GufoVideoJobsBytes,
+    pub model: BainovaVideoJobsBytes,
+    pub size: BainovaVideoJobsBytes,
+    pub seconds: BainovaVideoJobsBytes,
+    pub output_format: BainovaVideoJobsBytes,
+    pub error_code: BainovaVideoJobsBytes,
+    pub error_message: BainovaVideoJobsBytes,
+    pub first_frame_sha256: BainovaVideoJobsBytes,
+    pub last_frame_sha256: BainovaVideoJobsBytes,
 }
 
-pub type GufoVideoJobsBytesFn =
+pub type BainovaVideoJobsBytesFn =
     unsafe extern "C" fn(context: *mut c_void, data: *const u8, len: usize);
-pub type GufoVideoJobSnapshotFn =
-    unsafe extern "C" fn(context: *mut c_void, job: *const GufoVideoJobSnapshot);
-pub type GufoVideoJobContentFn = unsafe extern "C" fn(
+pub type BainovaVideoJobSnapshotFn =
+    unsafe extern "C" fn(context: *mut c_void, job: *const BainovaVideoJobSnapshot);
+pub type BainovaVideoJobContentFn = unsafe extern "C" fn(
     context: *mut c_void,
-    path: GufoVideoJobsBytes,
-    media_type: GufoVideoJobsBytes,
+    path: BainovaVideoJobsBytes,
+    media_type: BainovaVideoJobsBytes,
     bytes: u64,
 );
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
-pub struct GufoVideoJobParameters {
-    pub preset: GufoVideoJobsBytes,
+pub struct BainovaVideoJobParameters {
+    pub preset: BainovaVideoJobsBytes,
     pub frames: i32,
     pub evaluations: i32,
     pub internal_width: i32,
@@ -101,26 +101,26 @@ pub struct GufoVideoJobParameters {
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
-pub struct GufoVideoJobRequest {
-    pub model: GufoVideoJobsBytes,
-    pub size: GufoVideoJobsBytes,
-    pub seconds: GufoVideoJobsBytes,
-    pub output_format: GufoVideoJobsBytes,
-    pub parameters: GufoVideoJobParameters,
+pub struct BainovaVideoJobRequest {
+    pub model: BainovaVideoJobsBytes,
+    pub size: BainovaVideoJobsBytes,
+    pub seconds: BainovaVideoJobsBytes,
+    pub output_format: BainovaVideoJobsBytes,
+    pub parameters: BainovaVideoJobParameters,
     pub seed: u64,
-    pub first_frame: GufoVideoJobsBytes,
-    pub last_frame: GufoVideoJobsBytes,
+    pub first_frame: BainovaVideoJobsBytes,
+    pub last_frame: BainovaVideoJobsBytes,
     pub accepted: bool,
     pub payload: *mut c_void,
 }
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
-pub struct GufoVideoJobGeneration {
-    pub output_path: GufoVideoJobsBytes,
-    pub frames_directory: GufoVideoJobsBytes,
-    pub first_frame_path: GufoVideoJobsBytes,
-    pub last_frame_path: GufoVideoJobsBytes,
+pub struct BainovaVideoJobGeneration {
+    pub output_path: BainovaVideoJobsBytes,
+    pub frames_directory: BainovaVideoJobsBytes,
+    pub first_frame_path: BainovaVideoJobsBytes,
+    pub last_frame_path: BainovaVideoJobsBytes,
     pub progress: Option<
         unsafe extern "C" fn(
             job: *const c_void,
@@ -136,13 +136,13 @@ pub struct GufoVideoJobGeneration {
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
-pub struct GufoVideoJobsHost {
+pub struct BainovaVideoJobsHost {
     pub context: *mut c_void,
     pub now: Option<unsafe extern "C" fn(context: *mut c_void, now: *mut i64) -> bool>,
     pub new_id: Option<
         unsafe extern "C" fn(
             context: *mut c_void,
-            write: GufoVideoJobsBytesFn,
+            write: BainovaVideoJobsBytesFn,
             write_ctx: *mut c_void,
         ) -> bool,
     >,
@@ -152,13 +152,13 @@ pub struct GufoVideoJobsHost {
             seconds: *const u8,
             seconds_len: usize,
             frames: *mut i32,
-        ) -> GufoVideoJobDuration,
+        ) -> BainovaVideoJobDuration,
     >,
     pub parameters_json: Option<
         unsafe extern "C" fn(
             context: *mut c_void,
             payload: *mut c_void,
-            write: GufoVideoJobsBytesFn,
+            write: BainovaVideoJobsBytesFn,
             write_ctx: *mut c_void,
         ) -> bool,
     >,
@@ -166,10 +166,10 @@ pub struct GufoVideoJobsHost {
         unsafe extern "C" fn(
             context: *mut c_void,
             payload: *mut c_void,
-            generation: *const GufoVideoJobGeneration,
-            telemetry: GufoVideoJobsBytesFn,
+            generation: *const BainovaVideoJobGeneration,
+            telemetry: BainovaVideoJobsBytesFn,
             telemetry_ctx: *mut c_void,
-            set_error: GufoVideoJobsBytesFn,
+            set_error: BainovaVideoJobsBytesFn,
             error_ctx: *mut c_void,
         ) -> bool,
     >,
@@ -177,7 +177,7 @@ pub struct GufoVideoJobsHost {
     pub log: Option<
         unsafe extern "C" fn(
             context: *mut c_void,
-            level: GufoVideoJobLogLevel,
+            level: BainovaVideoJobLogLevel,
             text: *const u8,
             len: usize,
             memory: bool,
@@ -187,8 +187,8 @@ pub struct GufoVideoJobsHost {
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
-pub struct GufoVideoJobsOptions {
-    pub storage_root: GufoVideoJobsBytes,
+pub struct BainovaVideoJobsOptions {
+    pub storage_root: BainovaVideoJobsBytes,
     pub queue_capacity: usize,
     pub artifact_ttl_seconds: i64,
 }
@@ -198,22 +198,22 @@ type ReleaseFn = unsafe extern "C" fn(context: *mut c_void, payload: *mut c_void
 /// The host's callbacks, all present.
 struct Callbacks {
     now: unsafe extern "C" fn(*mut c_void, *mut i64) -> bool,
-    new_id: unsafe extern "C" fn(*mut c_void, GufoVideoJobsBytesFn, *mut c_void) -> bool,
+    new_id: unsafe extern "C" fn(*mut c_void, BainovaVideoJobsBytesFn, *mut c_void) -> bool,
     duration_frames:
-        unsafe extern "C" fn(*mut c_void, *const u8, usize, *mut i32) -> GufoVideoJobDuration,
+        unsafe extern "C" fn(*mut c_void, *const u8, usize, *mut i32) -> BainovaVideoJobDuration,
     parameters_json:
-        unsafe extern "C" fn(*mut c_void, *mut c_void, GufoVideoJobsBytesFn, *mut c_void) -> bool,
+        unsafe extern "C" fn(*mut c_void, *mut c_void, BainovaVideoJobsBytesFn, *mut c_void) -> bool,
     generate: unsafe extern "C" fn(
         *mut c_void,
         *mut c_void,
-        *const GufoVideoJobGeneration,
-        GufoVideoJobsBytesFn,
+        *const BainovaVideoJobGeneration,
+        BainovaVideoJobsBytesFn,
         *mut c_void,
-        GufoVideoJobsBytesFn,
+        BainovaVideoJobsBytesFn,
         *mut c_void,
     ) -> bool,
     release: ReleaseFn,
-    log: unsafe extern "C" fn(*mut c_void, GufoVideoJobLogLevel, *const u8, usize, bool),
+    log: unsafe extern "C" fn(*mut c_void, BainovaVideoJobLogLevel, *const u8, usize, bool),
 }
 
 struct CHost {
@@ -292,7 +292,7 @@ unsafe extern "C" fn collect(context: *mut c_void, data: *const u8, len: usize) 
 /// The signals of the running job behind `job`, a `&dyn Signals`.
 ///
 /// # Safety
-/// `job` is the `GufoVideoJobGeneration::job` of a generation still running.
+/// `job` is the `BainovaVideoJobGeneration::job` of a generation still running.
 #[allow(unsafe_code)]
 unsafe fn signals<'a>(job: *const c_void) -> Option<&'a dyn Signals> {
     // SAFETY: as the caller guarantees; `generate` below set it.
@@ -325,8 +325,8 @@ unsafe extern "C" fn report_cancelled(job: *const c_void) -> bool {
     })
 }
 
-fn path_bytes(path: Option<&Path>) -> GufoVideoJobsBytes {
-    GufoVideoJobsBytes::new(path.map_or(&[][..], os::bytes))
+fn path_bytes(path: Option<&Path>) -> BainovaVideoJobsBytes {
+    BainovaVideoJobsBytes::new(path.map_or(&[][..], os::bytes))
 }
 
 impl Host for CHost {
@@ -357,7 +357,7 @@ impl Host for CHost {
         let answer = unsafe {
             (self.callbacks.duration_frames)(
                 self.context,
-                gufo_ffi::pointer(seconds.as_bytes()),
+                bainova_ffi::pointer(seconds.as_bytes()),
                 seconds.len(),
                 &raw mut frames,
             )
@@ -392,7 +392,7 @@ impl Host for CHost {
         signals: &dyn Signals,
     ) -> Result<Telemetry, String> {
         let job: &dyn Signals = signals;
-        let c_generation = GufoVideoJobGeneration {
+        let c_generation = BainovaVideoJobGeneration {
             output_path: path_bytes(Some(generation.output_path)),
             frames_directory: path_bytes(generation.frames_directory),
             first_frame_path: path_bytes(generation.first_frame_path),
@@ -425,15 +425,15 @@ impl Host for CHost {
     #[allow(unsafe_code)]
     fn log(&self, level: LogLevel, text: &str, memory: bool) {
         let level = match level {
-            LogLevel::Info => GufoVideoJobLogLevel::Info,
-            LogLevel::Error => GufoVideoJobLogLevel::Error,
+            LogLevel::Info => BainovaVideoJobLogLevel::Info,
+            LogLevel::Error => BainovaVideoJobLogLevel::Error,
         };
         // SAFETY: as for `now`, with `text` valid for the call.
         unsafe {
             (self.callbacks.log)(
                 self.context,
                 level,
-                gufo_ffi::pointer(text.as_bytes()),
+                bainova_ffi::pointer(text.as_bytes()),
                 text.len(),
                 memory,
             );
@@ -446,7 +446,7 @@ impl CHost {
     /// `host` is null or valid for the call, its callbacks and context as
     /// video_jobs.h requires.
     #[allow(unsafe_code)]
-    unsafe fn from_ptr(host: *const GufoVideoJobsHost) -> Option<Self> {
+    unsafe fn from_ptr(host: *const BainovaVideoJobsHost) -> Option<Self> {
         // SAFETY: as the caller guarantees; `as_ref` rejects null.
         let host = unsafe { host.as_ref() }?;
         Some(Self {
@@ -466,29 +466,29 @@ impl CHost {
 
 /// Writes `text` through an optional callback.
 #[allow(unsafe_code)]
-fn write(callback: Option<GufoVideoJobsBytesFn>, context: *mut c_void, text: &str) {
+fn write(callback: Option<BainovaVideoJobsBytesFn>, context: *mut c_void, text: &str) {
     if let Some(callback) = callback {
         // SAFETY: the caller's callback and context, valid for the call.
-        unsafe { callback(context, gufo_ffi::pointer(text.as_bytes()), text.len()) };
+        unsafe { callback(context, bainova_ffi::pointer(text.as_bytes()), text.len()) };
     }
 }
 
-fn status(status: Status) -> GufoVideoJobStatus {
+fn status(status: Status) -> BainovaVideoJobStatus {
     match status {
-        Status::Queued => GufoVideoJobStatus::Queued,
-        Status::InProgress => GufoVideoJobStatus::InProgress,
-        Status::Completed => GufoVideoJobStatus::Completed,
-        Status::Failed => GufoVideoJobStatus::Failed,
-        Status::Cancelled => GufoVideoJobStatus::Cancelled,
+        Status::Queued => BainovaVideoJobStatus::Queued,
+        Status::InProgress => BainovaVideoJobStatus::InProgress,
+        Status::Completed => BainovaVideoJobStatus::Completed,
+        Status::Failed => BainovaVideoJobStatus::Failed,
+        Status::Cancelled => BainovaVideoJobStatus::Cancelled,
     }
 }
 
 /// Reports a job through `on_job`, borrowed for the call.
 #[allow(unsafe_code)]
-fn report_job(on_job: Option<GufoVideoJobSnapshotFn>, context: *mut c_void, job: &Snapshot) {
+fn report_job(on_job: Option<BainovaVideoJobSnapshotFn>, context: *mut c_void, job: &Snapshot) {
     let Some(on_job) = on_job else { return };
-    let bytes = |value: &String| GufoVideoJobsBytes::new(value.as_bytes());
-    let snapshot = GufoVideoJobSnapshot {
+    let bytes = |value: &String| BainovaVideoJobsBytes::new(value.as_bytes());
+    let snapshot = BainovaVideoJobSnapshot {
         id: bytes(&job.id),
         status: status(job.status),
         progress: job.progress,
@@ -512,17 +512,17 @@ fn report_job(on_job: Option<GufoVideoJobSnapshotFn>, context: *mut c_void, job:
 /// The result code of a refused call, after writing its message.
 fn refusal(
     refused: &Refused,
-    set_error: Option<GufoVideoJobsBytesFn>,
+    set_error: Option<BainovaVideoJobsBytesFn>,
     context: *mut c_void,
-) -> GufoVideoJobResult {
+) -> BainovaVideoJobResult {
     write(set_error, context, &refused.message);
     match refused.kind {
-        Refusal::Invalid => GufoVideoJobResult::Invalid,
-        Refusal::QueueFull => GufoVideoJobResult::QueueFull,
-        Refusal::NotFound => GufoVideoJobResult::NotFound,
-        Refusal::NotReady => GufoVideoJobResult::NotReady,
-        Refusal::IoError => GufoVideoJobResult::IoError,
-        Refusal::Internal => GufoVideoJobResult::Internal,
+        Refusal::Invalid => BainovaVideoJobResult::Invalid,
+        Refusal::QueueFull => BainovaVideoJobResult::QueueFull,
+        Refusal::NotFound => BainovaVideoJobResult::NotFound,
+        Refusal::NotReady => BainovaVideoJobResult::NotReady,
+        Refusal::IoError => BainovaVideoJobResult::IoError,
+        Refusal::Internal => BainovaVideoJobResult::Internal,
     }
 }
 
@@ -531,9 +531,9 @@ fn refusal(
 /// model, size, duration, format or preset the service accepts.
 ///
 /// # Safety
-/// As `gufo_ffi::input`.
+/// As `bainova_ffi::input`.
 #[allow(unsafe_code)]
-unsafe fn text(bytes: GufoVideoJobsBytes) -> Option<String> {
+unsafe fn text(bytes: BainovaVideoJobsBytes) -> Option<String> {
     // SAFETY: as the caller guarantees.
     let bytes = unsafe { bytes.get() }?;
     let text = std::str::from_utf8(bytes).unwrap_or("\u{fffd}");
@@ -549,7 +549,7 @@ unsafe fn text(bytes: GufoVideoJobsBytes) -> Option<String> {
 /// `name` points to `len` readable bytes, or `len` is 0.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_video_jobs_known_model(name: *const u8, len: usize) -> bool {
+pub unsafe extern "C" fn bainova_video_jobs_known_model(name: *const u8, len: usize) -> bool {
     guard_or(false, || {
         // SAFETY: as the caller guarantees.
         let name = unsafe { input(name, len) }?;
@@ -567,12 +567,12 @@ pub unsafe extern "C" fn gufo_video_jobs_known_model(name: *const u8, len: usize
 /// with `error_ctx`.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_video_jobs_new(
-    options: *const GufoVideoJobsOptions,
-    host: *const GufoVideoJobsHost,
-    set_error: Option<GufoVideoJobsBytesFn>,
+pub unsafe extern "C" fn bainova_video_jobs_new(
+    options: *const BainovaVideoJobsOptions,
+    host: *const BainovaVideoJobsHost,
+    set_error: Option<BainovaVideoJobsBytesFn>,
     error_ctx: *mut c_void,
-) -> *mut GufoVideoJobs {
+) -> *mut BainovaVideoJobs {
     guard(std::ptr::null_mut(), || {
         // SAFETY: as the caller guarantees.
         let (Some(options), Some(host)) =
@@ -590,7 +590,7 @@ pub unsafe extern "C" fn gufo_video_jobs_new(
             artifact_ttl: options.artifact_ttl_seconds,
         };
         match Service::new(options, host) {
-            Ok(service) => try_box(GufoVideoJobs { service }),
+            Ok(service) => try_box(BainovaVideoJobs { service }),
             Err(message) => {
                 write(set_error, error_ctx, &message);
                 std::ptr::null_mut()
@@ -599,10 +599,10 @@ pub unsafe extern "C" fn gufo_video_jobs_new(
     })
 }
 
-gufo_ffi::export_free! {
+bainova_ffi::export_free! {
     /// Cancels the running job, wipes the queued prompts and waits for the
-    /// worker; `handle` comes from `gufo_video_jobs_new`.
-    gufo_video_jobs_free(GufoVideoJobs)
+    /// worker; `handle` comes from `bainova_video_jobs_new`.
+    bainova_video_jobs_free(BainovaVideoJobs)
 }
 
 /// Admits a job; the service owns `request->payload` from the call on.
@@ -612,15 +612,15 @@ gufo_ffi::export_free! {
 /// call; the callbacks are null or valid with their contexts.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_video_jobs_create(
-    jobs: *mut GufoVideoJobs,
-    request: *const GufoVideoJobRequest,
-    on_job: Option<GufoVideoJobSnapshotFn>,
+pub unsafe extern "C" fn bainova_video_jobs_create(
+    jobs: *mut BainovaVideoJobs,
+    request: *const BainovaVideoJobRequest,
+    on_job: Option<BainovaVideoJobSnapshotFn>,
     job_ctx: *mut c_void,
-    set_error: Option<GufoVideoJobsBytesFn>,
+    set_error: Option<BainovaVideoJobsBytesFn>,
     error_ctx: *mut c_void,
-) -> GufoVideoJobResult {
-    guard_or(GufoVideoJobResult::Internal, || {
+) -> BainovaVideoJobResult {
+    guard_or(BainovaVideoJobResult::Internal, || {
         // SAFETY: as the caller guarantees.
         let jobs = unsafe { jobs.as_ref() }?;
         // SAFETY: as the caller guarantees.
@@ -663,7 +663,7 @@ pub unsafe extern "C" fn gufo_video_jobs_create(
         Some(match jobs.service.create(request) {
             Ok(job) => {
                 report_job(on_job, job_ctx, &job);
-                GufoVideoJobResult::Ok
+                BainovaVideoJobResult::Ok
             }
             Err(refused) => refusal(&refused, set_error, error_ctx),
         })
@@ -676,7 +676,7 @@ pub unsafe extern "C" fn gufo_video_jobs_create(
 /// `jobs` is null or a live service; `id` points to `id_len` readable bytes.
 #[allow(unsafe_code)]
 unsafe fn lookup<T>(
-    jobs: *mut GufoVideoJobs,
+    jobs: *mut BainovaVideoJobs,
     id: *const u8,
     id_len: usize,
     call: impl FnOnce(&Service<CHost>, &[u8]) -> T,
@@ -695,22 +695,22 @@ unsafe fn lookup<T>(
 /// callbacks are null or valid with their contexts.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_video_jobs_get(
-    jobs: *mut GufoVideoJobs,
+pub unsafe extern "C" fn bainova_video_jobs_get(
+    jobs: *mut BainovaVideoJobs,
     id: *const u8,
     id_len: usize,
-    on_job: Option<GufoVideoJobSnapshotFn>,
+    on_job: Option<BainovaVideoJobSnapshotFn>,
     job_ctx: *mut c_void,
-    set_error: Option<GufoVideoJobsBytesFn>,
+    set_error: Option<BainovaVideoJobsBytesFn>,
     error_ctx: *mut c_void,
-) -> GufoVideoJobResult {
-    guard_or(GufoVideoJobResult::Internal, || {
+) -> BainovaVideoJobResult {
+    guard_or(BainovaVideoJobResult::Internal, || {
         // SAFETY: as the caller guarantees.
         unsafe {
             lookup(jobs, id, id_len, |service, id| match service.get(id) {
                 Ok(job) => {
                     report_job(on_job, job_ctx, &job);
-                    GufoVideoJobResult::Ok
+                    BainovaVideoJobResult::Ok
                 }
                 Err(refused) => refusal(&refused, set_error, error_ctx),
             })
@@ -721,19 +721,19 @@ pub unsafe extern "C" fn gufo_video_jobs_get(
 /// A completed job's output.
 ///
 /// # Safety
-/// As `gufo_video_jobs_get`.
+/// As `bainova_video_jobs_get`.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_video_jobs_content(
-    jobs: *mut GufoVideoJobs,
+pub unsafe extern "C" fn bainova_video_jobs_content(
+    jobs: *mut BainovaVideoJobs,
     id: *const u8,
     id_len: usize,
-    on_content: Option<GufoVideoJobContentFn>,
+    on_content: Option<BainovaVideoJobContentFn>,
     content_ctx: *mut c_void,
-    set_error: Option<GufoVideoJobsBytesFn>,
+    set_error: Option<BainovaVideoJobsBytesFn>,
     error_ctx: *mut c_void,
-) -> GufoVideoJobResult {
-    guard_or(GufoVideoJobResult::Internal, || {
+) -> BainovaVideoJobResult {
+    guard_or(BainovaVideoJobResult::Internal, || {
         // SAFETY: as the caller guarantees.
         unsafe {
             lookup(jobs, id, id_len, |service, id| match service.content(id) {
@@ -743,12 +743,12 @@ pub unsafe extern "C" fn gufo_video_jobs_content(
                         // ranges outlive the call.
                         on_content(
                             content_ctx,
-                            GufoVideoJobsBytes::new(os::bytes(&content.path)),
-                            GufoVideoJobsBytes::new(content.media_type.as_bytes()),
+                            BainovaVideoJobsBytes::new(os::bytes(&content.path)),
+                            BainovaVideoJobsBytes::new(content.media_type.as_bytes()),
                             content.bytes,
                         );
                     }
-                    GufoVideoJobResult::Ok
+                    BainovaVideoJobResult::Ok
                 }
                 Err(refused) => refusal(&refused, set_error, error_ctx),
             })
@@ -759,25 +759,25 @@ pub unsafe extern "C" fn gufo_video_jobs_content(
 /// Deletes a job, cancelling it when it runs.
 ///
 /// # Safety
-/// As `gufo_video_jobs_get`.
+/// As `bainova_video_jobs_get`.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_video_jobs_delete(
-    jobs: *mut GufoVideoJobs,
+pub unsafe extern "C" fn bainova_video_jobs_delete(
+    jobs: *mut BainovaVideoJobs,
     id: *const u8,
     id_len: usize,
-    on_job: Option<GufoVideoJobSnapshotFn>,
+    on_job: Option<BainovaVideoJobSnapshotFn>,
     job_ctx: *mut c_void,
-    set_error: Option<GufoVideoJobsBytesFn>,
+    set_error: Option<BainovaVideoJobsBytesFn>,
     error_ctx: *mut c_void,
-) -> GufoVideoJobResult {
-    guard_or(GufoVideoJobResult::Internal, || {
+) -> BainovaVideoJobResult {
+    guard_or(BainovaVideoJobResult::Internal, || {
         // SAFETY: as the caller guarantees.
         unsafe {
             lookup(jobs, id, id_len, |service, id| match service.delete(id) {
                 Ok(job) => {
                     report_job(on_job, job_ctx, &job);
-                    GufoVideoJobResult::Ok
+                    BainovaVideoJobResult::Ok
                 }
                 Err(refused) => refusal(&refused, set_error, error_ctx),
             })

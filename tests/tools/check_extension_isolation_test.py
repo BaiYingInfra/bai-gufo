@@ -143,10 +143,10 @@ qwen::Real real;
             "tests/fixtures/use.cpp": '#include "src/models/qwen/a.hpp"\n',
             "tools/tune.cpp": '#include "src/models/qwen/a.hpp"\n',
             "tools/quality.py": 'MODEL = "qwen27b" # ignored qwen::Comment\n',
-            ".github/workflows/check.yml": 'env:\n  GUFO_ASSETS: qwen27b\n# qwen ignored\n',
+            ".github/workflows/check.yml": 'env:\n  BAINOVA_ASSETS: qwen27b\n# qwen ignored\n',
             "flake.nix": 'x = "models/qwen/a.hpp"; # qwen ignored\n',
             "tests/functional/devlab.json": '{"model": "qwen"}\n',
-            "CMakeLists.txt": 'add_library(gufo_other src/models/other/run.cpp)\n',
+            "CMakeLists.txt": 'add_library(bainova_other src/models/other/run.cpp)\n',
         }
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -221,19 +221,19 @@ qwen::Real real;
         """A minimal acyclic family tree whose manifests match every include."""
         return {
             "src/families/qwen/control_tokens/library.json": self.manifest(
-                "control_tokens", "gufo_qwen_control_tokens", "interface", []),
+                "control_tokens", "bainova_qwen_control_tokens", "interface", []),
             "src/families/qwen/control_tokens/control_tokens.hpp":
                 "inline constexpr unsigned kImStart = 1;\n",
             "src/families/qwen/hip_common/library.json": self.manifest(
-                "hip_common", "gufo_qwen_hip_common", "interface", ["control_tokens"]),
+                "hip_common", "bainova_qwen_hip_common", "interface", ["control_tokens"]),
             "src/families/qwen/hip_common/rope.hpp":
                 '#include "src/families/qwen/control_tokens/control_tokens.hpp"\n',
             "src/families/qwen/text/library.json": self.manifest(
-                "text", "gufo_qwen_text", "static", ["control_tokens"]),
+                "text", "bainova_qwen_text", "static", ["control_tokens"]),
             "src/families/qwen/text/tokenizer.hpp":
                 '#include "src/families/qwen/control_tokens/control_tokens.hpp"\n',
             "src/families/qwen/kernels/library.json": self.manifest(
-                "kernels", "gufo_qwen_kernels", "static", ["hip_common", "text"]),
+                "kernels", "bainova_qwen_kernels", "static", ["hip_common", "text"]),
             "src/families/qwen/kernels/kernel.hpp":
                 '#include "src/families/qwen/hip_common/rope.hpp"\n'
                 '#include "src/families/qwen/text/tokenizer.hpp"\n',
@@ -256,7 +256,7 @@ qwen::Real real;
     def test_undeclared_and_unused_family_dependencies_fail(self):
         undeclared = self.family_fixture()
         undeclared["src/families/qwen/kernels/library.json"] = self.manifest(
-            "kernels", "gufo_qwen_kernels", "static", ["hip_common"])
+            "kernels", "bainova_qwen_kernels", "static", ["hip_common"])
         self.assertIn(
             "src/families/qwen/kernels/library.json: undeclared dependency "
             "qwen/text (headers include it)",
@@ -270,7 +270,7 @@ qwen::Real real;
             self.inventory(unused)["family_violations"])
         unknown = self.family_fixture()
         unknown["src/families/qwen/text/library.json"] = self.manifest(
-            "text", "gufo_qwen_text", "static", ["nonexistent"])
+            "text", "bainova_qwen_text", "static", ["nonexistent"])
         violations = self.inventory(unknown)["family_violations"]
         self.assertIn("src/families/qwen/text/library.json: unknown dependency "
                       "nonexistent", violations)
@@ -282,7 +282,7 @@ qwen::Real real;
     def test_family_dependency_cycle_fails(self):
         cyclic = self.family_fixture()
         cyclic["src/families/qwen/hip_common/library.json"] = self.manifest(
-            "hip_common", "gufo_qwen_hip_common", "interface",
+            "hip_common", "bainova_qwen_hip_common", "interface",
             ["control_tokens", "kernels"])
         cyclic["src/families/qwen/hip_common/rope.hpp"] += \
             '#include "src/families/qwen/kernels/kernel.hpp"\n'
@@ -290,7 +290,7 @@ qwen::Real real;
         self.assertIn("family dependency cycle: qwen/hip_common -> qwen/kernels -> qwen/hip_common", violations)
         self_recursive = self.family_fixture()
         self_recursive["src/families/qwen/text/library.json"] = self.manifest(
-            "text", "gufo_qwen_text", "static", ["text"])
+            "text", "bainova_qwen_text", "static", ["text"])
         self.assertIn("src/families/qwen/text/library.json: library depends on itself",
                       self.inventory(self_recursive)["family_violations"])
 
@@ -308,7 +308,7 @@ qwen::Real real;
         stray["src/families/qwen/foo.hpp"] = "struct RootPiece {};\n"
         stray["src/families/qwen/unassigned/pieces.hpp"] = "struct Piece {};\n"
         stray["src/families/qwen/text/library.json"] = self.manifest(
-            "tokenz", "gufo_qwen_text", "static", ["control_tokens"])
+            "tokenz", "bainova_qwen_text", "static", ["control_tokens"])
         violations = self.inventory(stray)["family_violations"]
         self.assertIn("src/families/qwen/unassigned/pieces.hpp: file in src/families is "
                       "not inside a library with a library.json manifest", violations)
@@ -346,10 +346,10 @@ qwen::Real real;
                                                     "src/families/qwen/"))], [])
 
     def test_repository_control_token_mirror_matches_the_header(self):
-        # tools/gufo/control_tokens.py mirrors src/families/qwen/control_tokens
+        # tools/bainova/control_tokens.py mirrors src/families/qwen/control_tokens
         # independently; a renamed or retargeted header breaks the mirror link.
         header = (ROOT / "src/families/qwen/control_tokens/control_tokens.hpp").read_text()
-        mirror = (ROOT / "tools/gufo/control_tokens.py").read_text()
+        mirror = (ROOT / "tools/bainova/control_tokens.py").read_text()
         for constant in ("kEndOfText", "kImStart", "kImEnd", "kVisionPad", "kImagePad",
                          "kVideoPad"):
             self.assertIn(constant, header)
@@ -359,16 +359,16 @@ qwen::Real real;
         files = {
             "src/models/demo/demo.cpp": "int demo() { return 1; }\n",
             "src/models/demo/library.json": json.dumps({
-                "schema": 1, "name": "demo", "target": "gufo_demo", "kind": "static",
+                "schema": 1, "name": "demo", "target": "bainova_demo", "kind": "static",
                 "purpose": "Demo model."}),
             "src/models/demo/CMakeLists.txt":
-                "add_library(gufo_demo STATIC demo.cpp)\n",
+                "add_library(bainova_demo STATIC demo.cpp)\n",
             "tests/tools/probe_test.cpp": "int main() {}\n",
             "CMakeLists.txt": (
                 "add_subdirectory(src/models/demo)\n"
-                "set(GUFO_DEMO_LIBS gufo_demo)\n"
+                "set(BAINOVA_DEMO_LIBS bainova_demo)\n"
                 "add_executable(probe_test tests/tools/probe_test.cpp)\n"
-                "target_link_libraries(probe_test PRIVATE ${GUFO_DEMO_LIBS})\n"),
+                "target_link_libraries(probe_test PRIVATE ${BAINOVA_DEMO_LIBS})\n"),
         }
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -382,11 +382,11 @@ qwen::Real real;
             # A manifest that claims the dependent clears the audit, and the
             # link edge shows up in the ownership graph.
             (root / "src/models/demo/library.json").write_text(json.dumps({
-                "schema": 1, "name": "demo", "target": "gufo_demo", "kind": "static",
+                "schema": 1, "name": "demo", "target": "bainova_demo", "kind": "static",
                 "purpose": "Demo model.", "checks": ["probe_test"]}))
             _, edges, violations = ISOLATION.target_ownership(root)
             self.assertEqual(violations, [])
-            self.assertIn("demo <- probe_test (links gufo_demo)", edges)
+            self.assertIn("demo <- probe_test (links bainova_demo)", edges)
 
     def test_target_ownership_rejects_unrelated_claim(self):
         with tempfile.TemporaryDirectory(prefix="card08-") as directory:
@@ -394,10 +394,10 @@ qwen::Real real;
             model = root / "src/models/demo"
             model.mkdir(parents=True)
             (model / "library.json").write_text(json.dumps({
-                "schema": 1, "name": "demo", "target": "gufo_demo", "kind": "static",
+                "schema": 1, "name": "demo", "target": "bainova_demo", "kind": "static",
                 "purpose": "Demo model.", "checks": ["unrelated_test"]}))
             (model / "CMakeLists.txt").write_text(
-                "add_library(gufo_demo STATIC demo.cpp)\n")
+                "add_library(bainova_demo STATIC demo.cpp)\n")
             (model / "demo.cpp").write_text("int demo() { return 1; }\n")
             (root / "CMakeLists.txt").write_text(
                 "add_subdirectory(src/models/demo)\n"
@@ -410,13 +410,13 @@ qwen::Real real;
 
     def test_target_ownership_tracks_compiled_sources_elsewhere(self):
         manifest = {
-            "schema": 1, "name": "demo", "target": "gufo_demo", "kind": "static",
+            "schema": 1, "name": "demo", "target": "bainova_demo", "kind": "static",
             "purpose": "Demo model.", "consumers": ["demo_tool"],
         }
         files = {
             "src/models/demo/demo.cpp": "int demo() { return 1; }\n",
             "src/models/demo/library.json": json.dumps(manifest),
-            "src/models/demo/CMakeLists.txt": "add_library(gufo_demo STATIC demo.cpp)\n",
+            "src/models/demo/CMakeLists.txt": "add_library(bainova_demo STATIC demo.cpp)\n",
             "tools/demo.cpp": "int main() {}\n",
             "CMakeLists.txt": (
                 "add_subdirectory(src/models/demo)\n"
@@ -459,9 +459,9 @@ qwen::Real real;
         files = {
             "src/models/demo/demo.cpp": "int demo() { return 1; }\n",
             "src/models/demo/library.json": json.dumps({
-                "schema": 1, "name": "demo", "target": "gufo_demo", "kind": "static",
+                "schema": 1, "name": "demo", "target": "bainova_demo", "kind": "static",
                 "purpose": "Demo model."}),
-            "src/models/demo/CMakeLists.txt": "add_library(gufo_demo STATIC demo.cpp)\n",
+            "src/models/demo/CMakeLists.txt": "add_library(bainova_demo STATIC demo.cpp)\n",
             "tools/demo.cpp": "int main() {}\n",
             "tools/probe/probe.cpp": "int main() {}\n",
             "CMakeLists.txt": (
@@ -489,17 +489,17 @@ qwen::Real real;
 
     def test_target_ownership_exempt_trees_and_stale_claims(self):
         manifest = {
-            "schema": 1, "name": "demo", "target": "gufo_demo", "kind": "static",
+            "schema": 1, "name": "demo", "target": "bainova_demo", "kind": "static",
             "purpose": "Demo model.", "checks": ["gone_test"],
         }
         files = {
             "src/models/demo/demo.cpp": "int demo() { return 1; }\n",
             "src/models/demo/library.json": json.dumps(manifest),
-            "src/models/demo/CMakeLists.txt": "add_library(gufo_demo STATIC demo.cpp)\n",
+            "src/models/demo/CMakeLists.txt": "add_library(bainova_demo STATIC demo.cpp)\n",
             "tests/models/demo/model_test.cpp": "int main() {}\n",
             "tests/models/demo/CMakeLists.txt": (
                 "add_executable(demo_model_test model_test.cpp)\n"
-                "target_link_libraries(demo_model_test PRIVATE gufo_demo)\n"),
+                "target_link_libraries(demo_model_test PRIVATE bainova_demo)\n"),
             "CMakeLists.txt": (
                 "add_subdirectory(src/models/demo)\n"
                 "add_subdirectory(tests/models/demo)\n"),
@@ -516,7 +516,7 @@ qwen::Real real;
             self.assertEqual(violations,
                              ["src/models/demo/library.json: claimed target gone_test "
                               "does not exist"])
-            self.assertIn("demo <- demo_model_test (links gufo_demo)", edges)
+            self.assertIn("demo <- demo_model_test (links bainova_demo)", edges)
 
     def test_repository_satisfies_target_ownership(self):
         # The model, comparison and eval tiers have their own targets.
@@ -537,7 +537,7 @@ qwen::Real real;
             "src/families/qwen/http.hpp": '#include "src/serving/api/api_routes.hpp"\n',
             "src/runtime/cache/pool.cpp": '#include "src/cli/serve/scheduler.hpp"\n',
             "src/ext/runtime.cpp": '#include "src/cli/serve/scheduler.hpp"\n',
-            "include/gufo/ext/serving.hpp":
+            "include/bainova/ext/serving.hpp":
                 '#include "src/cli/serve/scheduler.hpp"\n',
             # Serving reaching a model is the cli-and-serving-exclude-models rule, not this one.
             "src/serving/text/inference_backend.cpp":
@@ -560,7 +560,7 @@ qwen::Real real;
         # The family header reached through `../http.hpp` is itself reported, so
         # the parent-relative edge to it is not a serving edge.
         self.assertEqual(violations, [
-            "include/gufo/ext/serving.hpp:1: src/cli/serve/scheduler.hpp",
+            "include/bainova/ext/serving.hpp:1: src/cli/serve/scheduler.hpp",
             "src/ext/runtime.cpp:1: src/cli/serve/scheduler.hpp",
             "src/families/qwen/http.hpp:1: src/serving/api/api_routes.hpp",
             "src/models/deepseek/engine.cpp:1: src/cli/serve/serve.hpp",
@@ -597,12 +597,12 @@ qwen::Real real;
             "src/models/demo/demo.cpp": '#include "src/formats/json/cpp/json.hpp"\n',
             "src/models/demo/hip/ops.hip": '#include "src/runtime/hip/hip_utils.hpp"\n',
             "src/models/demo/valid.cpp": (
-                '#include <gufo/ext/json.hpp>\n'
+                '#include <bainova/ext/json.hpp>\n'
                 '#include "src/models/demo/demo.hpp"\n'
                 '#include "src/families/qwen/foo.hpp"\n'),
             "src/families/qwen/foo.hpp": "struct Foo {};\n",
-            "include/gufo/ext/json.hpp": "struct ExtJson {};\n",
-            # Test files are exempt from this rule; they use gufo_test_support.
+            "include/bainova/ext/json.hpp": "struct ExtJson {};\n",
+            # Test files are exempt from this rule; they use bainova_test_support.
             "src/models/demo/tests/demo_test.cpp": '#include "src/formats/json/cpp/json.hpp"\n',
             "tests/models/demo/other_test.cpp": '#include "src/formats/json/cpp/json.hpp"\n',
         }
@@ -636,8 +636,8 @@ qwen::Real real;
             "src/cli/serve/bad_tts.cpp": '#include "src/models/qwen3_tts/synthesis.hpp"\n',
             "src/cli/serve/bad_image.cpp": '#include "src/models/qwen_image_21/image.hpp"\n',
             "src/cli/serve/bad_inkling.cpp": '#include "src/models/inkling2/engine.hpp"\n',
-            "src/cli/serve/good_service.hpp": '#include <gufo/ext/embeddings.hpp>\n',
-            "include/gufo/ext/embeddings.hpp": "struct Embeddings {};\n",
+            "src/cli/serve/good_service.hpp": '#include <bainova/ext/embeddings.hpp>\n',
+            "include/bainova/ext/embeddings.hpp": "struct Embeddings {};\n",
         }
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

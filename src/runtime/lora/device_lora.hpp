@@ -1,6 +1,6 @@
 #pragma once
 
-#include <gufo/ext/text.hpp>
+#include <bainova/ext/text.hpp>
 #include <memory>
 #include <mutex>
 #include <vector>
@@ -9,7 +9,7 @@
 #include "src/runtime/lora/low_rank.hpp"
 #include "src/runtime/lora/text_adapter.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 struct DeviceLoraFactor {
   const float *a, *b;
   std::uint32_t site, inputs, outputs, rank;
@@ -106,4 +106,4 @@ struct DeviceLoraPlan {
 private:
   hipEvent_t completed_{};
 };
-}  // namespace gufo::hip
+}  // namespace bainova::hip

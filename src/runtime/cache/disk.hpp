@@ -1,5 +1,5 @@
-#ifndef GUFO_CACHE_DISK_HPP_
-#define GUFO_CACHE_DISK_HPP_
+#ifndef BAINOVA_CACHE_DISK_HPP_
+#define BAINOVA_CACHE_DISK_HPP_
 
 #include <array>
 #include <bit>
@@ -16,7 +16,7 @@
 
 #include "src/runtime/cache/checkpoint.hpp"
 
-namespace gufo::cache {
+namespace bainova::cache {
 inline constexpr std::uint32_t kDiskFormatVersion = 2;
 // Written only by manifests with window components, which also encode the
 // window size; version 2 manifests remain readable.
@@ -292,7 +292,7 @@ private:
   const void* store_{};
   std::uint64_t token_count_{};
 };
-#ifdef GUFO_CACHE_TESTING
+#ifdef BAINOVA_CACHE_TESTING
 enum class DiskPublicationStep {
   kPayloadWritten,
   kPayloadSynced,
@@ -437,7 +437,7 @@ public:
   // must not call back into the store. Set before ReclaimOrphans.
   void SetRemovalObserver(
       std::function<void(bool private_file, DiskFileId)> observer);
-#ifdef GUFO_CACHE_TESTING
+#ifdef BAINOVA_CACHE_TESTING
   void SetCrashHook(std::function<void(DiskPublicationStep)>);
   // Throws if the claim index drifted from a full walk of the tier.
   void CheckClaimsForTesting() const;
@@ -453,5 +453,5 @@ private:
   struct Impl;
   std::unique_ptr<Impl> impl_;
 };
-}  // namespace gufo::cache
+}  // namespace bainova::cache
 #endif

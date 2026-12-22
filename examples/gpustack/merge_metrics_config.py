@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Add Gufo metrics to the JSON returned by GPUStack /v2/metrics/config."""
+"""Add Bainova metrics to the JSON returned by GPUStack /v2/metrics/config."""
 
 import argparse
 import json
@@ -18,7 +18,7 @@ FAMILIES = {
     "llamacpp:kv_cache_usage_ratio": (
         "kv_cache_usage_ratio", "Gauge", "Fraction of KV-cache capacity in use."
     ),
-    "gufo_prompt_tokens": (
+    "bainova_prompt_tokens": (
         "prompt_tokens", "Counter", "Total logical prompt tokens, including cache hits."
     ),
     "llamacpp:prompt_tokens_cached": (
@@ -27,10 +27,10 @@ FAMILIES = {
     "llamacpp:tokens_predicted": (
         "generation_tokens", "Counter", "Total generated tokens."
     ),
-    "gufo_prefix_cache_queries": (
+    "bainova_prefix_cache_queries": (
         "prefix_cache_queries", "Counter", "Total prompt tokens queried in the prefix cache."
     ),
-    "gufo_prefix_cache_hits": (
+    "bainova_prefix_cache_hits": (
         "prefix_cache_hits", "Counter", "Total prompt tokens served from the prefix cache."
     ),
     "llamacpp:spec_decode_num_draft_tokens": (
@@ -39,43 +39,43 @@ FAMILIES = {
     "llamacpp:spec_decode_num_accepted_tokens": (
         "spec_decode_accepted_tokens", "Counter", "Total accepted speculative draft tokens."
     ),
-    "gufo_request_preemptions": (
+    "bainova_request_preemptions": (
         "request_preemptions", "Counter", "Total engine preemptions."
     ),
-    "gufo_request_success": (
+    "bainova_request_success": (
         "request_success", "Counter", "Total successful text generation requests."
     ),
-    "gufo_request_queue_seconds": (
+    "bainova_request_queue_seconds": (
         "request_queue_time_seconds", "Histogram", "Time spent waiting for admission."
     ),
-    "gufo_time_to_first_token_seconds": (
+    "bainova_time_to_first_token_seconds": (
         "time_to_first_token_seconds", "Histogram", "Time to first generated token."
     ),
-    "gufo_time_per_output_token_seconds": (
+    "bainova_time_per_output_token_seconds": (
         "time_per_output_token_seconds", "Histogram", "Mean time per output token per request."
     ),
-    "gufo_inter_token_latency_seconds": (
+    "bainova_inter_token_latency_seconds": (
         "inter_token_latency_seconds", "Histogram", "Time between successive output tokens."
     ),
-    "gufo_e2e_request_latency_seconds": (
+    "bainova_e2e_request_latency_seconds": (
         "e2e_request_latency_seconds", "Histogram", "End-to-end request latency."
     ),
-    "gufo_request_prefill_time_seconds": (
+    "bainova_request_prefill_time_seconds": (
         "request_prefill_time_seconds", "Histogram", "Time spent in the request's prefill phase."
     ),
-    "gufo_request_decode_time_seconds": (
+    "bainova_request_decode_time_seconds": (
         "request_decode_time_seconds", "Histogram", "Time spent in the request's decode phase."
     ),
-    "gufo_request_prompt_tokens": (
+    "bainova_request_prompt_tokens": (
         "request_prompt_tokens", "Histogram", "Prompt tokens per request."
     ),
-    "gufo_request_generation_tokens": (
+    "bainova_request_generation_tokens": (
         "request_generation_tokens", "Histogram", "Generated tokens per request."
     ),
-    "gufo_request_params_n": (
+    "bainova_request_params_n": (
         "request_params_n", "Histogram", "Requested completions per request."
     ),
-    "gufo_request_params_max_tokens": (
+    "bainova_request_params_max_tokens": (
         "request_params_max_tokens", "Histogram", "Requested maximum output tokens per request."
     ),
 }
@@ -123,7 +123,7 @@ def merge(config, backend):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--backend", default="Gufo-custom", help="Exact backend name (default Gufo-custom)"
+        "--backend", default="Bainova-custom", help="Exact backend name (default Bainova-custom)"
     )
     parser.add_argument(
         "config",

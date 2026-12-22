@@ -1,6 +1,6 @@
 Run non-interactive system, hardware, and benchmark diagnostics for AMD RDNA 3.5 APUs.
 
-Usage: gufo diagnose [OPTIONS]
+Usage: bainova diagnose [OPTIONS]
 
 Options:
       --json                      Emit structured JSON output conforming to diagnostics schema v1.0.0

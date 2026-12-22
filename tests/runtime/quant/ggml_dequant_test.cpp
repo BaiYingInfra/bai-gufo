@@ -32,11 +32,11 @@ void TestIq4NlExact() {
       bytes[i + 3] = static_cast<std::uint8_t>(i | ((15 - i) << 4));
     std::array<float, 34> out{};
     out.front() = out.back() = 123.0F;
-    gufo::quant::DequantizeIQ4_NL(bytes.data() + 1, out.data() + 1, 32);
+    bainova::quant::DequantizeIQ4_NL(bytes.data() + 1, out.data() + 1, 32);
     for (std::size_t i = 0; i < 32; ++i) {
       const auto code = i < 16 ? i : 31 - i;
       const float expected =
-          gufo::quant::Fp16ToFloat(half) * static_cast<float>(codes[code]);
+          bainova::quant::Fp16ToFloat(half) * static_cast<float>(codes[code]);
       const float actual = out[i + 1];
       if (std::bit_cast<std::uint32_t>(actual) !=
           std::bit_cast<std::uint32_t>(expected)) {
@@ -155,7 +155,7 @@ void TestQ4() {
   const std::array<std::uint8_t, 8> minima{0, 1, 2, 3, 4, 5, 6, 7};
   const auto block = MakeQ4Block(scales, minima);
   std::array<float, kBlockElements> actual{};
-  gufo::quant::DequantizeQ4_K(block.data(), actual.data(), actual.size());
+  bainova::quant::DequantizeQ4_K(block.data(), actual.data(), actual.size());
 
   std::array<float, kBlockElements> expected{};
   for (std::size_t index = 0; index < expected.size(); ++index) {
@@ -174,7 +174,7 @@ void TestQ4() {
   std::iota(vector.begin(), vector.end(), -0.5F);
   const float expected_dot = std::inner_product(
       expected.begin(), expected.end(), vector.begin(), 0.0F);
-  ExpectNear(gufo::quant::DotProductQ4_K(block.data(), vector, vector.size()),
+  ExpectNear(bainova::quant::DotProductQ4_K(block.data(), vector, vector.size()),
              expected_dot, "Q4_K dot product");
 }
 
@@ -183,7 +183,7 @@ void TestQ6() {
                                            1,  2,  3,  4,  5,  6,  7,  8};
   const auto block = MakeQ6Block(scales);
   std::array<float, kBlockElements> actual{};
-  gufo::quant::DequantizeQ6_K(block.data(), actual.data(), actual.size());
+  bainova::quant::DequantizeQ6_K(block.data(), actual.data(), actual.size());
 
   std::array<float, kBlockElements> expected{};
   for (std::size_t index = 0; index < expected.size(); ++index) {
@@ -203,7 +203,7 @@ void TestQ6() {
   std::iota(vector.begin(), vector.end(), -0.25F);
   const float expected_dot = std::inner_product(
       expected.begin(), expected.end(), vector.begin(), 0.0F);
-  ExpectNear(gufo::quant::DotProductQ6_K(block.data(), vector, vector.size()),
+  ExpectNear(bainova::quant::DotProductQ6_K(block.data(), vector, vector.size()),
              expected_dot, "Q6_K dot product");
 }
 
@@ -212,7 +212,7 @@ void TestQ3() {
                                            12,  18,  23,  27, 29, 30, 31, -16};
   const auto block = MakeQ3Block(scales);
   std::array<float, kBlockElements> actual{};
-  gufo::quant::DequantizeQ3_K(block.data(), actual.data(), actual.size());
+  bainova::quant::DequantizeQ3_K(block.data(), actual.data(), actual.size());
 
   std::array<float, kBlockElements> expected{};
   for (std::size_t index = 0; index < expected.size(); ++index) {
@@ -231,7 +231,7 @@ void TestQ3() {
   std::iota(vector.begin(), vector.end(), 0.125F);
   const float expected_dot = std::inner_product(
       expected.begin(), expected.end(), vector.begin(), 0.0F);
-  ExpectNear(gufo::quant::DotProductQ3_K(block.data(), vector, vector.size()),
+  ExpectNear(bainova::quant::DotProductQ3_K(block.data(), vector, vector.size()),
              expected_dot, "Q3_K dot product");
 }
 
@@ -249,7 +249,7 @@ void TestQ8() {
   }
 
   std::array<float, kBlockElements> actual{};
-  gufo::quant::DequantizeQ8_K(&block, actual.data(), actual.size());
+  bainova::quant::DequantizeQ8_K(&block, actual.data(), actual.size());
 
   std::array<float, kBlockElements> expected{};
   for (std::size_t index = 0; index < kBlockElements; ++index) {
@@ -261,7 +261,7 @@ void TestQ8() {
   std::iota(vector.begin(), vector.end(), -0.75F);
   const float expected_dot = std::inner_product(
       expected.begin(), expected.end(), vector.begin(), 0.0F);
-  ExpectNear(gufo::quant::DotProductQ8_K(&block, vector, vector.size()),
+  ExpectNear(bainova::quant::DotProductQ8_K(&block, vector, vector.size()),
              expected_dot, "Q8_K dot product");
 }
 
@@ -279,12 +279,12 @@ void TestQ8_0() {
   }
 
   std::array<float, kQ8_0Elements> actual{};
-  gufo::quant::DequantizeQ8_0(&block, actual.data(), actual.size());
+  bainova::quant::DequantizeQ8_0(&block, actual.data(), actual.size());
 
   std::array<float, kQ8_0Elements> expected{};
   for (std::size_t index = 0; index < kQ8_0Elements; ++index) {
     expected[index] =
-        gufo::quant::Fp16ToFloat(block.d) * static_cast<float>(block.qs[index]);
+        bainova::quant::Fp16ToFloat(block.d) * static_cast<float>(block.qs[index]);
     ExpectNear(actual[index], expected[index], "Q8_0 dequant value");
   }
 
@@ -292,7 +292,7 @@ void TestQ8_0() {
   std::iota(vector.begin(), vector.end(), -0.75F);
   const float expected_dot = std::inner_product(
       expected.begin(), expected.end(), vector.begin(), 0.0F);
-  ExpectNear(gufo::quant::DotProductQ8_0(&block, vector, vector.size()),
+  ExpectNear(bainova::quant::DotProductQ8_0(&block, vector, vector.size()),
              expected_dot, "Q8_0 dot product");
 }
 
@@ -309,13 +309,13 @@ void TestQ5_K() {
 
   // QuantizedRowBytes covers every packed projection/embedding format used by
   // Qwen, including both Q8 layouts.
-  if (gufo::core::QuantizedRowBytes(gufo::core::GgmlType::kQ5_K, kQ5Elements) !=
+  if (bainova::core::QuantizedRowBytes(bainova::core::GgmlType::kQ5_K, kQ5Elements) !=
           176 ||
-      gufo::core::QuantizedRowBytes(gufo::core::GgmlType::kQ8_K, 256) != 292 ||
-      gufo::core::QuantizedRowBytes(gufo::core::GgmlType::kQ8_0, 32) != 34 ||
-      gufo::core::EncodedSizeBytes(gufo::core::GgmlType::kF32, 8) != 32 ||
-      gufo::core::EncodedSizeBytes(gufo::core::GgmlType::kBF16, 8) != 16 ||
-      gufo::core::EncodedSizeBytes(gufo::core::GgmlType::kQ8_K, 256) != 292) {
+      bainova::core::QuantizedRowBytes(bainova::core::GgmlType::kQ8_K, 256) != 292 ||
+      bainova::core::QuantizedRowBytes(bainova::core::GgmlType::kQ8_0, 32) != 34 ||
+      bainova::core::EncodedSizeBytes(bainova::core::GgmlType::kF32, 8) != 32 ||
+      bainova::core::EncodedSizeBytes(bainova::core::GgmlType::kBF16, 8) != 16 ||
+      bainova::core::EncodedSizeBytes(bainova::core::GgmlType::kQ8_K, 256) != 292) {
     std::cerr << "Assertion failed: QuantizedRowBytes contract\n";
     std::exit(1);
   }
@@ -350,7 +350,7 @@ void TestQ5_K() {
 
   const auto check_block = [](const Q5Block& block, bool high_bits) {
     std::array<float, kQ5Elements> actual{};
-    gufo::quant::DequantizeQ5_K(&block, actual.data(), actual.size());
+    bainova::quant::DequantizeQ5_K(&block, actual.data(), actual.size());
 
     std::array<float, kQ5Elements> expected{};
     for (std::size_t index = 0; index < kQ5Elements; ++index) {
@@ -366,7 +366,7 @@ void TestQ5_K() {
     unit.fill(1.0F);
     const float expected_dot =
         std::accumulate(expected.begin(), expected.end(), 0.0F);
-    ExpectNear(gufo::quant::DotProductQ5_K(&block, unit, unit.size()),
+    ExpectNear(bainova::quant::DotProductQ5_K(&block, unit, unit.size()),
                expected_dot, "Q5_K dot product");
   };
 
@@ -379,8 +379,8 @@ struct ModelSample {
   float value;
 };
 
-void TestModelRow(const gufo::core::GgufReader& reader, std::string_view name,
-                  gufo::core::GgmlType expected_type, std::size_t expected_k,
+void TestModelRow(const bainova::core::GgufReader& reader, std::string_view name,
+                  bainova::core::GgmlType expected_type, std::size_t expected_k,
                   std::span<const ModelSample> samples, double expected_dot) {
   const auto* tensor = reader.FindTensor(name);
   if (tensor == nullptr || tensor->data == nullptr ||
@@ -396,11 +396,11 @@ void TestModelRow(const gufo::core::GgufReader& reader, std::string_view name,
 
   std::vector<float> row(expected_k);
   switch (tensor->type) {
-    case gufo::core::GgmlType::kQ4_K:
-      gufo::quant::DequantizeQ4_K(tensor->data, row.data(), row.size());
+    case bainova::core::GgmlType::kQ4_K:
+      bainova::quant::DequantizeQ4_K(tensor->data, row.data(), row.size());
       break;
-    case gufo::core::GgmlType::kQ6_K:
-      gufo::quant::DequantizeQ6_K(tensor->data, row.data(), row.size());
+    case bainova::core::GgmlType::kQ6_K:
+      bainova::quant::DequantizeQ6_K(tensor->data, row.data(), row.size());
       break;
     default:
       std::cerr << "Assertion failed: unsupported model tensor type " << name
@@ -419,16 +419,16 @@ void TestModelRow(const gufo::core::GgufReader& reader, std::string_view name,
         static_cast<float>(static_cast<int>(index % 257) - 128) / 64.0F;
   }
   const float actual_dot =
-      tensor->type == gufo::core::GgmlType::kQ4_K
-          ? gufo::quant::DotProductQ4_K(tensor->data, input, input.size())
-          : gufo::quant::DotProductQ6_K(tensor->data, input, input.size());
+      tensor->type == bainova::core::GgmlType::kQ4_K
+          ? bainova::quant::DotProductQ4_K(tensor->data, input, input.size())
+          : bainova::quant::DotProductQ6_K(tensor->data, input, input.size());
   ExpectNear(actual_dot, static_cast<float>(expected_dot),
              "real GGUF dot product", 5.0e-4F);
 }
 
 void TestModelRows(const std::filesystem::path& model_path) {
   std::string error;
-  const auto reader = gufo::core::GgufReader::OpenFile(model_path, &error);
+  const auto reader = bainova::core::GgufReader::OpenFile(model_path, &error);
   if (reader == nullptr) {
     std::cerr << "Assertion failed: MTP GGUF opens: " << error << '\n';
     std::exit(1);
@@ -453,7 +453,7 @@ void TestModelRows(const std::filesystem::path& model_path) {
       {5119, -0.0033974647521972656F},
   }};
   TestModelRow(*reader, "blk.64.nextn.eh_proj.weight",
-               gufo::core::GgmlType::kQ4_K, 10240, kQ4Samples,
+               bainova::core::GgmlType::kQ4_K, 10240, kQ4Samples,
                1.1511284159496427);
 
   constexpr std::array<ModelSample, 16> kQ6Samples{{
@@ -474,7 +474,7 @@ void TestModelRows(const std::filesystem::path& model_path) {
       {4095, 0.02767181396484375F},
       {5119, -0.012220144271850586F},
   }};
-  TestModelRow(*reader, "blk.64.attn_q.weight", gufo::core::GgmlType::kQ6_K,
+  TestModelRow(*reader, "blk.64.attn_q.weight", bainova::core::GgmlType::kQ6_K,
                5120, kQ6Samples, 0.5780322588980198);
 }
 
@@ -485,36 +485,36 @@ void TestModelRows(const std::filesystem::path& model_path) {
 /// to ggml's reference values bit for bit.
 void TestDequantizeRowMatchesGgufPy() {
   struct Expected {
-    gufo::core::GgmlType type;
+    bainova::core::GgmlType type;
     std::uint64_t hash;
   };
   constexpr std::array<Expected, 18> kExpected = {{
-      {gufo::core::GgmlType::kQ4_0, 0xD281B0239A243459ULL},
-      {gufo::core::GgmlType::kQ4_1, 0x6D7BD9EB30002C9FULL},
-      {gufo::core::GgmlType::kQ5_0, 0x05A04BF224732323ULL},
-      {gufo::core::GgmlType::kQ5_1, 0x4CA02E1925FA5604ULL},
-      {gufo::core::GgmlType::kQ2_K, 0x4BA82C45B8873FA0ULL},
-      {gufo::core::GgmlType::kQ3_K, 0xA428B48204D3D498ULL},
-      {gufo::core::GgmlType::kQ4_K, 0xDF9F1270E319F0FDULL},
-      {gufo::core::GgmlType::kQ5_K, 0xB76045F1545ED5EFULL},
-      {gufo::core::GgmlType::kQ6_K, 0x182CD8E2D5F5C037ULL},
-      {gufo::core::GgmlType::kIQ2_XXS, 0x29D0E4333BCAA5A7ULL},
-      {gufo::core::GgmlType::kIQ2_XS, 0xF6326BD4300437A2ULL},
-      {gufo::core::GgmlType::kIQ2_S, 0xEF001A0F5E65084BULL},
-      {gufo::core::GgmlType::kIQ3_XXS, 0xDA348F74BC187DD8ULL},
-      {gufo::core::GgmlType::kIQ3_S, 0x72ECFE3E950A55D8ULL},
-      {gufo::core::GgmlType::kIQ1_S, 0x6249EDACD06371EDULL},
-      {gufo::core::GgmlType::kIQ1_M, 0xB17975BE5B3D4FD8ULL},
-      {gufo::core::GgmlType::kIQ4_NL, 0x5FB0BFED6A869927ULL},
-      {gufo::core::GgmlType::kIQ4_XS, 0x1AC72565AD1320A1ULL},
+      {bainova::core::GgmlType::kQ4_0, 0xD281B0239A243459ULL},
+      {bainova::core::GgmlType::kQ4_1, 0x6D7BD9EB30002C9FULL},
+      {bainova::core::GgmlType::kQ5_0, 0x05A04BF224732323ULL},
+      {bainova::core::GgmlType::kQ5_1, 0x4CA02E1925FA5604ULL},
+      {bainova::core::GgmlType::kQ2_K, 0x4BA82C45B8873FA0ULL},
+      {bainova::core::GgmlType::kQ3_K, 0xA428B48204D3D498ULL},
+      {bainova::core::GgmlType::kQ4_K, 0xDF9F1270E319F0FDULL},
+      {bainova::core::GgmlType::kQ5_K, 0xB76045F1545ED5EFULL},
+      {bainova::core::GgmlType::kQ6_K, 0x182CD8E2D5F5C037ULL},
+      {bainova::core::GgmlType::kIQ2_XXS, 0x29D0E4333BCAA5A7ULL},
+      {bainova::core::GgmlType::kIQ2_XS, 0xF6326BD4300437A2ULL},
+      {bainova::core::GgmlType::kIQ2_S, 0xEF001A0F5E65084BULL},
+      {bainova::core::GgmlType::kIQ3_XXS, 0xDA348F74BC187DD8ULL},
+      {bainova::core::GgmlType::kIQ3_S, 0x72ECFE3E950A55D8ULL},
+      {bainova::core::GgmlType::kIQ1_S, 0x6249EDACD06371EDULL},
+      {bainova::core::GgmlType::kIQ1_M, 0xB17975BE5B3D4FD8ULL},
+      {bainova::core::GgmlType::kIQ4_NL, 0x5FB0BFED6A869927ULL},
+      {bainova::core::GgmlType::kIQ4_XS, 0x1AC72565AD1320A1ULL},
   }};
   constexpr std::size_t kBlocks = 64;
   for (const auto& expected : kExpected) {
     const auto type = expected.type;
-    const std::size_t elements = gufo::core::QuantizedBlockElements(type);
-    const std::size_t bytes = gufo::core::QuantizedRowBytes(type, elements);
+    const std::size_t elements = bainova::core::QuantizedBlockElements(type);
+    const std::size_t bytes = bainova::core::QuantizedRowBytes(type, elements);
     if (elements == 0 || bytes == 0) {
-      std::cerr << "unsized format " << gufo::core::ToString(type) << '\n';
+      std::cerr << "unsized format " << bainova::core::ToString(type) << '\n';
       std::exit(1);
     }
     std::uint32_t state = 0x9E3779B9U ^ static_cast<std::uint32_t>(bytes);
@@ -525,7 +525,7 @@ void TestDequantizeRowMatchesGgufPy() {
       state ^= state << 5;
       b = static_cast<std::uint8_t>(state & 0xFFU);
     }
-    const std::string_view name = gufo::core::ToString(type);
+    const std::string_view name = bainova::core::ToString(type);
     for (std::size_t k = 0; k < kBlocks; ++k) {
       std::uint8_t* block = blocks.data() + k * bytes;
       const auto put = [&](std::size_t offset) {
@@ -555,7 +555,7 @@ void TestDequantizeRowMatchesGgufPy() {
       }
     }
     std::vector<float> values(kBlocks * elements);
-    if (!gufo::quant::DequantizeRow(type, blocks.data(), values.data(),
+    if (!bainova::quant::DequantizeRow(type, blocks.data(), values.data(),
                                     values.size())) {
       std::cerr << "DequantizeRow rejected " << name << '\n';
       std::exit(1);
@@ -573,7 +573,7 @@ void TestDequantizeRowMatchesGgufPy() {
       std::cerr << "dequantized " << name << " differs from gguf-py\n";
       std::exit(1);
     }
-    if (gufo::quant::DequantizeRow(type, blocks.data(), values.data(),
+    if (bainova::quant::DequantizeRow(type, blocks.data(), values.data(),
                                    elements + 1)) {
       std::cerr << "DequantizeRow accepted a ragged " << name << " row\n";
       std::exit(1);
@@ -592,7 +592,7 @@ int main() {
   TestQ8_0();
   TestQ5_K();
   TestDequantizeRowMatchesGgufPy();
-  if (const char* model = std::getenv("GUFO_MTP_MODEL");
+  if (const char* model = std::getenv("BAINOVA_MTP_MODEL");
       model != nullptr && std::string_view(model).size() > 0) {
     TestModelRows(model);
   }

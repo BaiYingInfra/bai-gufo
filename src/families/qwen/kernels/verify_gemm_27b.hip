@@ -1,7 +1,7 @@
 #include "src/families/qwen/kernels/small_batch_gemm.hpp"
 #include "src/families/qwen/kernels/verify_gemm_27b.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 namespace {
 
 using core::GgmlType;
@@ -841,4 +841,4 @@ bool TryLaunchVerifyGemm27(GgmlType type, const void* w, const float* x,
   }
 }
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip

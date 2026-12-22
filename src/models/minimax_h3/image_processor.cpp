@@ -11,7 +11,7 @@
 #include <numbers>
 #include <utility>
 
-namespace gufo::minimax_h3::image_processor {
+namespace bainova::minimax_h3::image_processor {
 namespace {
 
 void SetError(std::string* error, std::string message) {
@@ -261,4 +261,4 @@ bool BuildKeyframeVision(const std::vector<std::uint8_t>& rgb, int width,
   return true;
 }
 
-}  // namespace gufo::minimax_h3::image_processor
+}  // namespace bainova::minimax_h3::image_processor

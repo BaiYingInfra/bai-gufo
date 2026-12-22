@@ -23,7 +23,7 @@
 #include "src/serving/api/multipart.hpp"
 #include "src/serving/audio/audio_buffer.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 namespace {
 
 constexpr std::string_view kTranscriptionsPath = "/v1/audio/transcriptions";
@@ -215,7 +215,7 @@ HttpResponse Transcribe(const HttpRequest& request, AsrService& service) {
     response.headers = {{"Content-Type", "text/event-stream"},
                         {"Cache-Control", "no-cache"},
                         {"X-Accel-Buffering", "no"},
-                        {"X-Gufo-Schema", std::string(kAudioAsrApiSchema)}};
+                        {"X-Bainova-Schema", std::string(kAudioAsrApiSchema)}};
     response.stream_log = std::make_shared<HttpResponse::StreamLog>();
     response.streaming_body =
         [&service, pcm = std::move(pcm),
@@ -328,9 +328,9 @@ HttpResponse Transcribe(const HttpRequest& request, AsrService& service) {
     }
     response.body = body.dump();
   }
-  response.headers.emplace_back("X-Gufo-Schema",
+  response.headers.emplace_back("X-Bainova-Schema",
                                 std::string(kAudioAsrApiSchema));
-  response.headers.emplace_back("X-Gufo-ASR-Backend", service.backend_name());
+  response.headers.emplace_back("X-Bainova-ASR-Backend", service.backend_name());
   response.headers.emplace_back("Server-Timing", ServerTiming(result.timings));
   response.log_details =
       "model=" + service.model_id() +
@@ -362,4 +362,4 @@ HttpResponse HandleAudioAsrApiRequest(const HttpRequest& request,
                "method_not_allowed");
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server

@@ -1,12 +1,12 @@
-#ifndef GUFO_MODELS_QWEN_MODULES_MODULE_CTX_HPP_
-#define GUFO_MODELS_QWEN_MODULES_MODULE_CTX_HPP_
+#ifndef BAINOVA_MODELS_QWEN_MODULES_MODULE_CTX_HPP_
+#define BAINOVA_MODELS_QWEN_MODULES_MODULE_CTX_HPP_
 
 #include <cstdint>
-#include <gufo/ext/model_config.hpp>
+#include <bainova/ext/model_config.hpp>
 
 #include "src/models/qwen/state.hpp"
 
-namespace gufo::models::qwen {
+namespace bainova::models::qwen {
 
 /// Capability token for stateless CPU module calls.
 struct CpuModuleContext final {};
@@ -57,6 +57,6 @@ private:
   std::uint32_t position_;
 };
 
-}  // namespace gufo::models::qwen
+}  // namespace bainova::models::qwen
 
-#endif  // GUFO_MODELS_QWEN_MODULES_MODULE_CTX_HPP_
+#endif  // BAINOVA_MODELS_QWEN_MODULES_MODULE_CTX_HPP_

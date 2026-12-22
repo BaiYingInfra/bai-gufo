@@ -9,7 +9,7 @@
 #include <cstring>
 #include <limits>
 
-namespace gufo::quant {
+namespace bainova::quant {
 
 // Standard half-precision float to single-precision float conversion
 float Fp16ToFloat(std::uint16_t h) noexcept {
@@ -1026,4 +1026,4 @@ bool DequantizeRow(core::GgmlType type, const void* src, float* dst,
   }
 }
 
-}  // namespace gufo::quant
+}  // namespace bainova::quant

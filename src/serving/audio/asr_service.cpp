@@ -11,7 +11,7 @@
 #include "src/runtime/sched/cancellable_gate.hpp"
 #include "src/serving/audio/asr_metrics.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
 namespace {
 
@@ -285,4 +285,4 @@ std::unique_ptr<VoiceConversation> AsrService::CreateVoiceConversation(
                                                     impl_->metrics);
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server

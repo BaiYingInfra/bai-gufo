@@ -28,12 +28,12 @@
 
 namespace {
 
-using gufo::mem::FreeAddresses;
-using gufo::mem::kPageBytes;
-using gufo::mem::Region;
-using gufo::mem::RemapBarrier;
-using gufo::mem::ReserveAddresses;
-using gufo::mem::ScratchArena;
+using bainova::mem::FreeAddresses;
+using bainova::mem::kPageBytes;
+using bainova::mem::Region;
+using bainova::mem::RemapBarrier;
+using bainova::mem::ReserveAddresses;
+using bainova::mem::ScratchArena;
 
 void Check(hipError_t status, const char* what) {
   if (status != hipSuccess) {
@@ -93,7 +93,7 @@ void RegionWithoutPagesLeavesClean() {
 // still pending, as when it reuses an address before its barrier because
 // the park is full.
 void ParkSettlesBeforeReturning() {
-  const auto park = gufo::mem::PagePark::ForDevice(0);
+  const auto park = bainova::mem::PagePark::ForDevice(0);
   if (!park) {
     std::puts("mem_address_reuse_test: pages cannot be shared; park skipped");
     return;
@@ -118,7 +118,7 @@ void ParkSettlesBeforeReturning() {
 // A barrier that fails refuses the page: the address the park mapped it at
 // waits for its sweep, and the next Park() with a working barrier parks it.
 void ParkRefusesWithoutBarrier() {
-  const auto park = gufo::mem::PagePark::ForDevice(0);
+  const auto park = bainova::mem::PagePark::ForDevice(0);
   if (!park)
     return;
   std::string error;
@@ -134,7 +134,7 @@ void ParkRefusesWithoutBarrier() {
   const auto refused = park->Stats();
   assert(refused.parked == before.parked);
   assert(refused.stale == before.stale + 1);
-  gufo::mem::InstallRemapBarrierDevice();
+  bainova::mem::InstallRemapBarrierDevice();
   const auto parked = park->Park(page);
   assert(parked && !RemapBarrier::Pending());
   assert(park->Stats().parked == before.parked + 1);
@@ -171,7 +171,7 @@ void ScratchArenaSettlesFirst() {
 // a capture there; its end leaves the next reservation dirty.
 void LendableRangeNotesRemap() {
   GiveBackMappedRegion();
-  auto range = gufo::mem::CreateVmmLendableRange(kPageBytes);
+  auto range = bainova::mem::CreateVmmLendableRange(kPageBytes);
   if (!range) {
     std::puts("mem_address_reuse_test: no lendable range; skipped");
     assert(RemapBarrier::Settle());
@@ -190,11 +190,11 @@ void LendableRangeNotesRemap() {
 
 int main() {
   Check(hipSetDevice(0), "device");
-  if (!gufo::mem::DemandMapped()) {
+  if (!bainova::mem::DemandMapped()) {
     std::puts("mem_address_reuse_test: no demand mapping; skipped");
     return 0;
   }
-  gufo::mem::InstallRemapBarrierDevice();
+  bainova::mem::InstallRemapBarrierDevice();
   ParkSettlesBeforeReturning();
   ParkRefusesWithoutBarrier();
   GivenBackStampOnlyRises();

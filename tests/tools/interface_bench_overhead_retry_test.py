@@ -50,14 +50,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 
-from gufo import interface_bench
+from bainova import interface_bench
 
 CHECK_ID = "GF0009"
 WATCHDOG_SECONDS = 110
 
 CONTRACT = json.dumps({
     "candidate": "GF0009",
-    "function": "gufo.interface_bench.measure_overhead",
+    "function": "bainova.interface_bench.measure_overhead",
     "invariants": [
         "one server-side delivery per reported request: the count of HTTP "
         "request lines parsed by the server equals the requests parameter",
@@ -92,7 +92,7 @@ def emit(status: str) -> None:
     if _record_emitted:
         return
     _record_emitted = True
-    print("GUFO_CHECK " + json.dumps({
+    print("BAINOVA_CHECK " + json.dumps({
         "case_id": CHECK_ID,
         "status": status,
         "contract_sha256": CONTRACT_SHA256,

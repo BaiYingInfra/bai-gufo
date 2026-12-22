@@ -1,5 +1,5 @@
-#ifndef GUFO_SERVER_COMPONENT_TEXT_CACHE_HPP_
-#define GUFO_SERVER_COMPONENT_TEXT_CACHE_HPP_
+#ifndef BAINOVA_SERVER_COMPONENT_TEXT_CACHE_HPP_
+#define BAINOVA_SERVER_COMPONENT_TEXT_CACHE_HPP_
 
 #include <atomic>
 #include <chrono>
@@ -9,7 +9,7 @@
 #include <optional>
 #include <stdexcept>
 
-#include "gufo/ext/text.hpp"
+#include "bainova/ext/text.hpp"
 #include "src/ext/host_budget.hpp"
 #include "src/runtime/cache/checkpoint.hpp"
 #include "src/runtime/cache/component_resources.hpp"
@@ -21,7 +21,7 @@
 #include "src/serving/text/text_lora.hpp"
 #include "src/serving/text/text_publication_wait.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 using ext::TextModelRunner;
 using ext::TextPromptContext;
 using ext::TextRunnerDiskCacheOptions;
@@ -287,5 +287,5 @@ public:
   StateMemoryShort() : std::runtime_error("shared session state exhausted") {}
 };
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 #endif

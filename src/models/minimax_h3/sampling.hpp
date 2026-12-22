@@ -1,5 +1,5 @@
-#ifndef GUFO_MODELS_MINIMAX_H3_SAMPLING_HPP_
-#define GUFO_MODELS_MINIMAX_H3_SAMPLING_HPP_
+#ifndef BAINOVA_MODELS_MINIMAX_H3_SAMPLING_HPP_
+#define BAINOVA_MODELS_MINIMAX_H3_SAMPLING_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -9,7 +9,7 @@
 #include <string_view>
 #include <vector>
 
-namespace gufo::minimax_h3 {
+namespace bainova::minimax_h3 {
 
 inline constexpr int kH3CanvasMultiple = 32;
 /// Released canvas rule (diffusers modular_pipelines/minimax_h3
@@ -228,6 +228,6 @@ struct EulerStepPlan {
     std::size_t velocity_elements, float sigma_from_timestep, float ratio,
     float extrapolation, void* stream, std::string* error = nullptr);
 
-}  // namespace gufo::minimax_h3
+}  // namespace bainova::minimax_h3
 
-#endif  // GUFO_MODELS_MINIMAX_H3_SAMPLING_HPP_
+#endif  // BAINOVA_MODELS_MINIMAX_H3_SAMPLING_HPP_

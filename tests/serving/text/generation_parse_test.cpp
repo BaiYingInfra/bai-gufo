@@ -42,9 +42,9 @@
 
 namespace {
 
-using Initial = gufo::server::TextGenerationBackend::InitialOutputState;
-using Choice = gufo::server::ChatRequest::ToolChoice;
-using EventKind = gufo::server::GenerationEvent::Kind;
+using Initial = bainova::server::TextGenerationBackend::InitialOutputState;
+using Choice = bainova::server::ChatRequest::ToolChoice;
+using EventKind = bainova::server::GenerationEvent::Kind;
 
 void Expect(bool condition, std::string_view message) {
   if (!condition) {
@@ -100,7 +100,7 @@ public:
     pos_ = end;
     return Read::kOk;
   }
-  Read Value(gufo::json::Value* out, int depth = 0) {
+  Read Value(bainova::json::Value* out, int depth = 0) {
     if (AtEnd())
       return Read::kShort;
     if (depth > 16)
@@ -108,13 +108,13 @@ public:
     if (Rest().starts_with("«")) {
       std::string text;
       const auto read = String(&text);
-      *out = gufo::json::Value(std::move(text));
+      *out = bainova::json::Value(std::move(text));
       return read;
     }
     if (Peek() == '{' || Peek() == '[') {
       const bool object = Peek() == '{';
       const char end = object ? '}' : ']';
-      *out = object ? gufo::json::Value::object() : gufo::json::Value::array();
+      *out = object ? bainova::json::Value::object() : bainova::json::Value::array();
       Skip();
       if (AtEnd())
         return Read::kShort;
@@ -133,7 +133,7 @@ public:
             return Read::kBad;
           Skip();
         }
-        gufo::json::Value item;
+        bainova::json::Value item;
         if (const auto read = Value(&item, depth + 1); read != Read::kOk)
           return read;
         if (object)
@@ -156,7 +156,7 @@ public:
     if (end == std::string_view::npos)
       return Read::kShort;
     try {
-      *out = gufo::json::parse(text_.substr(pos_, end - pos_));
+      *out = bainova::json::parse(text_.substr(pos_, end - pos_));
     } catch (...) {
       return Read::kBad;
     }
@@ -173,7 +173,7 @@ private:
 
 void ScanLedgerToolCalls(
     std::string_view text, std::span<const std::string_view> markers,
-    std::vector<gufo::ext::ScannedToolCall>* calls,
+    std::vector<bainova::ext::ScannedToolCall>* calls,
     std::vector<std::pair<std::size_t, std::size_t>>* spans, bool partial) {
   Expect(markers.size() == 1 && markers.front() == kLedgerOpen,
          "the scanner receives its own markers");
@@ -181,7 +181,7 @@ void ScanLedgerToolCalls(
   std::size_t cursor = 0;
   while ((cursor = text.find(kLedgerOpen, cursor)) != std::string_view::npos) {
     const auto begin = cursor;
-    gufo::ext::ScannedToolCall call;
+    bainova::ext::ScannedToolCall call;
     const auto name_end = text.find(">>", begin + kLedgerOpen.size());
     if (name_end == std::string_view::npos)
       return;  // Nothing is known until the name ends.
@@ -209,10 +209,10 @@ void ScanLedgerToolCalls(
         if (reader.Peek() != ':')
           return Read::kBad;
         reader.Skip();
-        gufo::json::Value value;
+        bainova::json::Value value;
         const auto read = reader.Value(&value);
         if (read == Read::kShort && value.is_string() && partial)
-          call.unfinished = gufo::ext::ScannedToolArgument{
+          call.unfinished = bainova::ext::ScannedToolArgument{
               .name = key, .value = value.get_str(), .is_string = true};
         if (read != Read::kOk)
           return read;
@@ -250,7 +250,7 @@ void ScanLedgerToolCalls(
   }
 }
 
-gufo::sampling::JsonConstraint::ToolSyntax LedgerSyntax() {
+bainova::sampling::JsonConstraint::ToolSyntax LedgerSyntax() {
   return {
       .open = std::string(kLedgerOpen),
       .name_suffix = ">>",
@@ -266,7 +266,7 @@ gufo::sampling::JsonConstraint::ToolSyntax LedgerSyntax() {
 }
 
 void RegisterLedgerToolDialect() {
-  gufo::ext::RegisterToolDialect({
+  bainova::ext::RegisterToolDialect({
       .markers = {kLedgerOpen},
       .reasoning_markers = {kLedgerOpen},
       .closers = {kLedgerClose},
@@ -279,12 +279,12 @@ void RegisterLedgerToolDialect() {
 /// The request as the parser reads it.
 struct Setup {
   std::optional<std::string> dialect;
-  gufo::ext::ReasoningMarkup reasoning;
+  bainova::ext::ReasoningMarkup reasoning;
   Initial initial{Initial::kContent};
   bool response_format{false};
   bool constrained_tools{false};
   Choice choice{Choice::kAuto};
-  std::vector<gufo::tokenization::ChatTool> tools;
+  std::vector<bainova::tokenization::ChatTool> tools;
   bool track_spans{false};
   bool buffered{false};
 };
@@ -302,7 +302,7 @@ struct Event {
   std::string text;
   std::string name;
   std::string arguments;
-  std::vector<gufo::server::TextSourceSpan> spans;
+  std::vector<bainova::server::TextSourceSpan> spans;
   std::size_t index{0};
   bool begin{false};
   bool complete{false};
@@ -378,10 +378,10 @@ bool ValidUtf8(std::string_view text) {
 
 // Text as a JSON string, or {"hex": ...} when it is not UTF-8, as pieces are
 // stored in the corpus.
-gufo::json::Value Text(std::string_view text) {
+bainova::json::Value Text(std::string_view text) {
   if (ValidUtf8(text))
-    return gufo::json::Value(std::string(text));
-  auto hex = gufo::json::Value::object();
+    return bainova::json::Value(std::string(text));
+  auto hex = bainova::json::Value::object();
   hex["hex"] = Hex(text);
   return hex;
 }
@@ -412,8 +412,8 @@ std::string_view Name(Outcome outcome) {
 // arguments, "begin"?, "complete"?]; final calls: ["final_call", index, name,
 // arguments]; ["final_end", "hide" | "show"]. Source spans follow as
 // [[begin, size], ...] when there are any.
-gufo::json::Value Json(const Event& event) {
-  auto out = gufo::json::Value::array();
+bainova::json::Value Json(const Event& event) {
+  auto out = bainova::json::Value::array();
   out.push_back(std::string(Name(event.kind)));
   switch (event.kind) {
     case EventKind::kToolDelta:
@@ -433,9 +433,9 @@ gufo::json::Value Json(const Event& event) {
       out.push_back(Text(event.text));
   }
   if (!event.spans.empty()) {
-    auto spans = gufo::json::Value::array();
+    auto spans = bainova::json::Value::array();
     for (const auto& span : event.spans) {
-      auto pair = gufo::json::Value::array();
+      auto pair = bainova::json::Value::array();
       pair.push_back(span.begin);
       pair.push_back(span.size);
       spans.push_back(std::move(pair));
@@ -446,12 +446,12 @@ gufo::json::Value Json(const Event& event) {
 }
 
 // A run's events, then ["error", outcome] unless it completed.
-gufo::json::Value Json(const Run& run) {
-  auto out = gufo::json::Value::array();
+bainova::json::Value Json(const Run& run) {
+  auto out = bainova::json::Value::array();
   for (const auto& event : run.events)
     out.push_back(Json(event));
   if (run.outcome != Outcome::kComplete) {
-    auto error = gufo::json::Value::array();
+    auto error = bainova::json::Value::array();
     error.push_back("error");
     error.push_back(std::string(Name(run.outcome)));
     out.push_back(std::move(error));
@@ -463,11 +463,11 @@ std::string Show(const Event& event) {
   return Json(event).dump();
 }
 
-gufo::server::GenerationSetup Production(const Setup& setup) {
+bainova::server::GenerationSetup Production(const Setup& setup) {
   return {
       .initial = setup.initial,
       .reasoning = setup.reasoning,
-      .markup = gufo::server::SelectGenerationMarkup(setup.dialect),
+      .markup = bainova::server::SelectGenerationMarkup(setup.dialect),
       .response_format = setup.response_format,
       .constrained_tools = setup.constrained_tools,
       .tool_choice = setup.choice,
@@ -477,7 +477,7 @@ gufo::server::GenerationSetup Production(const Setup& setup) {
   };
 }
 
-Outcome Unsatisfied(const gufo::server::TextGenerationError& error) {
+Outcome Unsatisfied(const bainova::server::TextGenerationError& error) {
   return std::string_view(error.what()).find("complete") !=
                  std::string_view::npos
              ? Outcome::kNotCompleted
@@ -489,9 +489,9 @@ Outcome Unsatisfied(const gufo::server::TextGenerationError& error) {
 Run Stream(const Setup& setup, const std::vector<std::string_view>& pieces,
            bool interrupted) {
   Run run;
-  gufo::server::GenerationStream parser(Production(setup));
-  const gufo::server::GenerationEventFn record =
-      [&](const gufo::server::GenerationEvent& event) {
+  bainova::server::GenerationStream parser(Production(setup));
+  const bainova::server::GenerationEventFn record =
+      [&](const bainova::server::GenerationEvent& event) {
         run.events.push_back({
             .kind = event.kind,
             .text = std::string(event.text),
@@ -510,7 +510,7 @@ Run Stream(const Setup& setup, const std::vector<std::string_view>& pieces,
       Expect(parser.Feed(piece, record), "the parser streams every piece");
     Expect(parser.Finish(!interrupted, interrupted, record),
            "the parser finishes");
-  } catch (const gufo::server::TextGenerationError& error) {
+  } catch (const bainova::server::TextGenerationError& error) {
     run.outcome = Unsatisfied(error);
   } catch (const std::runtime_error& error) {
     Expect(std::string_view(error.what()) ==
@@ -526,7 +526,7 @@ Run Stream(const Setup& setup, const std::vector<std::string_view>& pieces,
 Run Parse(const Setup& setup, std::string_view text, bool enforce_required) {
   Run run;
   try {
-    const auto parsed = gufo::server::ParseGeneratedText(
+    const auto parsed = bainova::server::ParseGeneratedText(
         Production(setup), text, enforce_required);
     run.events.push_back(
         {.kind = EventKind::kFinalReasoning, .text = parsed.reasoning});
@@ -540,7 +540,7 @@ Run Parse(const Setup& setup, std::string_view text, bool enforce_required) {
                             .index = index});
     run.events.push_back({.kind = EventKind::kFinalEnd,
                           .hide_tool_markup = parsed.hide_tool_markup});
-  } catch (const gufo::server::TextGenerationError& error) {
+  } catch (const bainova::server::TextGenerationError& error) {
     run.outcome = Unsatisfied(error);
   }
   return run;
@@ -792,16 +792,16 @@ Choice ParseChoice(std::string_view name) {
   return Choice::kAuto;
 }
 
-std::string Piece(const gufo::json::Value& value) {
+std::string Piece(const bainova::json::Value& value) {
   return value.is_string() ? value.get_str() : Unhex(value.member_str("hex"));
 }
 
-gufo::json::Value ReadJson(const std::filesystem::path& path) {
+bainova::json::Value ReadJson(const std::filesystem::path& path) {
   std::ifstream file(path, std::ios::binary);
   Expect(file.good(), "readable " + path.string());
   std::stringstream text;
   text << file.rdbuf();
-  return gufo::json::parse(text.str());
+  return bainova::json::parse(text.str());
 }
 
 std::vector<Case> Load(const std::filesystem::path& path) {
@@ -842,10 +842,10 @@ std::vector<Case> Load(const std::filesystem::path& path) {
 // for a buffered case; "parse": the whole-response parse; "split_dependence":
 // how many splits of it and its mutations assemble differently from the
 // whole response, by documented reason.
-gufo::json::Value Results(const Case& item, Totals& totals) {
+bainova::json::Value Results(const Case& item, Totals& totals) {
   ++totals.cases;
   const auto text = Joined(item.pieces);
-  auto results = gufo::json::Value::object();
+  auto results = bainova::json::Value::object();
   results["name"] = item.name;
   results["stream"] =
       Json(Stream(item.setup, Views(item.pieces), item.interrupted));
@@ -859,7 +859,7 @@ gufo::json::Value Results(const Case& item, Totals& totals) {
   Counts explained;
   Splits(item, "", text, explained, totals);
   Mutations(item, text, explained, totals);
-  auto counts = gufo::json::Value::object();
+  auto counts = bainova::json::Value::object();
   for (const auto& [reason, count] : explained)
     counts[reason] = count;
   results["split_dependence"] = std::move(counts);
@@ -872,14 +872,14 @@ std::filesystem::path ExpectedPath(const std::filesystem::path& corpus) {
 
 // One case per line, members in a fixed order.
 void WriteExpected(const std::filesystem::path& path,
-                   const std::vector<gufo::json::Value>& results) {
+                   const std::vector<bainova::json::Value>& results) {
   std::ofstream out(path, std::ios::binary);
   out << "{\"cases\": [\n";
   for (std::size_t i = 0; i < results.size(); ++i) {
     out << (i ? ",\n " : " ") << "{";
     bool first = true;
     for (const auto& [key, value] : results[i].members()) {
-      out << (first ? "" : ",\n  ") << gufo::json::Value(key).dump() << ": "
+      out << (first ? "" : ",\n  ") << bainova::json::Value(key).dump() << ": "
           << value.dump();
       first = false;
     }
@@ -889,7 +889,7 @@ void WriteExpected(const std::filesystem::path& path,
   Expect(out.good(), "wrote " + path.string());
 }
 
-void Check(const gufo::json::Value& results, const gufo::json::Value* expected,
+void Check(const bainova::json::Value& results, const bainova::json::Value* expected,
            Totals& totals) {
   const auto name = results.member_str("name");
   if (!expected) {
@@ -947,7 +947,7 @@ int main(int argc, char** argv) {
   for (const auto& file : files) {
     const auto cases = Load(file);
     Expect(!cases.empty(), "the corpus file has cases");
-    std::vector<gufo::json::Value> results;
+    std::vector<bainova::json::Value> results;
     for (const auto& item : cases)
       results.push_back(Results(item, totals));
     if (write) {
@@ -955,7 +955,7 @@ int main(int argc, char** argv) {
       continue;
     }
     const auto expected = ReadJson(ExpectedPath(file));
-    std::map<std::string, const gufo::json::Value*> by_name;
+    std::map<std::string, const bainova::json::Value*> by_name;
     for (const auto& entry : expected.find("cases")->items())
       by_name[entry.member_str("name")] = &entry;
     Expect(by_name.size() == cases.size(),

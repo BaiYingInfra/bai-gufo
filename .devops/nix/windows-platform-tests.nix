@@ -9,7 +9,7 @@
 }:
 
 stdenv.mkDerivation {
-  pname = "gufo-windows-platform-tests";
+  pname = "bainova-windows-platform-tests";
   version = "0";
 
   src = lib.fileset.toSource {
@@ -31,17 +31,17 @@ stdenv.mkDerivation {
   ];
 
   cmakeFlags = [
-    "-DGUFO_PLATFORM_ONLY=ON"
+    "-DBAINOVA_PLATFORM_ONLY=ON"
     "-DBUILD_TESTING=ON"
     # Static runtimes: the binaries run on a bare Windows host.
     "-DCMAKE_EXE_LINKER_FLAGS=-static"
   ];
 
   # Same compiler cache policy as the Linux package: CI exposes a persistent
-  # /tmp/gufo-ccache through extra-sandbox-paths; without it the compiler
+  # /tmp/bainova-ccache through extra-sandbox-paths; without it the compiler
   # runs directly.
   preConfigure = ''
-    ccache_dir=/tmp/gufo-ccache
+    ccache_dir=/tmp/bainova-ccache
     if [[ -d "$ccache_dir" && -w "$ccache_dir" ]]; then
       export CCACHE_DIR="$ccache_dir"
       export CCACHE_BASEDIR="$NIX_BUILD_TOP"
@@ -49,7 +49,7 @@ stdenv.mkDerivation {
       export CCACHE_MAXSIZE=1G
       export CCACHE_NOHASHDIR=true
       export CCACHE_UMASK=000
-      cmakeFlagsArray+=("-DGUFO_CCACHE_PROGRAM=${ccache}/bin/ccache")
+      cmakeFlagsArray+=("-DBAINOVA_CCACHE_PROGRAM=${ccache}/bin/ccache")
       ${ccache}/bin/ccache --zero-stats
     fi
   '';

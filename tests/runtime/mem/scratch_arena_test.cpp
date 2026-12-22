@@ -17,7 +17,7 @@
 
 namespace {
 
-using gufo::mem::ScratchArena;
+using bainova::mem::ScratchArena;
 
 constexpr std::size_t kPage = ScratchArena::kPage;
 
@@ -56,7 +56,7 @@ int main() {
   Check(hipSetDevice(0), "device");
   std::string error;
   auto arena = ScratchArena::Reserve(64 * kPage, &error);
-  if (!gufo::mem::DemandMapped()) {
+  if (!bainova::mem::DemandMapped()) {
     // Without demand mapping callers allocate whole narrow scratch.
     assert(arena == nullptr);
     std::puts("scratch_arena_test: no demand mapping, arena unavailable");

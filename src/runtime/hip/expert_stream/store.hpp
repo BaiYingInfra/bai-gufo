@@ -17,7 +17,7 @@
 
 #include "src/platform/os/mapped_file.hpp"
 
-namespace gufo::expert_stream {
+namespace bainova::expert_stream {
 
 /* Most pieces per expert: gate/up/down are three, a fused gate_up two, and a
  * format storing several tensors per expert back to back may use one. */
@@ -251,4 +251,4 @@ private:
   std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace gufo::expert_stream
+}  // namespace bainova::expert_stream

@@ -1,13 +1,13 @@
 //! A job's status as the API reports it, and its persisted form: `job.json`
-//! in the job directory, schema `gufo.video-job.v2` (v1 without keyframe
+//! in the job directory, schema `bainova.video-job.v2` (v1 without keyframe
 //! provenance is still read).
 
 use crate::host::HostFailed;
-use gufo_json::{Limits, Number, Numbers, Object, Value, access, dump, parse_value};
+use bainova_json::{Limits, Number, Numbers, Object, Value, access, dump, parse_value};
 use std::collections::TryReserveError;
 
-pub const SCHEMA: &str = "gufo.video-job.v2";
-const LEGACY_SCHEMA: &str = "gufo.video-job.v1";
+pub const SCHEMA: &str = "bainova.video-job.v2";
+const LEGACY_SCHEMA: &str = "bainova.video-job.v1";
 pub const FIRST_FRAME_FILE: &str = "first_frame.img";
 pub const LAST_FRAME_FILE: &str = "last_frame.img";
 
@@ -183,7 +183,7 @@ pub fn recover(
     if text.is_empty() {
         return Ok(None);
     }
-    let Ok(value) = gufo_json::parse_value(text, gufo_json::Limits::NONE) else {
+    let Ok(value) = bainova_json::parse_value(text, bainova_json::Limits::NONE) else {
         return Ok(None);
     };
     let text_of = |key: &str| access::member_str(&value, key).to_owned();

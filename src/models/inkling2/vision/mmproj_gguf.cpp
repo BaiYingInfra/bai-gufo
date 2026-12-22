@@ -1,9 +1,9 @@
 #include "mmproj_gguf.hpp"
 
-#include <gufo/ext/gguf_reader.hpp>
+#include <bainova/ext/gguf_reader.hpp>
 #include <variant>
 
-namespace gufo::models::inkling2::vision {
+namespace bainova::models::inkling2::vision {
 
 MmprojGguf::MmprojGguf() = default;
 MmprojGguf::~MmprojGguf() = default;
@@ -65,4 +65,4 @@ bool MmprojGguf::GetF32Array(const std::string& k,
   return true;
 }
 
-}  // namespace gufo::models::inkling2::vision
+}  // namespace bainova::models::inkling2::vision

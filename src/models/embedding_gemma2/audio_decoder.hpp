@@ -1,11 +1,11 @@
-#ifndef GUFO_MODELS_EMBEDDING_GEMMA2_AUDIO_DECODER_HPP_
-#define GUFO_MODELS_EMBEDDING_GEMMA2_AUDIO_DECODER_HPP_
+#ifndef BAINOVA_MODELS_EMBEDDING_GEMMA2_AUDIO_DECODER_HPP_
+#define BAINOVA_MODELS_EMBEDDING_GEMMA2_AUDIO_DECODER_HPP_
 #include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <span>
 #include <vector>
-namespace gufo::models::embedding_gemma2 {
+namespace bainova::models::embedding_gemma2 {
 // Follow transformers' librosa decoder backend: libsndfile's float32
 // conversion and arithmetic channel mean (core::DecodeAudio with
 // downmix_mono), resampling with SOXR_HQ's response (core::Resample), then
@@ -14,5 +14,5 @@ namespace gufo::models::embedding_gemma2 {
 [[nodiscard]] std::vector<float> DecodeAudio(
     std::span<const std::uint8_t> bytes,
     const std::function<bool()>& is_cancelled = {});
-}  // namespace gufo::models::embedding_gemma2
+}  // namespace bainova::models::embedding_gemma2
 #endif

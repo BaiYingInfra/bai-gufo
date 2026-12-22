@@ -10,7 +10,7 @@
 #include "src/serving/launch/serve_process.hpp"
 #include "src/serving/vision/video_jobs/cpp/video_jobs.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 std::optional<ServeResult> LaunchVideoServer(ServeLaunchContext& context,
                                              VideoServeConfig& config) {
   if (!context.PrepareServerOptions("video")) {
@@ -64,4 +64,4 @@ std::optional<ServeResult> LaunchVideoServer(ServeLaunchContext& context,
   return std::nullopt;
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server

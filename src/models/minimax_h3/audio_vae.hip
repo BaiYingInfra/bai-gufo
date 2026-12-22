@@ -16,15 +16,15 @@
 #include <utility>
 #include <vector>
 
-#include <gufo/ext/platform/mapped_file.hpp>
-#include <gufo/ext/platform/os_info.hpp>
-#include <gufo/ext/experimental/arch.hpp>
-#include <gufo/ext/experimental/rocblas_gemm.hpp>
+#include <bainova/ext/platform/mapped_file.hpp>
+#include <bainova/ext/platform/os_info.hpp>
+#include <bainova/ext/experimental/arch.hpp>
+#include <bainova/ext/experimental/rocblas_gemm.hpp>
 #include "src/models/minimax_h3/audio_vae.hpp"
 #include "src/models/minimax_h3/audio_vae_ops.hip.hpp"
 #include "src/models/minimax_h3/json.hpp"
 
-namespace gufo::minimax_h3 {
+namespace bainova::minimax_h3 {
 namespace {
 
 using Clock = std::chrono::steady_clock;
@@ -84,7 +84,7 @@ bool ValidateTarget(int* device, std::string* error) {
     SetError(error, HipError("hipGetDeviceProperties", status));
     return false;
   }
-  if (!gufo::hip::IsRdna35(properties.gcnArchName) ||
+  if (!bainova::hip::IsRdna35(properties.gcnArchName) ||
       properties.integrated == 0) {
     SetError(error,
              "MiniMax H3 AudioVAE supports only integrated RDNA 3.5 APUs "
@@ -301,7 +301,7 @@ public:
         static_cast<rocblas_int>(reduction), &alpha, weight,
         rocblas_datatype_f32_r, static_cast<rocblas_int>(reduction), columns,
         rocblas_datatype_f32_r, static_cast<rocblas_int>(reduction), &beta,
-        gufo::hip::BetaZeroGemmC(output, output_channels, batch_rows),
+        bainova::hip::BetaZeroGemmC(output, output_channels, batch_rows),
         rocblas_datatype_f32_r, static_cast<rocblas_int>(output_channels),
         output,
         rocblas_datatype_f32_r, static_cast<rocblas_int>(output_channels),
@@ -1088,6 +1088,6 @@ int AudioVaeDecoder::samples() const noexcept {
   return impl_ == nullptr ? 0 : impl_->sample_count;
 }
 
-}  // namespace gufo::minimax_h3
+}  // namespace bainova::minimax_h3
 
 #endif

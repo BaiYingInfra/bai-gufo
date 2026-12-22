@@ -1,11 +1,11 @@
-#ifndef GUFO_MEM_SHARED_ROWS_HPP_
-#define GUFO_MEM_SHARED_ROWS_HPP_
+#ifndef BAINOVA_MEM_SHARED_ROWS_HPP_
+#define BAINOVA_MEM_SHARED_ROWS_HPP_
 
 #include <cstddef>
 #include <memory>
 #include <span>
 
-namespace gufo::mem {
+namespace bainova::mem {
 
 /// What the RAM cache needs to keep rows in the session pages that hold them
 /// instead of a copy (shared pages: src/runtime/hip/state_shared_page.hpp).
@@ -48,6 +48,6 @@ void SetSharedRowsFactory(SharedRowsFactory factory) noexcept;
 /// The current device's shared rows; null where the cache copies or borrows.
 [[nodiscard]] std::shared_ptr<SharedRows> CreateSharedRows();
 
-}  // namespace gufo::mem
+}  // namespace bainova::mem
 
-#endif  // GUFO_MEM_SHARED_ROWS_HPP_
+#endif  // BAINOVA_MEM_SHARED_ROWS_HPP_

@@ -32,7 +32,7 @@ extern char** environ;
 
 namespace {
 
-using gufo::mem::RemapBarrier;
+using bainova::mem::RemapBarrier;
 
 constexpr std::size_t kPage = std::size_t{2} << 20;
 constexpr std::size_t kWords = kPage / 4;
@@ -112,8 +112,8 @@ struct Pages {
   void* address = nullptr;
   std::uint32_t* out = nullptr;
   // The copy engine restores and disk writes use; null without one.
-  gufo::hip::CopyEngine* engine = gufo::hip::DeviceCopyEngine();
-  gufo::hip::CopyEngine::Fence fence{};
+  bainova::hip::CopyEngine* engine = bainova::hip::DeviceCopyEngine();
+  bainova::hip::CopyEngine::Fence fence{};
 
   Pages() {
     prop.type = hipMemAllocationTypePinned;
@@ -258,7 +258,7 @@ int main(int argc, char** argv) {
     std::puts("mem_remap_barrier_device_test: no virtual memory; skipped");
     return 0;
   }
-  gufo::mem::InstallRemapBarrierDevice();
+  bainova::mem::InstallRemapBarrierDevice();
   Pages pages;
   int set = 0;
   // The address's translations are in use.
@@ -275,7 +275,7 @@ int main(int argc, char** argv) {
   // fixed driver settles them as well.
   RemapBarrier::SetTranslationFlush(nullptr);
   const Old idle_only = pages.Remaps(kBatches, set);
-  gufo::mem::InstallRemapBarrierDevice();
+  bainova::mem::InstallRemapBarrierDevice();
   const Old flushed = pages.Remaps(kBatches, set);
   const auto after = RemapBarrier::Stats();
   // Without it the idle-only and flushed phases ran on an otherwise idle

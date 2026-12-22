@@ -1,7 +1,7 @@
-#ifndef GUFO_SERVING_VISION_VIDEO_SERVE_LAUNCH_HPP_
-#define GUFO_SERVING_VISION_VIDEO_SERVE_LAUNCH_HPP_
+#ifndef BAINOVA_SERVING_VISION_VIDEO_SERVE_LAUNCH_HPP_
+#define BAINOVA_SERVING_VISION_VIDEO_SERVE_LAUNCH_HPP_
 
-// `gufo serve` for the video modality: its configuration and launcher,
+// `bainova serve` for the video modality: its configuration and launcher,
 // run by `RunServer` (src/serving/launch/serve_launch.hpp).
 #include <cstdint>
 #include <filesystem>
@@ -11,9 +11,9 @@
 
 #include "src/serving/launch/serve_config.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
-/// `gufo serve video`.
+/// `bainova serve video`.
 struct VideoServeConfig {
   std::filesystem::path model;
   std::filesystem::path root = "video-jobs";
@@ -30,6 +30,6 @@ class ServeLaunchContext;
 std::optional<ServeResult> LaunchVideoServer(ServeLaunchContext& context,
                                              VideoServeConfig& config);
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 
-#endif  // GUFO_SERVING_VISION_VIDEO_SERVE_LAUNCH_HPP_
+#endif  // BAINOVA_SERVING_VISION_VIDEO_SERVE_LAUNCH_HPP_

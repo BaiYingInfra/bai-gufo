@@ -17,17 +17,17 @@
 #include <utility>
 #include <vector>
 
-#include "gufo/ext/experimental/npu.hpp"
+#include "bainova/ext/experimental/npu.hpp"
 #include "src/models/qwen3_tts/loader.hpp"
 #include "src/models/qwen3_tts/npu/cpu_conv.hpp"
 #include "src/models/qwen3_tts/npu/npu_conv.hpp"
 #include "src/models/qwen3_tts/npu/pooled.hpp"
 #include "src/models/qwen3_tts/tensor.hpp"
 
-namespace gufo::models::qwen3_tts::npu {
+namespace bainova::models::qwen3_tts::npu {
 namespace {
 
-namespace host = gufo::npu::host;
+namespace host = bainova::npu::host;
 using Clock = std::chrono::steady_clock;
 
 constexpr std::size_t kCodeGroups = 16;
@@ -122,8 +122,8 @@ struct DecoderHistory {
 
 struct SpeechDecoderNpuRuntime::Impl {
   LoadResult model;
-  gufo::npu::Device device;
-  gufo::npu::BfpGemm gemm;
+  bainova::npu::Device device;
+  bainova::npu::BfpGemm gemm;
   std::vector<float> semantic_table;                // [code][256]
   std::vector<std::vector<float>> acoustic_tables;  // 15 x [code][256]
   Linear semantic_projection, acoustic_projection;
@@ -141,7 +141,7 @@ struct SpeechDecoderNpuRuntime::Impl {
   // Every convolution's multiply-accumulates on the NPU (npu_conv.hpp).
   std::unordered_map<const CpuConv*, NpuConv> npu_convs;
   DecoderHistory* active{nullptr};
-  bool profile{std::getenv("GUFO_NPU_PROFILE") != nullptr};
+  bool profile{std::getenv("BAINOVA_NPU_PROFILE") != nullptr};
 
   const Tensor& Find(const std::string& name) const {
     const Tensor* t = model.store->Find(name);
@@ -222,8 +222,8 @@ struct SpeechDecoderNpuRuntime::Impl {
         config.upsampling_ratios != std::vector<std::uint32_t>({2, 2}))
       throw std::runtime_error(
           "unsupported Qwen3-TTS speech decoder configuration");
-    device = gufo::npu::Device::Open();
-    gemm = gufo::npu::BfpGemm::Open(device, gufo::npu::FindDesign("bfpgemm"),
+    device = bainova::npu::Device::Open();
+    gemm = bainova::npu::BfpGemm::Open(device, bainova::npu::FindDesign("bfpgemm"),
                                     std::size_t(512) << 20);
     semantic_table =
         Codebook("decoder.quantizer.rvq_first.vq.layers.0._codebook.");
@@ -778,4 +778,4 @@ bool SpeechDecoderNpuRuntime::DecodeAfterReference(
   }
 }
 
-}  // namespace gufo::models::qwen3_tts::npu
+}  // namespace bainova::models::qwen3_tts::npu

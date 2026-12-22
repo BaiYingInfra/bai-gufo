@@ -11,7 +11,7 @@
 #include "src/families/qwen/qwen4exp_model/weights.hpp"
 #include "src/families/qwen/text/tokenizer.hpp"
 
-namespace gufo::ext::qwen::qwen4exp {
+namespace bainova::ext::qwen::qwen4exp {
 namespace {
 
 /// The default source: a GGUF trunk (all its shards) and the optional MTP
@@ -112,4 +112,4 @@ std::unique_ptr<WeightSource> CreateGgufWeightSource(
   return std::make_unique<GgufWeightSource>(std::move(fallback_name));
 }
 
-}  // namespace gufo::ext::qwen::qwen4exp
+}  // namespace bainova::ext::qwen::qwen4exp

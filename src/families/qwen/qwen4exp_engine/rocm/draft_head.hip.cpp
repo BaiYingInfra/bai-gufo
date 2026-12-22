@@ -13,7 +13,7 @@
 
 #pragma clang fp contract(off)
 
-namespace gufo::models::qwen4exp::rocm {
+namespace bainova::models::qwen4exp::rocm {
 namespace {
 
 constexpr unsigned kThreads = 256;
@@ -429,4 +429,4 @@ void QuantizeQ8_0ToQ4K(const void* q8, void* q4k, std::size_t rows,
       static_cast<Q4KBlock*>(q4k), superblocks);
 }
 
-}  // namespace gufo::models::qwen4exp::rocm
+}  // namespace bainova::models::qwen4exp::rocm

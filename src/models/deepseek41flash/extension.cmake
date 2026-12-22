@@ -1,8 +1,8 @@
 # DeepSeek V4.1 Flash external model extension.
 
 # Host side: artifact probe, chat template, tool syntax and registration.
-gufo_extension_target(
-  NAME gufo_deepseek41flash
+bainova_extension_target(
+  NAME bainova_deepseek41flash
   SOURCES
     chat_template.cpp
     extension.cpp
@@ -10,24 +10,24 @@ gufo_extension_target(
     text_contract.cpp
     tool_calls.cpp
   LINK_LIBRARIES
-    gufo_ext_runtime
-    gufo_ext_core
+    bainova_ext_runtime
+    bainova_ext_core
 )
 
-if(TARGET gufo_deepseek41flash)
-  target_include_directories(gufo_deepseek41flash PUBLIC
-    "$<BUILD_INTERFACE:${GUFO_EXTENSION_BUILD_ROOT}>"
+if(TARGET bainova_deepseek41flash)
+  target_include_directories(bainova_deepseek41flash PUBLIC
+    "$<BUILD_INTERFACE:${BAINOVA_EXTENSION_BUILD_ROOT}>"
   )
-  # Registration leaves the provider to gufo_deepseek41flash_text in HIP builds.
+  # Registration leaves the provider to bainova_deepseek41flash_text in HIP builds.
   if(ENGINE_ENABLE_HIP)
-    set_property(SOURCE "${GUFO_EXTENSION_BUILD_ROOT}/extension.cpp"
+    set_property(SOURCE "${BAINOVA_EXTENSION_BUILD_ROOT}/extension.cpp"
       APPEND PROPERTY COMPILE_DEFINITIONS ENGINE_ENABLE_HIP=1)
   endif()
 endif()
 
 if(ENGINE_ENABLE_HIP)
-  set(DEEPSEEK41FLASH_RUNTIME_DIR "${GUFO_EXTENSION_BUILD_ROOT}/runtime")
-  set(DEEPSEEK41FLASH_ROCM_DIR "${GUFO_EXTENSION_BUILD_ROOT}/kernels/rocm")
+  set(DEEPSEEK41FLASH_RUNTIME_DIR "${BAINOVA_EXTENSION_BUILD_ROOT}/runtime")
+  set(DEEPSEEK41FLASH_ROCM_DIR "${BAINOVA_EXTENSION_BUILD_ROOT}/kernels/rocm")
   set(DEEPSEEK41FLASH_MMQ_DIR "${DEEPSEEK41FLASH_ROCM_DIR}/mmq")
 
   # Vendored llama.cpp quantized matrix-vector tier: its own C++17 dialect and
@@ -38,29 +38,29 @@ if(ENGINE_ENABLE_HIP)
     ${DEEPSEEK41FLASH_MMQ_DIR}/ds41_mmq.hip.cpp
     ${DEEPSEEK41FLASH_MMQ_DIR}/mmvq.hip.cpp
     ${DEEPSEEK41FLASH_MMQ_DIR}/quantize.hip.cpp)
-  add_library(gufo_deepseek41flash_mmq STATIC ${DEEPSEEK41FLASH_MMQ_SOURCES})
+  add_library(bainova_deepseek41flash_mmq STATIC ${DEEPSEEK41FLASH_MMQ_SOURCES})
   set_source_files_properties(${DEEPSEEK41FLASH_MMQ_SOURCES}
     PROPERTIES LANGUAGE HIP)
-  set_target_properties(gufo_deepseek41flash_mmq PROPERTIES
+  set_target_properties(bainova_deepseek41flash_mmq PROPERTIES
     HIP_STANDARD 17
     HIP_STANDARD_REQUIRED ON
     POSITION_INDEPENDENT_CODE ON)
-  target_compile_definitions(gufo_deepseek41flash_mmq PRIVATE
+  target_compile_definitions(bainova_deepseek41flash_mmq PRIVATE
     GGML_USE_HIP
     GGML_HIP_NO_VMM
     DS41_ROCM_WMMA_MMQ_Y=64)
-  target_compile_options(gufo_deepseek41flash_mmq PRIVATE
-    $<$<COMPILE_LANGUAGE:HIP>:${GUFO_CLANG_OPTION}-O3;${GUFO_CLANG_OPTION}-ffast-math;${GUFO_CLANG_OPTION}-fno-finite-math-only;-Wno-unused-value;-Wno-unused-command-line-argument>)
-  target_include_directories(gufo_deepseek41flash_mmq
+  target_compile_options(bainova_deepseek41flash_mmq PRIVATE
+    $<$<COMPILE_LANGUAGE:HIP>:${BAINOVA_CLANG_OPTION}-O3;${BAINOVA_CLANG_OPTION}-ffast-math;${BAINOVA_CLANG_OPTION}-fno-finite-math-only;-Wno-unused-value;-Wno-unused-command-line-argument>)
+  target_include_directories(bainova_deepseek41flash_mmq
     SYSTEM PUBLIC ${DEEPSEEK41FLASH_MMQ_DIR})
-  target_link_libraries(gufo_deepseek41flash_mmq PUBLIC hip::host roc::hipblas)
+  target_link_libraries(bainova_deepseek41flash_mmq PUBLIC hip::host roc::hipblas)
 endif()
 
 # Device side: engine, decoder, DSpark, expert store, kernels, vision encoder
 # and continuation adapter. The whole package keeps -ffast-math: moving code
 # between these flags changes rounding, and outputs must stay bit-identical.
-gufo_extension_target(
-  NAME gufo_deepseek41flash_hip
+bainova_extension_target(
+  NAME bainova_deepseek41flash_hip
   SOURCES
     continuation_adapter.cpp
     engine.cpp
@@ -73,20 +73,20 @@ gufo_extension_target(
     runtime/v41_session.cpp
     vision/prompt.cpp
   LINK_LIBRARIES
-    gufo_deepseek41flash
-    gufo_deepseek41flash_mmq
-    gufo_ext_runtime
-    gufo_ext_core
-    gufo_ext_cache
-    gufo_ext_hip
+    bainova_deepseek41flash
+    bainova_deepseek41flash_mmq
+    bainova_ext_runtime
+    bainova_ext_core
+    bainova_ext_cache
+    bainova_ext_hip
     roc::hipblas
     roc::hipblaslt
     Threads::Threads
     ${CMAKE_DL_LIBS}
 )
 
-if(TARGET gufo_deepseek41flash_hip)
-  gufo_extension_hip_sources(gufo_deepseek41flash_hip
+if(TARGET bainova_deepseek41flash_hip)
+  bainova_extension_hip_sources(bainova_deepseek41flash_hip
     SOURCES
       kernels/rocm/backend.hip.cpp
       kernels/rocm/ds41_expert_gemv.hip.cpp
@@ -95,48 +95,48 @@ if(TARGET gufo_deepseek41flash_hip)
       vision/encoder.hip
       vision/lt_gemm.hip
   )
-  gufo_extension_hip_sources(gufo_deepseek41flash_hip
+  bainova_extension_hip_sources(bainova_deepseek41flash_hip
     SOURCES
       kernels/rocm/ds41_dense_f16.hip.cpp
       kernels/rocm/ds41_routed_f16.hip.cpp
   )
-  target_compile_definitions(gufo_deepseek41flash_hip PRIVATE
+  target_compile_definitions(bainova_deepseek41flash_hip PRIVATE
     _GNU_SOURCE
     DS41_ROCM_BUILD=1)
-  target_compile_options(gufo_deepseek41flash_hip PRIVATE
-    $<$<COMPILE_LANGUAGE:CXX>:-O3;${GUFO_CLANG_OPTION}-ffast-math;${GUFO_CLANG_OPTION}-fno-finite-math-only>
-    $<$<COMPILE_LANGUAGE:HIP>:${GUFO_CLANG_OPTION}-O3;${GUFO_CLANG_OPTION}-ffast-math;${GUFO_CLANG_OPTION}-fno-finite-math-only;-Wno-unused-command-line-argument>)
-  target_include_directories(gufo_deepseek41flash_hip PUBLIC
-    "$<BUILD_INTERFACE:${GUFO_EXTENSION_BUILD_ROOT}>")
-  target_include_directories(gufo_deepseek41flash_hip SYSTEM PUBLIC
+  target_compile_options(bainova_deepseek41flash_hip PRIVATE
+    $<$<COMPILE_LANGUAGE:CXX>:-O3;${BAINOVA_CLANG_OPTION}-ffast-math;${BAINOVA_CLANG_OPTION}-fno-finite-math-only>
+    $<$<COMPILE_LANGUAGE:HIP>:${BAINOVA_CLANG_OPTION}-O3;${BAINOVA_CLANG_OPTION}-ffast-math;${BAINOVA_CLANG_OPTION}-fno-finite-math-only;-Wno-unused-command-line-argument>)
+  target_include_directories(bainova_deepseek41flash_hip PUBLIC
+    "$<BUILD_INTERFACE:${BAINOVA_EXTENSION_BUILD_ROOT}>")
+  target_include_directories(bainova_deepseek41flash_hip SYSTEM PUBLIC
     "$<BUILD_INTERFACE:${DEEPSEEK41FLASH_RUNTIME_DIR}>"
     "$<BUILD_INTERFACE:${DEEPSEEK41FLASH_ROCM_DIR}>"
     ${ROCWMMA_INCLUDE_DIR})
 endif()
 
 # Serving runner, prompt/chat/bench drivers and the provider registration.
-gufo_extension_target(
-  NAME gufo_deepseek41flash_text
+bainova_extension_target(
+  NAME bainova_deepseek41flash_text
   SOURCES
     drivers.cpp
     provider.cpp
     runner.cpp
   LINK_LIBRARIES
-    gufo_deepseek41flash_hip
-    gufo_deepseek41flash
-    gufo_ext_runtime
-    gufo_ext_hip
+    bainova_deepseek41flash_hip
+    bainova_deepseek41flash
+    bainova_ext_runtime
+    bainova_ext_hip
 )
-if(TARGET gufo_deepseek41flash_text)
-  target_compile_options(gufo_deepseek41flash_text PRIVATE
+if(TARGET bainova_deepseek41flash_text)
+  target_compile_options(bainova_deepseek41flash_text PRIVATE
     $<$<COMPILE_LANGUAGE:CXX>:-O3>
   )
 endif()
 
 install(FILES
-  "${GUFO_EXTENSION_BUILD_ROOT}/LICENSE.ds4"
-  "${GUFO_EXTENSION_BUILD_ROOT}/LICENSE.deepseek41flash"
-  DESTINATION share/licenses/gufo/third-party)
+  "${BAINOVA_EXTENSION_BUILD_ROOT}/LICENSE.ds4"
+  "${BAINOVA_EXTENSION_BUILD_ROOT}/LICENSE.deepseek41flash"
+  DESTINATION share/licenses/bainova/third-party)
 
 # Tests. Host contracts and kernel checks need no model. `deepseek41flash_tests`
 # builds every test binary, so ctest never runs a stale one.
@@ -147,16 +147,16 @@ endif()
 function(_deepseek41flash_test name labels)
   cmake_parse_arguments(ARG "" "" "LINK_LIBRARIES" ${ARGN})
   set(target deepseek41flash_${name}_test)
-  gufo_extension_target(
+  bainova_extension_target(
     NAME ${target}
     SOURCES tests/${name}_test.cpp
-    LINK_LIBRARIES ${ARG_LINK_LIBRARIES} gufo_ext_runtime
+    LINK_LIBRARIES ${ARG_LINK_LIBRARIES} bainova_ext_runtime
   )
   if(NOT TARGET ${target})
     return()
   endif()
   target_compile_definitions(${target} PRIVATE
-    GUFO_DS41_CHAT_GOLDENS="${GUFO_EXTENSION_BUILD_ROOT}/tests/fixtures/encoding-1017.json")
+    BAINOVA_DS41_CHAT_GOLDENS="${BAINOVA_EXTENSION_BUILD_ROOT}/tests/fixtures/encoding-1017.json")
   add_test(NAME deepseek41flash.${name} COMMAND ${target})
   set_tests_properties(deepseek41flash.${name} PROPERTIES
     LABELS "deepseek41flash;${labels}" SKIP_RETURN_CODE 77)
@@ -164,29 +164,29 @@ function(_deepseek41flash_test name labels)
 endfunction()
 
 _deepseek41flash_test(chat_template "cpu;tokenization"
-  LINK_LIBRARIES gufo_deepseek41flash gufo_test_source_path)
+  LINK_LIBRARIES bainova_deepseek41flash bainova_test_source_path)
 _deepseek41flash_test(text_contract "cpu;tools"
-  LINK_LIBRARIES gufo_deepseek41flash)
+  LINK_LIBRARIES bainova_deepseek41flash)
 
 # The GPU tests and probes need HIP, and the ones whose fixtures use POSIX file
 # calls need Linux: extension.json declares both, so these calls build nothing
 # where a condition fails.
 _deepseek41flash_test(vision_prompt "cpu;vision"
-  LINK_LIBRARIES gufo_deepseek41flash_hip gufo_deepseek41flash)
+  LINK_LIBRARIES bainova_deepseek41flash_hip bainova_deepseek41flash)
 _deepseek41flash_test(gguf_loader "cpu;gguf"
-  LINK_LIBRARIES gufo_deepseek41flash_hip gufo_deepseek41flash gufo_ext_hip)
+  LINK_LIBRARIES bainova_deepseek41flash_hip bainova_deepseek41flash bainova_ext_hip)
 _deepseek41flash_test(tokenizer "cpu;tokenization"
-  LINK_LIBRARIES gufo_deepseek41flash_hip gufo_deepseek41flash gufo_ext_hip)
+  LINK_LIBRARIES bainova_deepseek41flash_hip bainova_deepseek41flash bainova_ext_hip)
 _deepseek41flash_test(checkpoint_size "cpu;cache"
-  LINK_LIBRARIES gufo_deepseek41flash_hip gufo_deepseek41flash gufo_ext_hip)
+  LINK_LIBRARIES bainova_deepseek41flash_hip bainova_deepseek41flash bainova_ext_hip)
 foreach(name IN ITEMS attention candidate_mask draft_sampling expert_store
                       hc_state_pass mmq_typed)
   _deepseek41flash_test(${name} "hip;gpu;rdna35;quality"
-    LINK_LIBRARIES gufo_deepseek41flash_hip gufo_deepseek41flash gufo_ext_hip)
+    LINK_LIBRARIES bainova_deepseek41flash_hip bainova_deepseek41flash bainova_ext_hip)
 endforeach()
 if(TARGET deepseek41flash_mmq_typed_test)
   target_link_libraries(deepseek41flash_mmq_typed_test PRIVATE
-    gufo_deepseek41flash_mmq)
+    bainova_deepseek41flash_mmq)
 endif()
 
 # Probes and kernel benchmarks: quality gates and measurements against a
@@ -196,11 +196,11 @@ if(BUILD_TESTING AND ENGINE_ENABLE_HIP AND NOT TARGET deepseek41flash_probes)
   add_custom_target(deepseek41flash_probes)
 endif()
 foreach(name IN ITEMS load_probe f16_bench gemv_bench vision_probe)
-  gufo_extension_target(
+  bainova_extension_target(
     NAME deepseek41flash_${name}
     SOURCES tools/probe/${name}.cpp
-    LINK_LIBRARIES gufo_deepseek41flash_hip gufo_deepseek41flash
-                   gufo_deepseek41flash_mmq gufo_ext_hip gufo_ext_runtime
+    LINK_LIBRARIES bainova_deepseek41flash_hip bainova_deepseek41flash
+                   bainova_deepseek41flash_mmq bainova_ext_hip bainova_ext_runtime
   )
   if(TARGET deepseek41flash_${name})
     set_target_properties(deepseek41flash_${name} PROPERTIES

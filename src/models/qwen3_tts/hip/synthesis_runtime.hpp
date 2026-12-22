@@ -1,5 +1,5 @@
-#ifndef GUFO_MODELS_QWEN3_TTS_HIP_SYNTHESIS_RUNTIME_HPP_
-#define GUFO_MODELS_QWEN3_TTS_HIP_SYNTHESIS_RUNTIME_HPP_
+#ifndef BAINOVA_MODELS_QWEN3_TTS_HIP_SYNTHESIS_RUNTIME_HPP_
+#define BAINOVA_MODELS_QWEN3_TTS_HIP_SYNTHESIS_RUNTIME_HPP_
 
 #include <cstddef>
 #include <memory>
@@ -8,7 +8,7 @@
 #include "src/models/qwen3_tts/config.hpp"
 #include "src/models/qwen3_tts/synthesis.hpp"
 
-namespace gufo::models::qwen3_tts::hip {
+namespace bainova::models::qwen3_tts::hip {
 
 /// End-to-end native HIP synthesis for one supported Qwen3-TTS 12Hz 1.7B
 /// variant.
@@ -40,6 +40,6 @@ private:
   std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace gufo::models::qwen3_tts::hip
+}  // namespace bainova::models::qwen3_tts::hip
 
-#endif  // GUFO_MODELS_QWEN3_TTS_HIP_SYNTHESIS_RUNTIME_HPP_
+#endif  // BAINOVA_MODELS_QWEN3_TTS_HIP_SYNTHESIS_RUNTIME_HPP_

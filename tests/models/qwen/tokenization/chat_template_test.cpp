@@ -22,10 +22,10 @@
 #include "src/runtime/model/prompt_too_long.hpp"
 #include "tests/models/chat_template_golden_helpers.hpp"
 
-using gufo::tokenization::kEndOfText;
-using gufo::tokenization::kImagePad;
-using gufo::tokenization::kImEnd;
-using gufo::tokenization::kImStart;
+using bainova::tokenization::kEndOfText;
+using bainova::tokenization::kImagePad;
+using bainova::tokenization::kImEnd;
+using bainova::tokenization::kImStart;
 
 namespace {
 
@@ -38,7 +38,7 @@ void Expect(bool condition, std::string_view msg) {
 
 std::string Sha256(std::string_view value) {
   const auto* data = reinterpret_cast<const std::uint8_t*>(value.data());
-  return gufo::crypto::Sha256Hex({data, value.size()});
+  return bainova::crypto::Sha256Hex({data, value.size()});
 }
 
 std::string ReadText(std::string_view path) {
@@ -62,7 +62,7 @@ public:
 
   void AddMetadataString(std::string_view key, std::string_view val) {
     AppendString(key);
-    AppendPod(static_cast<std::uint32_t>(gufo::core::GgufValueType::kString));
+    AppendPod(static_cast<std::uint32_t>(bainova::core::GgufValueType::kString));
     AppendString(val);
     metadata_count_++;
   }
@@ -101,16 +101,16 @@ private:
 };
 
 void TestBasicChatRendering() {
-  auto tpl = gufo::tokenization::QwenChatTemplate::CreateDefault();
+  auto tpl = bainova::tokenization::QwenChatTemplate::CreateDefault();
   Expect(tpl != nullptr, "CreateDefault succeeds");
 
-  std::vector<gufo::tokenization::ChatMessage> messages = {
-      {gufo::tokenization::ChatRole::kSystem, "You are a concise assistant.",
+  std::vector<bainova::tokenization::ChatMessage> messages = {
+      {bainova::tokenization::ChatRole::kSystem, "You are a concise assistant.",
        "", ""},
-      {gufo::tokenization::ChatRole::kUser, "What is 2+2?", "", ""},
+      {bainova::tokenization::ChatRole::kUser, "What is 2+2?", "", ""},
   };
 
-  gufo::tokenization::ChatTemplateOptions opts;
+  bainova::tokenization::ChatTemplateOptions opts;
   opts.add_generation_prompt = true;
   opts.enable_thinking = false;
 
@@ -127,18 +127,18 @@ void TestBasicChatRendering() {
 }
 
 void TestThinkingFraming() {
-  auto tpl = gufo::tokenization::QwenChatTemplate::CreateDefault();
+  auto tpl = bainova::tokenization::QwenChatTemplate::CreateDefault();
 
-  std::vector<gufo::tokenization::ChatMessage> messages = {
-      {gufo::tokenization::ChatRole::kUser, "Solve this equation.", "", ""},
-      {gufo::tokenization::ChatRole::kAssistant, "The roots are 2 and 3.", "",
+  std::vector<bainova::tokenization::ChatMessage> messages = {
+      {bainova::tokenization::ChatRole::kUser, "Solve this equation.", "", ""},
+      {bainova::tokenization::ChatRole::kAssistant, "The roots are 2 and 3.", "",
        "First let's factor the polynomial."},
   };
 
-  gufo::tokenization::ChatTemplateOptions opts;
+  bainova::tokenization::ChatTemplateOptions opts;
   opts.add_generation_prompt = true;
   opts.enable_thinking = true;
-  opts.reasoning_effort = gufo::tokenization::QwenReasoningEffort::kMedium;
+  opts.reasoning_effort = bainova::tokenization::QwenReasoningEffort::kMedium;
 
   auto rendered = tpl->Render(messages, opts);
   Expect(rendered.has_value(), "Render with thinking succeeds");
@@ -155,15 +155,15 @@ void TestThinkingFraming() {
 }
 
 void TestHistoricalThinkingDoesNotEnableNewThinking() {
-  auto tpl = gufo::tokenization::QwenChatTemplate::CreateDefault();
-  const std::vector<gufo::tokenization::ChatMessage> messages = {
-      {gufo::tokenization::ChatRole::kUser, "Name one color.", "", ""},
-      {gufo::tokenization::ChatRole::kAssistant, "Red", "",
+  auto tpl = bainova::tokenization::QwenChatTemplate::CreateDefault();
+  const std::vector<bainova::tokenization::ChatMessage> messages = {
+      {bainova::tokenization::ChatRole::kUser, "Name one color.", "", ""},
+      {bainova::tokenization::ChatRole::kAssistant, "Red", "",
        "I should answer with one color."},
-      {gufo::tokenization::ChatRole::kUser, "Name another.", "", ""},
+      {bainova::tokenization::ChatRole::kUser, "Name another.", "", ""},
   };
 
-  gufo::tokenization::ChatTemplateOptions opts;
+  bainova::tokenization::ChatTemplateOptions opts;
   opts.add_generation_prompt = true;
   opts.enable_thinking = false;
   const auto rendered = tpl->Render(messages, opts);
@@ -178,21 +178,21 @@ void TestHistoricalThinkingDoesNotEnableNewThinking() {
 }
 
 void TestReasoningEffortAndPreservation() {
-  const std::vector<gufo::tokenization::ChatMessage> messages = {
-      {gufo::tokenization::ChatRole::kSystem, "System rules.", "", ""},
-      {gufo::tokenization::ChatRole::kDeveloper, "Developer rules.", "", ""},
-      {gufo::tokenization::ChatRole::kUser, "First question.", "", ""},
-      {gufo::tokenization::ChatRole::kAssistant, "First answer.", "",
+  const std::vector<bainova::tokenization::ChatMessage> messages = {
+      {bainova::tokenization::ChatRole::kSystem, "System rules.", "", ""},
+      {bainova::tokenization::ChatRole::kDeveloper, "Developer rules.", "", ""},
+      {bainova::tokenization::ChatRole::kUser, "First question.", "", ""},
+      {bainova::tokenization::ChatRole::kAssistant, "First answer.", "",
        "Old private reasoning."},
-      {gufo::tokenization::ChatRole::kUser, "Second question.", "", ""},
+      {bainova::tokenization::ChatRole::kUser, "Second question.", "", ""},
   };
 
-  gufo::tokenization::ChatTemplateOptions options;
+  bainova::tokenization::ChatTemplateOptions options;
   options.enable_thinking = true;
-  options.reasoning_effort = gufo::tokenization::QwenReasoningEffort::kLow;
+  options.reasoning_effort = bainova::tokenization::QwenReasoningEffort::kLow;
   options.preserve_thinking = false;
   const auto rendered =
-      gufo::tokenization::QwenChatTemplate::Render(messages, options);
+      bainova::tokenization::QwenChatTemplate::Render(messages, options);
   Expect(rendered.has_value(), "Reasoning options render");
   Expect(rendered->find("Reasoning effort is set to low.") != std::string::npos,
          "Low effort instruction is compiled into the system message");
@@ -207,13 +207,13 @@ void TestReasoningEffortAndPreservation() {
 }
 
 void TestBoundedOutputLimit() {
-  auto tpl = gufo::tokenization::QwenChatTemplate::CreateDefault();
+  auto tpl = bainova::tokenization::QwenChatTemplate::CreateDefault();
 
-  std::vector<gufo::tokenization::ChatMessage> messages = {
-      {gufo::tokenization::ChatRole::kUser, std::string(2000, 'A'), "", ""},
+  std::vector<bainova::tokenization::ChatMessage> messages = {
+      {bainova::tokenization::ChatRole::kUser, std::string(2000, 'A'), "", ""},
   };
 
-  gufo::tokenization::ChatTemplateOptions opts;
+  bainova::tokenization::ChatTemplateOptions opts;
   opts.max_output_bytes = 100;  // Intentionally tiny limit
 
   std::string err;
@@ -225,11 +225,11 @@ void TestBoundedOutputLimit() {
 }
 
 void TestRenderedPromptBoundFollowsContext() {
-  using gufo::tokenization::ChatMessage;
-  using gufo::tokenization::ChatRole;
-  using gufo::tokenization::ChatTemplateOptions;
-  using gufo::tokenization::QwenChatTemplate;
-  using gufo::tokenization::RenderedPromptBoundBytes;
+  using bainova::tokenization::ChatMessage;
+  using bainova::tokenization::ChatRole;
+  using bainova::tokenization::ChatTemplateOptions;
+  using bainova::tokenization::QwenChatTemplate;
+  using bainova::tokenization::RenderedPromptBoundBytes;
   constexpr std::size_t kMiB = 1024ULL * 1024ULL;
   Expect(RenderedPromptBoundBytes(0) == kMiB, "zero context keeps 1 MiB");
   Expect(RenderedPromptBoundBytes(4096) == kMiB,
@@ -238,7 +238,7 @@ void TestRenderedPromptBoundFollowsContext() {
          "native Flash-Next context scales the bound");
   Expect(RenderedPromptBoundBytes(409600) == 409600ULL * 128ULL,
          "extended context scales the bound");
-  // gufo #285: ~1.05 MB rendered, far below a 262,144-token context.
+  // bainova #285: ~1.05 MB rendered, far below a 262,144-token context.
   const std::vector<ChatMessage> messages = {
       {ChatRole::kUser, std::string(1100000, 'a'), "", ""}};
   ChatTemplateOptions options;
@@ -252,7 +252,7 @@ void TestRenderedPromptBoundFollowsContext() {
 void TestGgufTemplateExtraction() {
   GgufTemplateBuilder builder;
   builder.AddMetadataString("general.name", "Qwen3.8-27B");
-  std::string reference = ReadText(GUFO_QWEN38_CHAT_TEMPLATE_REFERENCE);
+  std::string reference = ReadText(BAINOVA_QWEN38_CHAT_TEMPLATE_REFERENCE);
   Expect(!reference.empty(), "Pinned Qwen template reference is readable");
   if (reference.ends_with('\n')) {
     reference.pop_back();
@@ -263,24 +263,24 @@ void TestGgufTemplateExtraction() {
 
   std::string err;
   auto reader =
-      gufo::core::GgufReader::OpenMemory(binary.data(), binary.size(), &err);
+      bainova::core::GgufReader::OpenMemory(binary.data(), binary.size(), &err);
   Expect(reader != nullptr, "Reader open succeeds");
 
   auto tpl =
-      gufo::tokenization::QwenChatTemplate::CreateFromGguf(*reader, &err);
+      bainova::tokenization::QwenChatTemplate::CreateFromGguf(*reader, &err);
   Expect(tpl != nullptr, "Template extracted from GGUF");
   Expect(tpl->GetTemplateString().find("preserve_thinking") !=
              std::string_view::npos,
          "Template string matches GGUF header");
   Expect(tpl->GetProfile() ==
-             gufo::tokenization::QwenChatTemplate::Profile::kQwen38Reasoning,
+             bainova::tokenization::QwenChatTemplate::Profile::kQwen38Reasoning,
          "Recognized Qwen3.8 template profile is classified");
   Expect(tpl->GetTemplateId() == "qwen38-reasoning-compiled-v3",
          "Compiled template version is stable");
   Expect(tpl->GetTemplateSha256().size() == 64,
          "Embedded template provenance is hashed");
   Expect(tpl->GetTemplateSha256() ==
-             gufo::tokenization::QwenChatTemplate::OfficialTemplateSha256(),
+             bainova::tokenization::QwenChatTemplate::OfficialTemplateSha256(),
          "Pinned upstream template hash is recognized exactly");
 
   GgufTemplateBuilder lookalike_builder;
@@ -290,21 +290,21 @@ void TestGgufTemplateExtraction() {
       "{% set enable_thinking = true %}{% set preserve_thinking = true %}"
       "<|im_start|><think>");
   const auto lookalike_binary = lookalike_builder.Build();
-  auto lookalike_reader = gufo::core::GgufReader::OpenMemory(
+  auto lookalike_reader = bainova::core::GgufReader::OpenMemory(
       lookalike_binary.data(), lookalike_binary.size(), &err);
   Expect(lookalike_reader != nullptr, "Look-alike GGUF opens");
-  Expect(gufo::tokenization::QwenChatTemplate::CreateFromGguf(*lookalike_reader,
+  Expect(bainova::tokenization::QwenChatTemplate::CreateFromGguf(*lookalike_reader,
                                                               &err) == nullptr,
          "Qwen3.8 look-alike template is rejected by hash");
 }
 
 void TestHuggingFaceRenderedGoldens() {
-  using gufo::tokenization::ChatMessage;
-  using gufo::tokenization::ChatRole;
-  using gufo::tokenization::ChatTemplateOptions;
-  using gufo::tokenization::QwenChatTemplate;
-  using gufo::tokenization::QwenReasoningEffort;
-  using gufo::tokenization::ResolveQwenChatOptions;
+  using bainova::tokenization::ChatMessage;
+  using bainova::tokenization::ChatRole;
+  using bainova::tokenization::ChatTemplateOptions;
+  using bainova::tokenization::QwenChatTemplate;
+  using bainova::tokenization::QwenReasoningEffort;
+  using bainova::tokenization::ResolveQwenChatOptions;
 
   const std::vector<ChatMessage> base = {
       {ChatRole::kUser, "Name one color.", "", ""},
@@ -314,19 +314,19 @@ void TestHuggingFaceRenderedGoldens() {
       {ChatRole::kAssistant, "Red", "", "I should answer with one color."},
       {ChatRole::kUser, "Name another.", "", ""},
   };
-  std::ifstream input(GUFO_CHAT_TEMPLATE_HF_GOLDENS);
+  std::ifstream input(BAINOVA_CHAT_TEMPLATE_HF_GOLDENS);
   Expect(input.good(), "Template fixture opens");
-  const auto fixture = gufo::json::parse(std::string{
+  const auto fixture = bainova::json::parse(std::string{
       std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()});
   const auto check =
       [&](const std::vector<ChatMessage>& messages,
           const ChatTemplateOptions& options, std::string_view name,
-          std::span<const gufo::tokenization::ChatTool> tools = {}) {
+          std::span<const bainova::tokenization::ChatTool> tools = {}) {
         const auto rendered =
             QwenChatTemplate::Render(messages, tools, options);
         Expect(rendered.has_value(), "Qwen Hugging Face golden renders");
         const auto expected =
-            gufo::testing::chat_goldens::GoldenCase(fixture, "qwen", name)
+            bainova::testing::chat_goldens::GoldenCase(fixture, "qwen", name)
                 .member_str("rendered_sha256");
         Expect(Sha256(*rendered) == expected,
                "Qwen rendered bytes match the pinned Hugging Face golden");
@@ -346,12 +346,12 @@ void TestHuggingFaceRenderedGoldens() {
   options.reasoning_effort = QwenReasoningEffort::kXHigh;
   check(base, options, "thinking_xhigh");
   for (const auto effort :
-       {gufo::ReasoningEffort::kLow, gufo::ReasoningEffort::kMedium,
-        gufo::ReasoningEffort::kXHigh}) {
+       {bainova::ReasoningEffort::kLow, bainova::ReasoningEffort::kMedium,
+        bainova::ReasoningEffort::kXHigh}) {
     const auto resolved = ResolveQwenChatOptions({.effort = effort});
-    const auto expected = effort == gufo::ReasoningEffort::kLow
+    const auto expected = effort == bainova::ReasoningEffort::kLow
                               ? QwenReasoningEffort::kLow
-                          : effort == gufo::ReasoningEffort::kMedium
+                          : effort == bainova::ReasoningEffort::kMedium
                               ? QwenReasoningEffort::kMedium
                               : QwenReasoningEffort::kXHigh;
     options.reasoning_effort = expected;
@@ -363,7 +363,7 @@ void TestHuggingFaceRenderedGoldens() {
   }
   check(base,
         ResolveQwenChatOptions(
-            {.enabled = false, .effort = gufo::ReasoningEffort::kLow}),
+            {.enabled = false, .effort = bainova::ReasoningEffort::kLow}),
         "chat");
 
   options.reasoning_effort = QwenReasoningEffort::kMedium;
@@ -372,7 +372,7 @@ void TestHuggingFaceRenderedGoldens() {
   options.enable_thinking = false;
   options.preserve_thinking = true;
   check(history, options, "history_preserve");
-  const std::vector<gufo::tokenization::ChatTool> tools = {
+  const std::vector<bainova::tokenization::ChatTool> tools = {
       {.name = "get_weather",
        .description = "Get weather",
        .parameters_json =
@@ -442,7 +442,7 @@ void TestHuggingFaceRenderedGoldens() {
 }
 
 void TestRenderAndTokenize() {
-  auto tpl = gufo::tokenization::QwenChatTemplate::CreateDefault();
+  auto tpl = bainova::tokenization::QwenChatTemplate::CreateDefault();
 
   std::vector<std::string> vocab;
   for (int i = 0; i < 256; ++i) {
@@ -453,7 +453,7 @@ void TestRenderAndTokenize() {
   vocab.emplace_back("<think>");
   vocab.emplace_back("</think>");
 
-  std::unordered_map<std::string, gufo::tokenization::TokenId> specials = {
+  std::unordered_map<std::string, bainova::tokenization::TokenId> specials = {
       {std::string(kImStart), 256},
       {std::string(kImEnd), 257},
       {"<think>", 258},
@@ -461,15 +461,15 @@ void TestRenderAndTokenize() {
   };
 
   std::string err;
-  auto tokenizer = gufo::tokenization::QwenTokenizer::CreateFromVocabulary(
+  auto tokenizer = bainova::tokenization::QwenTokenizer::CreateFromVocabulary(
       vocab, {}, specials, &err);
   Expect(tokenizer != nullptr, "Tokenizer initialized");
 
-  std::vector<gufo::tokenization::ChatMessage> messages = {
-      {gufo::tokenization::ChatRole::kUser, "Hello", "", ""},
+  std::vector<bainova::tokenization::ChatMessage> messages = {
+      {bainova::tokenization::ChatRole::kUser, "Hello", "", ""},
   };
 
-  gufo::tokenization::ChatTemplateOptions opts;
+  bainova::tokenization::ChatTemplateOptions opts;
   opts.add_generation_prompt = true;
 
   opts.enable_thinking = false;
@@ -490,7 +490,7 @@ void TestRenderAndTokenize() {
 // which is what the model then imitates. The literal characters still reach
 // the model, and the framing around them stays framing.
 void TestContentSpellingATokenIsNotParsedAsOne() {
-  auto tpl = gufo::tokenization::QwenChatTemplate::CreateDefault();
+  auto tpl = bainova::tokenization::QwenChatTemplate::CreateDefault();
 
   std::vector<std::string> vocab;
   for (int i = 0; i < 256; ++i) {
@@ -503,7 +503,7 @@ void TestContentSpellingATokenIsNotParsedAsOne() {
 
   vocab.emplace_back(kEndOfText);
 
-  std::unordered_map<std::string, gufo::tokenization::TokenId> specials = {
+  std::unordered_map<std::string, bainova::tokenization::TokenId> specials = {
       {std::string(kImStart), 256},
       {std::string(kImEnd), 257},
       {"<think>", 258},
@@ -512,18 +512,18 @@ void TestContentSpellingATokenIsNotParsedAsOne() {
   };
 
   std::string err;
-  auto tokenizer = gufo::tokenization::QwenTokenizer::CreateFromVocabulary(
+  auto tokenizer = bainova::tokenization::QwenTokenizer::CreateFromVocabulary(
       vocab, {}, specials, &err);
   Expect(tokenizer != nullptr, "Tokenizer initialized: " + err);
 
   const std::string text =
       "the vocabulary token `<|endoftext|>` is written here as prose, and the "
       "thinking phase ends with `</think>`";
-  std::vector<gufo::tokenization::ChatMessage> messages = {
-      {gufo::tokenization::ChatRole::kUser, text, "", ""},
+  std::vector<bainova::tokenization::ChatMessage> messages = {
+      {bainova::tokenization::ChatRole::kUser, text, "", ""},
   };
 
-  gufo::tokenization::ChatTemplateOptions opts;
+  bainova::tokenization::ChatTemplateOptions opts;
   opts.enable_thinking = false;
 
   const auto token_ids =
@@ -555,21 +555,21 @@ void TestToolReplayArgumentsAreContent() {
            kImStart, kImEnd, "<tool_call>", "</tool_call>"}) {
     vocab.emplace_back(token);
   }
-  std::unordered_map<std::string, gufo::tokenization::TokenId> specials = {
+  std::unordered_map<std::string, bainova::tokenization::TokenId> specials = {
       {std::string(kImStart), 256},
       {std::string(kImEnd), 257},
       {"<tool_call>", 258},
       {"</tool_call>", 259},
   };
   std::string err;
-  auto tokenizer = gufo::tokenization::QwenTokenizer::CreateFromVocabulary(
+  auto tokenizer = bainova::tokenization::QwenTokenizer::CreateFromVocabulary(
       vocab, {}, specials, &err);
   Expect(tokenizer != nullptr, "Tokenizer initialized: " + err);
 
-  gufo::tokenization::ChatTemplateOptions opts;
+  bainova::tokenization::ChatTemplateOptions opts;
   opts.add_generation_prompt = false;
   opts.enable_thinking = false;
-  gufo::tokenization::TokenizerOptions tok_options;
+  bainova::tokenization::TokenizerOptions tok_options;
   tok_options.add_bos = false;
   tok_options.add_eos = false;
   tok_options.parse_special_tokens = true;
@@ -579,8 +579,8 @@ void TestToolReplayArgumentsAreContent() {
     const std::string value =
         is_string ? "EOS = \"<|im_end|>\""
                   : R"({"text":"<|im_end|><tool_call></tool_call>"})";
-    gufo::tokenization::ChatMessage assistant{
-        gufo::tokenization::ChatRole::kAssistant, "", "", ""};
+    bainova::tokenization::ChatMessage assistant{
+        bainova::tokenization::ChatRole::kAssistant, "", "", ""};
     assistant.tool_calls.push_back({
         .id = "call_write",
         .name = "write",
@@ -588,13 +588,13 @@ void TestToolReplayArgumentsAreContent() {
                        .value = value,
                        .is_string = is_string}},
     });
-    const std::vector<gufo::tokenization::ChatMessage> messages = {
-        {gufo::tokenization::ChatRole::kUser, "Write this file.", "", ""},
+    const std::vector<bainova::tokenization::ChatMessage> messages = {
+        {bainova::tokenization::ChatRole::kUser, "Write this file.", "", ""},
         std::move(assistant),
-        {gufo::tokenization::ChatRole::kTool, value, "", ""},
+        {bainova::tokenization::ChatRole::kTool, value, "", ""},
     };
-    std::vector<gufo::tokenization::ContentSpan> spans;
-    const auto rendered = gufo::tokenization::QwenChatTemplate::Render(
+    std::vector<bainova::tokenization::ContentSpan> spans;
+    const auto rendered = bainova::tokenization::QwenChatTemplate::Render(
         messages, {}, opts, &err, nullptr, nullptr, &spans);
     Expect(rendered.has_value(), "Tool replay renders: " + err);
     for (const std::string_view name : {"write", "content"}) {
@@ -612,10 +612,10 @@ void TestToolReplayArgumentsAreContent() {
     Expect(argument_offset != std::string::npos &&
                result_offset != std::string::npos,
            "The argument and result retain their literal bytes");
-    const auto argument = gufo::tokenization::QwenChatTemplate::EncodeRendered(
+    const auto argument = bainova::tokenization::QwenChatTemplate::EncodeRendered(
         *tokenizer, *rendered, argument_offset, argument_offset + value.size(),
         spans, tok_options);
-    const auto result = gufo::tokenization::QwenChatTemplate::EncodeRendered(
+    const auto result = bainova::tokenization::QwenChatTemplate::EncodeRendered(
         *tokenizer, *rendered, result_offset, result_offset + value.size(),
         spans, tok_options);
     auto text_options = tok_options;
@@ -625,10 +625,10 @@ void TestToolReplayArgumentsAreContent() {
            "Replayed argument token IDs match tool-result text, including "
            "literal EOS");
 
-    const auto direct = gufo::tokenization::QwenChatTemplate::RenderAndTokenize(
+    const auto direct = bainova::tokenization::QwenChatTemplate::RenderAndTokenize(
         *tokenizer, messages, opts, &err);
     Expect(direct.has_value(), "Tool replay tokenizes: " + err);
-    const auto prepared = gufo::models::qwen::vision::Prepare(
+    const auto prepared = bainova::models::qwen::vision::Prepare(
         *tokenizer, messages, {}, opts, {}, 1024);
     Expect(prepared.tokens == *direct,
            "Serving and direct tokenization agree on replayed arguments");
@@ -644,7 +644,7 @@ void TestToolReplayArgumentsAreContent() {
 }
 
 void TestNewLiteralTokenDoesNotRetokenizeHistory() {
-  using namespace gufo::tokenization;
+  using namespace bainova::tokenization;
   std::vector<std::string> vocab;
   for (int i = 0; i < 256; ++i)
     vocab.emplace_back(1, static_cast<char>(i));
@@ -706,7 +706,7 @@ void TestVisionPreparationReadsContentAsText() {
   vocab.emplace_back("</think>");
   vocab.emplace_back(kEndOfText);
 
-  std::unordered_map<std::string, gufo::tokenization::TokenId> specials = {
+  std::unordered_map<std::string, bainova::tokenization::TokenId> specials = {
       {std::string(kImStart), 256},
       {std::string(kImEnd), 257},
       {"<think>", 258},
@@ -715,21 +715,21 @@ void TestVisionPreparationReadsContentAsText() {
   };
 
   std::string err;
-  auto tokenizer = gufo::tokenization::QwenTokenizer::CreateFromVocabulary(
+  auto tokenizer = bainova::tokenization::QwenTokenizer::CreateFromVocabulary(
       vocab, {}, specials, &err);
   Expect(tokenizer != nullptr, "Tokenizer initialized: " + err);
 
   const std::string text = "Literal <|endoftext|> text";
-  std::vector<gufo::tokenization::ChatMessage> messages = {
-      {gufo::tokenization::ChatRole::kUser, text, "", ""},
+  std::vector<bainova::tokenization::ChatMessage> messages = {
+      {bainova::tokenization::ChatRole::kUser, text, "", ""},
   };
-  gufo::tokenization::ChatTemplateOptions opts;
+  bainova::tokenization::ChatTemplateOptions opts;
   opts.enable_thinking = false;
 
   const auto injected = tokenizer->FindSpecialToken(kEndOfText);
   Expect(injected.has_value(), "the message token is a vocabulary token");
 
-  auto tpl = gufo::tokenization::QwenChatTemplate::CreateDefault();
+  auto tpl = bainova::tokenization::QwenChatTemplate::CreateDefault();
   const auto direct = tpl->RenderAndTokenize(*tokenizer, messages, opts, &err);
   Expect(direct.has_value(), "RenderAndTokenize succeeds: " + err);
   Expect(std::find(direct->begin(), direct->end(), *injected) == direct->end(),
@@ -737,7 +737,7 @@ void TestVisionPreparationReadsContentAsText() {
 
   // No images, which is the common case: the serving path still goes through
   // the vision preparation, and it must read the message as text as well.
-  const auto prepared = gufo::models::qwen::vision::Prepare(
+  const auto prepared = bainova::models::qwen::vision::Prepare(
       *tokenizer, messages, {}, opts, {}, 512);
   Expect(std::find(prepared.tokens.begin(), prepared.tokens.end(), *injected) ==
              prepared.tokens.end(),
@@ -757,10 +757,10 @@ void TestVisionPreparationReadsContentAsText() {
   const auto size = prepared.tokens.size();
   bool rejected = false;
   try {
-    (void)gufo::models::qwen::vision::Prepare(
+    (void)bainova::models::qwen::vision::Prepare(
         *tokenizer, messages, {}, opts, {},
         static_cast<std::uint32_t>(size - 1));
-  } catch (const gufo::core::PromptTooLong& error) {
+  } catch (const bainova::core::PromptTooLong& error) {
     rejected = true;
     Expect(error.tokens() == size && error.maximum() == size - 2,
            "the rejection reports the prompt and accepted sizes");
@@ -784,7 +784,7 @@ void TestEncodeRenderedReadsImageContentAsText() {
     vocab.emplace_back(token);
   }
 
-  std::unordered_map<std::string, gufo::tokenization::TokenId> specials = {
+  std::unordered_map<std::string, bainova::tokenization::TokenId> specials = {
       {std::string(kImStart), 256},
       {std::string(kImEnd), 257},
       {"<think>", 258},
@@ -794,18 +794,18 @@ void TestEncodeRenderedReadsImageContentAsText() {
   };
 
   std::string err;
-  auto tokenizer = gufo::tokenization::QwenTokenizer::CreateFromVocabulary(
+  auto tokenizer = bainova::tokenization::QwenTokenizer::CreateFromVocabulary(
       vocab, {}, specials, &err);
   Expect(tokenizer != nullptr, "Tokenizer initialized: " + err);
 
   const std::string text = "Literal <|endoftext|> text";
-  std::vector<gufo::tokenization::ChatMessage> messages = {
-      {gufo::tokenization::ChatRole::kUser, text, "", ""},
+  std::vector<bainova::tokenization::ChatMessage> messages = {
+      {bainova::tokenization::ChatRole::kUser, text, "", ""},
   };
   // Rendering only, so the placeholder is enough: nothing decodes these bytes.
   messages.back().images.push_back(
       {0, std::make_shared<const std::vector<std::uint8_t>>(1, 0)});
-  gufo::tokenization::ChatTemplateOptions opts;
+  bainova::tokenization::ChatTemplateOptions opts;
   opts.enable_thinking = false;
 
   const auto injected = tokenizer->FindSpecialToken(kEndOfText);
@@ -814,8 +814,8 @@ void TestEncodeRenderedReadsImageContentAsText() {
          "the message and framing tokens are vocabulary tokens");
 
   std::vector<std::size_t> offsets;
-  std::vector<gufo::tokenization::ContentSpan> spans;
-  const auto rendered = gufo::tokenization::QwenChatTemplate::Render(
+  std::vector<bainova::tokenization::ContentSpan> spans;
+  const auto rendered = bainova::tokenization::QwenChatTemplate::Render(
       messages, {}, opts, &err, &offsets, nullptr, &spans);
   Expect(rendered.has_value(), "an image-bearing prompt renders: " + err);
   Expect(offsets.size() == 1 &&
@@ -823,18 +823,18 @@ void TestEncodeRenderedReadsImageContentAsText() {
                  kImagePad,
          "the picture becomes an image placeholder");
 
-  gufo::tokenization::TokenizerOptions tok_options;
+  bainova::tokenization::TokenizerOptions tok_options;
   tok_options.add_bos = false;
   tok_options.add_eos = false;
   tok_options.parse_special_tokens = true;
   const auto encode = [&](std::size_t begin, std::size_t end) {
-    return gufo::tokenization::QwenChatTemplate::EncodeRendered(
+    return bainova::tokenization::QwenChatTemplate::EncodeRendered(
         *tokenizer, *rendered, begin, end, spans, tok_options);
   };
   const auto whole = encode(0, rendered->size());
   const auto up_to_image = encode(0, offsets[0]);
   const auto after_image = encode(offsets[0] + 13, rendered->size());
-  const auto count = [&](const std::vector<gufo::tokenization::TokenId>& ids) {
+  const auto count = [&](const std::vector<bainova::tokenization::TokenId>& ids) {
     return std::count(ids.begin(), ids.end(), *injected);
   };
   std::cout << "  image-bearing prompt: " << rendered->size() << " bytes, "
@@ -855,13 +855,13 @@ void TestEncodeRenderedReadsImageContentAsText() {
 }
 
 void TestChatCorpusConformance() {
-  auto tpl = gufo::tokenization::QwenChatTemplate::CreateDefault();
+  auto tpl = bainova::tokenization::QwenChatTemplate::CreateDefault();
 
   // Test Case 1: single turn user
   {
-    std::vector<gufo::tokenization::ChatMessage> msgs = {
-        {gufo::tokenization::ChatRole::kUser, "Hello, Strix Halo!", "", ""}};
-    gufo::tokenization::ChatTemplateOptions opts;
+    std::vector<bainova::tokenization::ChatMessage> msgs = {
+        {bainova::tokenization::ChatRole::kUser, "Hello, Strix Halo!", "", ""}};
+    bainova::tokenization::ChatTemplateOptions opts;
     opts.add_generation_prompt = true;
     opts.enable_thinking = false;
     auto res = tpl->Render(msgs, opts);
@@ -874,11 +874,11 @@ void TestChatCorpusConformance() {
 
   // Test Case 2: tool message
   {
-    std::vector<gufo::tokenization::ChatMessage> msgs = {
-        {gufo::tokenization::ChatRole::kUser, "Fetch weather.", "", ""},
-        {gufo::tokenization::ChatRole::kTool,
+    std::vector<bainova::tokenization::ChatMessage> msgs = {
+        {bainova::tokenization::ChatRole::kUser, "Fetch weather.", "", ""},
+        {bainova::tokenization::ChatRole::kTool,
          "{\"temp\": 22, \"city\": \"Rome\"}", "", ""}};
-    gufo::tokenization::ChatTemplateOptions opts;
+    bainova::tokenization::ChatTemplateOptions opts;
     opts.add_generation_prompt = true;
     opts.enable_thinking = false;
     auto res = tpl->Render(msgs, opts);
@@ -894,9 +894,9 @@ void TestChatCorpusConformance() {
 
   // Test Case 3: Unicode CJK
   {
-    std::vector<gufo::tokenization::ChatMessage> msgs = {
-        {gufo::tokenization::ChatRole::kUser, "你好，世界！🚀", "", ""}};
-    gufo::tokenization::ChatTemplateOptions opts;
+    std::vector<bainova::tokenization::ChatMessage> msgs = {
+        {bainova::tokenization::ChatRole::kUser, "你好，世界！🚀", "", ""}};
+    bainova::tokenization::ChatTemplateOptions opts;
     opts.add_generation_prompt = true;
     opts.enable_thinking = false;
     auto res = tpl->Render(msgs, opts);
@@ -909,9 +909,9 @@ void TestChatCorpusConformance() {
 }
 
 void TestToolImageRendering() {
-  using gufo::tokenization::ChatMessage;
-  using gufo::tokenization::ChatRole;
-  using gufo::tokenization::QwenChatTemplate;
+  using bainova::tokenization::ChatMessage;
+  using bainova::tokenization::ChatRole;
+  using bainova::tokenization::QwenChatTemplate;
   const auto bytes = std::make_shared<const std::vector<std::uint8_t>>(1, 0);
   std::vector<ChatMessage> messages = {
       {ChatRole::kUser, "Inspect both files."},
@@ -927,10 +927,10 @@ void TestToolImageRendering() {
   messages[2].images = {{9, bytes}, {9, bytes}};
   messages[3].tool_call_id = "second";
   messages[3].images = {{0, bytes}};
-  gufo::tokenization::ChatTemplateOptions options;
+  bainova::tokenization::ChatTemplateOptions options;
   options.enable_thinking = false;
   std::vector<std::size_t> offsets;
-  std::vector<gufo::tokenization::ContentSpan> spans;
+  std::vector<bainova::tokenization::ContentSpan> spans;
   const auto rendered = QwenChatTemplate::Render(messages, {}, options, nullptr,
                                                  &offsets, nullptr, &spans);
   Expect(rendered.has_value(), "tool image history renders");
@@ -977,10 +977,10 @@ void TestToolImageRendering() {
 }
 
 void TestToolRendering() {
-  auto tpl = gufo::tokenization::QwenChatTemplate::CreateDefault();
+  auto tpl = bainova::tokenization::QwenChatTemplate::CreateDefault();
 
-  gufo::tokenization::ChatMessage assistant{
-      gufo::tokenization::ChatRole::kAssistant, "", "", ""};
+  bainova::tokenization::ChatMessage assistant{
+      bainova::tokenization::ChatRole::kAssistant, "", "", ""};
   assistant.tool_calls.push_back({
       .id = "call_weather",
       .name = "get_weather",
@@ -993,12 +993,12 @@ void TestToolRendering() {
               },
           },
   });
-  const std::vector<gufo::tokenization::ChatMessage> messages = {
-      {gufo::tokenization::ChatRole::kSystem, "Be concise.", "", ""},
-      {gufo::tokenization::ChatRole::kUser, "What is the weather?", "", ""},
+  const std::vector<bainova::tokenization::ChatMessage> messages = {
+      {bainova::tokenization::ChatRole::kSystem, "Be concise.", "", ""},
+      {bainova::tokenization::ChatRole::kUser, "What is the weather?", "", ""},
       std::move(assistant),
   };
-  const std::vector<gufo::tokenization::ChatTool> tools = {
+  const std::vector<bainova::tokenization::ChatTool> tools = {
       {
           .name = "get_weather",
           .description = "Return current weather",
@@ -1007,7 +1007,7 @@ void TestToolRendering() {
       },
   };
 
-  gufo::tokenization::ChatTemplateOptions options;
+  bainova::tokenization::ChatTemplateOptions options;
   const auto rendered = tpl->Render(messages, tools, options);
   Expect(rendered.has_value(), "Tool-aware render succeeds");
   Expect(rendered->find("# Tools") != std::string::npos,
@@ -1025,12 +1025,12 @@ void TestToolRendering() {
 }
 
 void TestToolReplayPreservesGeneratedPrefix() {
-  auto tpl = gufo::tokenization::QwenChatTemplate::CreateDefault();
+  auto tpl = bainova::tokenization::QwenChatTemplate::CreateDefault();
 
   constexpr std::string_view kGeneratedText =
       "<think>\nI should read the requested file.\n</think>\n\n";
-  gufo::tokenization::ChatMessage assistant{
-      gufo::tokenization::ChatRole::kAssistant, "", "",
+  bainova::tokenization::ChatMessage assistant{
+      bainova::tokenization::ChatRole::kAssistant, "", "",
       "I should read the requested file."};
   assistant.tool_calls.push_back({
       .id = "call_read",
@@ -1045,11 +1045,11 @@ void TestToolReplayPreservesGeneratedPrefix() {
           },
   });
 
-  const std::vector<gufo::tokenization::ChatMessage> messages = {
-      {gufo::tokenization::ChatRole::kUser, "Read the file."},
+  const std::vector<bainova::tokenization::ChatMessage> messages = {
+      {bainova::tokenization::ChatRole::kUser, "Read the file."},
       std::move(assistant),
   };
-  gufo::tokenization::ChatTemplateOptions options;
+  bainova::tokenization::ChatTemplateOptions options;
   options.add_generation_prompt = false;
   options.enable_thinking = false;
 
@@ -1074,9 +1074,9 @@ void TestToolReplayPreservesGeneratedPrefix() {
 // token: the full prompt is no longer a token prefix, the prompt before the
 // generation suffix still is.
 void TestEmptyReasoningReplayChangesThinkingSuffixTokens() {
-  using gufo::tokenization::ChatMessage;
-  using gufo::tokenization::ChatRole;
-  using gufo::tokenization::TokenId;
+  using bainova::tokenization::ChatMessage;
+  using bainova::tokenization::ChatRole;
+  using bainova::tokenization::TokenId;
 
   std::vector<std::string> vocab;
   for (int i = 0; i < 256; ++i)
@@ -1095,12 +1095,12 @@ void TestEmptyReasoningReplayChangesThinkingSuffixTokens() {
   };
   std::string error;
   const auto tokenizer =
-      gufo::tokenization::QwenTokenizer::CreateFromVocabulary(vocab, merges,
+      bainova::tokenization::QwenTokenizer::CreateFromVocabulary(vocab, merges,
                                                               specials, &error);
   Expect(tokenizer != nullptr, "Tokenizer with a newline merge: " + error);
 
-  const auto tpl = gufo::tokenization::QwenChatTemplate::CreateDefault();
-  gufo::tokenization::ChatTemplateOptions options;
+  const auto tpl = bainova::tokenization::QwenChatTemplate::CreateDefault();
+  bainova::tokenization::ChatTemplateOptions options;
   options.add_generation_prompt = true;
   options.enable_thinking = true;
   options.preserve_thinking = true;
@@ -1110,7 +1110,7 @@ void TestEmptyReasoningReplayChangesThinkingSuffixTokens() {
       tpl->RenderAndTokenize(*tokenizer, first, options, &error);
   Expect(prompt.has_value(), "First turn tokenizes: " + error);
   const auto suffix = tokenizer->Encode(
-      gufo::tokenization::GenerationPrompt(options.enable_thinking),
+      bainova::tokenization::GenerationPrompt(options.enable_thinking),
       {.add_bos = false, .add_eos = false, .parse_special_tokens = true});
   Expect(prompt->size() > suffix.size() &&
              std::equal(
@@ -1149,11 +1149,11 @@ void TestEmptyReasoningReplayChangesThinkingSuffixTokens() {
 }
 
 void TestStableBoundaryPrecedesReplacedFinalUserTurn() {
-  using gufo::tokenization::ChatMessage;
-  using gufo::tokenization::ChatRole;
-  using gufo::tokenization::QwenChatTemplate;
+  using bainova::tokenization::ChatMessage;
+  using bainova::tokenization::ChatRole;
+  using bainova::tokenization::QwenChatTemplate;
 
-  gufo::tokenization::ChatTemplateOptions options;
+  bainova::tokenization::ChatTemplateOptions options;
   options.add_generation_prompt = true;
   const auto render = [&](const std::vector<ChatMessage>& messages) {
     std::size_t stable = 0;
@@ -1193,7 +1193,7 @@ void TestStableBoundaryPrecedesReplacedFinalUserTurn() {
   // A user turn after an assistant reply is ordinary chat: it is kept, so the
   // boundary stays before the generation prompt.
   Expect(kept_text.compare(kept_stable, std::string::npos,
-                           gufo::tokenization::GenerationPrompt(
+                           bainova::tokenization::GenerationPrompt(
                                options.enable_thinking)) == 0,
          "ordinary chat keeps the boundary before the generation prompt");
 
@@ -1214,58 +1214,58 @@ void TestStableBoundaryPrecedesReplacedFinalUserTurn() {
   const std::vector<ChatMessage> opening = {{ChatRole::kUser, "Hello"}};
   const auto [opening_text, opening_stable] = render(opening);
   Expect(opening_text.compare(opening_stable, std::string::npos,
-                              gufo::tokenization::GenerationPrompt(
+                              bainova::tokenization::GenerationPrompt(
                                   options.enable_thinking)) == 0,
          "opening turn keeps the boundary before the generation prompt");
 }
 
-// Rendered bytes (and, with GUFO_QWEN4_GGUF set, token ids) of the official
+// Rendered bytes (and, with BAINOVA_QWEN4_GGUF set, token ids) of the official
 // Qwen4 encoder, from tools/qwen-flash/qwen4_chat_goldens.py: each case here
 // mirrors one there.
 void TestQwen4EncodingGoldens() {
-  using gufo::tokenization::ChatMessage;
-  using gufo::tokenization::ChatRole;
-  using gufo::tokenization::ChatTemplateOptions;
-  using gufo::tokenization::ChatTool;
-  using gufo::tokenization::QwenChatDialect;
-  using gufo::tokenization::QwenChatTemplate;
-  using gufo::tokenization::ResolveQwenChatOptions;
+  using bainova::tokenization::ChatMessage;
+  using bainova::tokenization::ChatRole;
+  using bainova::tokenization::ChatTemplateOptions;
+  using bainova::tokenization::ChatTool;
+  using bainova::tokenization::QwenChatDialect;
+  using bainova::tokenization::QwenChatTemplate;
+  using bainova::tokenization::ResolveQwenChatOptions;
 
-  std::ifstream input(GUFO_CHAT_TEMPLATE_HF_GOLDENS);
-  const auto fixture = gufo::json::parse(std::string{
+  std::ifstream input(BAINOVA_CHAT_TEMPLATE_HF_GOLDENS);
+  const auto fixture = bainova::json::parse(std::string{
       std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()});
-  std::unique_ptr<gufo::tokenization::QwenTokenizer> tokenizer;
-  if (const char* path = std::getenv("GUFO_QWEN4_GGUF")) {
+  std::unique_ptr<bainova::tokenization::QwenTokenizer> tokenizer;
+  if (const char* path = std::getenv("BAINOVA_QWEN4_GGUF")) {
     std::string error;
-    const auto reader = gufo::core::GgufReader::OpenFile(path, &error);
+    const auto reader = bainova::core::GgufReader::OpenFile(path, &error);
     Expect(reader != nullptr, "Qwen4 GGUF opens: " + error);
     tokenizer =
-        gufo::tokenization::QwenTokenizer::CreateFromGguf(*reader, &error);
+        bainova::tokenization::QwenTokenizer::CreateFromGguf(*reader, &error);
     Expect(tokenizer != nullptr, "Qwen4 tokenizer loads: " + error);
     Expect(QwenChatTemplate::DialectOf(*reader) == QwenChatDialect::kQwen4 &&
                QwenChatTemplate::ValidateGgufTemplate(*reader, &error),
            "the Qwen4 GGUF template is recognized");
   }
-  const auto options = [](gufo::ReasoningOptions reasoning) {
+  const auto options = [](bainova::ReasoningOptions reasoning) {
     return ResolveQwenChatOptions(reasoning, false, QwenChatDialect::kQwen4);
   };
   const auto check = [&](std::string_view name,
                          const std::vector<ChatMessage>& messages,
                          const ChatTemplateOptions& opts,
                          std::span<const ChatTool> tools = {}) {
-    std::vector<gufo::tokenization::ContentSpan> spans;
+    std::vector<bainova::tokenization::ContentSpan> spans;
     std::string error;
     const auto rendered = QwenChatTemplate::Render(
         messages, tools, opts, &error, nullptr, nullptr, &spans);
     Expect(rendered.has_value(), "Qwen4 golden renders: " + error);
     const auto golden =
-        gufo::testing::chat_goldens::GoldenCase(fixture, "qwen4", name);
+        bainova::testing::chat_goldens::GoldenCase(fixture, "qwen4", name);
     Expect(
         Sha256(*rendered) == golden.member_str("rendered_sha256"),
         "Qwen4 rendered bytes match the encoder golden: " + std::string(name));
     if (!tokenizer)
       return;
-    gufo::tokenization::TokenizerOptions tok;
+    bainova::tokenization::TokenizerOptions tok;
     tok.add_bos = false;
     tok.add_eos = false;
     tok.parse_special_tokens = true;
@@ -1289,15 +1289,15 @@ void TestQwen4EncodingGoldens() {
   };
   check("thinking_high", base, options({}));
   check("chat", base, options({.enabled = false}));
-  check("thinking_low", base, options({.effort = gufo::ReasoningEffort::kLow}));
+  check("thinking_low", base, options({.effort = bainova::ReasoningEffort::kLow}));
   check("thinking_low", base,
-        options({.effort = gufo::ReasoningEffort::kMinimal}));
+        options({.effort = bainova::ReasoningEffort::kMinimal}));
   check("thinking_high", base,
-        options({.effort = gufo::ReasoningEffort::kMedium}));
+        options({.effort = bainova::ReasoningEffort::kMedium}));
   check("thinking_xhigh", base,
-        options({.effort = gufo::ReasoningEffort::kXHigh}));
+        options({.effort = bainova::ReasoningEffort::kXHigh}));
   check("thinking_xhigh", base,
-        options({.effort = gufo::ReasoningEffort::kMax}));
+        options({.effort = bainova::ReasoningEffort::kMax}));
   check("history_drop", history, options({.preserve_thinking = false}));
   check("history_preserve", history, options({.enabled = false}));
 

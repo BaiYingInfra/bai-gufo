@@ -1,20 +1,20 @@
-#ifndef GUFO_CLI_BENCH_HPP_
-#define GUFO_CLI_BENCH_HPP_
+#ifndef BAINOVA_CLI_BENCH_HPP_
+#define BAINOVA_CLI_BENCH_HPP_
 
 #include <optional>
 #include <string>
 #include <vector>
 
-#include "gufo/ext/registry.hpp"
-#include "gufo/ext/text.hpp"
+#include "bainova/ext/registry.hpp"
+#include "bainova/ext/text.hpp"
 
-namespace gufo::cli {
+namespace bainova::cli {
 
 class ProviderOptions;
 
 using BenchOptions = ext::TextBenchOptions;
 
-/// `gufo bench` after the Rust dispatcher read its command line
+/// `bainova bench` after the Rust dispatcher read its command line
 /// (src/cli/dispatch/src/bench.rs): the options it set over the defaults and
 /// what only the checks below need.
 struct BenchCommandLine {
@@ -49,6 +49,6 @@ struct BenchCommandLine {
 [[nodiscard]] int RunBench(const ext::Registry& registry, BenchCommandLine line,
                            bool* print_usage);
 
-}  // namespace gufo::cli
+}  // namespace bainova::cli
 
-#endif  // GUFO_CLI_BENCH_HPP_
+#endif  // BAINOVA_CLI_BENCH_HPP_

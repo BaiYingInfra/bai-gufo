@@ -1,5 +1,5 @@
 [package]
-name = "gufo-audio-decode"
+name = "bainova-audio-decode"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -7,9 +7,9 @@ publish.workspace = true
 license.workspace = true
 
 [dependencies]
-gufo-ffi = { path = "../../platform/ffi" }
-gufo-resample = { path = "../resample" }
-gufo-wav-decode = { path = "../wav_decode" }
+bainova-ffi = { path = "../../platform/ffi" }
+bainova-resample = { path = "../resample" }
+bainova-wav-decode = { path = "../wav_decode" }
 # The containers and codecs libsndfile decoded for EmbeddingGemma 2, except
 # GSM 6.10 and G.72x, which symphonia does not decode, plus WebM (mkv), which
 # browsers record. Ogg and WebM Opus packets go to libopus (src/opus.rs).

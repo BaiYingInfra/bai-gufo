@@ -3,7 +3,7 @@
 #include <string>
 #include <utility>
 
-namespace gufo::server {
+namespace bainova::server {
 
 bool IsWebSocketUpgrade(const HttpRequest& request) {
   return HasToken(request.header("Upgrade"), "websocket");
@@ -38,4 +38,4 @@ HttpResponse UpgradeWebSocket(const HttpRequest& request,
   return response;
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server

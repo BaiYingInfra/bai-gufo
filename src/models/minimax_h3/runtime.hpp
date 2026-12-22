@@ -1,11 +1,11 @@
-#ifndef GUFO_MODELS_MINIMAX_H3_RUNTIME_HPP_
-#define GUFO_MODELS_MINIMAX_H3_RUNTIME_HPP_
+#ifndef BAINOVA_MODELS_MINIMAX_H3_RUNTIME_HPP_
+#define BAINOVA_MODELS_MINIMAX_H3_RUNTIME_HPP_
 
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
-#include <gufo/ext/platform/mapped_file.hpp>
+#include <bainova/ext/platform/mapped_file.hpp>
 #include <memory>
 #include <optional>
 #include <span>
@@ -14,7 +14,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace gufo::minimax_h3 {
+namespace bainova::minimax_h3 {
 
 enum class DType : std::uint8_t {
   kBFloat16,
@@ -272,6 +272,6 @@ private:
   bool phase_lease_{false};
 };
 
-}  // namespace gufo::minimax_h3
+}  // namespace bainova::minimax_h3
 
-#endif  // GUFO_MODELS_MINIMAX_H3_RUNTIME_HPP_
+#endif  // BAINOVA_MODELS_MINIMAX_H3_RUNTIME_HPP_

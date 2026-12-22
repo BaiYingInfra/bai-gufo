@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "api_version": ">= 0.3.90",
   "entry": "qwen4_35b_a3b_register",
-  "registration_target": "gufo_qwen4_35b_a3b",
+  "registration_target": "bainova_qwen4_35b_a3b",
   "depends": [],
   "platforms": [
     "linux",
@@ -24,7 +24,7 @@
         "dflash2",
         "mtp"
       ],
-      "target": "gufo_qwen4_35b_a3b_hip",
+      "target": "bainova_qwen4_35b_a3b_hip",
       "entry": "qwen4_35b_a3b_provider_register",
       "serving": {
         "draft_options": {
@@ -59,7 +59,7 @@
           "option": "--dflash-model",
           "install": "default",
           "source": {
-            "hf": "gufo-org/Qwen4-35B-A3B-DFlash2-GGUF",
+            "hf": "bainova-org/Qwen4-35B-A3B-DFlash2-GGUF",
             "revision": "66d7eb473e4a26ce6331e7cf78a2551b439e341a"
           },
           "include": [
@@ -116,7 +116,7 @@
           "option": "--dflash-model",
           "install": "default",
           "source": {
-            "hf": "gufo-org/Qwen4-35B-A3B-DFlash2-GGUF",
+            "hf": "bainova-org/Qwen4-35B-A3B-DFlash2-GGUF",
             "revision": "66d7eb473e4a26ce6331e7cf78a2551b439e341a"
           },
           "include": [
@@ -167,10 +167,10 @@
     }
   ],
   "targets": {
-    "gufo_qwen4_35b_a3b": {
+    "bainova_qwen4_35b_a3b": {
       "requires": []
     },
-    "gufo_qwen4_35b_a3b_hip": {
+    "bainova_qwen4_35b_a3b_hip": {
       "requires": [
         "hip"
       ]

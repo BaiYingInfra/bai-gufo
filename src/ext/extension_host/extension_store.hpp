@@ -1,14 +1,14 @@
 #pragma once
 
-// Installed extension modules (gufo-org/gufo#1075). The store lives in
-// $GUFO_EXTENSIONS_DIR, else <user data>/gufo/extensions:
+// Installed extension modules (bainova-org/bainova#1075). The store lives in
+// $BAINOVA_EXTENSIONS_DIR, else <user data>/bainova/extensions:
 //
 //   installed.json                 state, replaced by a rename
 //   <name>/source/                 pinned extension source
-//   <name>/modules/<build-id><ext> module built for one gufo build identity
+//   <name>/modules/<build-id><ext> module built for one bainova build identity
 //
-// A gufo executable loads the module matching its own build identity; any
-// other build needs `gufo extension update`.
+// A bainova executable loads the module matching its own build identity; any
+// other build needs `bainova extension update`.
 
 #include <filesystem>
 #include <string>
@@ -17,7 +17,7 @@
 
 #include "src/formats/json/cpp/json.hpp"
 
-namespace gufo::ext::extension_store {
+namespace bainova::ext::extension_store {
 struct Source {
   std::string kind;  // "path", "git" or "registry"
   std::string location;
@@ -46,4 +46,4 @@ json::Value Manifest(const std::filesystem::path& source);
 // pinned manifest; throws when the source is missing or malformed.
 std::filesystem::path InstalledModulePath(const std::filesystem::path& store,
                                           std::string_view name);
-}  // namespace gufo::ext::extension_store
+}  // namespace bainova::ext::extension_store

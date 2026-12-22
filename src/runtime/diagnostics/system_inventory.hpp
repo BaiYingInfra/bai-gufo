@@ -1,5 +1,5 @@
-#ifndef GUFO_CORE_DIAGNOSTICS_SYSTEM_INVENTORY_HPP_
-#define GUFO_CORE_DIAGNOSTICS_SYSTEM_INVENTORY_HPP_
+#ifndef BAINOVA_CORE_DIAGNOSTICS_SYSTEM_INVENTORY_HPP_
+#define BAINOVA_CORE_DIAGNOSTICS_SYSTEM_INVENTORY_HPP_
 
 #include <cstdint>
 #include <map>
@@ -9,7 +9,7 @@
 
 #include "src/runtime/diagnostics/linux_sysfs.hpp"
 
-namespace gufo::diagnostics {
+namespace bainova::diagnostics {
 
 struct CpuInventory {
   std::string model_name;
@@ -54,14 +54,14 @@ struct GpuInventory {
   std::string source{"HIP + /sys/class/drm"};
 };
 
-/// The C++ compiler that built Gufo, such as "GCC 16.2.0".
+/// The C++ compiler that built Bainova, such as "GCC 16.2.0".
 [[nodiscard]] std::string BuildCompiler();
 
-/// The Gufo source revision this binary was built from (GUFO_REVISION).
+/// The Bainova source revision this binary was built from (BAINOVA_REVISION).
 [[nodiscard]] std::string BuildRevision();
 
 struct DriverToolchainInventory {
-  // The OS Gufo runs on ("Linux", "Windows") and the target it matches.
+  // The OS Bainova runs on ("Linux", "Windows") and the target it matches.
   std::string os_name{"Linux"};
   std::string target_platform{"x86_64-linux"};
   std::string kernel_release;
@@ -86,7 +86,7 @@ struct SystemInventory {
 // `/sys/class/drm` is walked in directory order, so `gpus[0]` is simply the
 // lowest-numbered card: on a laptop with a discrete AMD GPU that is the
 // dGPU/eGPU, and its PCI id, compute-unit count and GTT counters would then
-// be reported for a machine Gufo runs on the iGPU. The parts are told apart
+// be reported for a machine Bainova runs on the iGPU. The parts are told apart
 // by PCI device id alone (gfx1150 is 1002:150e, gfx1151 1002:1586/1587/1588),
 // which is the only identifier sysfs exposes without the HIP runtime.
 [[nodiscard]] const SysfsGpuDevice* SelectRdna35Device(
@@ -95,6 +95,6 @@ struct SystemInventory {
 [[nodiscard]] SystemInventory CollectSystemInventory(
     const LinuxSysfs& sysfs = LinuxSysfs());
 
-}  // namespace gufo::diagnostics
+}  // namespace bainova::diagnostics
 
-#endif  // GUFO_CORE_DIAGNOSTICS_SYSTEM_INVENTORY_HPP_
+#endif  // BAINOVA_CORE_DIAGNOSTICS_SYSTEM_INVENTORY_HPP_

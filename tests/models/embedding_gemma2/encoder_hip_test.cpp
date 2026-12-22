@@ -26,7 +26,7 @@
 #include "src/models/embedding_gemma2/loader.hpp"
 #include "src/models/embedding_gemma2/reference/cpu_encoder.hpp"
 
-namespace embedding_gemma2 = gufo::models::embedding_gemma2;
+namespace embedding_gemma2 = bainova::models::embedding_gemma2;
 
 namespace {
 

@@ -32,7 +32,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
-#include <gufo/ext/gguf_reader.hpp>
+#include <bainova/ext/gguf_reader.hpp>
 #include <memory>
 #include <span>
 #include <sstream>
@@ -44,7 +44,7 @@
 #include "src/models/inkling2/text/tokenizer.hpp"
 
 namespace {
-using gufo::models::inkling2::Engine;
+using bainova::models::inkling2::Engine;
 
 std::int32_t Argmax(std::span<const float> l) {
   return static_cast<std::int32_t>(std::max_element(l.begin(), l.end()) -
@@ -98,10 +98,10 @@ int main(int argc, char** argv) {
     ids.push_back(1000 + (i * 7919) % 50000);  // filler prompt
   ids.resize(static_cast<std::size_t>(prompt));
   std::string err;
-  gufo::core::GgufOpenOptions open;
+  bainova::core::GgufOpenOptions open;
   open.allow_unsized_tensors = true;
-  std::shared_ptr<const gufo::core::GgufReader> reader =
-      gufo::core::GgufReader::OpenFile(model, &err, open);
+  std::shared_ptr<const bainova::core::GgufReader> reader =
+      bainova::core::GgufReader::OpenFile(model, &err, open);
   if (!reader) {
     std::fprintf(stderr, "open: %s\n", err.c_str());
     return 1;
@@ -126,11 +126,11 @@ int main(int argc, char** argv) {
     auto plain = engine->NewSession();
     auto reference = engine->NewSession();
     engine->Forward(*plain, ids);
-    gufo::models::inkling2::PrefillYield every_visit;
+    bainova::models::inkling2::PrefillYield every_visit;
     every_visit.groups = 48;
     every_visit.yield = [] {};
     engine->Forward(*reference, ids, {}, &every_visit);
-    std::array<gufo::models::inkling2::Session*, 2> lanes{plain.get(),
+    std::array<bainova::models::inkling2::Session*, 2> lanes{plain.get(),
                                                           reference.get()};
     try {
       engine->VerifyBatch(lanes, std::array<std::size_t, 2>{1, 1},
@@ -156,15 +156,15 @@ int main(int argc, char** argv) {
     std::fprintf(stderr, "draft: %s\n", err.c_str());
     return 1;
   }
-  std::shared_ptr<const gufo::ext::TextLoraSelection> selection;
+  std::shared_ptr<const bainova::ext::TextLoraSelection> selection;
   if (!lora.empty()) {
     auto adapter = engine->RegisterLora(lora);
-    gufo::ext::TextLoraTerm term{adapter.handle, 1.0F, {}};
+    bainova::ext::TextLoraTerm term{adapter.handle, 1.0F, {}};
     for (auto rank : adapter.ranks)
       term.multipliers.push_back(adapter.alpha == 0 ? 1.0F
                                                     : adapter.alpha / rank);
     selection =
-        std::make_shared<gufo::ext::TextLoraSelection>(1, std::move(term));
+        std::make_shared<bainova::ext::TextLoraSelection>(1, std::move(term));
   }
   auto session = [&] {
     auto s = engine->NewSession();
@@ -174,7 +174,7 @@ int main(int argc, char** argv) {
   const std::size_t V = engine->config().n_vocab_text;
   const std::span<const std::int32_t> p(ids);
   int failures = 0;
-  using gufo::models::inkling2::Session;
+  using bainova::models::inkling2::Session;
 
   {
     // 4. decoding inside a layered prefill's yields
@@ -199,7 +199,7 @@ int main(int argc, char** argv) {
     long verify_rows = 0;
     std::uint32_t rng = 4242u;
     std::span<const float> vout;
-    gufo::models::inkling2::PrefillYield yield;
+    bainova::models::inkling2::PrefillYield yield;
     yield.groups = 12;
     yield.yield = [&] {
       // widths 2 .. kD, then a batched verification of up to 8 rows
@@ -335,8 +335,8 @@ int main(int argc, char** argv) {
     }
     // plain batched decode
     {
-      std::vector<std::unique_ptr<gufo::models::inkling2::Session>> ss;
-      std::vector<gufo::models::inkling2::Session*> sp;
+      std::vector<std::unique_ptr<bainova::models::inkling2::Session>> ss;
+      std::vector<bainova::models::inkling2::Session*> sp;
       for (int g = 0; g < kS; ++g) {
         ss.push_back(session());
         engine->Forward(*ss.back(), pr[g]);
@@ -359,7 +359,7 @@ int main(int argc, char** argv) {
     }
     // batched verification, widths and corruptions per session
     {
-      std::vector<std::unique_ptr<gufo::models::inkling2::Session>> ss;
+      std::vector<std::unique_ptr<bainova::models::inkling2::Session>> ss;
       for (int g = 0; g < kS; ++g) {
         ss.push_back(session());
         engine->Forward(*ss.back(), pr[g]);
@@ -369,7 +369,7 @@ int main(int argc, char** argv) {
       long rows = 0, bad = 0, steps = 0;
       std::span<const float> out;
       while (*std::min_element(at, at + kS) < tokens) {
-        std::vector<gufo::models::inkling2::Session*> sp;
+        std::vector<bainova::models::inkling2::Session*> sp;
         std::vector<std::size_t> cnt;
         std::vector<int> who, wrong;
         std::vector<std::int32_t> t;
@@ -499,7 +499,7 @@ int main(int argc, char** argv) {
   }
   if (!draft.empty()) {
     // proposals of several sessions in one drafter pass equal lone ones
-    std::vector<std::unique_ptr<gufo::models::inkling2::Session>> ss;
+    std::vector<std::unique_ptr<bainova::models::inkling2::Session>> ss;
     std::vector<std::int32_t> anchors;
     for (int g = 0; g < 3; ++g) {
       std::vector<std::int32_t> q = ids;

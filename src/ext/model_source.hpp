@@ -1,15 +1,15 @@
-#ifndef GUFO_EXT_MODEL_SOURCE_HPP_
-#define GUFO_EXT_MODEL_SOURCE_HPP_
+#ifndef BAINOVA_EXT_MODEL_SOURCE_HPP_
+#define BAINOVA_EXT_MODEL_SOURCE_HPP_
 
 #include <functional>
 #include <string>
 #include <string_view>
 #include <vector>
 
-namespace gufo::ext {
+namespace bainova::ext {
 
 /// Reads from the Hugging Face Hub for a model source's resolver, with the
-/// endpoint and token `gufo model` uses. Each call throws std::runtime_error
+/// endpoint and token `bainova model` uses. Each call throws std::runtime_error
 /// when the request fails.
 struct ModelSourceHub {
   /// The body of `<endpoint>/api/<path>`, such as `models/<repo>/refs`.
@@ -52,7 +52,7 @@ struct ModelSourceModel {
 };
 
 /// Models resolved when they are installed rather than declared in the
-/// extension's metadata: `gufo model install <owner>/<name>` asks the source
+/// extension's metadata: `bainova model install <owner>/<name>` asks the source
 /// registered for `<owner>`, whose every repository is approved.
 struct ModelSource {
   /// The Hugging Face owner whose repositories this source resolves.
@@ -70,6 +70,6 @@ struct ModelSource {
 const ModelSource* FindModelSource(std::string_view owner);
 const std::vector<ModelSource>& ModelSources();
 
-}  // namespace gufo::ext
+}  // namespace bainova::ext
 
-#endif  // GUFO_EXT_MODEL_SOURCE_HPP_
+#endif  // BAINOVA_EXT_MODEL_SOURCE_HPP_

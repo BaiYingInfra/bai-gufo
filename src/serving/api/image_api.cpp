@@ -9,7 +9,7 @@
 #include "src/formats/json/cpp/json.hpp"
 #include "src/serving/api/api_routes.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 namespace {
 
 HttpResponse Error(int status, const std::string& message,
@@ -48,7 +48,7 @@ HttpResponse HandleImageApiRequest(const HttpRequest& request,
     // The Rust decoder (src/protocol/image_request) checks the body and loads
     // its images; exceptions from image decoding keep this handler's mapping.
     auto decoded = DecodeImageRequest(
-        edit ? GUFO_IMAGE_API_EDIT : GUFO_IMAGE_API_GENERATION, request,
+        edit ? BAINOVA_IMAGE_API_EDIT : BAINOVA_IMAGE_API_GENERATION, request,
         service);
     if (const auto* rejection = std::get_if<ImageRequestRejection>(&decoded))
       return Error(
@@ -81,4 +81,4 @@ HttpResponse HandleImageApiRequest(const HttpRequest& request,
   }
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server

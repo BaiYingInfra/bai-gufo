@@ -19,9 +19,9 @@ again. This tool does that in a few minutes.
 
 ```sh
 # production optimization, as the timings should be
-nix develop -c cmake --preset release -DGUFO_BUILD_TOOLS=ON
+nix develop -c cmake --preset release -DBAINOVA_BUILD_TOOLS=ON
 nix develop -c cmake --build --preset release --target qwen27b_verify_sweep
-# stop every gufo or llama.cpp server: the GPU has to be idle
+# stop every bainova or llama.cpp server: the GPU has to be idle
 nix develop -c python3 tools/qwen27b/verify_sweep/sweep.py \
   --binary build/release/qwen27b_verify_sweep /path/to/Qwen3.8-27B-UD-Q4_K_XL.gguf
 ```

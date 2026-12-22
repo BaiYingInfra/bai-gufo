@@ -1,11 +1,11 @@
-#ifndef GUFO_CORE_PROMPT_TOO_LONG_HPP_
-#define GUFO_CORE_PROMPT_TOO_LONG_HPP_
+#ifndef BAINOVA_CORE_PROMPT_TOO_LONG_HPP_
+#define BAINOVA_CORE_PROMPT_TOO_LONG_HPP_
 
 #include <cstddef>
 #include <stdexcept>
 #include <string>
 
-namespace gufo::core {
+namespace bainova::core {
 
 /// A prompt that does not fit the context. `tokens` is the prompt length, or
 /// a lower bound when tokenization stopped at the limit; `maximum` is the
@@ -26,6 +26,6 @@ private:
   std::size_t maximum_;
 };
 
-}  // namespace gufo::core
+}  // namespace bainova::core
 
-#endif  // GUFO_CORE_PROMPT_TOO_LONG_HPP_
+#endif  // BAINOVA_CORE_PROMPT_TOO_LONG_HPP_

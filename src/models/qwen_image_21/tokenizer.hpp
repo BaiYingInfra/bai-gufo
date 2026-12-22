@@ -1,14 +1,14 @@
-#ifndef GUFO_MODELS_QWEN_IMAGE_21_TOKENIZER_HPP_
-#define GUFO_MODELS_QWEN_IMAGE_21_TOKENIZER_HPP_
+#ifndef BAINOVA_MODELS_QWEN_IMAGE_21_TOKENIZER_HPP_
+#define BAINOVA_MODELS_QWEN_IMAGE_21_TOKENIZER_HPP_
 
 #include <filesystem>
 #include <memory>
 #include <string_view>
 #include <vector>
 
-#include "gufo/ext/families/qwen/text/tokenizer.hpp"
+#include "bainova/ext/families/qwen/text/tokenizer.hpp"
 
-namespace gufo::models::qwen_image_21 {
+namespace bainova::models::qwen_image_21 {
 
 class Tokenizer {
 public:
@@ -21,5 +21,5 @@ private:
   std::string pattern_;
 };
 
-}  // namespace gufo::models::qwen_image_21
+}  // namespace bainova::models::qwen_image_21
 #endif

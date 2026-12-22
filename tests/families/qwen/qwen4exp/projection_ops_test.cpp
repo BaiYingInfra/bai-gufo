@@ -1,4 +1,4 @@
-#include <gufo/ext/families/qwen/qwen4exp_mmq/qwen4exp_mmq.h>
+#include <bainova/ext/families/qwen/qwen4exp_mmq/qwen4exp_mmq.h>
 #include <hip/hip_fp16.h>
 #include <hip/hip_runtime.h>
 
@@ -21,7 +21,7 @@
 #include "src/families/qwen/qwen4exp_model/weights.hpp"
 #include "src/families/qwen/vision/device_input.hpp"
 
-namespace q = gufo::models::qwen4exp::rocm;
+namespace q = bainova::models::qwen4exp::rocm;
 namespace {
 
 void CheckHip(hipError_t error, const char* operation) {
@@ -234,7 +234,7 @@ void CheckSsmProjection(const void* w, const __half* x, float* projected,
 
 void CheckAttentionProjection(
     const void* weights, const __half* input, const float* projected,
-    std::uint32_t batch, const gufo::models::qwen4exp::YarnRope& yarn = {}) {
+    std::uint32_t batch, const bainova::models::qwen4exp::YarnRope& yarn = {}) {
   constexpr std::uint32_t start = 131069;
   const std::size_t query_bytes = (std::size_t(batch) * 6144 + 16) * 4;
   const std::size_t cache_bytes =
@@ -283,7 +283,7 @@ void CheckAttentionProjection(
   hipGraph_t graph = nullptr;
   hipGraphExec_t replay = nullptr;
   CheckHip(hipStreamCreate(&stream), "attention stream");
-  gufo::models::qwen::vision::DeviceInput vision;
+  bainova::models::qwen::vision::DeviceInput vision;
   vision.PrepareRope(stream);
   const auto* descriptor = vision.rope();
   vision.PrepareRope(stream);
@@ -926,7 +926,7 @@ double Run(std::size_t batch, std::size_t m, std::size_t k, std::uint32_t seed,
                              static_cast<std::uint32_t>(batch));
     CheckAttentionProjection(
         d_w, d_x_half, d_f16, static_cast<std::uint32_t>(batch),
-        gufo::models::qwen4exp::MakeYarnRope(
+        bainova::models::qwen4exp::MakeYarnRope(
             {.factor = 2.5F, .original_context = 262144}, 64, 1e7F));
   }
   (void)hipFree(d_w);

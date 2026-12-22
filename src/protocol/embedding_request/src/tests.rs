@@ -23,18 +23,18 @@ impl Host for Log {
         self.events.push("input".into());
         Ok(())
     }
-    fn part(&mut self, kind: GufoEmbeddingPart, value: &[u8]) -> Outcome<()> {
+    fn part(&mut self, kind: BainovaEmbeddingPart, value: &[u8]) -> Outcome<()> {
         self.events.push(format!("{kind:?}:{}", String::from_utf8_lossy(value)));
         Ok(())
     }
 }
 
-fn run(body: &str, default_prompt: &str) -> (Outcome<GufoEmbeddingOptions>, Vec<String>) {
+fn run(body: &str, default_prompt: &str) -> (Outcome<BainovaEmbeddingOptions>, Vec<String>) {
     let mut log = Log::default();
     let result = decode(
         body.as_bytes(),
         default_prompt.as_bytes(),
-        GufoEmbeddingOptions::default(),
+        BainovaEmbeddingOptions::default(),
         &mut log,
     );
     (result, log.events)
@@ -64,14 +64,14 @@ fn base64(bytes: &[u8]) -> String {
 /// limits the decoder enforces.
 #[test]
 fn header_limits_match_the_decoder() {
-    let header = include_str!("../include/gufo/embedding_request.h");
+    let header = include_str!("../include/bainova/embedding_request.h");
     for (name, limit) in [
         ("IMAGES", MAX_IMAGES),
         ("AUDIO", MAX_AUDIO),
         ("VIDEOS", MAX_VIDEOS),
         ("IMAGE_SOFT_TOKENS", MAX_IMAGE_SOFT_TOKENS),
     ] {
-        let define = format!("#define GUFO_EMBEDDING_MAX_{name} {limit}\n");
+        let define = format!("#define BAINOVA_EMBEDDING_MAX_{name} {limit}\n");
         assert!(header.contains(&define), "{define}");
     }
 }
@@ -149,7 +149,7 @@ fn numbers_follow_as_size() {
     assert_eq!(dimensions("1.28e2"), Ok(128));
     assert!(dimensions("768.5").is_err());
     assert!(dimensions("-0").is_err());
-    // The `as_size` value edges are in gufo_json::access.
+    // The `as_size` value edges are in bainova_json::access.
     // Duplicate keys are a parse error before any `find`.
     assert_eq!(rejection(r#"{"input":"x","input":"y"}"#).0, "parse_error");
 }
@@ -220,7 +220,7 @@ unsafe extern "C" fn input(context: *mut c_void) -> c_int {
 
 unsafe extern "C" fn part(
     context: *mut c_void,
-    _: GufoEmbeddingPart,
+    _: BainovaEmbeddingPart,
     _: *const u8,
     _: usize,
 ) -> c_int {
@@ -237,12 +237,12 @@ unsafe extern "C" fn reject(
 ) {
     // SAFETY: the decoder passes readable byte ranges.
     let text = |data, len| unsafe {
-        String::from_utf8(gufo_ffi::input(data, len).unwrap().to_vec()).unwrap()
+        String::from_utf8(bainova_ffi::input(data, len).unwrap().to_vec()).unwrap()
     };
     calls(context).rejected = Some((status, text(code, code_len), text(message, message_len)));
 }
 
-const HOST: GufoEmbeddingHost = GufoEmbeddingHost {
+const HOST: BainovaEmbeddingHost = BainovaEmbeddingHost {
     serves_model: Some(serves),
     prompt: Some(prompt),
     input: Some(input),
@@ -252,15 +252,15 @@ const HOST: GufoEmbeddingHost = GufoEmbeddingHost {
 
 fn abi(
     body: &str,
-    host: &GufoEmbeddingHost,
+    host: &BainovaEmbeddingHost,
     fail: &'static str,
-) -> (GufoEmbeddingDecode, Calls, GufoEmbeddingOptions) {
+) -> (BainovaEmbeddingDecode, Calls, BainovaEmbeddingOptions) {
     let mut calls = Calls { fail, ..Calls::default() };
     let mut options =
-        GufoEmbeddingOptions { image_soft_tokens: 280, ..GufoEmbeddingOptions::default() };
+        BainovaEmbeddingOptions { image_soft_tokens: 280, ..BainovaEmbeddingOptions::default() };
     // SAFETY: every pointer is valid for the call.
     let status = unsafe {
-        gufo_embedding_decode(
+        bainova_embedding_decode(
             body.as_ptr(),
             body.len(),
             b"d".as_ptr(),
@@ -278,7 +278,7 @@ const BODY: &str = r#"{"model":"m","input":["a","b"],"dimensions":128}"#;
 #[test]
 fn abi_accepts_and_writes_options() {
     let (status, calls, options) = abi(BODY, &HOST, "");
-    assert_eq!(status, GufoEmbeddingDecode::Accepted);
+    assert_eq!(status, BainovaEmbeddingDecode::Accepted);
     assert_eq!(
         calls.calls,
         ["serves_model", "prompt", "input", "part", "part", "input", "part", "part"]
@@ -290,7 +290,7 @@ fn abi_accepts_and_writes_options() {
 fn abi_rejections_emit_nothing_and_keep_options() {
     let body = r#"{"model":"m","input":["a"],"dimensions":127}"#;
     let (status, calls, options) = abi(body, &HOST, "");
-    assert_eq!(status, GufoEmbeddingDecode::Rejected);
+    assert_eq!(status, BainovaEmbeddingDecode::Rejected);
     assert_eq!(calls.calls, ["serves_model"]);
     assert_eq!(
         calls.rejected,
@@ -307,7 +307,7 @@ fn abi_rejections_emit_nothing_and_keep_options() {
 fn abi_callback_failures_stop_at_once() {
     for (fail, made) in [("serves_model", 1), ("prompt", 2), ("input", 3), ("part", 4)] {
         let (status, calls, options) = abi(BODY, &HOST, fail);
-        assert_eq!(status, GufoEmbeddingDecode::Stopped, "{fail}");
+        assert_eq!(status, BainovaEmbeddingDecode::Stopped, "{fail}");
         assert_eq!(calls.calls.len(), made, "{fail}");
         assert!(calls.rejected.is_none());
         assert_eq!(options.dimensions, 0);
@@ -316,34 +316,34 @@ fn abi_callback_failures_stop_at_once() {
 
 #[test]
 fn abi_caller_errors_are_internal() {
-    let mut options = GufoEmbeddingOptions::default();
+    let mut options = BainovaEmbeddingOptions::default();
     let mut missing = HOST;
     missing.part = None;
     // SAFETY: each call passes null only where the decoder must refuse it.
     unsafe {
         let call = |body: *const u8, len, name: *const u8, name_len, options, host| {
-            gufo_embedding_decode(body, len, name, name_len, options, host, std::ptr::null_mut())
+            bainova_embedding_decode(body, len, name, name_len, options, host, std::ptr::null_mut())
         };
         let body = BODY.as_bytes();
         assert_eq!(
             call(std::ptr::null(), 1, std::ptr::null(), 0, &mut options, &HOST),
-            GufoEmbeddingDecode::Internal
+            BainovaEmbeddingDecode::Internal
         );
         assert_eq!(
             call(body.as_ptr(), body.len(), std::ptr::null(), 1, &mut options, &HOST),
-            GufoEmbeddingDecode::Internal
+            BainovaEmbeddingDecode::Internal
         );
         assert_eq!(
             call(body.as_ptr(), body.len(), std::ptr::null(), 0, std::ptr::null_mut(), &HOST),
-            GufoEmbeddingDecode::Internal
+            BainovaEmbeddingDecode::Internal
         );
         assert_eq!(
             call(body.as_ptr(), body.len(), std::ptr::null(), 0, &mut options, std::ptr::null()),
-            GufoEmbeddingDecode::Internal
+            BainovaEmbeddingDecode::Internal
         );
         assert_eq!(
             call(body.as_ptr(), body.len(), std::ptr::null(), 0, &mut options, &missing),
-            GufoEmbeddingDecode::Internal
+            BainovaEmbeddingDecode::Internal
         );
     }
 }

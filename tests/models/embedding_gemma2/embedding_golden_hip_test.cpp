@@ -20,20 +20,20 @@
 #include "src/models/embedding_gemma2/hip/encoder_runtime.hpp"
 #include "src/models/embedding_gemma2/tokenizer.hpp"
 
-#ifndef GUFO_EMBEDDING_GEMMA2_EMBEDDING_GOLDEN
-#define GUFO_EMBEDDING_GEMMA2_EMBEDDING_GOLDEN \
+#ifndef BAINOVA_EMBEDDING_GEMMA2_EMBEDDING_GOLDEN
+#define BAINOVA_EMBEDDING_GEMMA2_EMBEDDING_GOLDEN \
   "tests/fixtures/embedding_gemma2/embedding_golden.json"
 #endif
 
-namespace embedding_gemma2 = gufo::models::embedding_gemma2;
+namespace embedding_gemma2 = bainova::models::embedding_gemma2;
 
 namespace {
 
 // The compiled-in fixture path exists only where the tree was built. A packaged
-// test image points GUFO_FIXTURE_DIR at a directory holding the fixtures.
+// test image points BAINOVA_FIXTURE_DIR at a directory holding the fixtures.
 std::string FixturePath(std::string_view compiled) {
   if (!std::filesystem::exists(std::string(compiled))) {
-    if (const char* directory = std::getenv("GUFO_FIXTURE_DIR")) {
+    if (const char* directory = std::getenv("BAINOVA_FIXTURE_DIR")) {
       return (std::filesystem::path(directory) /
               std::filesystem::path(compiled).filename())
           .string();
@@ -111,12 +111,12 @@ int main(int argc, char** argv) {
     Check(false, error);
   }
 
-  std::ifstream input(FixturePath(GUFO_EMBEDDING_GEMMA2_EMBEDDING_GOLDEN));
+  std::ifstream input(FixturePath(BAINOVA_EMBEDDING_GEMMA2_EMBEDDING_GOLDEN));
   Check(input.good(), "embedding fixture must be readable");
   std::ostringstream contents;
   contents << input.rdbuf();
-  const gufo::json::Value fixture = gufo::json::parse(contents.str());
-  const gufo::json::Value* cases = fixture.find("cases");
+  const bainova::json::Value fixture = bainova::json::parse(contents.str());
+  const bainova::json::Value* cases = fixture.find("cases");
   Check(cases != nullptr && cases->is_array() && cases->size() > 0,
         "fixture must hold cases");
 

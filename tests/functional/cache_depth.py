@@ -31,7 +31,7 @@ def check_cache_depth(client, model, checks, chat_result, concurrency=4, server_
             print(f"CHECK {label}", file=sys.stderr, flush=True)
         usage = result["usage"]
         total, reused, prefilled = (usage["prompt_tokens"], usage["cached_tokens"],
-                                    usage["gufo"]["prefill_tokens"])
+                                    usage["bainova"]["prefill_tokens"])
         assert all(type(n) is int and n >= 0 for n in (total, reused, prefilled)), usage
         assert reused + prefilled == total, usage
         assert result["text"].strip() == code and no_reasoning(result["reasoning"]) \
@@ -88,7 +88,7 @@ def check_cache_depth(client, model, checks, chat_result, concurrency=4, server_
     for code in ("RED", "GREEN", "BLUE"):
         branch = deepcopy(messages)
         branch[-1]["content"] = f"Rewritten archive response for branch {code}."
-        # "No explanation.": on Qwen4-35B-A3B UD-Q8_K_XL, llama.cpp and Gufo
+        # "No explanation.": on Qwen4-35B-A3B UD-Q8_K_XL, llama.cpp and Bainova
         # both put a prose start near the code after a rewritten reply (#1679).
         branch.append({"role": "user",
                        "content": f"Reply with only {code}. No explanation."})

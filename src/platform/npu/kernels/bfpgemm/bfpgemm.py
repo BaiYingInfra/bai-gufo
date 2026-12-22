@@ -30,7 +30,7 @@ and B along).
 Instruction streams of several jobs concatenate into one dispatch; the cores
 restart at every barrier.
 Usage: bfpgemm.py <out dir>: writes bfpgemm.xclbin, bfpgemm_s.xclbin and their
-dispatch libraries, the files gufo::npu::BfpGemm::Open loads
+dispatch libraries, the files bainova::npu::BfpGemm::Open loads
 (src/platform/npu/bfp_gemm.hpp). Needs an mlir-aie (IRON) Python with Peano.
 """
 import os

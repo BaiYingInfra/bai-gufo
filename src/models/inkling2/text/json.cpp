@@ -6,7 +6,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
-#include <gufo/ext/json.hpp>
+#include <bainova/ext/json.hpp>
 #include <new>
 
 namespace inkling2::text::json {
@@ -59,8 +59,8 @@ bool Value::Truthy() const {
 namespace {
 
 // NOLINTNEXTLINE(misc-no-recursion)
-Value FromCore(const ::gufo::json::Value& v) {
-  using T = ::gufo::json::Value::Type;
+Value FromCore(const ::bainova::json::Value& v) {
+  using T = ::bainova::json::Value::Type;
   switch (v.type()) {
     case T::kNull:
       return Value::Null();
@@ -70,7 +70,7 @@ Value FromCore(const ::gufo::json::Value& v) {
       // json.loads: an integer token stays an int of any size, anything with
       // a fraction or exponent is a float.
       const std::string lexeme =
-          v.dump(::gufo::json::Value::Numbers::kAsParsed);
+          v.dump(::bainova::json::Value::Numbers::kAsParsed);
       if (lexeme.find_first_of(".eE") != std::string::npos)
         return Value::Double(v.as_double());
       return Value::Int(lexeme == "-0" ? std::string("0") : lexeme);
@@ -99,7 +99,7 @@ bool Parse(std::string_view text, Value* out, std::string* error) {
   if (error != nullptr)
     error->clear();
   try {
-    *out = FromCore(::gufo::json::parse(text));
+    *out = FromCore(::bainova::json::parse(text));
   } catch (const std::bad_alloc&) {
     throw;
   } catch (const std::exception& e) {

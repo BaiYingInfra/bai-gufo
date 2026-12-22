@@ -73,7 +73,7 @@ def run(evidence, url, model):
 
     with evidence.case('instruction-changes-score'):
         payload = evidence.json(url + '/v1/rerank', label='instruction', json=body(
-            DOCUMENTS[:1], instruction='Given a question about Gufo, find the page that answers it'))
+            DOCUMENTS[:1], instruction='Given a question about Bainova, find the page that answers it'))
         assert scores(payload, 1)[0] != reference[0], 'the instruction must reach the prompt'
 
     with evidence.case('text-only'):

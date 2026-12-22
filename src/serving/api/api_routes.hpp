@@ -1,5 +1,5 @@
-#ifndef GUFO_SERVER_HTTP_SERVER_HPP_
-#define GUFO_SERVER_HTTP_SERVER_HPP_
+#ifndef BAINOVA_SERVER_HTTP_SERVER_HPP_
+#define BAINOVA_SERVER_HTTP_SERVER_HPP_
 
 #include <algorithm>
 #include <atomic>
@@ -17,12 +17,12 @@
 #include "src/serving/text/generation_metrics.hpp"
 #include "src/serving/text/text_generation_backend.hpp"
 
-struct GufoHttpServer;
-struct GufoHttpRequestView;
-struct GufoHttpResponder;
-struct GufoLoadingResponder;
+struct BainovaHttpServer;
+struct BainovaHttpRequestView;
+struct BainovaHttpResponder;
+struct BainovaLoadingResponder;
 
-namespace gufo::server {
+namespace bainova::server {
 
 class VideoJobService;
 class TtsService;
@@ -169,8 +169,8 @@ private:
   /// cannot give a poller different answers.
   HttpResponse health_answer();
   bool device_lost();
-  void dispatch_request(const GufoHttpRequestView& view,
-                        GufoHttpResponder* responder);
+  void dispatch_request(const BainovaHttpRequestView& view,
+                        BainovaHttpResponder* responder);
   void register_routes();
 
   std::string host_;
@@ -186,7 +186,7 @@ private:
   std::shared_ptr<MediaService> media_;
   HttpServerOptions options_;
   std::function<HttpResponse()> metrics_;
-  GufoHttpServer* server_ = nullptr;
+  BainovaHttpServer* server_ = nullptr;
   std::atomic<bool> stopped_{false};
   std::atomic<bool> device_lost_reported_{false};
   std::vector<std::pair<std::pair<std::string, std::string>, Handler>> routes_;
@@ -230,7 +230,7 @@ public:
   void SetProgress(double progress, std::string_view message);
 
 private:
-  GufoLoadingResponder* responder_ = nullptr;
+  BainovaLoadingResponder* responder_ = nullptr;
   std::atomic<bool> listening_{false};
 };
 
@@ -251,6 +251,6 @@ inline void RecordServerMetrics(const TextGenerationBackend::Result& result) {
   RecordRequestMetrics(result);
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 
-#endif  // GUFO_SERVER_HTTP_SERVER_HPP_
+#endif  // BAINOVA_SERVER_HTTP_SERVER_HPP_

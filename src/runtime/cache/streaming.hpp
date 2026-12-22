@@ -1,5 +1,5 @@
-#ifndef GUFO_CACHE_STREAMING_HPP_
-#define GUFO_CACHE_STREAMING_HPP_
+#ifndef BAINOVA_CACHE_STREAMING_HPP_
+#define BAINOVA_CACHE_STREAMING_HPP_
 
 #include <algorithm>
 #include <chrono>
@@ -12,7 +12,7 @@
 #include "src/runtime/cache/adapter.hpp"
 #include "src/runtime/cache/disk.hpp"
 
-namespace gufo::cache {
+namespace bainova::cache {
 class BorrowedRows;
 // Disk writes move two pieces at a time, reading one while writing the other.
 // A restore reads and checks files into kDiskRestoreReaders pieces in parallel
@@ -270,5 +270,5 @@ private:
   struct Impl;
   std::unique_ptr<Impl> impl_;
 };
-}  // namespace gufo::cache
+}  // namespace bainova::cache
 #endif

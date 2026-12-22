@@ -1,6 +1,6 @@
 #include "src/formats/gguf/cpp/gguf_reader.hpp"
 
-#include <gufo/gguf.h>
+#include <bainova/gguf.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -24,7 +24,7 @@
 #include "src/platform/ffi/cpp/rust_callback.hpp"
 #include "src/platform/os/mapped_file.hpp"
 
-namespace gufo::core {
+namespace bainova::core {
 
 namespace {
 
@@ -36,7 +36,7 @@ std::string UnsizedError(std::string_view name) {
          std::string(name);
 }
 
-std::string_view View(GufoGgufSlice slice) {
+std::string_view View(BainovaGgufSlice slice) {
   return {reinterpret_cast<const char*>(slice.data), slice.len};
 }
 
@@ -44,7 +44,7 @@ std::string_view View(GufoGgufSlice slice) {
 // and reserves all its items.
 template<class T>
 std::vector<T>& ArrayItems(GgufMetadataValue& array,
-                           const GufoGgufItems& block) {
+                           const BainovaGgufItems& block) {
   if (block.first != 0)
     return std::get<std::vector<T>>(array.value);
   auto& items = array.value.emplace<std::vector<T>>();
@@ -53,7 +53,7 @@ std::vector<T>& ArrayItems(GgufMetadataValue& array,
 }
 
 template<class T>
-void AppendItems(GgufMetadataValue& array, const GufoGgufItems& block,
+void AppendItems(GgufMetadataValue& array, const BainovaGgufItems& block,
                  const T* items) {
   auto& all = ArrayItems<T>(array, block);
   // The items of an empty block point nowhere.
@@ -63,57 +63,57 @@ void AppendItems(GgufMetadataValue& array, const GufoGgufItems& block,
 }
 
 // Adds a block of items to the array the next metadata entry holds.
-void Append(GgufMetadataValue& array, const GufoGgufItems& block) {
+void Append(GgufMetadataValue& array, const BainovaGgufItems& block) {
   switch (block.kind) {
-    case GUFO_GGUF_STRINGS: {
+    case BAINOVA_GGUF_STRINGS: {
       auto& items = ArrayItems<std::string_view>(array, block);
       for (std::size_t i = 0; i < block.count; ++i)
         items.push_back(View(block.strings[i]));
       return;
     }
-    case GUFO_GGUF_UNSIGNEDS:
+    case BAINOVA_GGUF_UNSIGNEDS:
       AppendItems(array, block, block.unsigneds);
       return;
-    case GUFO_GGUF_SIGNEDS:
+    case BAINOVA_GGUF_SIGNEDS:
       AppendItems(array, block, block.signeds);
       return;
-    case GUFO_GGUF_FLOATS:
+    case BAINOVA_GGUF_FLOATS:
       AppendItems(array, block, block.floats);
       return;
-    case GUFO_GGUF_UNSIGNED:
-    case GUFO_GGUF_SIGNED:
-    case GUFO_GGUF_FLOAT:
-    case GUFO_GGUF_BOOL:
-    case GUFO_GGUF_STRING:
+    case BAINOVA_GGUF_UNSIGNED:
+    case BAINOVA_GGUF_SIGNED:
+    case BAINOVA_GGUF_FLOAT:
+    case BAINOVA_GGUF_BOOL:
+    case BAINOVA_GGUF_STRING:
       break;
   }
   throw std::logic_error("Rust GGUF header parser sent a block of no array");
 }
 
 // The value of a metadata entry; an array takes the items `array` collected.
-GgufMetadataValue MetadataValue(const GufoGgufMetadata& entry,
+GgufMetadataValue MetadataValue(const BainovaGgufMetadata& entry,
                                 GgufMetadataValue& array) {
   GgufMetadataValue value;
   switch (entry.kind) {
-    case GUFO_GGUF_UNSIGNED:
+    case BAINOVA_GGUF_UNSIGNED:
       value.value.emplace<std::uint64_t>(entry.unsigned_value);
       break;
-    case GUFO_GGUF_SIGNED:
+    case BAINOVA_GGUF_SIGNED:
       value.value.emplace<std::int64_t>(entry.signed_value);
       break;
-    case GUFO_GGUF_FLOAT:
+    case BAINOVA_GGUF_FLOAT:
       value.value.emplace<double>(entry.float_value);
       break;
-    case GUFO_GGUF_BOOL:
+    case BAINOVA_GGUF_BOOL:
       value.value.emplace<bool>(entry.unsigned_value != 0);
       break;
-    case GUFO_GGUF_STRING:
+    case BAINOVA_GGUF_STRING:
       value.value.emplace<std::string_view>(View(entry.string));
       break;
-    case GUFO_GGUF_STRINGS:
-    case GUFO_GGUF_UNSIGNEDS:
-    case GUFO_GGUF_SIGNEDS:
-    case GUFO_GGUF_FLOATS:
+    case BAINOVA_GGUF_STRINGS:
+    case BAINOVA_GGUF_UNSIGNEDS:
+    case BAINOVA_GGUF_SIGNEDS:
+    case BAINOVA_GGUF_FLOATS:
       value.value = std::move(array.value);
       break;
   }
@@ -406,7 +406,7 @@ bool GgufReader::ParseHeaders(std::string* error_msg, GgufOpenOptions options) {
   } context{this, error_msg, 0, {}, {}};
   // Bound host-side descriptor allocations independently of mapped weight
   // size, charging what this reader's descriptors take.
-  const GufoGgufLimits limits{
+  const BainovaGgufLimits limits{
       .descriptor_budget =
           options.descriptor_allowance
               ? std::min(kDescriptorBudget, *options.descriptor_allowance)
@@ -434,7 +434,7 @@ bool GgufReader::ParseHeaders(std::string* error_msg, GgufOpenOptions options) {
       return 0;
     });
   };
-  const auto items = [](void* opaque, const GufoGgufItems* block) noexcept {
+  const auto items = [](void* opaque, const BainovaGgufItems* block) noexcept {
     auto& context = *static_cast<Context*>(opaque);
     return context.failure.Guard(1, [&] {
       Append(context.array, *block);
@@ -442,7 +442,7 @@ bool GgufReader::ParseHeaders(std::string* error_msg, GgufOpenOptions options) {
     });
   };
   const auto metadata = [](void* opaque,
-                           const GufoGgufMetadata* entry) noexcept {
+                           const BainovaGgufMetadata* entry) noexcept {
     auto& context = *static_cast<Context*>(opaque);
     return context.failure.Guard(1, [&] {
       context.reader->metadata_.emplace(View(entry->key),
@@ -450,7 +450,7 @@ bool GgufReader::ParseHeaders(std::string* error_msg, GgufOpenOptions options) {
       return 0;
     });
   };
-  const auto tensor = [](void* opaque, const GufoGgufTensor* parsed) noexcept {
+  const auto tensor = [](void* opaque, const BainovaGgufTensor* parsed) noexcept {
     auto& context = *static_cast<Context*>(opaque);
     return context.failure.Guard(1, [&] {
       auto& reader = *context.reader;
@@ -472,7 +472,7 @@ bool GgufReader::ParseHeaders(std::string* error_msg, GgufOpenOptions options) {
     });
   };
   // Without error_msg, the parser makes no message.
-  GufoGgufBytesFn error = nullptr;
+  BainovaGgufBytesFn error = nullptr;
   if (error_msg != nullptr) {
     error = [](void* opaque, const std::uint8_t* data,
                std::size_t len) noexcept {
@@ -482,13 +482,13 @@ bool GgufReader::ParseHeaders(std::string* error_msg, GgufOpenOptions options) {
       });
     };
   }
-  GufoGgufHeader header{};
-  const GufoGgufParse parsed =
-      gufo_gguf_parse_header(data_, size_, &limits, tensor_bytes, counts, items,
+  BainovaGgufHeader header{};
+  const BainovaGgufParse parsed =
+      bainova_gguf_parse_header(data_, size_, &limits, tensor_bytes, counts, items,
                              metadata, tensor, error, &context, &header);
   context.failure.Rethrow();
   switch (parsed) {
-    case GUFO_GGUF_COMPLETE:
+    case BAINOVA_GGUF_COMPLETE:
       version_ = header.version;
       alignment_ = header.alignment;
       if (options.single_file && FindMetadata("split.count") &&
@@ -502,12 +502,12 @@ bool GgufReader::ParseHeaders(std::string* error_msg, GgufOpenOptions options) {
       if (options.descriptor_allowance)
         *options.descriptor_allowance -= header.descriptor_bytes;
       return true;
-    case GUFO_GGUF_REJECTED:
+    case BAINOVA_GGUF_REJECTED:
       return false;
-    case GUFO_GGUF_NO_MEMORY:
+    case BAINOVA_GGUF_NO_MEMORY:
       throw std::bad_alloc();
-    case GUFO_GGUF_STOPPED:
-    case GUFO_GGUF_INTERNAL:
+    case BAINOVA_GGUF_STOPPED:
+    case BAINOVA_GGUF_INTERNAL:
       break;
   }
   throw std::runtime_error("Rust GGUF header parser failed internally");
@@ -767,4 +767,4 @@ std::size_t EncodedSizeBytes(GgmlType type, std::size_t elements) noexcept {
   }
 }
 
-}  // namespace gufo::core
+}  // namespace bainova::core

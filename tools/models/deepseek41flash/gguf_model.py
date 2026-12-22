@@ -8,7 +8,7 @@ import re
 import numpy as np
 
 from quants import dequantize, nbytes
-from gufo.gguf import Reader, parse_gguf
+from bainova.gguf import Reader, parse_gguf
 
 
 class TensorFile:

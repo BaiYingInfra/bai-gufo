@@ -1,10 +1,10 @@
-//! `gufo video`: the command line; src/cli/video resolves the preset and
+//! `bainova video`: the command line; src/cli/video resolves the preset and
 //! runs the generation.
 
 use crate::dispatch::{Host, error, print};
 use crate::parser::{Kind, Parser};
 
-/// The parsed command line (`GufoCliVideoRequest`). `None` keeps the
+/// The parsed command line (`BainovaCliVideoRequest`). `None` keeps the
 /// preset's value or the default.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct Request {
@@ -37,7 +37,7 @@ pub(crate) struct Request {
 
 fn parser() -> (Parser, [usize; 24]) {
     let mut parser = Parser::new(
-        b"gufo video",
+        b"bainova video",
         b"Generate MiniMax H3 text-to-video on an AMD RDNA 3.5 GPU.\n\
           Supply a model directory and a positional text prompt. Canvas, frame,\n\
           and denoising defaults come from the selected preset.",
@@ -217,7 +217,7 @@ fn parser() -> (Parser, [usize; 24]) {
     (parser, indices)
 }
 
-/// Runs `gufo video` with the arguments after its name.
+/// Runs `bainova video` with the arguments after its name.
 pub(crate) fn run(host: &impl Host, args: &[&[u8]]) -> i32 {
     // The preset and its validation come from the providers the built-in
     // extensions register, before the command line is read.

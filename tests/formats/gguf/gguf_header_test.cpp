@@ -34,11 +34,11 @@
 
 namespace {
 
-using gufo::core::GgmlType;
-using gufo::core::GgufMetadataValue;
-using gufo::core::GgufOpenOptions;
-using gufo::core::GgufReader;
-using gufo::core::GgufTensorInfo;
+using bainova::core::GgmlType;
+using bainova::core::GgufMetadataValue;
+using bainova::core::GgufOpenOptions;
+using bainova::core::GgufReader;
+using bainova::core::GgufTensorInfo;
 using Bytes = std::vector<std::uint8_t>;
 
 constexpr std::uint32_t kUint8 = 0;
@@ -843,7 +843,7 @@ void FileTooSmall() {
       std::filesystem::remove(path, ignored);
     }
   } file{std::filesystem::temp_directory_path() /
-         ("gufo-gguf-header-test-" + std::to_string(std::random_device{}()) +
+         ("bainova-gguf-header-test-" + std::to_string(std::random_device{}()) +
           "-" +
           std::to_string(
               std::chrono::steady_clock::now().time_since_epoch().count()) +
@@ -874,7 +874,7 @@ int main(int argc, char** argv) {
     for (int i = 1; i < argc; ++i) {
       std::string error;
       const auto mapping =
-          gufo::platform::ReadOnlyMappedFile::Open(argv[i], &error);
+          bainova::platform::ReadOnlyMappedFile::Open(argv[i], &error);
       Require(mapping.valid(), std::string(argv[i]) + ": " + error);
       double best = std::numeric_limits<double>::max();
       for (int run = 0; run < 20; ++run) {

@@ -23,10 +23,10 @@ use tokio::runtime::Handle;
 use tokio::sync::{Notify, oneshot, watch};
 use tokio::time::Sleep;
 
-use crate::bridge::{GufoHttpCancel, GufoHttpResponder, ResponseBody, StreamAbortError};
+use crate::bridge::{BainovaHttpCancel, BainovaHttpResponder, ResponseBody, StreamAbortError};
 use crate::forwarded::client_addr;
 use crate::listener::LivenessCallback;
-use crate::{GufoHttpHeaderView, GufoHttpRequestView, GufoHttpSliceView};
+use crate::{BainovaHttpHeaderView, BainovaHttpRequestView, BainovaHttpSliceView};
 
 /// A request body that stops arriving, or a client that stops reading its
 /// response, fails after this long without progress, like the socket timeouts
@@ -34,16 +34,16 @@ use crate::{GufoHttpHeaderView, GufoHttpRequestView, GufoHttpSliceView};
 const STALL_TIMEOUT: Duration = Duration::from_secs(120);
 
 pub(crate) struct HandlerCallback {
-    pub(crate) func: extern "C" fn(*mut c_void, *const GufoHttpRequestView, *mut GufoHttpResponder),
+    pub(crate) func: extern "C" fn(*mut c_void, *const BainovaHttpRequestView, *mut BainovaHttpResponder),
     pub(crate) ctx: usize,
 }
 
 impl HandlerCallback {
-    fn call(&self, req: &GufoHttpRequestView, responder: &mut GufoHttpResponder) {
+    fn call(&self, req: &BainovaHttpRequestView, responder: &mut BainovaHttpResponder) {
         (self.func)(
             self.ctx as *mut c_void,
-            req as *const GufoHttpRequestView,
-            responder as *mut GufoHttpResponder,
+            req as *const BainovaHttpRequestView,
+            responder as *mut BainovaHttpResponder,
         );
     }
 }
@@ -313,7 +313,7 @@ const LIVENESS_HEAD_TIMEOUT: Duration = Duration::from_millis(500);
 const LIVENESS_HEAD_LIMIT: usize = 1024;
 
 /// Bytes offered to the application for one health answer, mirroring
-/// `GUFO_HTTP_LIVENESS_REPLY_MAX` in `include/gufo/http_server.h` - the two
+/// `BAINOVA_HTTP_LIVENESS_REPLY_MAX` in `include/bainova/http_server.h` - the two
 /// numbers move together. Today's largest reply, the device-lost 503 with its
 /// CORS headers, is near 390 bytes, so "it did not fit" is unreachable in
 /// practice; were it ever to happen the poll is closed unanswered rather than
@@ -406,7 +406,7 @@ pub(crate) async fn serve_liveness_probe(
     // because the overloaded refusal on `/health` is the failure this path
     // exists to prevent.
     let mut reply = [0u8; LIVENESS_REPLY_MAX];
-    // SAFETY: the callee is `gufo::server`'s health answer, which writes at
+    // SAFETY: the callee is `bainova::server`'s health answer, which writes at
     // most the `buf_len` it is handed and retains no pointer to it - the
     // buffer is stack-local here and lives for the whole call, which ends
     // before the bytes are written out below.
@@ -673,7 +673,7 @@ pub(crate) async fn serve_connection(
 }
 
 struct CancelOnDrop {
-    cancel: Arc<GufoHttpCancel>,
+    cancel: Arc<BainovaHttpCancel>,
     armed: bool,
 }
 
@@ -799,7 +799,7 @@ async fn handle_hyper_request(
     // Unread or partial body bytes cannot be followed by another request.
     let force_close = force_close || rejection.is_some();
 
-    let cancel = Arc::new(GufoHttpCancel::default());
+    let cancel = Arc::new(BainovaHttpCancel::default());
     let mut cancel_guard = CancelOnDrop { cancel: Arc::clone(&cancel), armed: true };
     let (resp_tx, resp_rx) = oneshot::channel();
     let handler = Arc::clone(&options.handler);
@@ -810,33 +810,33 @@ async fn handle_hyper_request(
     runtime.spawn_blocking(move || {
         // The connection stays counted until its handler returns.
         let _slot = slot;
-        let header_views: Vec<GufoHttpHeaderView> = headers
+        let header_views: Vec<BainovaHttpHeaderView> = headers
             .iter()
-            .map(|(k, v)| GufoHttpHeaderView {
-                name: GufoHttpSliceView {
+            .map(|(k, v)| BainovaHttpHeaderView {
+                name: BainovaHttpSliceView {
                     data: k.as_ptr(),
                     len: k.len(),
                 },
-                value: GufoHttpSliceView {
+                value: BainovaHttpSliceView {
                     data: v.as_ptr(),
                     len: v.len(),
                 },
             })
             .collect();
-        let req_view = GufoHttpRequestView {
-            method: GufoHttpSliceView {
+        let req_view = BainovaHttpRequestView {
+            method: BainovaHttpSliceView {
                 data: method.as_ptr(),
                 len: method.len(),
             },
-            path: GufoHttpSliceView {
+            path: BainovaHttpSliceView {
                 data: path.as_ptr(),
                 len: path.len(),
             },
-            query: GufoHttpSliceView {
+            query: BainovaHttpSliceView {
                 data: query.as_ptr(),
                 len: query.len(),
             },
-            body: GufoHttpSliceView {
+            body: BainovaHttpSliceView {
                 data: body_bytes.as_ptr(),
                 len: body_bytes.len(),
             },
@@ -846,7 +846,7 @@ async fn handle_hyper_request(
                 header_views.as_ptr()
             },
             headers_len: header_views.len(),
-            client_addr: GufoHttpSliceView {
+            client_addr: BainovaHttpSliceView {
                 data: client.as_ptr(),
                 len: client.len(),
             },
@@ -854,7 +854,7 @@ async fn handle_hyper_request(
             cancel: Arc::as_ptr(&cancel_for_handler),
             rejection: rejection.map_or(0, i32::from),
         };
-        let mut responder = GufoHttpResponder::new(
+        let mut responder = BainovaHttpResponder::new(
             resp_tx,
             on_upgrade,
             rt_handle,

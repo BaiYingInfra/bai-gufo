@@ -1,5 +1,5 @@
-#ifndef GUFO_SERVER_GENERATION_METRICS_HPP_
-#define GUFO_SERVER_GENERATION_METRICS_HPP_
+#ifndef BAINOVA_SERVER_GENERATION_METRICS_HPP_
+#define BAINOVA_SERVER_GENERATION_METRICS_HPP_
 
 #include <algorithm>
 #include <array>
@@ -15,7 +15,7 @@
 #include "src/serving/metrics/cpp/metrics.hpp"
 #include "src/serving/text/text_generation_backend.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
 /// Schedulers add their own deltas to the request gauges, so a draining
 /// scheduler and its replacement can both contribute during a model reload.
@@ -88,7 +88,7 @@ struct TextMetrics {
 
 inline TextMetrics::TextMetrics() {
   using namespace core::metrics;
-  device_lost = registry.Add<Counter>("gufo_device_lost_total",
+  device_lost = registry.Add<Counter>("bainova_device_lost_total",
                                       "Confirmed GPU context losses");
   prompt_tokens = registry.Add<Counter>(
       "llamacpp:prompt_tokens_total",
@@ -112,10 +112,10 @@ inline TextMetrics::TextMetrics() {
   draft_accepted_tokens =
       registry.Add<Counter>("llamacpp:spec_decode_num_accepted_tokens_total",
                             "Total draft tokens accepted");
-  lookup_tokens = registry.Add<Counter>("gufo_spec_lookup_tokens_total",
+  lookup_tokens = registry.Add<Counter>("bainova_spec_lookup_tokens_total",
                                         "Total prompt-lookup copies proposed");
   lookup_accepted_tokens =
-      registry.Add<Counter>("gufo_spec_lookup_accepted_tokens_total",
+      registry.Add<Counter>("bainova_spec_lookup_accepted_tokens_total",
                             "Total prompt-lookup copies accepted");
   last_prompt_speed =
       registry.Add<Gauge>("llamacpp:prompt_tokens_seconds",
@@ -136,12 +136,12 @@ inline TextMetrics::TextMetrics() {
       0.001, 0.01, 0.05, 0.1,  0.25,  0.5,   1.0,   2.5,
       5.0,   10.0, 30.0, 60.0, 120.0, 300.0, 600.0, 1200.0};
   queue_seconds = registry.Add<Histogram>(
-      "gufo_request_queue_seconds",
+      "bainova_request_queue_seconds",
       "Time from request arrival until a session admits it, including cache "
       "preparation; requests that end before admission are not counted",
       kRequestLatencySeconds);
   first_token_seconds = registry.Add<Histogram>(
-      "gufo_time_to_first_token_seconds",
+      "bainova_time_to_first_token_seconds",
       "Time from request arrival until the first generated token; requests "
       "that end before one are not counted",
       kRequestLatencySeconds);
@@ -149,23 +149,23 @@ inline TextMetrics::TextMetrics() {
       0.001, 0.005, 0.01, 0.02, 0.05, 0.1, 0.25,
       0.5,   1.0,   2.5,  5.0,  10.0, 30.0};
   e2e_request_seconds = registry.Add<Histogram>(
-      "gufo_e2e_request_latency_seconds",
+      "bainova_e2e_request_latency_seconds",
       "Time from request arrival until successful engine completion",
       kRequestLatencySeconds);
   time_per_output_token_seconds = registry.Add<Histogram>(
-      "gufo_time_per_output_token_seconds",
+      "bainova_time_per_output_token_seconds",
       "Mean time between generated tokens in a successful request with at "
       "least two generated tokens",
       kTokenLatencySeconds);
   inter_token_seconds = registry.Add<Histogram>(
-      "gufo_inter_token_latency_seconds",
+      "bainova_inter_token_latency_seconds",
       "Time between consecutive generated tokens within a request",
       kTokenLatencySeconds);
   request_prefill_seconds = registry.Add<Histogram>(
-      "gufo_request_prefill_time_seconds",
+      "bainova_request_prefill_time_seconds",
       "Timed prefill work per successful request", kRequestLatencySeconds);
   request_decode_seconds = registry.Add<Histogram>(
-      "gufo_request_decode_time_seconds",
+      "bainova_request_decode_time_seconds",
       "Timed decode work per successful request", kRequestLatencySeconds);
   static constexpr std::array<double, 21> kRequestTokenCounts = {
       1,     2,     4,     8,      16,     32,     64,
@@ -173,38 +173,38 @@ inline TextMetrics::TextMetrics() {
       16384, 32768, 65536, 131072, 262144, 524288, 1048576};
   static constexpr std::array<double, 1> kCompletionCounts = {1};
   request_prompt_tokens = registry.Add<Histogram>(
-      "gufo_request_prompt_tokens",
+      "bainova_request_prompt_tokens",
       "Prompt tokens per successful request, including cached tokens",
       kRequestTokenCounts);
   request_generation_tokens = registry.Add<Histogram>(
-      "gufo_request_generation_tokens",
+      "bainova_request_generation_tokens",
       "Generated tokens per successful request", kRequestTokenCounts);
   request_params_n = registry.Add<Histogram>(
-      "gufo_request_params_n",
+      "bainova_request_params_n",
       "Number of completions requested per successful request",
       kCompletionCounts);
   request_params_max_tokens = registry.Add<Histogram>(
-      "gufo_request_params_max_tokens",
+      "bainova_request_params_max_tokens",
       "Positive output token limit per successful request before engine caps, "
       "including configured defaults",
       kRequestTokenCounts);
   prefix_cache_queries = registry.Add<Counter>(
-      "gufo_prefix_cache_queries_total",
+      "bainova_prefix_cache_queries_total",
       "Prompt tokens queried on successful cache-enabled admission");
   prefix_cache_hits = registry.Add<Counter>(
-      "gufo_prefix_cache_hits_total",
+      "bainova_prefix_cache_hits_total",
       "Prompt tokens reused on successful cache-enabled admission");
   logical_prompt_tokens = registry.Add<Counter>(
-      "gufo_prompt_tokens_total",
+      "bainova_prompt_tokens_total",
       "Total prompt tokens admitted, including cached tokens");
   const auto successful_requests = registry.AddFamily<Counter>(
-      "gufo_request_success_total", "Successful requests by finish reason");
+      "bainova_request_success_total", "Successful requests by finish reason");
   requests_finished_stop =
       successful_requests.Add({{"finished_reason", "stop"}});
   requests_finished_length =
       successful_requests.Add({{"finished_reason", "length"}});
   request_preemptions =
-      registry.Add<Counter>("gufo_request_preemptions_total",
+      registry.Add<Counter>("bainova_request_preemptions_total",
                             "Requests stopped to free shared session state");
 
   const auto optional = [this](std::vector<Visibility>& group, auto& metric,
@@ -214,36 +214,36 @@ inline TextMetrics::TextMetrics() {
     metric = family.Add();
     group.push_back(family.visibility());
   };
-  optional(shared_state.families, shared_state.bytes, "gufo_shared_state_bytes",
+  optional(shared_state.families, shared_state.bytes, "bainova_shared_state_bytes",
            "Session state the configured sessions share when they do not all "
            "fit at full context");
   optional(shared_state.families, shared_state.charged_bytes,
-           "gufo_shared_state_charged_bytes",
+           "bainova_shared_state_charged_bytes",
            "Shared session state charged to sessions");
   optional(shared_state.families, shared_state.reclaimable_bytes,
-           "gufo_shared_state_reclaimable_bytes",
+           "bainova_shared_state_reclaimable_bytes",
            "Charged session state held by idle sessions or mapped past a "
            "session's need");
   optional(shared_state.families, shared_state.max_prompt_tokens,
-           "gufo_shared_state_max_prompt_tokens",
+           "bainova_shared_state_max_prompt_tokens",
            "Longest prompt the shared session state holds");
   optional(shared_state.families, shared_state.waits,
-           "gufo_shared_state_waits_total",
+           "bainova_shared_state_waits_total",
            "Requests that waited for shared session state");
   optional(shared_state.families, shared_state.pauses,
-           "gufo_shared_state_pauses_total",
+           "bainova_shared_state_pauses_total",
            "Decoding requests paused until shared session state freed");
   optional(shared_state.families, shared_state.preemptions,
-           "gufo_shared_state_preemptions_total",
+           "bainova_shared_state_preemptions_total",
            "Requests stopped with memory_pressure so others could continue");
   optional(prompt_state.families, prompt_state.budget_bytes,
-           "gufo_prompt_state_budget_bytes",
+           "bainova_prompt_state_budget_bytes",
            "Host RAM prompt state may claim before admission refuses");
   optional(prompt_state.families, prompt_state.reserved_bytes,
-           "gufo_prompt_state_reserved_bytes",
+           "bainova_prompt_state_reserved_bytes",
            "Host prompt state charged to in-flight requests");
   optional(prompt_state.families, prompt_state.available_bytes,
-           "gufo_prompt_state_available_bytes",
+           "bainova_prompt_state_available_bytes",
            "Remaining host prompt state budget");
   shared_state.Show(false);
   prompt_state.Show(false);
@@ -403,6 +403,6 @@ inline json::Value PromptProgressJson(
   return value;
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 
-#endif  // GUFO_SERVER_GENERATION_METRICS_HPP_
+#endif  // BAINOVA_SERVER_GENERATION_METRICS_HPP_

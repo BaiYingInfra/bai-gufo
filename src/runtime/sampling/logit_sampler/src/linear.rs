@@ -6,13 +6,13 @@ use crate::penalty::Cursor;
 use crate::rng::Draws;
 use crate::types::Sink;
 use crate::types::{
-    Error, GufoSamplingConfig, GufoSamplingPenalty, GufoSamplingProbability, Result, std_max,
+    Error, BainovaSamplingConfig, BainovaSamplingPenalty, BainovaSamplingProbability, Result, std_max,
 };
 use crate::workers::RowWorkers;
 
 /// `maximum + T * ln(min_p)`, or -inf without min-p.
 #[inline]
-fn min_p_threshold(config: &GufoSamplingConfig, maximum: f64) -> f64 {
+fn min_p_threshold(config: &BainovaSamplingConfig, maximum: f64) -> f64 {
     if config.min_p > 0.0 {
         maximum + f64::from(config.temperature) * f64::from(config.min_p).ln()
     } else {
@@ -59,8 +59,8 @@ thread_local! {
 /// exps are spread over a few threads; the buffer belongs to this thread.
 pub fn sample_linear_row(
     logits: &[f32],
-    config: &GufoSamplingConfig,
-    penalties: &[GufoSamplingPenalty],
+    config: &BainovaSamplingConfig,
+    penalties: &[BainovaSamplingPenalty],
     rng: &mut Draws<'_>,
 ) -> Result<u32> {
     BUFFER.with(|buffer| {
@@ -75,8 +75,8 @@ pub fn sample_linear_row(
 
 fn sample_weights(
     logits: &[f32],
-    config: &GufoSamplingConfig,
-    penalties: &[GufoSamplingPenalty],
+    config: &BainovaSamplingConfig,
+    penalties: &[BainovaSamplingPenalty],
     weight: &mut [f64],
     rng: &mut Draws<'_>,
 ) -> Result<u32> {
@@ -184,8 +184,8 @@ fn sample_weights(
 /// batches, so no row-sized buffer is filled twice.
 pub fn linear_weights(
     logits: &[f32],
-    config: &GufoSamplingConfig,
-    penalties: &[GufoSamplingPenalty],
+    config: &BainovaSamplingConfig,
+    penalties: &[BainovaSamplingPenalty],
     out: &mut impl Sink,
 ) -> Result<f64> {
     const BATCH: usize = 512;
@@ -203,7 +203,7 @@ pub fn linear_weights(
     }
     let threshold = min_p_threshold(config, maximum);
     let temperature = f64::from(config.temperature);
-    let mut batch = [GufoSamplingProbability::default(); BATCH];
+    let mut batch = [BainovaSamplingProbability::default(); BATCH];
     let mut filled = 0;
     let mut total = 0.0;
     let mut cursor = Cursor::new(penalties);
@@ -214,7 +214,7 @@ pub fn linear_weights(
         let value = cursor.adjust_finite(config, i, logit)?;
         let weight = if value >= threshold { ((value - maximum) / temperature).exp() } else { 0.0 };
         total += weight;
-        batch[filled] = GufoSamplingProbability { token: i as u32, value: weight };
+        batch[filled] = BainovaSamplingProbability { token: i as u32, value: weight };
         filled += 1;
         if filled == BATCH {
             out.append(&batch)?;
@@ -234,9 +234,9 @@ mod tests {
         let mut state = 3u64;
         let logits: Vec<f32> =
             (0..40_000).map(|_| ((crate::rng::uniform(&mut state) - 0.5) * 8.0) as f32).collect();
-        let penalties = [GufoSamplingPenalty { token: 9, generated_count: 2, repeated: 1 }];
+        let penalties = [BainovaSamplingPenalty { token: 9, generated_count: 2, repeated: 1 }];
         for (min_p, penalties) in [(0.0f32, &penalties[..0]), (0.05, &penalties[..])] {
-            let config = GufoSamplingConfig {
+            let config = BainovaSamplingConfig {
                 temperature: 0.9,
                 min_p,
                 repeat_penalty: 1.1,

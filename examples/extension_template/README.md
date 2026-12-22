@@ -1,15 +1,15 @@
-# Gufo Extension Template
+# Bainova Extension Template
 
-This repository template provides the blueprint for authoring an out-of-tree model extension for Gufo.
+This repository template provides the blueprint for authoring an out-of-tree model extension for Bainova.
 Start with the [extension author guide](../../docs/writing-extensions.md), including the
 LFM3 example and ongoing maintenance workflow.
 
 ## Overview
 
-Gufo uses build-time source extensions. An out-of-tree extension provides:
+Bainova uses build-time source extensions. An out-of-tree extension provides:
 1. **Metadata Manifest (`extension.json`)**: Declares model identity, version, capabilities, supported platforms, dependency constraints, artifact keys, options, and entry symbols.
-2. **Build Manifest (`extension.cmake`)**: Configures CMake targets via `gufo_extension_target(...)` and links against the public extension runtime (`gufo_ext_runtime`).
-3. **Source Implementation (`src/...`)**: Implements extension registration and capability providers using only public headers under `<gufo/ext/...>`.
+2. **Build Manifest (`extension.cmake`)**: Configures CMake targets via `bainova_extension_target(...)` and links against the public extension runtime (`bainova_ext_runtime`).
+3. **Source Implementation (`src/...`)**: Implements extension registration and capability providers using only public headers under `<bainova/ext/...>`.
 
 ## Directory Structure
 
@@ -17,10 +17,10 @@ Gufo uses build-time source extensions. An out-of-tree extension provides:
 extension_template/
 ├── README.md             # This document
 ├── LICENSE               # Preserve the source license
-├── flake.nix             # Pinned Gufo package with this external source
+├── flake.nix             # Pinned Bainova package with this external source
 ├── flake.lock            # Pinned transitive inputs
 ├── extension.json        # Extension metadata manifest
-├── extension.cmake       # Gufo build manifest
+├── extension.cmake       # Bainova build manifest
 └── src/
     └── template_model.cpp # Extension registration entrypoint
 ```
@@ -34,31 +34,31 @@ Community and niche models stay out-of-tree until promotion; see
 ## Include Boundary Policy
 
 Out-of-tree extensions are strictly checked at CMake configure time:
-- Extensions may only include their own directories and Gufo's public headers under `<gufo/ext/...>`.
-- Repository-root and private `src/` include directories are rejected. The runtime publishes only the forwarded headers listed in `include/gufo/ext/SURFACE` through a separate build include tree.
+- Extensions may only include their own directories and Bainova's public headers under `<bainova/ext/...>`.
+- Repository-root and private `src/` include directories are rejected. The runtime publishes only the forwarded headers listed in `include/bainova/ext/SURFACE` through a separate build include tree.
 - Validation covers target, source, dependency and inherited language/configuration settings. `BUILD_INTERFACE`, `LINK_ONLY` and simple configuration/language/platform conditions are inspected recursively; other generator expressions are rejected when they cannot be validated.
 - Build manifests are trusted CMake code. These checks enforce the source API contract; they are not a security sandbox for untrusted manifests.
-- External extensions cannot link private internal libraries (`gufo_core`, `gufo_serving`, etc.); they link against `gufo_ext_runtime`.
+- External extensions cannot link private internal libraries (`bainova_core`, `bainova_serving`, etc.); they link against `bainova_ext_runtime`.
 
-## Building with Gufo
+## Building with Bainova
 
 ### Using CMake
 
-Pass the path to one or more external extension directories via `GUFO_EXTENSION_DIRS`:
+Pass the path to one or more external extension directories via `BAINOVA_EXTENSION_DIRS`:
 
 ```sh
-cmake -B build -DGUFO_EXTENSION_DIRS=/path/to/extension_template
-cmake --build build --target gufo
+cmake -B build -DBAINOVA_EXTENSION_DIRS=/path/to/extension_template
+cmake --build build --target bainova
 ```
 
 ### Using Nix
 
 Copy this template into an independent repository and run `nix build`. Its
-`flake.nix` and `flake.lock` pin Gufo and the toolchain inputs; update that pin
+`flake.nix` and `flake.lock` pin Bainova and the toolchain inputs; update that pin
 intentionally after conformance checks. In another package expression:
 
 ```nix
-gufo.override {
+bainova.override {
   extensions = [
     /path/to/extension_template
     # or a remote flake / fetchFromGitHub derivation:

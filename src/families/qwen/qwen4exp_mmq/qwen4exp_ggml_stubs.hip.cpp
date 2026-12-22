@@ -1,5 +1,5 @@
 #include "qwen4exp_mmq_prelude.h"
-#include <gufo/ext/experimental/managed_alloc.hpp>
+#include <bainova/ext/experimental/managed_alloc.hpp>
 namespace qwen4exp_mmq {
 // SPDX-License-Identifier: MIT
 // Implementations of the ggml-API stubs declared in qwen4exp_ggml_stubs.h plus
@@ -151,7 +151,7 @@ struct qwen4exp_stack_pool : public ggml_hip_pool {
          * are only added by eager passes, never during capture. */
         (void)hipDeviceSynchronize();
         char *base = nullptr;
-        HIP_CHECK(gufo::hip::AllocateDevice(&base, bytes));
+        HIP_CHECK(bainova::hip::AllocateDevice(&base, bytes));
         blocks.push_back({base, bytes, 0});
     }
 

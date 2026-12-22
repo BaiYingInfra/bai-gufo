@@ -259,126 +259,126 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1033caf0b349c518623b5396bfb2cf0bddf44f0306d543a250e5743297aafd10"
 
 [[package]]
-name = "gufo-audio-decode"
+name = "bainova-audio-decode"
 version = "0.0.0"
 dependencies = [
- "gufo-ffi",
- "gufo-resample",
- "gufo-wav-decode",
+ "bainova-ffi",
+ "bainova-resample",
+ "bainova-wav-decode",
  "symphonia",
 ]
 
 [[package]]
-name = "gufo-base64"
+name = "bainova-base64"
 version = "0.0.0"
 dependencies = [
- "gufo-ffi",
+ "bainova-ffi",
 ]
 
 [[package]]
-name = "gufo-cache-manifest"
+name = "bainova-cache-manifest"
 version = "0.0.0"
 dependencies = [
- "gufo-ffi",
+ "bainova-ffi",
 ]
 
 [[package]]
-name = "gufo-chat-request"
+name = "bainova-chat-request"
 version = "0.0.0"
 dependencies = [
- "gufo-ffi",
- "gufo-json",
+ "bainova-ffi",
+ "bainova-json",
 ]
 
 [[package]]
-name = "gufo-chat-response"
+name = "bainova-chat-response"
 version = "0.0.0"
 dependencies = [
- "gufo-ffi",
- "gufo-json",
+ "bainova-ffi",
+ "bainova-json",
 ]
 
 [[package]]
-name = "gufo-cli"
+name = "bainova-cli"
 version = "0.0.0"
 dependencies = [
  "clap",
- "gufo-eval",
- "gufo-extension-manager",
- "gufo-ffi",
+ "bainova-eval",
+ "bainova-extension-manager",
+ "bainova-ffi",
 ]
 
 [[package]]
-name = "gufo-crypto"
+name = "bainova-crypto"
 version = "0.0.0"
 dependencies = [
- "gufo-ffi",
+ "bainova-ffi",
  "sha2",
 ]
 
 [[package]]
-name = "gufo-embedding-request"
+name = "bainova-embedding-request"
 version = "0.0.0"
 dependencies = [
- "gufo-ffi",
- "gufo-json",
+ "bainova-ffi",
+ "bainova-json",
 ]
 
 [[package]]
-name = "gufo-eval"
+name = "bainova-eval"
 version = "0.0.0"
 dependencies = [
  "clap",
- "gufo-http-client",
- "gufo-json",
+ "bainova-http-client",
+ "bainova-json",
 ]
 
 [[package]]
-name = "gufo-extension-manager"
+name = "bainova-extension-manager"
 version = "0.0.0"
 dependencies = [
  "clap",
- "gufo-crypto",
- "gufo-ffi",
- "gufo-http-client",
- "gufo-json",
- "gufo-sha1",
+ "bainova-crypto",
+ "bainova-ffi",
+ "bainova-http-client",
+ "bainova-json",
+ "bainova-sha1",
 ]
 
 [[package]]
-name = "gufo-ffi"
+name = "bainova-ffi"
 version = "0.0.0"
 
 [[package]]
-name = "gufo-generation-parse"
+name = "bainova-generation-parse"
 version = "0.0.0"
 dependencies = [
- "gufo-ffi",
- "gufo-json",
+ "bainova-ffi",
+ "bainova-json",
  "memchr",
 ]
 
 [[package]]
-name = "gufo-gguf"
+name = "bainova-gguf"
 version = "0.0.0"
 dependencies = [
- "gufo-ffi",
+ "bainova-ffi",
 ]
 
 [[package]]
-name = "gufo-http"
+name = "bainova-http"
 version = "0.0.0"
 dependencies = [
- "gufo-ffi",
+ "bainova-ffi",
  "httparse",
 ]
 
 [[package]]
-name = "gufo-http-client"
+name = "bainova-http-client"
 version = "0.0.0"
 dependencies = [
  "bytes",
- "gufo-ffi",
+ "bainova-ffi",
  "http",
  "http-body-util",
  "hyper",
@@ -392,12 +392,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "gufo-http-server"
+name = "bainova-http-server"
 version = "0.0.0"
 dependencies = [
  "bytes",
- "gufo-ffi",
- "gufo-websocket",
+ "bainova-ffi",
+ "bainova-websocket",
  "http",
  "http-body-util",
  "hyper",
@@ -407,172 +407,172 @@ dependencies = [
 ]
 
 [[package]]
-name = "gufo-image-request"
+name = "bainova-image-request"
 version = "0.0.0"
 dependencies = [
- "gufo-ffi",
- "gufo-http",
- "gufo-json",
+ "bainova-ffi",
+ "bainova-http",
+ "bainova-json",
 ]
 
 [[package]]
-name = "gufo-jpeg-decode"
+name = "bainova-jpeg-decode"
 version = "0.0.0"
 dependencies = [
- "gufo-ffi",
+ "bainova-ffi",
  "zune-core",
  "zune-jpeg",
 ]
 
 [[package]]
-name = "gufo-json"
+name = "bainova-json"
 version = "0.0.0"
 dependencies = [
- "gufo-ffi",
+ "bainova-ffi",
 ]
 
 [[package]]
-name = "gufo-json-schema"
+name = "bainova-json-schema"
 version = "0.0.0"
 dependencies = [
- "gufo-ffi",
+ "bainova-ffi",
 ]
 
 [[package]]
-name = "gufo-logit-sampler"
+name = "bainova-logit-sampler"
 version = "0.0.0"
 dependencies = [
- "gufo-ffi",
+ "bainova-ffi",
 ]
 
 [[package]]
-name = "gufo-metrics"
+name = "bainova-metrics"
 version = "0.0.0"
 dependencies = [
- "gufo-ffi",
+ "bainova-ffi",
 ]
 
 [[package]]
-name = "gufo-png"
+name = "bainova-png"
 version = "0.0.0"
 dependencies = [
- "gufo-ffi",
+ "bainova-ffi",
  "png",
 ]
 
 [[package]]
-name = "gufo-realtime-voice"
+name = "bainova-realtime-voice"
 version = "0.0.0"
 dependencies = [
- "gufo-base64",
- "gufo-ffi",
- "gufo-json",
+ "bainova-base64",
+ "bainova-ffi",
+ "bainova-json",
 ]
 
 [[package]]
-name = "gufo-resample"
+name = "bainova-resample"
 version = "0.0.0"
 
 [[package]]
-name = "gufo-rust"
+name = "bainova-rust"
 version = "0.0.0"
 dependencies = [
- "gufo-audio-decode",
- "gufo-base64",
- "gufo-cache-manifest",
- "gufo-chat-request",
- "gufo-chat-response",
- "gufo-cli",
- "gufo-crypto",
- "gufo-embedding-request",
- "gufo-extension-manager",
- "gufo-generation-parse",
- "gufo-gguf",
- "gufo-http",
- "gufo-http-client",
- "gufo-http-server",
- "gufo-image-request",
- "gufo-jpeg-decode",
- "gufo-json",
- "gufo-json-schema",
- "gufo-logit-sampler",
- "gufo-metrics",
- "gufo-png",
- "gufo-realtime-voice",
- "gufo-safetensors",
- "gufo-speech-request",
- "gufo-speech-stream",
- "gufo-tokenizer-json",
- "gufo-video-jobs",
- "gufo-video-request",
- "gufo-websocket",
+ "bainova-audio-decode",
+ "bainova-base64",
+ "bainova-cache-manifest",
+ "bainova-chat-request",
+ "bainova-chat-response",
+ "bainova-cli",
+ "bainova-crypto",
+ "bainova-embedding-request",
+ "bainova-extension-manager",
+ "bainova-generation-parse",
+ "bainova-gguf",
+ "bainova-http",
+ "bainova-http-client",
+ "bainova-http-server",
+ "bainova-image-request",
+ "bainova-jpeg-decode",
+ "bainova-json",
+ "bainova-json-schema",
+ "bainova-logit-sampler",
+ "bainova-metrics",
+ "bainova-png",
+ "bainova-realtime-voice",
+ "bainova-safetensors",
+ "bainova-speech-request",
+ "bainova-speech-stream",
+ "bainova-tokenizer-json",
+ "bainova-video-jobs",
+ "bainova-video-request",
+ "bainova-websocket",
 ]
 
 [[package]]
-name = "gufo-safetensors"
+name = "bainova-safetensors"
 version = "0.0.0"
 dependencies = [
- "gufo-ffi",
- "gufo-json",
+ "bainova-ffi",
+ "bainova-json",
 ]
 
 [[package]]
-name = "gufo-sha1"
+name = "bainova-sha1"
 version = "0.0.0"
 
 [[package]]
-name = "gufo-speech-request"
+name = "bainova-speech-request"
 version = "0.0.0"
 dependencies = [
- "gufo-ffi",
- "gufo-json",
+ "bainova-ffi",
+ "bainova-json",
 ]
 
 [[package]]
-name = "gufo-speech-stream"
+name = "bainova-speech-stream"
 version = "0.0.0"
 dependencies = [
- "gufo-ffi",
- "gufo-json",
+ "bainova-ffi",
+ "bainova-json",
 ]
 
 [[package]]
-name = "gufo-tokenizer-json"
+name = "bainova-tokenizer-json"
 version = "0.0.0"
 dependencies = [
- "gufo-ffi",
- "gufo-json",
+ "bainova-ffi",
+ "bainova-json",
 ]
 
 [[package]]
-name = "gufo-video-jobs"
+name = "bainova-video-jobs"
 version = "0.0.0"
 dependencies = [
- "gufo-crypto",
- "gufo-ffi",
- "gufo-json",
+ "bainova-crypto",
+ "bainova-ffi",
+ "bainova-json",
 ]
 
 [[package]]
-name = "gufo-video-request"
+name = "bainova-video-request"
 version = "0.0.0"
 dependencies = [
- "gufo-ffi",
- "gufo-http",
- "gufo-json",
+ "bainova-ffi",
+ "bainova-http",
+ "bainova-json",
 ]
 
 [[package]]
-name = "gufo-wav-decode"
+name = "bainova-wav-decode"
 version = "0.0.0"
 
 [[package]]
-name = "gufo-websocket"
+name = "bainova-websocket"
 version = "0.0.0"
 dependencies = [
- "gufo-base64",
- "gufo-ffi",
- "gufo-sha1",
+ "bainova-base64",
+ "bainova-ffi",
+ "bainova-sha1",
 ]
 
 [[package]]

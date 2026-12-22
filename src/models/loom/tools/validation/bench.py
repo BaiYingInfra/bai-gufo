@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Same requests against any OpenAI-compatible server (loom-serve or gufo serve).
+"""Same requests against any OpenAI-compatible server (loom-serve or bainova serve).
 
 Greedy (temperature 0), thinking off. Measures:
   correctness: greedy text of short prompts (compared across servers later)

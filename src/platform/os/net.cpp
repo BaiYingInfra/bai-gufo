@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <limits>
 
-namespace gufo::net {
+namespace bainova::net {
 
 void CloseSocket(Socket socket) noexcept {
 #if defined(_WIN32)
@@ -82,4 +82,4 @@ bool SetSocketTimeouts(Socket socket, int timeout_ms) noexcept {
 #endif
 }
 
-}  // namespace gufo::net
+}  // namespace bainova::net

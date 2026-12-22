@@ -1,8 +1,8 @@
-//! SHA-256 over `gufo_crypto`: the incremental hashers of the `sha256_*`
+//! SHA-256 over `bainova_crypto`: the incremental hashers of the `sha256_*`
 //! host calls and `crypto::Sha256FileHex`.
 
 use crate::error::{Error, Result, fail};
-use gufo_crypto::sha256::Sha256;
+use bainova_crypto::sha256::Sha256;
 use std::io::Read;
 use std::path::Path;
 

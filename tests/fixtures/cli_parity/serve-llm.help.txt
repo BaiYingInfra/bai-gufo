@@ -1,6 +1,6 @@
 Start the OpenAI/Anthropic-compatible text LLM HTTP server.
 
-Usage: gufo serve llm [OPTIONS]
+Usage: bainova serve llm [OPTIONS]
 
 Options:
   -h, --help  Print help

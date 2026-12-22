@@ -22,10 +22,10 @@
 
 namespace {
 
-using gufo::json::Value;
-using gufo::sampling::JsonSchemaEmpty;
-using gufo::sampling::JsonSchemaLexeme;
-using gufo::sampling::JsonSchemaRegex;
+using bainova::json::Value;
+using bainova::sampling::JsonSchemaEmpty;
+using bainova::sampling::JsonSchemaLexeme;
+using bainova::sampling::JsonSchemaRegex;
 
 constexpr std::uint32_t kAny = UINT32_MAX;
 constexpr std::string_view kOk = "ok";
@@ -504,7 +504,7 @@ std::shared_ptr<const JsonSchemaLexeme> String(std::string_view schema,
                                                Checks checks = {}) {
   std::shared_ptr<const JsonSchemaLexeme> lexeme;
   const auto got = Run(
-      [&] { lexeme = JsonSchemaLexeme::String(gufo::json::parse(schema)); });
+      [&] { lexeme = JsonSchemaLexeme::String(bainova::json::parse(schema)); });
   const auto name = "string " + std::string(schema);
   if (got != expected) {
     Fail(name + ": " + got + ", expected " + std::string(expected));
@@ -626,7 +626,7 @@ void MaskStates() {
            {R"({"pattern":"^a+$","minLength":3})", "\"aa", 5, "\"aaa", 5,
             false},
        }) {
-    const auto lexeme = JsonSchemaLexeme::String(gufo::json::parse(schema));
+    const auto lexeme = JsonSchemaLexeme::String(bainova::json::parse(schema));
     const auto state = [&](std::string_view text, std::size_t bytes) {
       std::string encoded;
       for (const unsigned char byte : text)
@@ -648,7 +648,7 @@ void Number(std::string_view schema, bool integer, std::string_view expected,
             std::initializer_list<std::pair<const char*, bool>> values = {}) {
   std::shared_ptr<const JsonSchemaLexeme> lexeme;
   const auto got = Run([&] {
-    lexeme = JsonSchemaLexeme::Number(gufo::json::parse(schema), integer);
+    lexeme = JsonSchemaLexeme::Number(bainova::json::parse(schema), integer);
   });
   const auto name =
       std::string(integer ? "integer " : "number ") + std::string(schema);
@@ -658,7 +658,7 @@ void Number(std::string_view schema, bool integer, std::string_view expected,
     return;
   CheckAll(name, *lexeme, checks);
   for (const auto& [text, accepted] : values)
-    if (lexeme->AcceptValue(gufo::json::parse(text)) != accepted)
+    if (lexeme->AcceptValue(bainova::json::parse(text)) != accepted)
       Fail(name + ": AcceptValue(" + text +
            ") != " + (accepted ? "true" : "false"));
 }
@@ -783,8 +783,8 @@ void MultipleOf() {
        }) {
     Value common;
     auto got = Run([&] {
-      common = JsonSchemaLexeme::IntersectMultipleOf(gufo::json::parse(a),
-                                                     gufo::json::parse(b));
+      common = JsonSchemaLexeme::IntersectMultipleOf(bainova::json::parse(a),
+                                                     bainova::json::parse(b));
     });
     if (got == kOk)
       got = common.dump(Value::Numbers::kAsParsed);
@@ -869,7 +869,7 @@ int main() {
   for (const auto length : {255, 256, 257, 513}) {
     const std::string delimiter(length, 'x');
     const auto lexeme =
-        JsonSchemaLexeme::RawString(gufo::json::parse("{}"), delimiter);
+        JsonSchemaLexeme::RawString(bainova::json::parse("{}"), delimiter);
     if (!lexeme->Check(delimiter.substr(1)).prefix ||
         lexeme->Check(delimiter).prefix)
       Fail("raw string must stop at its complete delimiter");

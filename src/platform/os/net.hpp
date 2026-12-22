@@ -1,5 +1,5 @@
-#ifndef GUFO_CORE_PLATFORM_NET_HPP_
-#define GUFO_CORE_PLATFORM_NET_HPP_
+#ifndef BAINOVA_CORE_PLATFORM_NET_HPP_
+#define BAINOVA_CORE_PLATFORM_NET_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -33,7 +33,7 @@
 #include <unistd.h>
 #endif
 
-namespace gufo::net {
+namespace bainova::net {
 
 // Blocking TCP client sockets for the in-process HTTP and WebSocket tests.
 
@@ -81,6 +81,6 @@ bool ShutdownSocket(Socket socket, ShutdownHow how) noexcept;
 /// Set receive/send timeouts in milliseconds; returns false on failure.
 bool SetSocketTimeouts(Socket socket, int timeout_ms) noexcept;
 
-}  // namespace gufo::net
+}  // namespace bainova::net
 
-#endif  // GUFO_CORE_PLATFORM_NET_HPP_
+#endif  // BAINOVA_CORE_PLATFORM_NET_HPP_

@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 /// What a file name holds while it is written, before its rename.
-pub const PARTIAL_MARKER: &str = ".gufo-partial-";
+pub const PARTIAL_MARKER: &str = ".bainova-partial-";
 
 /// `std::error_code::message()` of an OS error: its text without
 /// ` (os error N)`.
@@ -77,7 +77,7 @@ pub fn stage_keyframe(directory: &Path, name: &str, bytes: &[u8]) -> Option<(Pat
 
 /// The SHA-256 of `bytes` in lowercase hex.
 pub fn sha256_hex(bytes: &[u8]) -> String {
-    let mut hash = gufo_crypto::sha256::Sha256::new();
+    let mut hash = bainova_crypto::sha256::Sha256::new();
     let digest = hash.update(bytes).and_then(|()| hash.finish()).unwrap_or([0; 32]);
     let mut hex = String::with_capacity(64);
     for byte in digest {

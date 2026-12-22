@@ -5,8 +5,8 @@
 
 use super::*;
 
-fn texts(names: &[&'static str]) -> &'static [GufoSpeechText] {
-    let texts: Vec<_> = names.iter().map(|name| GufoSpeechText::new(name.as_bytes())).collect();
+fn texts(names: &[&'static str]) -> &'static [BainovaSpeechText] {
+    let texts: Vec<_> = names.iter().map(|name| BainovaSpeechText::new(name.as_bytes())).collect();
     texts.leak()
 }
 
@@ -41,8 +41,8 @@ fn base() -> Conditioning<'static> {
     }
 }
 
-fn defaults() -> GufoSpeechOptions {
-    GufoSpeechOptions {
+fn defaults() -> BainovaSpeechOptions {
+    BainovaSpeechOptions {
         seed: 42,
         max_new_tokens: 3000,
         top_k: 50,
@@ -52,7 +52,7 @@ fn defaults() -> GufoSpeechOptions {
         predictor_temperature: 0.9,
         predictor_top_p: 1.0,
         repetition_penalty: 1.05,
-        ..GufoSpeechOptions::default()
+        ..BainovaSpeechOptions::default()
     }
 }
 
@@ -75,10 +75,10 @@ impl Host<'static> for Log {
         self.events.push("audio".into());
         Ok(if base64 == "bad" { Err(b"not a WAV") } else { Ok(()) })
     }
-    fn accept(&mut self, strings: &GufoSpeechStrings) -> Outcome<'static, ()> {
+    fn accept(&mut self, strings: &BainovaSpeechStrings) -> Outcome<'static, ()> {
         // SAFETY: the decoder lends valid ranges during the call.
         let text =
-            |t| String::from_utf8_lossy(unsafe { GufoSpeechText::get(t) }.unwrap()).into_owned();
+            |t| String::from_utf8_lossy(unsafe { BainovaSpeechText::get(t) }.unwrap()).into_owned();
         let event = [
             strings.text,
             strings.speaker,
@@ -96,7 +96,7 @@ impl Host<'static> for Log {
 fn run(
     body: &str,
     conditioning: &Conditioning<'_>,
-) -> (Outcome<'static, GufoSpeechOptions>, Vec<String>) {
+) -> (Outcome<'static, BainovaSpeechOptions>, Vec<String>) {
     let mut log = Log::default();
     let result = decode(body.as_bytes(), conditioning, defaults(), &mut log);
     (result, log.events)
@@ -115,7 +115,7 @@ fn member(member: &str) -> String {
     format!(r#"{{"model":"m","input":"hi","voice":"ryan",{member}}}"#)
 }
 
-fn options(member_text: &str) -> Result<GufoSpeechOptions, &'static str> {
+fn options(member_text: &str) -> Result<BainovaSpeechOptions, &'static str> {
     run(&member(member_text), &custom()).0.map_err(|failure| match failure {
         Failure::Rejected(rejection) => rejection.code,
         _ => "failed",
@@ -271,7 +271,7 @@ unsafe extern "C" fn audio(
     called(context, "reference_audio", c_int::from(null_out))
 }
 
-unsafe extern "C" fn accept(context: *mut c_void, _: *const GufoSpeechStrings) -> c_int {
+unsafe extern "C" fn accept(context: *mut c_void, _: *const BainovaSpeechStrings) -> c_int {
     called(context, "accept", 0)
 }
 
@@ -285,12 +285,12 @@ unsafe extern "C" fn reject_call(
 ) {
     // SAFETY: the decoder passes readable byte ranges.
     let text = |data, len| unsafe {
-        String::from_utf8(gufo_ffi::input(data, len).unwrap().to_vec()).unwrap()
+        String::from_utf8(bainova_ffi::input(data, len).unwrap().to_vec()).unwrap()
     };
     calls(context).rejected = Some((status, text(code, code_len), text(message, message_len)));
 }
 
-const HOST: GufoSpeechHost = GufoSpeechHost {
+const HOST: BainovaSpeechHost = BainovaSpeechHost {
     serves_model: Some(serves),
     preset: Some(preset),
     reference_audio: Some(audio),
@@ -301,11 +301,11 @@ const HOST: GufoSpeechHost = GufoSpeechHost {
 const BODY: &str =
     r#"{"model":"m","input":"hi","reference_audio":"QQ==","reference_text":"t","seed":7}"#;
 
-fn raw(voices: &[GufoSpeechText]) -> GufoSpeechConditioning {
-    GufoSpeechConditioning {
+fn raw(voices: &[BainovaSpeechText]) -> BainovaSpeechConditioning {
+    BainovaSpeechConditioning {
         voices: voices.as_ptr(),
         voice_count: voices.len(),
-        default_voice: GufoSpeechText::new(b"voice-clone"),
+        default_voice: BainovaSpeechText::new(b"voice-clone"),
         unconditioned: 0,
         require_voice: 0,
         reference_presets: 1,
@@ -316,14 +316,14 @@ fn raw(voices: &[GufoSpeechText]) -> GufoSpeechConditioning {
 
 fn abi(
     body: &str,
-    conditioning: &GufoSpeechConditioning,
-    host: &GufoSpeechHost,
+    conditioning: &BainovaSpeechConditioning,
+    host: &BainovaSpeechHost,
     calls: &mut Calls,
-) -> (GufoSpeechDecode, GufoSpeechOptions) {
+) -> (BainovaSpeechDecode, BainovaSpeechOptions) {
     let mut options = defaults();
     // SAFETY: every pointer is valid for the call.
     let status = unsafe {
-        gufo_speech_decode(
+        bainova_speech_decode(
             body.as_ptr(),
             body.len(),
             conditioning,
@@ -339,13 +339,13 @@ fn abi(
 fn abi_accepts_and_writes_options() {
     let mut calls = Calls::default();
     let (status, options) = abi(BODY, &raw(texts(&["voice-clone"])), &HOST, &mut calls);
-    assert_eq!(status, GufoSpeechDecode::Accepted);
+    assert_eq!(status, BainovaSpeechDecode::Accepted);
     assert_eq!(calls.calls, ["serves_model", "preset", "reference_audio", "accept"]);
     assert_eq!((options.seed, options.sample), (7, 1));
     let mut calls = Calls::default();
     let (status, options) =
         abi(&BODY.replace("hi", ""), &raw(texts(&["voice-clone"])), &HOST, &mut calls);
-    assert_eq!(status, GufoSpeechDecode::Rejected);
+    assert_eq!(status, BainovaSpeechDecode::Rejected);
     assert_eq!(
         calls.rejected,
         Some((400, "missing_input".into(), "'input' must not be empty".into()))
@@ -360,7 +360,7 @@ fn abi_callback_failures_stop_at_once() {
     {
         let mut calls = Calls { fail, ..Calls::default() };
         let (status, options) = abi(BODY, &raw(voices), &HOST, &mut calls);
-        assert_eq!(status, GufoSpeechDecode::Stopped, "{fail}");
+        assert_eq!(status, BainovaSpeechDecode::Stopped, "{fail}");
         assert_eq!(calls.calls.len(), made, "{fail}");
         assert!(calls.rejected.is_none());
         assert_eq!(options, defaults());
@@ -372,15 +372,15 @@ fn abi_caller_errors_are_internal() {
     let voices = texts(&["voice-clone"]);
     let internal = |body: *const u8,
                     len,
-                    conditioning: *const GufoSpeechConditioning,
-                    options: *mut GufoSpeechOptions,
-                    host: *const GufoSpeechHost| {
+                    conditioning: *const BainovaSpeechConditioning,
+                    options: *mut BainovaSpeechOptions,
+                    host: *const BainovaSpeechHost| {
         let mut calls = Calls::default();
         // SAFETY: each call passes null only where the decoder must refuse it.
         let status = unsafe {
-            gufo_speech_decode(body, len, conditioning, options, host, (&raw mut calls).cast())
+            bainova_speech_decode(body, len, conditioning, options, host, (&raw mut calls).cast())
         };
-        assert_eq!(status, GufoSpeechDecode::Internal);
+        assert_eq!(status, BainovaSpeechDecode::Internal);
     };
     let body = BODY.as_bytes();
     let mut options = defaults();
@@ -392,17 +392,17 @@ fn abi_caller_errors_are_internal() {
     let mut missing = HOST;
     missing.accept = None;
     internal(body.as_ptr(), body.len(), &good, &mut options, &missing);
-    let no_voices = GufoSpeechConditioning { voices: std::ptr::null(), ..raw(voices) };
+    let no_voices = BainovaSpeechConditioning { voices: std::ptr::null(), ..raw(voices) };
     internal(body.as_ptr(), body.len(), &no_voices, &mut options, &HOST);
-    let null_entry = [GufoSpeechText { data: std::ptr::null(), len: 1 }];
+    let null_entry = [BainovaSpeechText { data: std::ptr::null(), len: 1 }];
     internal(body.as_ptr(), body.len(), &raw(&null_entry), &mut options, &HOST);
-    let null_default = GufoSpeechConditioning {
-        default_voice: GufoSpeechText { data: std::ptr::null(), len: 1 },
+    let null_default = BainovaSpeechConditioning {
+        default_voice: BainovaSpeechText { data: std::ptr::null(), len: 1 },
         ..raw(voices)
     };
     internal(body.as_ptr(), body.len(), &null_default, &mut options, &HOST);
     for (reference_audio, instructions) in [(3, 1), (2, 3)] {
-        let mode = GufoSpeechConditioning { reference_audio, instructions, ..raw(voices) };
+        let mode = BainovaSpeechConditioning { reference_audio, instructions, ..raw(voices) };
         internal(body.as_ptr(), body.len(), &mode, &mut options, &HOST);
     }
     assert_eq!(options, defaults());
@@ -411,6 +411,6 @@ fn abi_caller_errors_are_internal() {
     let (status, _) = abi(BODY, &raw(voices), &HOST, &mut calls);
     assert_eq!(
         (status, calls.calls.as_slice()),
-        (GufoSpeechDecode::Internal, &["serves_model", "preset", "reference_audio"][..])
+        (BainovaSpeechDecode::Internal, &["serves_model", "preset", "reference_audio"][..])
     );
 }

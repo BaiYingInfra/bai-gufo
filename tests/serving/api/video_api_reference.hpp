@@ -3,8 +3,8 @@
 // VideoJobService records the request Create gets and admits none, so no job
 // or storage is touched. Remove it once expected-result tests replace the
 // comparison.
-#ifndef GUFO_TESTS_CLI_VIDEO_API_REFERENCE_HPP_
-#define GUFO_TESTS_CLI_VIDEO_API_REFERENCE_HPP_
+#ifndef BAINOVA_TESTS_CLI_VIDEO_API_REFERENCE_HPP_
+#define BAINOVA_TESTS_CLI_VIDEO_API_REFERENCE_HPP_
 
 #include <optional>
 #include <string>
@@ -12,7 +12,7 @@
 
 #include "src/serving/api/video_api.hpp"
 
-namespace gufo::server::video_api_reference {
+namespace bainova::server::video_api_reference {
 
 /// Found by the copy's unqualified lookup; names resolve as the real
 /// service resolves them.
@@ -43,6 +43,6 @@ private:
 [[nodiscard]] HttpResponse HandleVideoApiRequest(const HttpRequest& request,
                                                  VideoJobService& service);
 
-}  // namespace gufo::server::video_api_reference
+}  // namespace bainova::server::video_api_reference
 
-#endif  // GUFO_TESTS_CLI_VIDEO_API_REFERENCE_HPP_
+#endif  // BAINOVA_TESTS_CLI_VIDEO_API_REFERENCE_HPP_

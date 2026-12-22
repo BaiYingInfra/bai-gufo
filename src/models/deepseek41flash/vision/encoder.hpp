@@ -1,10 +1,10 @@
-#ifndef GUFO_MODELS_DEEPSEEK_V41_FLASH_VISION_ENCODER_HPP_
-#define GUFO_MODELS_DEEPSEEK_V41_FLASH_VISION_ENCODER_HPP_
+#ifndef BAINOVA_MODELS_DEEPSEEK_V41_FLASH_VISION_ENCODER_HPP_
+#define BAINOVA_MODELS_DEEPSEEK_V41_FLASH_VISION_ENCODER_HPP_
 
 #include <cstdint>
 #include <filesystem>
 #include <functional>
-#include <gufo/ext/image.hpp>
+#include <bainova/ext/image.hpp>
 #include <memory>
 #include <span>
 #include <string>
@@ -12,7 +12,7 @@
 
 #include "vision/prompt.hpp"
 
-namespace gufo::models::deepseek_v41_flash::vision {
+namespace bainova::models::deepseek_v41_flash::vision {
 
 inline constexpr std::uint32_t kEmbeddingWidth = 5120;
 
@@ -66,6 +66,6 @@ private:
   std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace gufo::models::deepseek_v41_flash::vision
+}  // namespace bainova::models::deepseek_v41_flash::vision
 
-#endif  // GUFO_MODELS_DEEPSEEK_V41_FLASH_VISION_ENCODER_HPP_
+#endif  // BAINOVA_MODELS_DEEPSEEK_V41_FLASH_VISION_ENCODER_HPP_

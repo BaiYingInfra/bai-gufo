@@ -50,10 +50,10 @@ void Write(const fs::path& root, const std::vector<int>& cpus,
 }  // namespace
 
 int main() {
-  using gufo::platform::LastLevelCacheGroups;
+  using bainova::platform::LastLevelCacheGroups;
   const fs::path base =
       fs::temp_directory_path() /
-      ("gufo_cpu_topology_test_" +
+      ("bainova_cpu_topology_test_" +
        std::to_string(
            std::chrono::steady_clock::now().time_since_epoch().count()));
   const std::vector<int> cpus = {0, 1, 2, 3};

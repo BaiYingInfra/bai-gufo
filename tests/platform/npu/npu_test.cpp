@@ -12,7 +12,7 @@
 #include <vector>
 
 namespace fs = std::filesystem;
-namespace npu = gufo::npu;
+namespace npu = bainova::npu;
 
 namespace {
 

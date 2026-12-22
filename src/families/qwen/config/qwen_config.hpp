@@ -1,16 +1,16 @@
-#ifndef GUFO_FAMILIES_QWEN_CONFIG_QWEN_CONFIG_HPP_
-#define GUFO_FAMILIES_QWEN_CONFIG_QWEN_CONFIG_HPP_
+#ifndef BAINOVA_FAMILIES_QWEN_CONFIG_QWEN_CONFIG_HPP_
+#define BAINOVA_FAMILIES_QWEN_CONFIG_QWEN_CONFIG_HPP_
 
 #include <optional>
 #include <string>
 
 #include "src/runtime/model/model_config.hpp"
 
-namespace gufo::core {
+namespace bainova::core {
 class GgufReader;
-}  // namespace gufo::core
+}  // namespace bainova::core
 
-namespace gufo::models::qwen {
+namespace bainova::models::qwen {
 
 /// Extracts and validates the Qwen architectural configuration a GGUF file
 /// records under its architecture prefix (`qwen35.block_count`, `ssm.*`, ...).
@@ -23,6 +23,6 @@ namespace gufo::models::qwen {
 [[nodiscard]] std::optional<core::ModelConfig> ExtractQwenConfig(
     const core::GgufReader& reader, std::string* error_msg = nullptr);
 
-}  // namespace gufo::models::qwen
+}  // namespace bainova::models::qwen
 
-#endif  // GUFO_FAMILIES_QWEN_CONFIG_QWEN_CONFIG_HPP_
+#endif  // BAINOVA_FAMILIES_QWEN_CONFIG_QWEN_CONFIG_HPP_

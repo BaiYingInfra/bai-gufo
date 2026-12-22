@@ -31,7 +31,7 @@ FUNCTIONS = [
     "isunordered",
 ]
 TYPES = ["float", "double"]
-GUARD_OPEN = "#if !defined(_MSC_VER)  // GUFO_MSVC_CMATH_PATCH\n"
+GUARD_OPEN = "#if !defined(_MSC_VER)  // BAINOVA_MSVC_CMATH_PATCH\n"
 GUARD_CLOSE = "#endif\n"
 
 

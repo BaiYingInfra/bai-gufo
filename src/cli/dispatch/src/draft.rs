@@ -1,10 +1,10 @@
-//! The speculative-decoding options `gufo prompt`, `chat` and `bench` share,
+//! The speculative-decoding options `bainova prompt`, `chat` and `bench` share,
 //! in their C++ registration order: `--speculative`, the draft models and the
 //! deprecated draft settings, which are read and then ignored.
 
-use crate::abi::GufoCliBytes;
+use crate::abi::BainovaCliBytes;
 use crate::parser::{Kind, Parsed, Value};
-use crate::values::{GufoCliString, GufoCliUnsigned, string, unsigned};
+use crate::values::{BainovaCliString, BainovaCliUnsigned, string, unsigned};
 
 pub(crate) const MTP_MODEL_HELP: &[u8] =
     b"Path to the MTP draft GGUF (Qwen3.8-Flash-Next: mtp-...-shared-*.gguf). \
@@ -16,14 +16,14 @@ does: the model then drafts from itself.";
 /// deprecated `draft_*` values are set when given.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GufoCliDraft {
-    pub speculative: GufoCliString,
-    pub mtp_model: GufoCliBytes,
-    pub dflash_model: GufoCliBytes,
-    pub dspark_model: GufoCliBytes,
-    pub draft_policy: GufoCliString,
-    pub draft_tokens: GufoCliUnsigned,
-    pub min_draft_tokens: GufoCliUnsigned,
+pub struct BainovaCliDraft {
+    pub speculative: BainovaCliString,
+    pub mtp_model: BainovaCliBytes,
+    pub dflash_model: BainovaCliBytes,
+    pub dspark_model: BainovaCliBytes,
+    pub draft_policy: BainovaCliString,
+    pub draft_tokens: BainovaCliUnsigned,
+    pub min_draft_tokens: BainovaCliUnsigned,
 }
 
 /// The draft options a command line set.
@@ -40,12 +40,12 @@ pub(crate) struct Draft {
 
 impl Draft {
     /// The C mirror, valid while `self` lives.
-    pub(crate) fn ffi(&self) -> GufoCliDraft {
-        GufoCliDraft {
+    pub(crate) fn ffi(&self) -> BainovaCliDraft {
+        BainovaCliDraft {
             speculative: string(&self.speculative),
-            mtp_model: GufoCliBytes::new(&self.mtp_model),
-            dflash_model: GufoCliBytes::new(&self.dflash_model),
-            dspark_model: GufoCliBytes::new(&self.dspark_model),
+            mtp_model: BainovaCliBytes::new(&self.mtp_model),
+            dflash_model: BainovaCliBytes::new(&self.dflash_model),
+            dspark_model: BainovaCliBytes::new(&self.dspark_model),
             draft_policy: string(&self.draft_policy),
             draft_tokens: unsigned(self.draft_tokens),
             min_draft_tokens: unsigned(self.min_draft_tokens),
@@ -58,9 +58,9 @@ const DEPRECATED: &[u8] = b"Deprecated and ignored: each model sets its draft le
 /// How `--speculative` reports a backend it does not know.
 #[derive(Clone, Copy)]
 pub(crate) enum Wording {
-    /// `gufo prompt` and `gufo chat`.
+    /// `bainova prompt` and `bainova chat`.
     Prompt,
-    /// `gufo bench`.
+    /// `bainova bench`.
     Bench,
 }
 

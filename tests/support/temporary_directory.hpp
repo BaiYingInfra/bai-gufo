@@ -1,5 +1,5 @@
-#ifndef GUFO_TESTS_SUPPORT_TEMPORARY_DIRECTORY_HPP_
-#define GUFO_TESTS_SUPPORT_TEMPORARY_DIRECTORY_HPP_
+#ifndef BAINOVA_TESTS_SUPPORT_TEMPORARY_DIRECTORY_HPP_
+#define BAINOVA_TESTS_SUPPORT_TEMPORARY_DIRECTORY_HPP_
 
 // A unique directory under the temporary path, owner-only where the OS
 // supports it, removed when the test ends.
@@ -25,10 +25,10 @@ public:
     for (int attempt = 0; attempt < 64; ++attempt) {
       std::error_code error;
       const auto candidate =
-          base / (name + "-" + std::to_string(gufo::platform::ProcessId()) +
+          base / (name + "-" + std::to_string(bainova::platform::ProcessId()) +
                   "-" + std::to_string(random()));
       if (std::filesystem::create_directory(candidate, error)) {
-        if (!gufo::platform::RestrictToOwner(candidate)) {
+        if (!bainova::platform::RestrictToOwner(candidate)) {
           std::filesystem::remove(candidate, error);
           throw std::runtime_error("failed to restrict " + name + " directory");
         }
@@ -57,4 +57,4 @@ private:
 
 }  // namespace
 
-#endif  // GUFO_TESTS_SUPPORT_TEMPORARY_DIRECTORY_HPP_
+#endif  // BAINOVA_TESTS_SUPPORT_TEMPORARY_DIRECTORY_HPP_

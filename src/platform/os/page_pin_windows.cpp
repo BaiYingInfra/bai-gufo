@@ -1,6 +1,6 @@
 #include "src/platform/os/page_pin.hpp"
 
-namespace gufo::platform {
+namespace bainova::platform {
 
 // Windows exposes no io_uring-style register-pinned-buffer facility; HIP
 // registration alone retains the allocation.
@@ -10,4 +10,4 @@ int PinHostPages(void*, std::size_t) noexcept {
 
 void UnpinHostPages(int) noexcept {}
 
-}  // namespace gufo::platform
+}  // namespace bainova::platform

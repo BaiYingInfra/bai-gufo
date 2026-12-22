@@ -42,11 +42,11 @@ std::filesystem::path WriteFile(const std::filesystem::path& path,
 
 int main() {
   namespace fs = std::filesystem;
-  namespace platform = gufo::platform;
+  namespace platform = bainova::platform;
 
   const auto dir =
       fs::temp_directory_path() /
-      ("gufo_mapped_file_test_" +
+      ("bainova_mapped_file_test_" +
        std::to_string(
            std::chrono::steady_clock::now().time_since_epoch().count()));
   fs::create_directories(dir);

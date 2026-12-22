@@ -2,14 +2,14 @@
 // (fake_embed.cpp): no GPU.
 #include <cmath>
 #include <cstdlib>
-#include <gufo/ext/platform/os_info.hpp>
+#include <bainova/ext/platform/os_info.hpp>
 #include <iostream>
 
 #include "../loom_runner.cpp"  // the runner's types live in an anonymous namespace
 #include "fake_embed.hpp"
 
-using namespace gufo;
-using namespace gufo::loom;
+using namespace bainova;
+using namespace bainova::loom;
 
 static int g_failures = 0;
 #define CHECK(...) CheckImpl(__FILE__, __LINE__, #__VA_ARGS__, __VA_ARGS__)
@@ -37,7 +37,7 @@ public:
   explicit Fixture(bool logits = true, std::size_t rows = 2,
                    const std::string& chat = {}, bool speculative_off = false) {
     dir_ = std::filesystem::temp_directory_path() /
-           ("loom_runner_test_" + std::to_string(gufo::platform::ProcessId()));
+           ("loom_runner_test_" + std::to_string(bainova::platform::ProcessId()));
     std::filesystem::create_directories(dir_);
     // A package without "llm.logits" samples on the device.
     std::ofstream(dir_ / "model.json")
@@ -63,7 +63,7 @@ public:
   ~Fixture() { std::filesystem::remove_all(dir_); }
 
   // One request on `row`: prefill the prompt, then decode up to `max_tokens`
-  // the way Gufo's pool does (Accept after each returned selection).
+  // the way Bainova's pool does (Accept after each returned selection).
   Run Generate(std::uint32_t row, sampling::SamplingConfig config,
                std::size_t max_tokens,
                ext::ChatRequest request = DefaultRequest()) {
@@ -641,7 +641,7 @@ struct DialectCase {
   const char* open;     // what a required call must start with
 };
 
-// The grammar of a required call, built as Gufo's ConstrainChatRequest does.
+// The grammar of a required call, built as Bainova's ConstrainChatRequest does.
 std::shared_ptr<const sampling::JsonConstraint> RequiredCall(
     const sampling::JsonConstraint::ToolSyntax& syntax) {
   json::Value params = json::parse(
@@ -1063,7 +1063,7 @@ void TestSpeculativeNeedsDrafter() {
   std::cerr << "speculative: a package without a drafter refuses it\n";
   const auto dir =
       std::filesystem::temp_directory_path() /
-      ("loom_speculative_test_" + std::to_string(gufo::platform::ProcessId()));
+      ("loom_speculative_test_" + std::to_string(bainova::platform::ProcessId()));
   std::filesystem::create_directories(dir);
   std::ofstream(dir / "model.json")
       << R"({"schema_version":1,"programs":{},"services":{"chat":{"kind":"text"}},)"

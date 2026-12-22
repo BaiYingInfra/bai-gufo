@@ -16,7 +16,7 @@
 #include <array>
 #include <cstddef>
 
-namespace gufo::models::inkling2 {
+namespace bainova::models::inkling2 {
 
 /// P(accepted | the drafter's probability), as running counts that start from
 /// a measured prior: tenths below 0.9, then bins by how close to 1. The
@@ -287,4 +287,4 @@ struct DraftBackoff {
   }
 };
 
-}  // namespace gufo::models::inkling2
+}  // namespace bainova::models::inkling2

@@ -4,7 +4,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
-#include <gufo/ext/experimental/ggml_dequant.hpp>
+#include <bainova/ext/experimental/ggml_dequant.hpp>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -13,7 +13,7 @@
 #include "src/models/qwen/hip/mtp.hpp"
 #include "src/models/qwen/hip/mtp/detail/allocation.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 namespace {
 
 constexpr std::size_t kPackChunkRows = 32;
@@ -255,5 +255,5 @@ std::shared_ptr<const QwenMtpGpuModel> QwenMtpGpuModel::Create(
       std::move(allocations), packed_bytes, pack_seconds));
 }
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 #endif  // defined(ENGINE_ENABLE_HIP)

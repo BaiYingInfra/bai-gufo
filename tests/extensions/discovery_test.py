@@ -14,7 +14,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 
 
-PKG_CONFIG = (os.environ.get("GUFO_PKG_CONFIG_EXECUTABLE")
+PKG_CONFIG = (os.environ.get("BAINOVA_PKG_CONFIG_EXECUTABLE")
               or shutil.which("pkg-config") or shutil.which("pkgconf"))
 
 
@@ -22,7 +22,7 @@ class DiscoveryTests(unittest.TestCase):
     def setUp(self):
         self.timings = {"configure": 0.0, "build": 0.0}
         self.calls = {"configure": 0, "build": 0}
-        self.temporary = tempfile.TemporaryDirectory(prefix="gufo-discovery-")
+        self.temporary = tempfile.TemporaryDirectory(prefix="bainova-discovery-")
         self.addCleanup(self.temporary.cleanup)
         # Windows may spell TEMP with 8.3 short names, while the manifest glob
         # returns long ones; relative extension sources need one spelling.
@@ -36,12 +36,12 @@ class DiscoveryTests(unittest.TestCase):
         self.env = dict(os.environ, CCACHE_BASEDIR=str(self.source), CCACHE_NOHASHDIR="true")
         (self.source / "extensions.lock").write_text('{"schema":1,"extensions":[]}')
         (self.source / "main.cpp").write_text('''#include <iostream>
-#include "gufo/ext/registry.hpp"
+#include "bainova/ext/registry.hpp"
 #include "src/cli/extension_diagnostics.hpp"
 int main(int argc, char**) {
-  gufo::ext::Registry registry; gufo::ext::RegisterBuiltExtensions(registry);
+  bainova::ext::Registry registry; bainova::ext::RegisterBuiltExtensions(registry);
   if (argc > 1) std::cout << registry.ExcludedKeyDiagnostic("gguf:beta");
-  else std::cout << gufo::cli::ExtensionDiagnostics(true);
+  else std::cout << bainova::cli::ExtensionDiagnostics(true);
 }
 ''')
         (self.source / "CMakeLists.txt").write_text(f'''cmake_minimum_required(VERSION 3.21)
@@ -49,8 +49,8 @@ project(discovery_fixture LANGUAGES CXX)
 include("{ROOT.as_posix()}/cmake/CompilerCache.cmake")
 set(CMAKE_CXX_STANDARD 20)
 set(ENGINE_ENABLE_HIP OFF)
-include("{ROOT.as_posix()}/cmake/GufoExtensionDiscovery.cmake")
-gufo_discover_extensions()
+include("{ROOT.as_posix()}/cmake/BainovaExtensionDiscovery.cmake")
+bainova_discover_extensions()
 set(discovery_root "${{PROJECT_SOURCE_DIR}}")
 set(PROJECT_SOURCE_DIR "{ROOT.as_posix()}")
 find_package(Threads REQUIRED)
@@ -59,9 +59,9 @@ add_subdirectory("{ROOT.as_posix()}/src/ext" runtime)
 set(PROJECT_SOURCE_DIR "${{discovery_root}}")
 add_executable(fixture main.cpp "{ROOT.as_posix()}/src/cli/extension_diagnostics.cpp")
 target_include_directories(fixture PRIVATE "{ROOT.as_posix()}")
-gufo_build_discovered_extensions()
-get_property(selected GLOBAL PROPERTY GUFO_SELECTED_EXTENSIONS)
-gufo_target_extensions(fixture EXTENSIONS ${{selected}})
+bainova_build_discovered_extensions()
+get_property(selected GLOBAL PROPERTY BAINOVA_SELECTED_EXTENSIONS)
+bainova_target_extensions(fixture EXTENSIONS ${{selected}})
 ''')
         self.add("base", family=True)
         self.add("alpha", depends=["base"])
@@ -97,16 +97,16 @@ gufo_target_extensions(fixture EXTENSIONS ${{selected}})
                                         "model_ids": [f"{name}-model"], "target": f"{name}_provider", "entry": f"{name}_provide"}],
                             options=[{"name": f"--{name}-path", "type": "path", "commands": ["serve"]}])
             manifest["targets"][f"{name}_provider"] = {"requires": ["hip"] if hip else []}
-            body = f'#include "gufo/ext/registry.hpp"\nvoid {name}_register(gufo::ext::Registry&) {{}}'
+            body = f'#include "bainova/ext/registry.hpp"\nvoid {name}_register(bainova::ext::Registry&) {{}}'
         (directory / "extension.json").write_text(json.dumps(manifest))
         (directory / "registration.cpp").write_text(body)
-        cmake = f"gufo_extension_target(NAME {name}_registration SOURCES registration.cpp LINK_LIBRARIES gufo_ext_runtime)\n"
+        cmake = f"bainova_extension_target(NAME {name}_registration SOURCES registration.cpp LINK_LIBRARIES bainova_ext_runtime)\n"
         if not family:
-            (directory / "provider.cpp").write_text(f'''#include "gufo/ext/registry.hpp"
-#include "gufo/ext/generated/{name}_constants.hpp"
-void {name}_provide(gufo::ext::Registry& r) {{ r.AddProvider(gufo::ext::generated::extension_{name}::kProvider_{name}); }}
+            (directory / "provider.cpp").write_text(f'''#include "bainova/ext/registry.hpp"
+#include "bainova/ext/generated/{name}_constants.hpp"
+void {name}_provide(bainova::ext::Registry& r) {{ r.AddProvider(bainova::ext::generated::extension_{name}::kProvider_{name}); }}
 ''')
-            cmake += f"gufo_extension_target(NAME {name}_provider SOURCES provider.cpp LINK_LIBRARIES gufo_ext_runtime)\n"
+            cmake += f"bainova_extension_target(NAME {name}_provider SOURCES provider.cpp LINK_LIBRARIES bainova_ext_runtime)\n"
         (directory / "extension.cmake").write_text(cmake)
         return directory
 
@@ -136,13 +136,13 @@ void {name}_provide(gufo::ext::Registry& r) {{ r.AddProvider(gufo::ext::generate
         self.assertFalse(report["providers"][1]["available"])
         self.assertIn("hip", report["providers"][1]["reason"])
         self.lock(["alpha", "base"])
-        self.configure("-DGUFO_EXTENSIONS_FROM_LOCK=ON")
+        self.configure("-DBAINOVA_EXTENSIONS_FROM_LOCK=ON")
         report = self.run_fixture()
         self.assertEqual(report["selectionMode"], "lock")
         self.assertEqual([e["name"] for e in report["excludedExtensions"]], ["beta"])
         diagnostic = subprocess.check_output([str(self.build / "fixture"), "key"], text=True)
         self.assertIn("built without extension beta", diagnostic)
-        self.assertIn("-DGUFO_EXTENSIONS=beta", diagnostic)
+        self.assertIn("-DBAINOVA_EXTENSIONS=beta", diagnostic)
         registry = (self.build / "extensions/fixture/extension_registry.cpp").read_text()
         self.assertNotIn("::beta_register", registry)
         self.assertNotIn("::beta_provide", registry)
@@ -154,9 +154,9 @@ void {name}_provide(gufo::ext::Registry& r) {{ r.AddProvider(gufo::ext::generate
         self.assertEqual(report, self.run_fixture())
 
     def test_explicit_empty_selector_selects_none(self):
-        # An empty GUFO_EXTENSIONS is a deliberate selection of none, distinct
+        # An empty BAINOVA_EXTENSIONS is a deliberate selection of none, distinct
         # from '*' (discovery) and from the lock-mode conflict case.
-        self.configure("-DGUFO_EXTENSIONS=")
+        self.configure("-DBAINOVA_EXTENSIONS=")
         report = self.run_fixture()
         self.assertEqual(report["selectionMode"], "explicit")
         self.assertEqual(report["builtExtensions"], [])
@@ -167,18 +167,18 @@ void {name}_provide(gufo::ext::Registry& r) {{ r.AddProvider(gufo::ext::generate
     def test_missing_lock_is_an_error_in_every_mode(self):
         (self.source / "extensions.lock").unlink()
         self.configure(error="extension lock: missing")
-        self.configure("-DGUFO_EXTENSIONS_FROM_LOCK=ON", error="extension lock: missing")
+        self.configure("-DBAINOVA_EXTENSIONS_FROM_LOCK=ON", error="extension lock: missing")
 
     def test_unshipped_reporting_at_configure_time(self):
         # Unshipped means "discovered but not in extensions.lock", independently
         # of the selection mode, so an empty lock marks all three as unshipped.
         output = self.configure()
         for name in ("alpha", "base", "beta"):
-            self.assertIn(f"gufo: unshipped discovered extension {name}", output)
+            self.assertIn(f"bainova: unshipped discovered extension {name}", output)
         self.lock(["alpha", "base"])
-        output = self.configure("-DGUFO_EXTENSIONS_FROM_LOCK=ON")
-        self.assertIn("gufo: unshipped discovered extension beta", output)
-        self.assertNotIn("gufo: unshipped discovered extension alpha", output)
+        output = self.configure("-DBAINOVA_EXTENSIONS_FROM_LOCK=ON")
+        self.assertIn("bainova: unshipped discovered extension beta", output)
+        self.assertNotIn("bainova: unshipped discovered extension alpha", output)
 
     def test_collision_names_the_first_recorded_owner(self):
         # Names are visited dependency-first over sorted names: base, alpha,
@@ -195,7 +195,7 @@ void {name}_provide(gufo::ext::Registry& r) {{ r.AddProvider(gufo::ext::generate
             data["providers"][0]["keys"] = ["gguf:shared"]
             path.write_text(json.dumps(data))
         self.lock(["base", "gamma"])
-        self.configure("-DGUFO_EXTENSIONS_FROM_LOCK=ON",
+        self.configure("-DBAINOVA_EXTENSIONS_FROM_LOCK=ON",
                        error="keys collision 'gguf:shared' (alpha, gamma)")
 
     def test_false_like_name_and_production_test_isolation(self):
@@ -205,7 +205,7 @@ void {name}_provide(gufo::ext::Registry& r) {{ r.AddProvider(gufo::ext::generate
         with (self.source / "CMakeLists.txt").open("a") as out:
             out.write(f'\nadd_subdirectory("{ROOT.as_posix()}/tests/extensions" isolated-tests)\n')
         self.lock(["off"])
-        self.configure("-DGUFO_EXTENSIONS_FROM_LOCK=ON")
+        self.configure("-DBAINOVA_EXTENSIONS_FROM_LOCK=ON")
         report = self.run_fixture()
         self.assertEqual([e["name"] for e in report["builtExtensions"]], ["off"])
         self.assertEqual([e["id"] for e in report["providers"]], ["off"])
@@ -214,17 +214,17 @@ void {name}_provide(gufo::ext::Registry& r) {{ r.AddProvider(gufo::ext::generate
     def test_explicit_reverse_order_builds_dependencies_first(self):
         path = self.source / "src/models/alpha/extension.cmake"
         path.write_text('if(NOT TARGET base_registration)\nmessage(FATAL_ERROR "dependency build order")\nendif()\n' + path.read_text())
-        self.configure("-DGUFO_EXTENSIONS=beta;alpha;base")
+        self.configure("-DBAINOVA_EXTENSIONS=beta;alpha;base")
         self.assertEqual([e["name"] for e in self.run_fixture()["builtExtensions"]], ["base", "alpha", "beta"])
 
     def test_selection_failures(self):
-        self.configure("-DGUFO_EXTENSIONS=missing", error="unknown extension missing")
-        self.configure("-DGUFO_EXTENSIONS=alpha", error="missing selected dependency base")
-        self.configure("-DGUFO_EXTENSIONS=alpha;alpha", error="duplicate names")
+        self.configure("-DBAINOVA_EXTENSIONS=missing", error="unknown extension missing")
+        self.configure("-DBAINOVA_EXTENSIONS=alpha", error="missing selected dependency base")
+        self.configure("-DBAINOVA_EXTENSIONS=alpha;alpha", error="duplicate names")
         # A stray separator is a malformed selector, not an unknown name.
-        self.configure("-DGUFO_EXTENSIONS=alpha;;beta", error="empty entry")
-        self.configure("-DGUFO_EXTENSIONS=", "-DGUFO_EXTENSIONS_FROM_LOCK=ON", error="conflicts")
-        self.configure("-DGUFO_EXTENSIONS=*", "-DGUFO_EXTENSIONS_FROM_LOCK=OFF")
+        self.configure("-DBAINOVA_EXTENSIONS=alpha;;beta", error="empty entry")
+        self.configure("-DBAINOVA_EXTENSIONS=", "-DBAINOVA_EXTENSIONS_FROM_LOCK=ON", error="conflicts")
+        self.configure("-DBAINOVA_EXTENSIONS=*", "-DBAINOVA_EXTENSIONS_FROM_LOCK=OFF")
         self.lock(["alpha"])
         self.configure(error="missing dependency base")
         self.lock(["unknown"])
@@ -242,9 +242,9 @@ void {name}_provide(gufo::ext::Registry& r) {{ r.AddProvider(gufo::ext::generate
         data.update(api_version=">= 1.9.7", depends=["uninstalled"])
         path.write_text(json.dumps(data))
         self.lock(["alpha", "base"])
-        self.configure("-DGUFO_EXTENSIONS_FROM_LOCK=ON")
+        self.configure("-DBAINOVA_EXTENSIONS_FROM_LOCK=ON")
         self.assertEqual([e["name"] for e in self.run_fixture()["excludedExtensions"]], ["beta"])
-        self.configure("-DGUFO_EXTENSIONS_FROM_LOCK=OFF", error="incompatible API")
+        self.configure("-DBAINOVA_EXTENSIONS_FROM_LOCK=OFF", error="incompatible API")
 
     def test_shipped_unshipped_collisions(self):
         path = self.source / "src/models/beta/extension.json"
@@ -254,7 +254,7 @@ void {name}_provide(gufo::ext::Registry& r) {{ r.AddProvider(gufo::ext::generate
             data = copy.deepcopy(original)
             data["providers"][0][field] = ["gguf:alpha" if field == "keys" else "alpha-model"]
             path.write_text(json.dumps(data))
-            self.configure("-DGUFO_EXTENSIONS_FROM_LOCK=ON", error=f"{field} collision")
+            self.configure("-DBAINOVA_EXTENSIONS_FROM_LOCK=ON", error=f"{field} collision")
 
     def test_shipped_unshipped_options_share_one_type(self):
         path = self.source / "src/models/beta/extension.json"
@@ -262,10 +262,10 @@ void {name}_provide(gufo::ext::Registry& r) {{ r.AddProvider(gufo::ext::generate
         self.lock(["alpha", "base"])
         data["options"][0]["name"] = "--alpha-path"
         path.write_text(json.dumps(data))
-        self.configure("-DGUFO_EXTENSIONS_FROM_LOCK=ON")
+        self.configure("-DBAINOVA_EXTENSIONS_FROM_LOCK=ON")
         data["options"][0]["type"] = "string"
         path.write_text(json.dumps(data))
-        self.configure("-DGUFO_EXTENSIONS_FROM_LOCK=ON", error="conflicting option types")
+        self.configure("-DBAINOVA_EXTENSIONS_FROM_LOCK=ON", error="conflicting option types")
 
     # The build passes its pkg-config, which Windows finds in vcpkg's tools.
     @unittest.skipUnless(PKG_CONFIG, "needs pkg-config")
@@ -275,49 +275,49 @@ void {name}_provide(gufo::ext::Registry& r) {{ r.AddProvider(gufo::ext::generate
         flag = f"-DPKG_CONFIG_EXECUTABLE={PKG_CONFIG}"
         pkgconfig = self.source / "pkgconfig"
         pkgconfig.mkdir()
-        (pkgconfig / "gufo-fixture-pkg.pc").write_text(
-            "Name: gufo-fixture-pkg\nDescription: fixture\nVersion: 1.0\nCflags: -DGUFO_FIXTURE_PKG=1\n")
+        (pkgconfig / "bainova-fixture-pkg.pc").write_text(
+            "Name: bainova-fixture-pkg\nDescription: fixture\nVersion: 1.0\nCflags: -DBAINOVA_FIXTURE_PKG=1\n")
         self.env["PKG_CONFIG_PATH"] = str(pkgconfig)
-        for name, module in (("alpha", "gufo-fixture-pkg"), ("beta", "gufo-missing-pkg")):
+        for name, module in (("alpha", "bainova-fixture-pkg"), ("beta", "bainova-missing-pkg")):
             path = self.source / f"src/models/{name}/extension.json"
             manifest = json.loads(path.read_text())
             manifest["packages"] = [{"pkg_config": module}]
             path.write_text(json.dumps(manifest))
         alpha = self.source / "src/models/alpha/extension.cmake"
         alpha.write_text(alpha.read_text().replace(
-            "LINK_LIBRARIES gufo_ext_runtime)\n",
-            "LINK_LIBRARIES gufo_ext_runtime PkgConfig::gufo-fixture-pkg)\n", 1)
+            "LINK_LIBRARIES bainova_ext_runtime)\n",
+            "LINK_LIBRARIES bainova_ext_runtime PkgConfig::bainova-fixture-pkg)\n", 1)
             # Results pkg_check_modules does not cache reach the extension too.
-            + 'if(NOT DEFINED gufo-fixture-pkg_LINK_LIBRARIES)\n'
-              '  message(FATAL_ERROR "gufo-fixture-pkg_LINK_LIBRARIES is not visible")\n'
+            + 'if(NOT DEFINED bainova-fixture-pkg_LINK_LIBRARIES)\n'
+              '  message(FATAL_ERROR "bainova-fixture-pkg_LINK_LIBRARIES is not visible")\n'
               'endif()\n')
         (self.source / "src/models/alpha/registration.cpp").write_text(
-            '#include "gufo/ext/registry.hpp"\n'
-            "static_assert(GUFO_FIXTURE_PKG == 1);\n"
-            "void alpha_register(gufo::ext::Registry&) {}\n")
-        self.configure(flag, error="extension beta requires pkg-config module gufo-missing-pkg")
-        self.configure(flag, "-DGUFO_EXTENSIONS=alpha;base")
+            '#include "bainova/ext/registry.hpp"\n'
+            "static_assert(BAINOVA_FIXTURE_PKG == 1);\n"
+            "void alpha_register(bainova::ext::Registry&) {}\n")
+        self.configure(flag, error="extension beta requires pkg-config module bainova-missing-pkg")
+        self.configure(flag, "-DBAINOVA_EXTENSIONS=alpha;base")
         self.assertEqual([e["name"] for e in self.run_fixture()["builtExtensions"]], ["base", "alpha"])
         # An extension cannot link a module only another extension declares.
         beta_cmake = self.source / "src/models/beta/extension.cmake"
         beta_cmake.write_text(beta_cmake.read_text().replace(
-            "NAME beta_registration SOURCES registration.cpp LINK_LIBRARIES gufo_ext_runtime)",
-            "NAME beta_registration SOURCES registration.cpp LINK_LIBRARIES gufo_ext_runtime PkgConfig::gufo-fixture-pkg)"))
+            "NAME beta_registration SOURCES registration.cpp LINK_LIBRARIES bainova_ext_runtime)",
+            "NAME beta_registration SOURCES registration.cpp LINK_LIBRARIES bainova_ext_runtime PkgConfig::bainova-fixture-pkg)"))
         beta = self.source / "src/models/beta/extension.json"
         manifest = json.loads(beta.read_text())
         manifest["packages"] = []
         beta.write_text(json.dumps(manifest))
-        self.configure(flag, "-DGUFO_EXTENSIONS=alpha;base;beta",
-                       error="links PkgConfig::gufo-fixture-pkg, which extension beta does not declare")
+        self.configure(flag, "-DBAINOVA_EXTENSIONS=alpha;base;beta",
+                       error="links PkgConfig::bainova-fixture-pkg, which extension beta does not declare")
         # Two selected extensions may declare one module; it is checked once.
-        manifest["packages"] = [{"pkg_config": "gufo-fixture-pkg"}]
+        manifest["packages"] = [{"pkg_config": "bainova-fixture-pkg"}]
         beta.write_text(json.dumps(manifest))
-        self.configure(flag, "-DGUFO_EXTENSIONS=alpha;base;beta")
+        self.configure(flag, "-DBAINOVA_EXTENSIONS=alpha;base;beta")
 
     def test_disabled_target_dependency(self):
         path = self.source / "src/models/alpha/extension.cmake"
-        path.write_text(path.read_text().replace("LINK_LIBRARIES gufo_ext_runtime)",
-                                                 "LINK_LIBRARIES gufo_ext_runtime beta_provider)"))
+        path.write_text(path.read_text().replace("LINK_LIBRARIES bainova_ext_runtime)",
+                                                 "LINK_LIBRARIES bainova_ext_runtime beta_provider)"))
         self.configure(error="requires unavailable dependency beta_provider")
 
     def test_missing_build_manifest(self):
@@ -327,8 +327,8 @@ void {name}_provide(gufo::ext::Registry& r) {{ r.AddProvider(gufo::ext::generate
         self.assertEqual([e["name"] for e in report["builtExtensions"]], ["base", "alpha"])
         self.assertEqual([e["name"] for e in report["excludedExtensions"]], ["beta"])
         self.assertEqual(report["excludedExtensions"][0]["reason"], "metadata only")
-        self.configure("-DGUFO_EXTENSIONS=beta", error="missing")
-        self.configure("-DGUFO_EXTENSIONS=alpha;base")
+        self.configure("-DBAINOVA_EXTENSIONS=beta", error="missing")
+        self.configure("-DBAINOVA_EXTENSIONS=alpha;base")
 
     def test_platform_selection(self):
         path = self.source / "src/models/beta/extension.json"
@@ -337,9 +337,9 @@ void {name}_provide(gufo::ext::Registry& r) {{ r.AddProvider(gufo::ext::generate
         path.write_text(json.dumps(data))
         self.configure()
         self.assertIn(f"unsupported platform {host}", self.run_fixture()["excludedExtensions"][0]["reason"])
-        self.configure("-DGUFO_EXTENSIONS=beta", error=f"unavailable on {host}")
+        self.configure("-DBAINOVA_EXTENSIONS=beta", error=f"unavailable on {host}")
         self.lock(["beta"])
-        self.configure("-DGUFO_EXTENSIONS=*", "-DGUFO_EXTENSIONS_FROM_LOCK=ON", error=f"unavailable on {host}")
+        self.configure("-DBAINOVA_EXTENSIONS=*", "-DBAINOVA_EXTENSIONS_FROM_LOCK=ON", error=f"unavailable on {host}")
 
     def test_external_extension_discovery(self):
         external_dir = Path(self.temporary.name) / "external_model"
@@ -350,7 +350,7 @@ void {name}_provide(gufo::ext::Registry& r) {{ r.AddProvider(gufo::ext::generate
             "version": "1.0.0",
             "api_version": ">= 0.3.0",
             "entry": "external_model_register",
-            "registration_target": "gufo_external_model",
+            "registration_target": "bainova_external_model",
             "depends": [],
             "platforms": ["linux", "windows"],
             "providers": [
@@ -359,26 +359,26 @@ void {name}_provide(gufo::ext::Registry& r) {{ r.AddProvider(gufo::ext::generate
                     "capability": "embeddings",
                     "keys": ["safetensors:external"],
                     "model_ids": ["external-model"],
-                    "target": "gufo_external_model",
+                    "target": "bainova_external_model",
                     "entry": "external_model_provider_register",
                 }
             ],
             "options": [],
-            "targets": {"gufo_external_model": {"requires": []}},
+            "targets": {"bainova_external_model": {"requires": []}},
         }
         (external_dir / "extension.json").write_text(json.dumps(manifest))
         (external_dir / "src").mkdir(exist_ok=True)
-        (external_dir / "src/external.cpp").write_text("""#include "gufo/ext/registry.hpp"
-void external_model_provider_register(gufo::ext::Registry&) {}
-void external_model_register(gufo::ext::Registry&) {}
+        (external_dir / "src/external.cpp").write_text("""#include "bainova/ext/registry.hpp"
+void external_model_provider_register(bainova::ext::Registry&) {}
+void external_model_register(bainova::ext::Registry&) {}
 """)
-        (external_dir / "extension.cmake").write_text("""gufo_extension_target(
-  NAME gufo_external_model
+        (external_dir / "extension.cmake").write_text("""bainova_extension_target(
+  NAME bainova_external_model
   SOURCES src/external.cpp
-  LINK_LIBRARIES gufo_ext_runtime
+  LINK_LIBRARIES bainova_ext_runtime
 )
 """)
-        self.configure(f"-DGUFO_EXTENSION_DIRS={external_dir.as_posix()}")
+        self.configure(f"-DBAINOVA_EXTENSION_DIRS={external_dir.as_posix()}")
         report = self.run_fixture()
         self.assertIn("external_model", [e["name"] for e in report["builtExtensions"]])
 
@@ -387,20 +387,20 @@ void external_model_register(gufo::ext::Registry&) {}
         (directory / "src").mkdir(parents=True)
         manifest = {
             "schema": 1, "name": name, "version": "1.0.0", "api_version": ">= 0.3.0",
-            "entry": f"{name}_register", "registration_target": f"gufo_{name}",
+            "entry": f"{name}_register", "registration_target": f"bainova_{name}",
             "depends": [], "platforms": ["linux", "windows"], "options": [],
             "providers": [{"id": f"{name}-provider", "capability": "embeddings",
                            "keys": [f"safetensors:{name}"], "model_ids": [f"{name}-model"],
-                           "target": f"gufo_{name}", "entry": f"{name}_provider_register"}],
-            "targets": {f"gufo_{name}": {"requires": []}},
+                           "target": f"bainova_{name}", "entry": f"{name}_provider_register"}],
+            "targets": {f"bainova_{name}": {"requires": []}},
         }
         (directory / "extension.json").write_text(json.dumps(manifest))
-        (directory / "src/external.cpp").write_text(f"""#include "gufo/ext/registry.hpp"
-void {name}_provider_register(gufo::ext::Registry&) {{}}
-void {name}_register(gufo::ext::Registry&) {{}}
+        (directory / "src/external.cpp").write_text(f"""#include "bainova/ext/registry.hpp"
+void {name}_provider_register(bainova::ext::Registry&) {{}}
+void {name}_register(bainova::ext::Registry&) {{}}
 """)
         (directory / "extension.cmake").write_text(
-            f"gufo_extension_target(NAME gufo_{name} SOURCES src/external.cpp LINK_LIBRARIES gufo_ext_runtime)\n")
+            f"bainova_extension_target(NAME bainova_{name} SOURCES src/external.cpp LINK_LIBRARIES bainova_ext_runtime)\n")
         return directory
 
     def git(self, directory, *arguments):
@@ -414,7 +414,7 @@ void {name}_register(gufo::ext::Registry&) {{}}
         self.git(tracked, "init", "--quiet")
         self.git(tracked, "add", ".")
         self.git(tracked, "commit", "--quiet", "-m", "first")
-        self.configure(f"-DGUFO_EXTENSION_DIRS={tracked.as_posix()}")
+        self.configure(f"-DBAINOVA_EXTENSION_DIRS={tracked.as_posix()}")
 
         def built():
             return {e["name"]: e for e in self.run_fixture()["builtExtensions"]}
@@ -448,23 +448,23 @@ void {name}_register(gufo::ext::Registry&) {{}}
         # the revision the build declares for it, or "unknown".
         first = self.external("plain_ext")
         second = self.external("other_ext")
-        directories = f"-DGUFO_EXTENSION_DIRS={first.as_posix()};{second.as_posix()}"
+        directories = f"-DBAINOVA_EXTENSION_DIRS={first.as_posix()};{second.as_posix()}"
         self.configure(directories)
 
         def built():
             return {e["name"]: e for e in self.run_fixture()["builtExtensions"]}
         report = built()
         self.assertEqual((report["plain_ext"]["revision"], report["plain_ext"]["dirty"]), ("unknown", False))
-        self.configure(directories, "-DGUFO_EXTENSION_DIR_REVISIONS=0123abc-dirty;sha256-AbC+/=")
+        self.configure(directories, "-DBAINOVA_EXTENSION_DIR_REVISIONS=0123abc-dirty;sha256-AbC+/=")
         report = built()
         self.assertEqual((report["plain_ext"]["revision"], report["plain_ext"]["dirty"]), ("0123abc", True))
         self.assertEqual((report["other_ext"]["revision"], report["other_ext"]["dirty"]), ("sha256-AbC+/=", False))
-        self.configure(directories, "-DGUFO_EXTENSION_DIR_REVISIONS=0123abc;unknown")
+        self.configure(directories, "-DBAINOVA_EXTENSION_DIR_REVISIONS=0123abc;unknown")
         self.assertEqual(built()["other_ext"]["revision"], "unknown")
-        self.configure(directories, "-DGUFO_EXTENSION_DIR_REVISIONS=0123abc",
-                       error="needs one entry per GUFO_EXTENSION_DIRS entry (2), got 1")
+        self.configure(directories, "-DBAINOVA_EXTENSION_DIR_REVISIONS=0123abc",
+                       error="needs one entry per BAINOVA_EXTENSION_DIRS entry (2), got 1")
         # A declared revision is free text, such as a tag name.
-        self.configure(directories, '-DGUFO_EXTENSION_DIR_REVISIONS=v1.0@a"b\\c;unknown')
+        self.configure(directories, '-DBAINOVA_EXTENSION_DIR_REVISIONS=v1.0@a"b\\c;unknown')
         self.assertEqual(built()["plain_ext"]["revision"], 'v1.0@a"b\\c')
 
     def fresh(self):
@@ -473,9 +473,9 @@ void {name}_register(gufo::ext::Registry&) {{}}
         self.setUp()
         self.timings, self.calls = timings, calls
 
-    EXPORT_BASE = "gufo_extension_export(TARGET base_registration NAME base)\n"
+    EXPORT_BASE = "bainova_extension_export(TARGET base_registration NAME base)\n"
 
-    def dependent(self, depends=("base",), link="gufo::base", base_extra=EXPORT_BASE,
+    def dependent(self, depends=("base",), link="bainova::base", base_extra=EXPORT_BASE,
                   aext_extra="", aext_targets=None, name="aext"):
         """External `name`, sorted before base, links what base exports."""
         base = self.source / "src/families/test/base"
@@ -483,56 +483,56 @@ void {name}_register(gufo::ext::Registry&) {{}}
         with (base / "extension.cmake").open("a") as out:
             # The header lives under src/: an external target may see it only
             # through the audited in-tree export.
-            out.write("target_include_directories(base_registration PUBLIC ${GUFO_EXTENSION_BUILD_ROOT})\n"
+            out.write("target_include_directories(base_registration PUBLIC ${BAINOVA_EXTENSION_BUILD_ROOT})\n"
                       + base_extra)
         directory = self.external(name)
         path = directory / "extension.json"
         manifest = dict(json.loads(path.read_text()), depends=list(depends))
         manifest["targets"].update(aext_targets or {})
         path.write_text(json.dumps(manifest))
-        (directory / "src/external.cpp").write_text(f"""#include "gufo/ext/registry.hpp"
+        (directory / "src/external.cpp").write_text(f"""#include "bainova/ext/registry.hpp"
 #include "base.hpp"
-void {name}_provider_register(gufo::ext::Registry&) {{ (void)base_value(); }}
-void {name}_register(gufo::ext::Registry&) {{}}
+void {name}_provider_register(bainova::ext::Registry&) {{ (void)base_value(); }}
+void {name}_register(bainova::ext::Registry&) {{}}
 """)
         guard = ('if(NOT TARGET base_registration)\nmessage(FATAL_ERROR "dependency build order")\nendif()\n'
                  if "base" in depends else "")
         (directory / "extension.cmake").write_text(
-            guard + f"gufo_extension_target(NAME gufo_{name} SOURCES src/external.cpp "
-            f"LINK_LIBRARIES gufo_ext_runtime {link})\n" + aext_extra)
+            guard + f"bainova_extension_target(NAME bainova_{name} SOURCES src/external.cpp "
+            f"LINK_LIBRARIES bainova_ext_runtime {link})\n" + aext_extra)
         return directory
 
     def test_external_dependency_links_export(self):
         # Locked and discovered external extensions build after their in-tree
-        # dependency and link its gufo:: export, headers included.
-        # A Gufo link contract may share a dependency's gufo:: namespace, as
-        # gufo::qwen_family shares the qwen extension's.
+        # dependency and link its bainova:: export, headers included.
+        # A Bainova link contract may share a dependency's bainova:: namespace, as
+        # bainova::qwen_family shares the qwen extension's.
         cmake = self.source / "CMakeLists.txt"
         cmake.write_text(cmake.read_text().replace(
-            "gufo_build_discovered_extensions()",
-            "add_library(base_contract INTERFACE)\nadd_library(gufo::base_contract ALIAS base_contract)\n"
-            "gufo_build_discovered_extensions()"))
-        directories = f"-DGUFO_EXTENSION_DIRS={self.dependent(link='gufo::base gufo::base_contract').as_posix()}"
+            "bainova_build_discovered_extensions()",
+            "add_library(base_contract INTERFACE)\nadd_library(bainova::base_contract ALIAS base_contract)\n"
+            "bainova_build_discovered_extensions()"))
+        directories = f"-DBAINOVA_EXTENSION_DIRS={self.dependent(link='bainova::base bainova::base_contract').as_posix()}"
         self.lock(["aext", "base"])
-        output = self.configure(directories, "-DGUFO_EXTENSIONS_FROM_LOCK=ON")
+        output = self.configure(directories, "-DBAINOVA_EXTENSIONS_FROM_LOCK=ON")
         self.assertIn("mode=lock; included=[base;aext]", output)
         self.assertEqual([e["name"] for e in self.run_fixture()["builtExtensions"]], ["base", "aext"])
-        output = self.configure(directories, "-DGUFO_EXTENSIONS_FROM_LOCK=OFF")
+        output = self.configure(directories, "-DBAINOVA_EXTENSIONS_FROM_LOCK=OFF")
         self.assertIn("mode=discovery; included=[base;aext;alpha;beta]", output)
         self.lock(["aext"])
-        self.configure(directories, "-DGUFO_EXTENSIONS_FROM_LOCK=ON",
+        self.configure(directories, "-DBAINOVA_EXTENSIONS_FROM_LOCK=ON",
                        error="extension lock: missing dependency base required by aext")
 
     def test_dependency_link_failures(self):
         for depends, link, error in [
-                ((), "gufo::base", 'exported by extension base; add "base" to depends'),
+                ((), "bainova::base", 'exported by extension base; add "base" to depends'),
                 ((), "base_registration", 'base_registration, a target of extension base; add "base" to depends'),
-                (("base",), "gufo::base_hip", "gufo::base_hip, which extension base does not export"),
-                (("absent",), "gufo::base", "missing dependency absent required by aext; no extension"),
+                (("base",), "bainova::base_hip", "bainova::base_hip, which extension base does not export"),
+                (("absent",), "bainova::base", "missing dependency absent required by aext; no extension"),
         ]:
             with self.subTest(depends=depends, link=link):
                 self.fresh()
-                self.configure(f"-DGUFO_EXTENSION_DIRS={self.dependent(depends, link).as_posix()}", error=error)
+                self.configure(f"-DBAINOVA_EXTENSION_DIRS={self.dependent(depends, link).as_posix()}", error=error)
         # The cycle is named in full, from where the visit entered it.
         self.fresh()
         path = self.source / "src/families/test/base/extension.json"
@@ -547,37 +547,37 @@ void {name}_register(gufo::ext::Registry&) {{}}
     def test_dependency_isolation_failures(self):
         base = self.source / "src/families/test/base"
         hip_target = {"base_registration": {"requires": []}, "base_hip": {"requires": ["hip"]}}
-        helper = ("add_library(aext_helper STATIC ${GUFO_EXTENSION_BUILD_ROOT}/src/external.cpp)\n"
-                  "target_link_libraries(aext_helper PRIVATE gufo_aext)\n")
+        helper = ("add_library(aext_helper STATIC ${BAINOVA_EXTENSION_BUILD_ROOT}/src/external.cpp)\n"
+                  "target_link_libraries(aext_helper PRIVATE bainova_aext)\n")
         cases = [
             # A transitive INTERFACE hop from a helper target, without depends.
             ("transitive", dict(depends=(), link="",
-                                aext_extra="target_link_libraries(gufo_aext INTERFACE base_registration)\n" + helper),
+                                aext_extra="target_link_libraries(bainova_aext INTERFACE base_registration)\n" + helper),
              None, 'base_registration, a target of extension base; add "base" to depends'),
             ("genex", dict(depends=(), link="",
-                           aext_extra="target_link_libraries(gufo_aext PRIVATE $<BUILD_INTERFACE:base_registration>)\n"),
+                           aext_extra="target_link_libraries(bainova_aext PRIVATE $<BUILD_INTERFACE:base_registration>)\n"),
              None, 'base_registration, a target of extension base; add "base" to depends'),
             # Only an extension's own, discovery-run extension.cmake exports it,
             # whatever its variables say.
             ("stolen", dict(base_extra="", link="", aext_extra=(
-                "unset(GUFO_EXTENSION_BUILD_ROOT)\ngufo_extension_export(TARGET base_registration NAME base_stolen)\n")),
+                "unset(BAINOVA_EXTENSION_BUILD_ROOT)\nbainova_extension_export(TARGET base_registration NAME base_stolen)\n")),
              None, "base_registration belongs to extension base; only its extension.cmake can export it, not aext's"),
-            ("test target", dict(link="", aext_targets={"gufo_aext_test": {"requires": [], "role": "test"}},
-                                 aext_extra="gufo_extension_target(NAME gufo_aext_test SOURCES src/external.cpp)\n"
-                                            "gufo_extension_export(TARGET gufo_aext_test NAME aext_test)\n"),
-             None, "gufo_aext_test is a test target"),
-            ("duplicate", dict(base_extra=self.EXPORT_BASE * 2), None, "duplicate export gufo::base"),
+            ("test target", dict(link="", aext_targets={"bainova_aext_test": {"requires": [], "role": "test"}},
+                                 aext_extra="bainova_extension_target(NAME bainova_aext_test SOURCES src/external.cpp)\n"
+                                            "bainova_extension_export(TARGET bainova_aext_test NAME aext_test)\n"),
+             None, "bainova_aext_test is a test target"),
+            ("duplicate", dict(base_extra=self.EXPORT_BASE * 2), None, "duplicate export bainova::base"),
             # base may not take a name in the namespace of base_more.
-            ("squat", dict(link="", base_extra="gufo_extension_export(TARGET base_registration NAME base_more_x)\n"),
+            ("squat", dict(link="", base_extra="bainova_extension_export(TARGET base_registration NAME base_more_x)\n"),
              lambda: self.add("base_more", family=True), "NAME base_more_x is in the namespace of extension base_more, not base"),
-            ("prefix", dict(link="", base_extra="gufo_extension_export(TARGET base_registration NAME other)\n"),
+            ("prefix", dict(link="", base_extra="bainova_extension_export(TARGET base_registration NAME other)\n"),
              None, "NAME other must be base or start with base_"),
             # An export disabled by its requires reaches the unavailable path.
-            ("disabled", dict(link="gufo::base_hip", base_extra=(
-                "gufo_extension_target(NAME base_hip SOURCES registration.cpp LINK_LIBRARIES gufo_ext_runtime)\n"
-                "gufo_extension_export(TARGET base_hip NAME base_hip)\n")),
+            ("disabled", dict(link="bainova::base_hip", base_extra=(
+                "bainova_extension_target(NAME base_hip SOURCES registration.cpp LINK_LIBRARIES bainova_ext_runtime)\n"
+                "bainova_extension_export(TARGET base_hip NAME base_hip)\n")),
              lambda: self.edit_manifest(base / "extension.json", targets=hip_target),
-             "requires unavailable dependency gufo::base_hip"),
+             "requires unavailable dependency bainova::base_hip"),
             # A dependency's target that is not an export gets no audit.
             ("unexported", dict(base_extra="", link="base_registration"), None, "include allowlist"),
         ]
@@ -588,7 +588,7 @@ void {name}_register(gufo::ext::Registry&) {{}}
                 if setup:
                     setup()
                 directory = self.dependent(**arguments)
-                self.configure(f"-DGUFO_EXTENSION_DIRS={directory.as_posix()}", error=error)
+                self.configure(f"-DBAINOVA_EXTENSION_DIRS={directory.as_posix()}", error=error)
 
     def test_module_dependency_rules(self):
         # A module may depend on an in-tree extension built into the host and
@@ -596,85 +596,85 @@ void {name}_register(gufo::ext::Registry&) {{}}
         # and the build identity pins the exporter.
         cmake = self.source / "CMakeLists.txt"
         cmake.write_text(cmake.read_text().replace(
-            "gufo_target_extensions(fixture EXTENSIONS ${selected})",
-            "list(REMOVE_ITEM selected ${GUFO_EXTENSION_MODULES})\n"
-            "gufo_target_extensions(fixture EXTENSIONS ${selected})\n"
-            "set(GUFO_EXTENSION_MODULE_HOST fixture)\n"
-            # The build identity digests Gufo's own surface headers.
+            "bainova_target_extensions(fixture EXTENSIONS ${selected})",
+            "list(REMOVE_ITEM selected ${BAINOVA_EXTENSION_MODULES})\n"
+            "bainova_target_extensions(fixture EXTENSIONS ${selected})\n"
+            "set(BAINOVA_EXTENSION_MODULE_HOST fixture)\n"
+            # The build identity digests Bainova's own surface headers.
             f"set(PROJECT_SOURCE_DIR \"{ROOT.as_posix()}\")\n"
-            "gufo_extension_modules(EXTENSIONS ${GUFO_EXTENSION_MODULES})\n"
+            "bainova_extension_modules(EXTENSIONS ${BAINOVA_EXTENSION_MODULES})\n"
             "set(PROJECT_SOURCE_DIR \"${discovery_root}\")\n"
-            "if(TARGET gufo_aext)\n"
-            "  get_target_property(links gufo_aext LINK_LIBRARIES)\n"
+            "if(TARGET bainova_aext)\n"
+            "  get_target_property(links bainova_aext LINK_LIBRARIES)\n"
             "  message(STATUS \"aext links: ${links}\")\n"
             "endif()\n"
-            f"include(\"{ROOT.as_posix()}/cmake/GufoExtensionHost.cmake\")\n"
-            "_gufo_host_export_libraries(kept)\n"
+            f"include(\"{ROOT.as_posix()}/cmake/BainovaExtensionHost.cmake\")\n"
+            "_bainova_host_export_libraries(kept)\n"
             "message(STATUS \"host keeps: ${kept}\")\n"
-            "_gufo_host_extensions_record(record)\n"
+            "_bainova_host_extensions_record(record)\n"
             "file(WRITE \"${CMAKE_BINARY_DIR}/host-extensions.cmake\" \"${record}\")\n"))
-        directory = f"-DGUFO_EXTENSION_DIRS={self.dependent().as_posix()}"
+        directory = f"-DBAINOVA_EXTENSION_DIRS={self.dependent().as_posix()}"
         if os.name == "nt":
-            self.configure(directory, "-DGUFO_EXTENSION_MODULES=aext",
+            self.configure(directory, "-DBAINOVA_EXTENSION_MODULES=aext",
                            error="which loadable extension modules do not support on Windows yet")
             return
-        output = self.configure(directory, "-DGUFO_EXTENSION_MODULES=aext")
+        output = self.configure(directory, "-DBAINOVA_EXTENSION_MODULES=aext")
         # The module links the stand-in the SDK would give it, not base's library.
-        self.assertIn("aext links: $<COMPILE_ONLY:gufo_ext_runtime>;gufo_module_export_aext_base", output)
+        self.assertIn("aext links: $<COMPILE_ONLY:bainova_ext_runtime>;bainova_module_export_aext_base", output)
         self.assertIn("host keeps: base_registration", output)
         record = (self.build / "host-extensions.cmake").read_text()
-        self.assertIn("gufo_host_extension(NAME base IDENTITY \"1.2.3:", record)
-        self.assertIn("gufo_host_export(NAME base EXTENSION base COMPILE_FEATURES [==[cxx_std_20]==])", record)
+        self.assertIn("bainova_host_extension(NAME base IDENTITY \"1.2.3:", record)
+        self.assertIn("bainova_host_export(NAME base EXTENSION base COMPILE_FEATURES [==[cxx_std_20]==])", record)
         self.assertNotIn("NAME aext", record)
         # Only the dependent module's identity covers base; the host's does not.
-        module_id = (self.build / "extension-modules/gufo-ext-aext-build-id.txt").read_text()
+        module_id = (self.build / "extension-modules/bainova-ext-aext-build-id.txt").read_text()
         self.assertRegex(module_id, r"host_extension=base:1\.2\.3:[0-9a-f]{64}")
         self.assertNotIn("host_extension", (self.build / "extension-build-id.txt").read_text())
         # The dependency must stay in the host, and only exports cross.
-        self.configure(directory, "-DGUFO_EXTENSION_MODULES=aext;base",
-                       error="links gufo::base of extension base, which this gufo does not build in")
+        self.configure(directory, "-DBAINOVA_EXTENSION_MODULES=aext;base",
+                       error="links bainova::base of extension base, which this bainova does not build in")
         for label, extra, error in [
-                ("by name", None, "a module links only its gufo:: exports"),
+                ("by name", None, "a module links only its bainova:: exports"),
                 # Usage requirements a module could not reproduce fail closed.
                 ("genex", "target_compile_definitions(base_registration INTERFACE $<$<CONFIG:Debug>:BASE_DEBUG>)\n",
                  "a generator expression a loadable module could not reproduce"),
-                ("sources", "target_sources(base_registration INTERFACE ${GUFO_EXTENSION_BUILD_ROOT}/registration.cpp)\n",
+                ("sources", "target_sources(base_registration INTERFACE ${BAINOVA_EXTENSION_BUILD_ROOT}/registration.cpp)\n",
                  "sets INTERFACE_SOURCES, which loadable modules cannot reproduce"),
-                # The host keeps only gufo_* libraries behind an export.
-                ("helper", "add_library(helper STATIC ${GUFO_EXTENSION_BUILD_ROOT}/registration.cpp)\n"
+                # The host keeps only bainova_* libraries behind an export.
+                ("helper", "add_library(helper STATIC ${BAINOVA_EXTENSION_BUILD_ROOT}/registration.cpp)\n"
                            "target_link_libraries(base_registration PRIVATE helper)\n",
-                 "gufo::base links helper, a STATIC_LIBRARY outside Gufo's gufo_* and manifest libraries"),
+                 "bainova::base links helper, a STATIC_LIBRARY outside Bainova's bainova_* and manifest libraries"),
         ]:
             with self.subTest(label):
                 self.fresh()
                 cmake = self.source / "CMakeLists.txt"
                 cmake.write_text(cmake.read_text().replace(
-                    "gufo_target_extensions(fixture EXTENSIONS ${selected})",
-                    "list(REMOVE_ITEM selected ${GUFO_EXTENSION_MODULES})\n"
-                    "gufo_target_extensions(fixture EXTENSIONS ${selected})\n"
-                    f"include(\"{ROOT.as_posix()}/cmake/GufoExtensionHost.cmake\")\n"
-                    "_gufo_host_export_libraries(kept)\n"))
+                    "bainova_target_extensions(fixture EXTENSIONS ${selected})",
+                    "list(REMOVE_ITEM selected ${BAINOVA_EXTENSION_MODULES})\n"
+                    "bainova_target_extensions(fixture EXTENSIONS ${selected})\n"
+                    f"include(\"{ROOT.as_posix()}/cmake/BainovaExtensionHost.cmake\")\n"
+                    "_bainova_host_export_libraries(kept)\n"))
                 if extra is None:
                     aext = self.dependent(link="base_registration")
                 else:
                     aext = self.dependent(base_extra=self.EXPORT_BASE + extra)
-                self.configure(f"-DGUFO_EXTENSION_DIRS={aext.as_posix()}",
-                               "-DGUFO_EXTENSION_MODULES=aext", error=error)
+                self.configure(f"-DBAINOVA_EXTENSION_DIRS={aext.as_posix()}",
+                               "-DBAINOVA_EXTENSION_MODULES=aext", error=error)
 
     def test_external_export_is_checked(self):
         # One external extension's export is checked like any external target.
         bext = self.external("bext")
         with (bext / "extension.cmake").open("a") as out:
-            out.write("gufo_extension_export(TARGET gufo_bext NAME bext)\n")
-        aext = self.dependent(depends=("bext",), link="gufo::bext", base_extra="")
-        directories = f"-DGUFO_EXTENSION_DIRS={aext.as_posix()};{bext.as_posix()}"
-        (aext / "src/external.cpp").write_text("""#include "gufo/ext/registry.hpp"
-void aext_provider_register(gufo::ext::Registry&) {}
-void aext_register(gufo::ext::Registry&) {}
+            out.write("bainova_extension_export(TARGET bainova_bext NAME bext)\n")
+        aext = self.dependent(depends=("bext",), link="bainova::bext", base_extra="")
+        directories = f"-DBAINOVA_EXTENSION_DIRS={aext.as_posix()};{bext.as_posix()}"
+        (aext / "src/external.cpp").write_text("""#include "bainova/ext/registry.hpp"
+void aext_provider_register(bainova::ext::Registry&) {}
+void aext_register(bainova::ext::Registry&) {}
 """)
         self.assertIn("included=[bext;aext;base;alpha;beta]", self.configure(directories))
         with (bext / "extension.cmake").open("a") as out:
-            out.write(f"target_include_directories(gufo_bext INTERFACE {(self.source / 'src/families/test/base').as_posix()})\n")
+            out.write(f"target_include_directories(bainova_bext INTERFACE {(self.source / 'src/families/test/base').as_posix()})\n")
         self.configure(directories, error="violates include allowlist")
 
     def test_external_extension_allowlist_violation(self):
@@ -686,7 +686,7 @@ void aext_register(gufo::ext::Registry&) {}
             "version": "1.0.0",
             "api_version": ">= 0.3.0",
             "entry": "bad_ext_register",
-            "registration_target": "gufo_bad_ext",
+            "registration_target": "bainova_bad_ext",
             "depends": [],
             "platforms": ["linux", "windows"],
             "providers": [
@@ -695,12 +695,12 @@ void aext_register(gufo::ext::Registry&) {}
                     "capability": "embeddings",
                     "keys": ["safetensors:bad"],
                     "model_ids": ["bad-model"],
-                    "target": "gufo_bad_ext",
+                    "target": "bainova_bad_ext",
                     "entry": "bad_ext_provider_register",
                 }
             ],
             "options": [],
-            "targets": {"gufo_bad_ext": {"requires": []}},
+            "targets": {"bainova_bad_ext": {"requires": []}},
         }
         (external_dir / "extension.json").write_text(json.dumps(manifest))
         (external_dir / "bad.cpp").write_text("""extern "C" {
@@ -708,51 +708,51 @@ void bad_ext_provider_register(void*) {}
 void bad_ext_register(void*) {}
 }
 """)
-        (external_dir / "extension.cmake").write_text("""gufo_extension_target(
-  NAME gufo_bad_ext
+        (external_dir / "extension.cmake").write_text("""bainova_extension_target(
+  NAME bainova_bad_ext
   SOURCES bad.cpp
-  LINK_LIBRARIES gufo_core
+  LINK_LIBRARIES bainova_core
 )
 """)
-        self.configure(f"-DGUFO_EXTENSION_DIRS={external_dir.as_posix()}", error="links prohibited target 'gufo_core'")
+        self.configure(f"-DBAINOVA_EXTENSION_DIRS={external_dir.as_posix()}", error="links prohibited target 'bainova_core'")
 
-        (external_dir / "extension.cmake").write_text("""gufo_extension_target(
-  NAME gufo_bad_ext
+        (external_dir / "extension.cmake").write_text("""bainova_extension_target(
+  NAME bainova_bad_ext
   SOURCES bad.cpp
-  LINK_LIBRARIES gufo_ext_runtime
+  LINK_LIBRARIES bainova_ext_runtime
 )
-target_include_directories(gufo_bad_ext PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_include_directories(bainova_bad_ext PRIVATE "${PROJECT_SOURCE_DIR}/src")
 """)
-        self.configure(f"-DGUFO_EXTENSION_DIRS={external_dir.as_posix()}", error="violates include allowlist")
+        self.configure(f"-DBAINOVA_EXTENSION_DIRS={external_dir.as_posix()}", error="violates include allowlist")
 
-        (external_dir / "extension.cmake").write_text("""gufo_extension_target(
-  NAME gufo_bad_ext
+        (external_dir / "extension.cmake").write_text("""bainova_extension_target(
+  NAME bainova_bad_ext
   SOURCES bad.cpp
-  LINK_LIBRARIES gufo_ext_runtime
+  LINK_LIBRARIES bainova_ext_runtime
 )
-target_link_libraries(gufo_bad_ext PRIVATE gufo_core)
+target_link_libraries(bainova_bad_ext PRIVATE bainova_core)
 """)
-        self.configure(f"-DGUFO_EXTENSION_DIRS={external_dir.as_posix()}", error="violates allowlist: links prohibited target 'gufo_core'")
+        self.configure(f"-DBAINOVA_EXTENSION_DIRS={external_dir.as_posix()}", error="violates allowlist: links prohibited target 'bainova_core'")
 
-        (external_dir / "extension.cmake").write_text("""gufo_extension_target(
-  NAME gufo_bad_ext
+        (external_dir / "extension.cmake").write_text("""bainova_extension_target(
+  NAME bainova_bad_ext
   SOURCES bad.cpp
-  LINK_LIBRARIES gufo_ext_runtime
+  LINK_LIBRARIES bainova_ext_runtime
 )
-target_compile_options(gufo_bad_ext PRIVATE "-I${PROJECT_SOURCE_DIR}/src/runtime")
+target_compile_options(bainova_bad_ext PRIVATE "-I${PROJECT_SOURCE_DIR}/src/runtime")
 """)
-        self.configure(f"-DGUFO_EXTENSION_DIRS={external_dir.as_posix()}", error="violates include allowlist")
+        self.configure(f"-DBAINOVA_EXTENSION_DIRS={external_dir.as_posix()}", error="violates include allowlist")
 
-        (external_dir / "extension.cmake").write_text("""gufo_extension_target(
-  NAME gufo_bad_ext
+        (external_dir / "extension.cmake").write_text("""bainova_extension_target(
+  NAME bainova_bad_ext
   SOURCES bad.cpp
-  LINK_LIBRARIES gufo_ext_runtime
+  LINK_LIBRARIES bainova_ext_runtime
 )
 add_library(intermediate STATIC bad.cpp)
-target_link_libraries(intermediate PUBLIC gufo_core)
-target_link_libraries(gufo_bad_ext PRIVATE intermediate)
+target_link_libraries(intermediate PUBLIC bainova_core)
+target_link_libraries(bainova_bad_ext PRIVATE intermediate)
 """)
-        self.configure(f"-DGUFO_EXTENSION_DIRS={external_dir.as_posix()}", error="violates allowlist: links prohibited target 'gufo_core'")
+        self.configure(f"-DBAINOVA_EXTENSION_DIRS={external_dir.as_posix()}", error="violates allowlist: links prohibited target 'bainova_core'")
 
     def template(self):
         external = self.source / "external template"
@@ -767,12 +767,12 @@ target_link_libraries(gufo_bad_ext PRIVATE intermediate)
         external_dir.mkdir(parents=True, exist_ok=True)
         manifest = {
             "schema": 1, "name": "linked_ext", "version": "1.0.0", "api_version": ">= 0.3.0",
-            "entry": "linked_ext_register", "registration_target": "gufo_linked_ext",
+            "entry": "linked_ext_register", "registration_target": "bainova_linked_ext",
             "depends": [], "platforms": ["linux", "windows"], "options": [],
             "providers": [{"id": "linked-provider", "capability": "embeddings",
                            "keys": ["safetensors:linked"], "model_ids": ["linked-model"],
-                           "target": "gufo_linked_ext", "entry": "linked_ext_provider_register"}],
-            "targets": {"gufo_linked_ext": {"requires": []}},
+                           "target": "bainova_linked_ext", "entry": "linked_ext_provider_register"}],
+            "targets": {"bainova_linked_ext": {"requires": []}},
         }
         (external_dir / "extension.json").write_text(json.dumps(manifest))
         (external_dir / "linked.cpp").write_text("""extern "C" {
@@ -780,46 +780,46 @@ void linked_ext_provider_register(void*) {}
 void linked_ext_register(void*) {}
 }
 """)
-        (external_dir / "extension.cmake").write_text("""gufo_extension_target(
-  NAME gufo_linked_ext
+        (external_dir / "extension.cmake").write_text("""bainova_extension_target(
+  NAME bainova_linked_ext
   SOURCES linked.cpp
-  LINK_LIBRARIES gufo_ext_runtime gufo_ext_core gufo_ext_cache
+  LINK_LIBRARIES bainova_ext_runtime bainova_ext_core bainova_ext_cache
 )
 """)
         cmake = self.source / "CMakeLists.txt"
-        cmake.write_text(cmake.read_text().replace("gufo_build_discovered_extensions()", """add_library(gufo_core INTERFACE)
-add_library(gufo_cache INTERFACE)
-add_library(gufo_ext_core INTERFACE)
-target_link_libraries(gufo_ext_core INTERFACE $<LINK_ONLY:gufo_core>)
-add_library(gufo_ext_cache INTERFACE)
-target_link_libraries(gufo_ext_cache INTERFACE $<LINK_ONLY:gufo_cache>)
-gufo_build_discovered_extensions()"""))
-        self.configure(f"-DGUFO_EXTENSION_DIRS={external_dir.as_posix()}")
+        cmake.write_text(cmake.read_text().replace("bainova_build_discovered_extensions()", """add_library(bainova_core INTERFACE)
+add_library(bainova_cache INTERFACE)
+add_library(bainova_ext_core INTERFACE)
+target_link_libraries(bainova_ext_core INTERFACE $<LINK_ONLY:bainova_core>)
+add_library(bainova_ext_cache INTERFACE)
+target_link_libraries(bainova_ext_cache INTERFACE $<LINK_ONLY:bainova_cache>)
+bainova_build_discovered_extensions()"""))
+        self.configure(f"-DBAINOVA_EXTENSION_DIRS={external_dir.as_posix()}")
 
     def test_external_template_installs_license(self):
         external = self.template()
-        self.configure(f"-DGUFO_EXTENSION_DIRS={external}")
+        self.configure(f"-DBAINOVA_EXTENSION_DIRS={external}")
         self.run_fixture()
         prefix = self.source / "installed"
         result = subprocess.run(["cmake", "--install", str(self.build), "--prefix", str(prefix)],
                                 capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        notice = prefix / "share/licenses/gufo/extensions/template_model/LICENSE"
+        notice = prefix / "share/licenses/bainova/extensions/template_model/LICENSE"
         self.assertEqual(notice.read_bytes(), (external / "LICENSE").read_bytes())
 
     def test_external_template_public_headers(self):
         external = self.template()
         # Exercise forwarding headers with the root include absent.
         source = external / "src/template_model.cpp"
-        source.write_text('#include <gufo/ext/cache.hpp>\n'
-                          '#include <gufo/ext/json.hpp>\n'
-                          '#include <gufo/ext/platform/fs.hpp>\n' + source.read_text())
+        source.write_text('#include <bainova/ext/cache.hpp>\n'
+                          '#include <bainova/ext/json.hpp>\n'
+                          '#include <bainova/ext/platform/fs.hpp>\n' + source.read_text())
         with (external / "extension.cmake").open("a") as out:
-            out.write('\ntarget_compile_options(gufo_template_model PRIVATE "$<$<CONFIG:Debug>:-Wall>")\n'
-                      'target_include_directories(gufo_template_model PRIVATE '
-                      '"$<BUILD_INTERFACE:${GUFO_EXTENSION_BUILD_ROOT}/src>" '
+            out.write('\ntarget_compile_options(bainova_template_model PRIVATE "$<$<CONFIG:Debug>:-Wall>")\n'
+                      'target_include_directories(bainova_template_model PRIVATE '
+                      '"$<BUILD_INTERFACE:${BAINOVA_EXTENSION_BUILD_ROOT}/src>" '
                       '"$<INSTALL_INTERFACE:${PROJECT_SOURCE_DIR}/src>")\n')
-        self.configure(f"-DGUFO_EXTENSION_DIRS={external}", "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON")
+        self.configure(f"-DBAINOVA_EXTENSION_DIRS={external}", "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON")
         self.run_fixture()
         commands = json.loads((self.build / "compile_commands.json").read_text())
         # CMake uses forward slashes even when Python spells Windows paths with
@@ -830,7 +830,7 @@ gufo_build_discovered_extensions()"""))
         self.assertNotIn(f'-I{self.source} ', command)
         # A private header outside the API SURFACE must fail to compile.
         source.write_text('#include "src/runtime/logging/trace.hpp"\n' + source.read_text())
-        result = subprocess.run(["cmake", "--build", str(self.build), "--target", "gufo_template_model"],
+        result = subprocess.run(["cmake", "--build", str(self.build), "--target", "bainova_template_model"],
                                 env=self.env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         self.assertNotEqual(result.returncode, 0, result.stdout)
         self.assertIn("src/runtime/logging/trace.hpp", result.stdout)
@@ -839,12 +839,12 @@ gufo_build_discovered_extensions()"""))
         external = self.template()
         manifest = external / "extension.cmake"
         original = manifest.read_text()
-        target = "gufo_template_model"
+        target = "bainova_template_model"
         cases = [
-            (f'target_link_libraries({target} PRIVATE "$<LINK_ONLY:gufo_core>")', "links prohibited target"),
-            (f'target_link_libraries({target} PRIVATE "$<BUILD_INTERFACE:$<LINK_ONLY:gufo_core>>")', "links prohibited target"),
-            (f'target_link_libraries({target} PRIVATE "$<$<CONFIG:Release>:gufo_core>")', "links prohibited target"),
-            (f'target_link_libraries({target} PRIVATE "$<TARGET_NAME_IF_EXISTS:gufo_core>")', "unvalidated generator expression"),
+            (f'target_link_libraries({target} PRIVATE "$<LINK_ONLY:bainova_core>")', "links prohibited target"),
+            (f'target_link_libraries({target} PRIVATE "$<BUILD_INTERFACE:$<LINK_ONLY:bainova_core>>")', "links prohibited target"),
+            (f'target_link_libraries({target} PRIVATE "$<$<CONFIG:Release>:bainova_core>")', "links prohibited target"),
+            (f'target_link_libraries({target} PRIVATE "$<TARGET_NAME_IF_EXISTS:bainova_core>")', "unvalidated generator expression"),
             (f'target_include_directories({target} PRIVATE "$<BUILD_INTERFACE:${{PROJECT_SOURCE_DIR}}/src>")', "violates include allowlist"),
             (f'target_include_directories({target} PRIVATE "$<$<CONFIG:Debug>:${{PROJECT_SOURCE_DIR}}>")', "violates include allowlist"),
             (rf'target_compile_options({target} PRIVATE "SHELL:-isystem \"${{PROJECT_SOURCE_DIR}}/src\"")', "violates include allowlist"),
@@ -856,13 +856,13 @@ gufo_build_discovered_extensions()"""))
             ('set(CMAKE_HIP_FLAGS_CUSTOM "-I${PROJECT_SOURCE_DIR}/src")', "violates include allowlist"),
             ('set(CMAKE_CXX_STANDARD_INCLUDE_DIRECTORIES "${PROJECT_SOURCE_DIR}/src")', "violates include allowlist"),
             (f'set_target_properties({target} PROPERTIES COMPILE_FLAGS "-Wall -I${{PROJECT_SOURCE_DIR}}/src")', "violates include allowlist"),
-            ('set_source_files_properties("${GUFO_EXTENSION_BUILD_ROOT}/src/template_model.cpp" PROPERTIES COMPILE_OPTIONS "-I${PROJECT_SOURCE_DIR}/src")', "violates include allowlist"),
-            ('set_source_files_properties("${GUFO_EXTENSION_BUILD_ROOT}/src/template_model.cpp" PROPERTIES COMPILE_FLAGS "-Wall -I${PROJECT_SOURCE_DIR}/src")', "violates include allowlist"),
-            ('set_source_files_properties("${GUFO_EXTENSION_BUILD_ROOT}/src/template_model.cpp" PROPERTIES INCLUDE_DIRECTORIES "${PROJECT_SOURCE_DIR}")', "violates include allowlist"),
+            ('set_source_files_properties("${BAINOVA_EXTENSION_BUILD_ROOT}/src/template_model.cpp" PROPERTIES COMPILE_OPTIONS "-I${PROJECT_SOURCE_DIR}/src")', "violates include allowlist"),
+            ('set_source_files_properties("${BAINOVA_EXTENSION_BUILD_ROOT}/src/template_model.cpp" PROPERTIES COMPILE_FLAGS "-Wall -I${PROJECT_SOURCE_DIR}/src")', "violates include allowlist"),
+            ('set_source_files_properties("${BAINOVA_EXTENSION_BUILD_ROOT}/src/template_model.cpp" PROPERTIES INCLUDE_DIRECTORIES "${PROJECT_SOURCE_DIR}")', "violates include allowlist"),
             (f'add_library(helper INTERFACE)\ntarget_include_directories(helper INTERFACE "${{PROJECT_SOURCE_DIR}}")\ntarget_link_libraries({target} PRIVATE helper)', "violates include allowlist"),
             (f'add_library(helper INTERFACE)\ntarget_compile_options(helper INTERFACE "-I${{PROJECT_SOURCE_DIR}}/src")\ntarget_link_libraries({target} PRIVATE helper)', "violates include allowlist"),
-            (f'add_library(gufo_core INTERFACE)\nadd_library(hidden_core ALIAS gufo_core)\ntarget_link_libraries({target} PRIVATE hidden_core)', "links prohibited target"),
-            ('add_library(helper STATIC "${GUFO_EXTENSION_BUILD_ROOT}/src/template_model.cpp")\ntarget_include_directories(helper PRIVATE "${PROJECT_SOURCE_DIR}/src")', "violates include allowlist"),
+            (f'add_library(bainova_core INTERFACE)\nadd_library(hidden_core ALIAS bainova_core)\ntarget_link_libraries({target} PRIVATE hidden_core)', "links prohibited target"),
+            ('add_library(helper STATIC "${BAINOVA_EXTENSION_BUILD_ROOT}/src/template_model.cpp")\ntarget_include_directories(helper PRIVATE "${PROJECT_SOURCE_DIR}/src")', "violates include allowlist"),
             (f'target_include_directories({target} PRIVATE "${{PROJECT_SOURCE_DIR}}/src/../src/core")', "violates include allowlist"),
         ]
         if os.name != "nt":
@@ -874,18 +874,18 @@ gufo_build_discovered_extensions()"""))
         for cmake, error in cases:
             with self.subTest(cmake=cmake):
                 manifest.write_text(original + "\n" + cmake + "\n")
-                self.configure(f"-DGUFO_EXTENSION_DIRS={external}", error=error)
+                self.configure(f"-DBAINOVA_EXTENSION_DIRS={external}", error=error)
 
     def test_external_parent_flags_and_late_mutations(self):
         external = self.template()
         for flag in ("CMAKE_CXX_FLAGS", "CMAKE_CXX_FLAGS_DEBUG"):
             with self.subTest(flag=flag):
-                self.configure(f"-DGUFO_EXTENSION_DIRS={external}",
+                self.configure(f"-DBAINOVA_EXTENSION_DIRS={external}",
                                f"-D{flag}=-I{self.source}/src", error="violates include allowlist")
                 # Each flag is inherited from the cache; clear it for the next case.
                 self.configure(f"-D{flag}=")
         with (self.source / "CMakeLists.txt").open("a") as out:
-            out.write('\ntarget_include_directories(gufo_template_model PRIVATE "${PROJECT_SOURCE_DIR}")\n')
+            out.write('\ntarget_include_directories(bainova_template_model PRIVATE "${PROJECT_SOURCE_DIR}")\n')
         self.configure(error="violates include allowlist")
 
 

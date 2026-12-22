@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Independent audio oracle from the pinned official Gemma4 feature extractor.
 
-Use the transformers source at TRANSFORMERS_REVISION on PYTHONPATH. No Gufo
+Use the transformers source at TRANSFORMERS_REVISION on PYTHONPATH. No Bainova
 module is imported. All feature values and the full validity mask are retained,
 including padded invalid frames and cases sharing a longer batch length.
 """

@@ -9,7 +9,7 @@
 
 #include "src/platform/os/os_info.hpp"
 
-namespace gufo::cli {
+namespace bainova::cli {
 
 namespace {
 
@@ -74,18 +74,18 @@ void PrintStartupBanner(std::string_view version,
   const bool unicode = SupportsUnicode();
   const char* eyes = unicode ? "(◉,◉)" : "(o,o)";
   const char* separator = unicode ? " · " : " - ";
-  // Logo orange, matching the eyes in assets/gufo-logo.jpg.
+  // Logo orange, matching the eyes in assets/bainova-logo.jpg.
   const char* tint = color ? "\033[38;2;232;140;42m" : "";
   const char* bold = color ? "\033[1m" : "";
   const char* reset = color ? "\033[0m" : "";
 
   // No device query here: serve prints this before it exports
   // GPU_MAX_HW_QUEUES, which HIP reads once when it starts.
-  std::clog << "  " << tint << ",___," << reset << "   " << bold << "gufo"
+  std::clog << "  " << tint << ",___," << reset << "   " << bold << "bainova"
             << reset << ' ' << version << '\n'
             << "  " << tint << eyes << reset << "   Fast LLM & DiT inference"
             << separator << "RDNA 3.5\n"
             << std::flush;
 }
 
-}  // namespace gufo::cli
+}  // namespace bainova::cli

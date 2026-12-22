@@ -3,8 +3,8 @@
 //! Extracts vocabulary, merges, added tokens, post-processor template IDs, and
 //! model/normalizer/pre-tokenizer metadata for C++ tokenizers.
 
-use gufo_json::access::member_str;
-use gufo_json::{Limits, Number, Object, Value, ValueError, parse_value};
+use bainova_json::access::member_str;
+use bainova_json::{Limits, Number, Object, Value, ValueError, parse_value};
 
 const MAX_BYTES: usize = 512 << 20;
 const MAX_VALUES: usize = 16_000_000;

@@ -3,11 +3,11 @@
 //! the parser builds fits and the next one fails.
 #![allow(unsafe_code)]
 
-use gufo_embedding_request::{
-    GufoEmbeddingDecode, GufoEmbeddingHost, GufoEmbeddingOptions, GufoEmbeddingPart,
-    gufo_embedding_decode,
+use bainova_embedding_request::{
+    BainovaEmbeddingDecode, BainovaEmbeddingHost, BainovaEmbeddingOptions, BainovaEmbeddingPart,
+    bainova_embedding_decode,
 };
-use gufo_ffi::testing::{OneBigBlock, armed};
+use bainova_ffi::testing::{OneBigBlock, armed};
 use std::ffi::{c_int, c_void};
 
 #[global_allocator]
@@ -28,7 +28,7 @@ unsafe extern "C" fn prompt(
 unsafe extern "C" fn input(_: *mut c_void) -> c_int {
     0
 }
-unsafe extern "C" fn part(_: *mut c_void, _: GufoEmbeddingPart, _: *const u8, _: usize) -> c_int {
+unsafe extern "C" fn part(_: *mut c_void, _: BainovaEmbeddingPart, _: *const u8, _: usize) -> c_int {
     0
 }
 unsafe extern "C" fn reject(
@@ -53,19 +53,19 @@ unsafe extern "C" fn reject(
     }
 }
 
-fn decode(body: &[u8]) -> (GufoEmbeddingDecode, String) {
-    let host = GufoEmbeddingHost {
+fn decode(body: &[u8]) -> (BainovaEmbeddingDecode, String) {
+    let host = BainovaEmbeddingHost {
         serves_model: Some(serves),
         prompt: Some(prompt),
         input: Some(input),
         part: Some(part),
         reject: Some(reject),
     };
-    let mut options = GufoEmbeddingOptions::default();
+    let mut options = BainovaEmbeddingOptions::default();
     let mut rejection = String::new();
     // SAFETY: every pointer is valid for the call.
     let status = armed(|| unsafe {
-        gufo_embedding_decode(
+        bainova_embedding_decode(
             body.as_ptr(),
             body.len(),
             std::ptr::null(),
@@ -87,7 +87,7 @@ fn large_bodies_fail_without_aborting() {
     let body = format!(r#"{{"input":["{big}","{big}"]}}"#);
     assert_eq!(
         decode(body.as_bytes()),
-        (GufoEmbeddingDecode::Rejected, "400 parse_error std::bad_alloc".into())
+        (BainovaEmbeddingDecode::Rejected, "400 parse_error std::bad_alloc".into())
     );
     // The parsed content array is one large block; the parts that borrow
     // from it need a second.
@@ -96,5 +96,5 @@ fn large_bodies_fail_without_aborting() {
     body.push_str(&part.repeat(400_000));
     body.pop();
     body.push_str("]}]}");
-    assert_eq!(decode(body.as_bytes()), (GufoEmbeddingDecode::NoMemory, String::new()));
+    assert_eq!(decode(body.as_bytes()), (BainovaEmbeddingDecode::NoMemory, String::new()));
 }

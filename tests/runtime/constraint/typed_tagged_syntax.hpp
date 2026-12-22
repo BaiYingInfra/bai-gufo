@@ -1,5 +1,5 @@
-#ifndef GUFO_TESTS_RUNTIME_CONSTRAINT_TYPED_TAGGED_SYNTAX_HPP_
-#define GUFO_TESTS_RUNTIME_CONSTRAINT_TYPED_TAGGED_SYNTAX_HPP_
+#ifndef BAINOVA_TESTS_RUNTIME_CONSTRAINT_TYPED_TAGGED_SYNTAX_HPP_
+#define BAINOVA_TESTS_RUNTIME_CONSTRAINT_TYPED_TAGGED_SYNTAX_HPP_
 
 #include <memory>
 #include <string_view>
@@ -9,7 +9,7 @@
 #include "src/formats/json/cpp/json.hpp"
 #include "src/runtime/constraint/json_constraint.hpp"
 
-namespace gufo::sampling::test {
+namespace bainova::sampling::test {
 
 // The block-and-typed-tag shape of llama.cpp's deepseek.cpp parser, which the
 // former built-in DeepSeek descriptor had: parallel calls share one block that
@@ -88,6 +88,6 @@ inline std::shared_ptr<const JsonConstraint> WithoutTools(
              : JsonConstraint::WithoutTools(BuiltinFormat(dialect), end);
 }
 
-}  // namespace gufo::sampling::test
+}  // namespace bainova::sampling::test
 
-#endif  // GUFO_TESTS_RUNTIME_CONSTRAINT_TYPED_TAGGED_SYNTAX_HPP_
+#endif  // BAINOVA_TESTS_RUNTIME_CONSTRAINT_TYPED_TAGGED_SYNTAX_HPP_

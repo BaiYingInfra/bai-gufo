@@ -13,18 +13,18 @@ Linux source-build prerequisites are in [docs/install.md](docs/install.md#build-
 ```sh
 nix build                              # development package, all discovered extensions
 nix build .#release                    # shipped lock-mode package, no tests/tools
-./result/bin/gufo diagnose
+./result/bin/bainova diagnose
 nix flake check                       # hosted CPU/repository checks
 nix develop                            # GPU development and reference tools
 
 # Same production build without Nix, with the documented dependencies installed
 cmake --preset release                # discovery build
-# Add -DGUFO_EXTENSIONS_FROM_LOCK=ON for the shipped extension selection.
+# Add -DBAINOVA_EXTENSIONS_FROM_LOCK=ON for the shipped extension selection.
 cmake --build --preset release --parallel 4
 ```
 
 Stage only task-owned paths before Nix builds; flakes include tracked files.
-Measure performance with `result/bin/gufo` or `build/release/gufo`. Preserve
+Measure performance with `result/bin/bainova` or `build/release/bainova`. Preserve
 compiler/dependency versions when comparing results.
 
 For NPU designs, keep repeated runtime work in IRON `range_` loops; Python
@@ -121,16 +121,16 @@ quality; successful optimizations become the default, without extra switches.
   that title on `main`. Mark breaking changes with `!` in the title, and leave
   version and changelog updates to the release workflow.
 - Prefer `jj` when available (`jj version`); otherwise use Git.
-- The source extension API is versioned independently from Gufo. Public headers
-  under `include/gufo/ext/`, their transitive `SURFACE` closure (including
+- The source extension API is versioned independently from Bainova. Public headers
+  under `include/bainova/ext/`, their transitive `SURFACE` closure (including
   forwarded core/cache headers), the metadata schema and public CMake contracts
   require an `ext-api` PR label and one new, uniquely named Markdown record under
-  `include/gufo/ext/changes/<major>.<minor>/` when declarations/contracts change.
+  `include/bainova/ext/changes/<major>.<minor>/` when declarations/contracts change.
   Paths reachable only through the no-promise `experimental/` and `families/`
-  headers (generated `include/gufo/ext/NO_PROMISE`) stay in `SURFACE` and the
+  headers (generated `include/bainova/ext/NO_PROMISE`) stay in `SURFACE` and the
   build ID but need no label or record; shared paths keep the rule.
   Records are permanent and immutable. CMake derives the API revision from the
-  active series in `include/gufo/ext/api-series.json` plus its revision-record
+  active series in `include/bainova/ext/api-series.json` plus its revision-record
   count. The `baseline.md` record documents the initial contracts without advancing
   it. Do not manually bump versions for additive changes.
   Run `python3 tools/ci/check-extension-api.py --write` after header/include
@@ -139,7 +139,7 @@ quality; successful optimizations become the default, without extra switches.
   The guarantee is source compatibility after rebuilding, never binary ABI.
   Breaking changes explicitly advance the compatibility series in api-series.json
   and add a record in the new series, retaining all historical records. Extension
-  API and the future experimental flake `extensions` argument are excluded from Gufo's
+  API and the future experimental flake `extensions` argument are excluded from Bainova's
   release compatibility surface; CLI/HTTP/public existing flake breaks still
   require `!`. See [the release policy](docs/internal/releasing.md).
 - Follow the user's remote workflow and preserve unrelated work.

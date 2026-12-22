@@ -1,7 +1,7 @@
-//! The pinned evaluation suite: loading `gufo.eval-cases.v2` JSON and the
+//! The pinned evaluation suite: loading `bainova.eval-cases.v2` JSON and the
 //! user prompt each case sends.
 
-use gufo_json::{Limits, Value, ValueError, access, parse_value};
+use bainova_json::{Limits, Value, ValueError, access, parse_value};
 use std::path::Path;
 
 /// How a case's answer is written and graded.
@@ -159,7 +159,7 @@ pub(crate) fn parse_error(error: ValueError) -> String {
 
 fn parse_suite(text: &[u8]) -> Result<EvalSuite, String> {
     let root = parse_value(text, Limits::NONE).map_err(parse_error)?;
-    if !matches!(root, Value::Object(_)) || require_string(&root, "schema")? != "gufo.eval-cases.v2"
+    if !matches!(root, Value::Object(_)) || require_string(&root, "schema")? != "bainova.eval-cases.v2"
     {
         return Err("unsupported evaluation schema".to_owned());
     }

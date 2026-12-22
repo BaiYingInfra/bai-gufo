@@ -16,7 +16,7 @@ lib.makeScope newScope (self: {
   iron = self.callPackage ./iron { };
   # libloom_text_embed for the loom extension (src/models/loom).
   loom-runtime = self.callPackage ./hrx/loom-runtime.nix { };
-  gufo = self.callPackage ./package.nix {
+  bainova = self.callPackage ./package.nix {
     inherit releaseVersion revision rocmPackages rustToolchain gpuTargets;
     xrt = self.xrt-amdxdna;
     inherit (self) iron;

@@ -20,20 +20,20 @@
 
 #include "src/models/inkling2/drafter.hpp"
 
-namespace gufo::core {
+namespace bainova::core {
 class GgufReader;
 }
-namespace gufo::hip {
+namespace bainova::hip {
 class WeightUpload;
 }
 
-namespace gufo::models::inkling2 {
+namespace bainova::models::inkling2 {
 
 struct Drafter::D2 {
   std::unique_ptr<core::GgufReader> reader;
   Target target{};
   std::vector<void*> allocs;
-  std::unique_ptr<::gufo::hip::WeightUpload> upload;
+  std::unique_ptr<::bainova::hip::WeightUpload> upload;
   float theta = 1e4f, eps = 1e-6f, softcap = 30.f;
   int mask_id = 0;
   // The target head's rows the drafter scores: the text vocabulary rounded up
@@ -99,4 +99,4 @@ struct Drafter::D2 {
   ~D2();
 };
 
-}  // namespace gufo::models::inkling2
+}  // namespace bainova::models::inkling2

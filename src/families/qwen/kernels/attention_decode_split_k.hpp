@@ -1,5 +1,5 @@
-#ifndef GUFO_MODELS_QWEN_HIP_KERNELS_ATTENTION_DECODE_SPLIT_K_HPP_
-#define GUFO_MODELS_QWEN_HIP_KERNELS_ATTENTION_DECODE_SPLIT_K_HPP_
+#ifndef BAINOVA_MODELS_QWEN_HIP_KERNELS_ATTENTION_DECODE_SPLIT_K_HPP_
+#define BAINOVA_MODELS_QWEN_HIP_KERNELS_ATTENTION_DECODE_SPLIT_K_HPP_
 
 #if defined(ENGINE_ENABLE_HIP)
 #include <hip/hip_fp16.h>
@@ -15,7 +15,7 @@
 // attention_decode.hip: the four-product dot per lane and vector, the
 // online-softmax recurrence and the rounded value products, plus the DPP row
 // sum its single-wave decode kernel uses for the score tree.
-namespace gufo::hip::detail {
+namespace bainova::hip::detail {
 
 // XOR exchange inside a 16-lane DPP row (gfx10 and later) on the ALU path
 // instead of ds_bpermute. Both lanes of a pair add the same two values, so
@@ -160,7 +160,7 @@ struct SplitKAttentionHead {
   }
 };
 
-}  // namespace gufo::hip::detail
+}  // namespace bainova::hip::detail
 #endif  // defined(ENGINE_ENABLE_HIP)
 
-#endif  // GUFO_MODELS_QWEN_HIP_KERNELS_ATTENTION_DECODE_SPLIT_K_HPP_
+#endif  // BAINOVA_MODELS_QWEN_HIP_KERNELS_ATTENTION_DECODE_SPLIT_K_HPP_

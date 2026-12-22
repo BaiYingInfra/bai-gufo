@@ -1,5 +1,5 @@
-#ifndef GUFO_CORE_TEXT_SAMPLING_DEFAULTS_HPP_
-#define GUFO_CORE_TEXT_SAMPLING_DEFAULTS_HPP_
+#ifndef BAINOVA_CORE_TEXT_SAMPLING_DEFAULTS_HPP_
+#define BAINOVA_CORE_TEXT_SAMPLING_DEFAULTS_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -8,7 +8,7 @@
 #include "src/runtime/model/model_config.hpp"
 #include "src/runtime/sampling/sampling.hpp"
 
-namespace gufo::sampling {
+namespace bainova::sampling {
 
 /// Core presets kept for existing extensions; new providers supply
 /// `TextSamplingDefaults` instead.
@@ -152,6 +152,6 @@ inline SamplingConfig ResolveTextSampling(TextModelPreset model,
                              supplied);
 }
 
-}  // namespace gufo::sampling
+}  // namespace bainova::sampling
 
 #endif

@@ -211,7 +211,7 @@ def main():
     # startup log says the file is armed.
     assert "--trace" in help_text
     check(["serve", "tts", "--trace", "trace.jsonl"], 2, "unexpected argument")
-    check(load + ["--trace", "/nonexistent-gufo-dir/trace.jsonl"], 2,
+    check(load + ["--trace", "/nonexistent-bainova-dir/trace.jsonl"], 2,
           "cannot open --trace file")
     with tempfile.TemporaryDirectory() as directory:
         trace = os.path.join(directory, "trace.jsonl")

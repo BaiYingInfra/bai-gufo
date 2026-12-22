@@ -1,5 +1,5 @@
-#ifndef GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_ROCM_KERNELS_COMMON_HIP_HPP_
-#define GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_ROCM_KERNELS_COMMON_HIP_HPP_
+#ifndef BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_ROCM_KERNELS_COMMON_HIP_HPP_
+#define BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_ROCM_KERNELS_COMMON_HIP_HPP_
 
 // Device helpers and kernels that more than one of the qwen4exp kernel units
 // (kernels*.hip.cpp) launch. Private to those units: everything is in an
@@ -18,7 +18,7 @@
 #include "src/families/qwen/qwen4exp_engine/mtp_sampling.hpp"
 #include "src/families/qwen/qwen4exp_engine/rocm/kernels.hpp"
 
-namespace gufo::models::qwen4exp::rocm {
+namespace bainova::models::qwen4exp::rocm {
 namespace {
 
 constexpr unsigned kThreads = 256;
@@ -719,6 +719,6 @@ __device__ __forceinline__ void CodesToHalves(std::uint32_t codes,
 }
 
 }  // namespace
-}  // namespace gufo::models::qwen4exp::rocm
+}  // namespace bainova::models::qwen4exp::rocm
 
-#endif  // GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_ROCM_KERNELS_COMMON_HIP_HPP_
+#endif  // BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_ROCM_KERNELS_COMMON_HIP_HPP_

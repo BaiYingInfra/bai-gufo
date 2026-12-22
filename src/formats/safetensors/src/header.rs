@@ -11,7 +11,7 @@ use crate::dtype::Dtype;
 use crate::entry::{self, Entry, Member, Numbers, Raw};
 use crate::layout::{self, LENGTH_BYTES, Untiled};
 use crate::{Problem, Reason};
-use gufo_json::{Event, MAX_DEPTH, Sink, Stopped};
+use bainova_json::{Event, MAX_DEPTH, Sink, Stopped};
 use std::collections::TryReserveError;
 use std::ops::Range;
 
@@ -402,13 +402,13 @@ pub fn parse(header: &[u8], file_size: u64) -> Result<Header, Failure> {
         return reject(reason, "", &[message]);
     }
     let mut walk = Walk::new(file_size - LENGTH_BYTES - length)?;
-    match gufo_json::parse(header, &mut walk) {
+    match bainova_json::parse(header, &mut walk) {
         Ok(()) => walk.finish(),
-        Err(gufo_json::Failure::Rejected(reason)) => {
+        Err(bainova_json::Failure::Rejected(reason)) => {
             reject(Reason::Json, "", &["not JSON: ", reason])
         }
-        Err(gufo_json::Failure::NoMemory) => Err(Failure::NoMemory),
-        Err(gufo_json::Failure::Stopped) => Err(walk.failure.unwrap_or(Failure::Internal)),
+        Err(bainova_json::Failure::NoMemory) => Err(Failure::NoMemory),
+        Err(bainova_json::Failure::Stopped) => Err(walk.failure.unwrap_or(Failure::Internal)),
     }
 }
 

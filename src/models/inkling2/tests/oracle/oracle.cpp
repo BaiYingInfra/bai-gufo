@@ -20,7 +20,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
-#include <gufo/ext/gguf_reader.hpp>
+#include <bainova/ext/gguf_reader.hpp>
 #include <memory>
 #include <numeric>
 #include <span>
@@ -171,10 +171,10 @@ int main(int argc, char** argv) {
     }
   }
 
-  gufo::core::GgufOpenOptions open;
+  bainova::core::GgufOpenOptions open;
   open.allow_unsized_tensors = true;
-  std::shared_ptr<const gufo::core::GgufReader> reader =
-      gufo::core::GgufReader::OpenFile(a.model, &err, open);
+  std::shared_ptr<const bainova::core::GgufReader> reader =
+      bainova::core::GgufReader::OpenFile(a.model, &err, open);
   if (!reader) {
     std::fprintf(stderr, "open: %s\n", err.c_str());
     return 1;
@@ -182,7 +182,7 @@ int main(int argc, char** argv) {
   const auto t0 = std::chrono::steady_clock::now();
   const std::uint32_t ctx =
       a.ctx ? a.ctx : static_cast<std::uint32_t>(ids.size() + 16);
-  auto engine = gufo::models::inkling2::Engine::Create(reader, ctx, &err);
+  auto engine = bainova::models::inkling2::Engine::Create(reader, ctx, &err);
   if (!engine) {
     std::fprintf(stderr, "engine: %s\n", err.c_str());
     return 1;
@@ -194,11 +194,11 @@ int main(int argc, char** argv) {
   auto session = engine->NewSession();
   // A GGUF text adapter at --lora-scale, applied as the serving path does
   // (multiplier scale * alpha / rank per factor pair).
-  gufo::ext::TextLoraRegistration lora;
+  bainova::ext::TextLoraRegistration lora;
   if (!a.lora.empty()) {
     lora = engine->RegisterLora(a.lora);
-    auto selection = std::make_shared<gufo::ext::TextLoraSelection>();
-    gufo::ext::TextLoraTerm term{lora.handle, a.lora_scale, {}};
+    auto selection = std::make_shared<bainova::ext::TextLoraSelection>();
+    bainova::ext::TextLoraTerm term{lora.handle, a.lora_scale, {}};
     for (const auto rank : lora.ranks)
       term.multipliers.push_back(
           lora.alpha == 0 ? a.lora_scale : a.lora_scale * lora.alpha / rank);

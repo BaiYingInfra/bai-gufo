@@ -16,10 +16,10 @@
 #include "src/cli/video/video.hpp"
 #include "src/runtime/logging/logging.hpp"
 
-namespace gufo::cli {
+namespace bainova::cli {
 namespace {
 
-std::span<const GufoCliServePair> Pairs(const GufoCliServePair* items,
+std::span<const BainovaCliServePair> Pairs(const BainovaCliServePair* items,
                                         std::size_t count) {
   if (count == 0)
     return {};
@@ -42,7 +42,7 @@ std::optional<int> EnvPortValue(std::string_view text) {
   return port;
 }
 
-server::ServeServerConfig ServerOf(const GufoCliServeServer& options) {
+server::ServeServerConfig ServerOf(const BainovaCliServeServer& options) {
   server::ServeServerConfig config;
   if (options.host.set) {
     config.host = Native(options.host.value);
@@ -66,7 +66,7 @@ server::ServeServerConfig ServerOf(const GufoCliServeServer& options) {
   return config;
 }
 
-server::TextServeConfig TextOf(const GufoCliServeLlm& options) {
+server::TextServeConfig TextOf(const BainovaCliServeLlm& options) {
   server::TextServeConfig text;
   text.model = Native(options.model);
   text.lora = TextLoraOf(options.lora);
@@ -113,12 +113,12 @@ server::TextServeConfig TextOf(const GufoCliServeLlm& options) {
   Set(options.cache_disk_staging_bytes, &text.cache_disk_staging_bytes);
   text.log_progress = options.log_progress;
   text.trace_path = Native(options.trace_path);
-  // As `gufo --version` prints it; CMake defines both for this target.
-  text.served_version = GUFO_RELEASE_VERSION " (" GUFO_REVISION ")";
+  // As `bainova --version` prints it; CMake defines both for this target.
+  text.served_version = BAINOVA_RELEASE_VERSION " (" BAINOVA_REVISION ")";
   return text;
 }
 
-server::VideoServeConfig VideoOf(const GufoCliServeVideo& options) {
+server::VideoServeConfig VideoOf(const BainovaCliServeVideo& options) {
   server::VideoServeConfig video;
   video.model = PathOf(options.model);
   Set(options.root, &video.root);
@@ -130,7 +130,7 @@ server::VideoServeConfig VideoOf(const GufoCliServeVideo& options) {
   return video;
 }
 
-server::ImageServeConfig ImageOf(const GufoCliServeImage& options) {
+server::ImageServeConfig ImageOf(const BainovaCliServeImage& options) {
   server::ImageServeConfig image;
   image.model = PathOf(options.model);
   image.served_model_names =
@@ -146,7 +146,7 @@ server::ImageServeConfig ImageOf(const GufoCliServeImage& options) {
   return image;
 }
 
-server::SpeechServeConfig SpeechOf(const GufoCliServeSpeech& options) {
+server::SpeechServeConfig SpeechOf(const BainovaCliServeSpeech& options) {
   server::SpeechServeConfig speech;
   speech.tts = options.tts;
   speech.model = PathOf(options.model);
@@ -165,7 +165,7 @@ server::SpeechServeConfig SpeechOf(const GufoCliServeSpeech& options) {
   return speech;
 }
 
-server::EmbeddingServeConfig EmbeddingOf(const GufoCliServeEmbedding& options) {
+server::EmbeddingServeConfig EmbeddingOf(const BainovaCliServeEmbedding& options) {
   server::EmbeddingServeConfig embedding;
   embedding.model = PathOf(options.model);
   embedding.served_model_names =
@@ -174,7 +174,7 @@ server::EmbeddingServeConfig EmbeddingOf(const GufoCliServeEmbedding& options) {
   return embedding;
 }
 
-server::DecisionServeConfig DecisionOf(const GufoCliServeDecision& options) {
+server::DecisionServeConfig DecisionOf(const BainovaCliServeDecision& options) {
   server::DecisionServeConfig decision;
   decision.model = PathOf(options.model);
   decision.mmproj = PathOf(options.mmproj);
@@ -184,7 +184,7 @@ server::DecisionServeConfig DecisionOf(const GufoCliServeDecision& options) {
   return decision;
 }
 
-server::RerankServeConfig RerankOf(const GufoCliServeRerank& options) {
+server::RerankServeConfig RerankOf(const BainovaCliServeRerank& options) {
   server::RerankServeConfig rerank;
   rerank.model = PathOf(options.model);
   rerank.served_model_names =
@@ -192,7 +192,7 @@ server::RerankServeConfig RerankOf(const GufoCliServeRerank& options) {
   return rerank;
 }
 
-server::MediaServeConfig MediaOf(const GufoCliServeMedia& options) {
+server::MediaServeConfig MediaOf(const BainovaCliServeMedia& options) {
   server::MediaServeConfig media;
   const std::string_view modality = View(options.modality);
   media.capability = modality == "frame-postprocess"
@@ -208,7 +208,7 @@ server::MediaServeConfig MediaOf(const GufoCliServeMedia& options) {
   return media;
 }
 
-server::ServeModalityConfig ModalityOf(const GufoCliServeRequest& request) {
+server::ServeModalityConfig ModalityOf(const BainovaCliServeRequest& request) {
   if (request.video != nullptr)
     return VideoOf(*request.video);
   if (request.image != nullptr)
@@ -228,7 +228,7 @@ server::ServeModalityConfig ModalityOf(const GufoCliServeRequest& request) {
 
 }  // namespace
 
-server::ServeConfig ServeConfigOf(const GufoCliServeRequest& request) {
+server::ServeConfig ServeConfigOf(const BainovaCliServeRequest& request) {
   server::ServeConfig config;
   config.server = ServerOf(request.server);
   config.provider_options = {
@@ -239,4 +239,4 @@ server::ServeConfig ServeConfigOf(const GufoCliServeRequest& request) {
   return config;
 }
 
-}  // namespace gufo::cli
+}  // namespace bainova::cli

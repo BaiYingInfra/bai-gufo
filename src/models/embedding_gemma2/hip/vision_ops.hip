@@ -2,7 +2,7 @@
 
 #include "vision_ops.hpp"
 
-namespace gufo::models::embedding_gemma2::hip {
+namespace bainova::models::embedding_gemma2::hip {
 namespace {
 __device__ float Load(std::uint16_t value) {
   return __uint_as_float(static_cast<std::uint32_t>(value) << 16);
@@ -170,4 +170,4 @@ void LaunchVisionInsert(const float* features, float* state, void* embeddings,
   Insert<<<static_cast<unsigned>((tokens * 512 + 255) / 256), 256, 0, stream>>>(
       features, state, static_cast<std::uint16_t*>(embeddings), tokens * 512);
 }
-}  // namespace gufo::models::embedding_gemma2::hip
+}  // namespace bainova::models::embedding_gemma2::hip

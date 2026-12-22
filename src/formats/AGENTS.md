@@ -17,6 +17,6 @@ block sizes and encoded byte counts. Dequantization stays in
 [src/platform/ffi/rust_bundle/AGENTS.md](../platform/ffi/rust_bundle/AGENTS.md).
 
 ```sh
-cargo test -p gufo-json -p gufo-png
+cargo test -p bainova-json -p bainova-png
 ctest --preset cpu-test -R '^(json_test|json_parse_test|png_test|base64_test|safetensors_header_test)$' --output-on-failure
 ```

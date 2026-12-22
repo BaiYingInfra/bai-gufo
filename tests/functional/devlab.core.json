@@ -30,7 +30,7 @@
         "src/models/minimax_h3/**",
         "tests/models/minimax_h3*",
         "tools/h3/**",
-        "tools/gufo/h3*",
+        "tools/bainova/h3*",
         "tests/cli/video/**",
         "tests/serving/api/video_*",
         "tests/serving/vision/video_*",
@@ -64,8 +64,8 @@
       ],
       "paths": [
         "src/platform/npu/**",
-        "include/gufo/ext/experimental/npu.hpp",
-        "cmake/GufoNpuDesigns.cmake",
+        "include/bainova/ext/experimental/npu.hpp",
+        "cmake/BainovaNpuDesigns.cmake",
         ".devops/nix/xrt/**",
         ".devops/nix/iron/**",
         "tests/platform/npu/**"
@@ -80,7 +80,7 @@
       ],
       "paths": [
         "src/families/qwen/npu/**",
-        "include/gufo/ext/families/qwen/npu/**",
+        "include/bainova/ext/families/qwen/npu/**",
         "tests/families/qwen/npu*"
       ]
     },
@@ -121,8 +121,8 @@
       "paths": [
         "src/families/qwen/qwen4exp_*/**",
         "tests/families/qwen/qwen4exp/**",
-        "include/gufo/ext/families/qwen/qwen4exp_*/**",
-        "include/gufo/ext/families/qwen/models/flash_next/**"
+        "include/bainova/ext/families/qwen/qwen4exp_*/**",
+        "include/bainova/ext/families/qwen/models/flash_next/**"
       ],
       "owners": [
         "flash-next-q4",

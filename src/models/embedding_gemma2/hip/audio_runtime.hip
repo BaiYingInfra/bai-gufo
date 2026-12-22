@@ -10,12 +10,12 @@
 #include <utility>
 #include <vector>
 
-#include <gufo/ext/experimental/hip_utils.hpp>
-#include <gufo/ext/experimental/rocblas_gemm.hpp>
+#include <bainova/ext/experimental/hip_utils.hpp>
+#include <bainova/ext/experimental/rocblas_gemm.hpp>
 #include "audio_runtime.hpp"
 #include "loader.hpp"
 
-namespace gufo::models::embedding_gemma2::hip {
+namespace bainova::models::embedding_gemma2::hip {
 namespace {
 constexpr std::size_t kMaxFrames = 2999;
 constexpr std::size_t kMaxTokens = (kMaxFrames + 3) / 4;
@@ -27,7 +27,7 @@ struct Buffer {
   }
   ~Buffer() {
     if (data)
-      gufo::hip::LogCleanupError(hipFree(data));
+      bainova::hip::LogCleanupError(hipFree(data));
   }
   Buffer(const Buffer&) = delete;
   Buffer& operator=(const Buffer&) = delete;
@@ -222,7 +222,7 @@ struct AudioRuntime::Impl {
         blas, rocblas_operation_transpose, rocblas_operation_none, m, n, width,
         &alpha, W(name), rocblas_datatype_f32_r, width, x,
         rocblas_datatype_f32_r, width, &beta,
-        gufo::hip::BetaZeroGemmC<float>(y, m, n), rocblas_datatype_f32_r, m, y,
+        bainova::hip::BetaZeroGemmC<float>(y, m, n), rocblas_datatype_f32_r, m, y,
         rocblas_datatype_f32_r, m, rocblas_datatype_f32_r,
         rocblas_gemm_algo_standard, 0, 0));
   }
@@ -385,4 +385,4 @@ const float* AudioRuntime::Run(const AudioFeatures& features,
 const float* AudioRuntime::encoded_states() const {
   return impl_->projected.data;
 }
-}  // namespace gufo::models::embedding_gemma2::hip
+}  // namespace bainova::models::embedding_gemma2::hip

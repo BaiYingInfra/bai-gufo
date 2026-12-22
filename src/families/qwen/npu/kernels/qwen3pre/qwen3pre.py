@@ -1,5 +1,5 @@
 """Qwen3 dense prefill (28 layers x 2048) as one IRON design, ported from
-LFM3's prefill (lfm3-gufo-extension npu/iron/prefill): a 32-core (8 columns x
+LFM3's prefill (lfm3-bainova-extension npu/iron/prefill): a 32-core (8 columns x
 4 rows) bf16 x bfp16ebs8 GEMM (mlir-aie's asymmetric-tile-buffered config1)
 whose cores also run the row phases of plan.py (residual + RMSNorm, q/k norm +
 RoPE, causal flash attention), so a whole prompt chunk runs in one dispatch.

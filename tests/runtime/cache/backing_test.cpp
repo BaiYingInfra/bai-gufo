@@ -29,7 +29,7 @@
 #include "src/runtime/hip/transfer_pool.hpp"
 #include "tests/runtime/cache/fake_adapter.hpp"
 
-using namespace gufo;
+using namespace bainova;
 using Category = cache::ResourceCategory;
 using Result = cache::TransferResult;
 namespace {

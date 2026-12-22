@@ -1,14 +1,14 @@
 #include <chrono>
-#include <gufo/ext/generated/deepseek41flash_constants.hpp>
-#include <gufo/ext/registry.hpp>
-#include <gufo/ext/text.hpp>
+#include <bainova/ext/generated/deepseek41flash_constants.hpp>
+#include <bainova/ext/registry.hpp>
+#include <bainova/ext/text.hpp>
 #include <memory>
 
 #include "probe.hpp"
 #include "runner.hpp"
 #include "text_contract.hpp"
 
-namespace gufo::models::deepseek_v41_flash {
+namespace bainova::models::deepseek_v41_flash {
 
 int RunDeepSeekBenchmark(const ext::TextBenchOptions& options,
                          const std::shared_ptr<const core::GgufReader>& reader,
@@ -22,12 +22,12 @@ int RunDeepSeekChat(const ext::TextPromptOptions& options,
                     const core::GgufReader& reader,
                     std::chrono::steady_clock::time_point load_start);
 
-}  // namespace gufo::models::deepseek_v41_flash
+}  // namespace bainova::models::deepseek_v41_flash
 
-void deepseek41flash_provider_register(gufo::ext::Registry& registry) {
-  namespace ds41 = gufo::models::deepseek_v41_flash;
+void deepseek41flash_provider_register(bainova::ext::Registry& registry) {
+  namespace ds41 = bainova::models::deepseek_v41_flash;
   registry.AddProvider(
-      gufo::ext::generated::extension_deepseek41flash::kProvider_deepseek41);
+      bainova::ext::generated::extension_deepseek41flash::kProvider_deepseek41);
   registry.AddTextProvider({
       .id = "deepseek41",
       .probe = &ds41::ProbeDeepSeek41,

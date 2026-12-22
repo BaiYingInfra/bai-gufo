@@ -6,13 +6,13 @@
 #include <stdexcept>
 #include <utility>
 
-#include "gufo/generation_parse.h"
+#include "bainova/generation_parse.h"
 #include "src/families/qwen/text/chat_template.hpp"
 #include "src/formats/json/cpp/json.hpp"
 #include "src/platform/ffi/cpp/rust_callback.hpp"
 #include "src/runtime/constraint/json_constraint.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
 namespace {
 
@@ -24,20 +24,20 @@ constexpr std::array<std::string_view, 1> kEnvelopeParameters{
 constexpr std::array<std::string_view, 2> kEnvelopeClosers{"</invoke>",
                                                            "</parameter>"};
 
-GufoGenerationBytes Bytes(std::string_view text) noexcept {
+BainovaGenerationBytes Bytes(std::string_view text) noexcept {
   return {reinterpret_cast<const std::uint8_t*>(text.data()), text.size()};
 }
 
-std::string_view View(GufoGenerationBytes bytes) noexcept {
+std::string_view View(BainovaGenerationBytes bytes) noexcept {
   return bytes.len == 0
              ? std::string_view{}
              : std::string_view(reinterpret_cast<const char*>(bytes.data),
                                 bytes.len);
 }
 
-std::vector<GufoGenerationBytes> List(
+std::vector<BainovaGenerationBytes> List(
     std::span<const std::string_view> values) {
-  std::vector<GufoGenerationBytes> list;
+  std::vector<BainovaGenerationBytes> list;
   list.reserve(values.size());
   for (const auto value : values)
     list.push_back(Bytes(value));
@@ -48,13 +48,13 @@ std::uint32_t Initial(TextGenerationBackend::InitialOutputState state) {
   using State = TextGenerationBackend::InitialOutputState;
   switch (state) {
     case State::kAuto:
-      return GUFO_GENERATION_INITIAL_AUTO;
+      return BAINOVA_GENERATION_INITIAL_AUTO;
     case State::kReasoning:
-      return GUFO_GENERATION_INITIAL_REASONING;
+      return BAINOVA_GENERATION_INITIAL_REASONING;
     case State::kContent:
-      return GUFO_GENERATION_INITIAL_CONTENT;
+      return BAINOVA_GENERATION_INITIAL_CONTENT;
     case State::kContentAfterReasoning:
-      return GUFO_GENERATION_INITIAL_CONTENT_AFTER_REASONING;
+      return BAINOVA_GENERATION_INITIAL_CONTENT_AFTER_REASONING;
   }
   throw std::logic_error("unknown initial output state");
 }
@@ -62,11 +62,11 @@ std::uint32_t Initial(TextGenerationBackend::InitialOutputState state) {
 std::uint32_t Choice(ChatRequest::ToolChoice choice) {
   switch (choice) {
     case ChatRequest::ToolChoice::kAuto:
-      return GUFO_GENERATION_TOOL_CHOICE_AUTO;
+      return BAINOVA_GENERATION_TOOL_CHOICE_AUTO;
     case ChatRequest::ToolChoice::kNone:
-      return GUFO_GENERATION_TOOL_CHOICE_NONE;
+      return BAINOVA_GENERATION_TOOL_CHOICE_NONE;
     case ChatRequest::ToolChoice::kRequired:
-      return GUFO_GENERATION_TOOL_CHOICE_REQUIRED;
+      return BAINOVA_GENERATION_TOOL_CHOICE_REQUIRED;
   }
   throw std::logic_error("unknown tool choice");
 }
@@ -78,10 +78,10 @@ struct Events {
   std::vector<TextSourceSpan> spans{};
   bool not_completed{false};
 
-  static int Receive(void* context, const GufoGenerationEvent* raw) noexcept {
+  static int Receive(void* context, const BainovaGenerationEvent* raw) noexcept {
     auto& events = *static_cast<Events*>(context);
     return events.failure.Guard(1, [&] {
-      if (raw->kind == GUFO_GENERATION_UNSATISFIED) {
+      if (raw->kind == BAINOVA_GENERATION_UNSATISFIED) {
         events.not_completed = raw->complete != 0;
         return 0;
       }
@@ -125,22 +125,22 @@ struct GenerationStream::Host {
       tool_list.push_back({Bytes(tool.name), Bytes(tool.parameters_json)});
     std::uint32_t flags = 0;
     if (setup.markup.qwen_calls)
-      flags |= GUFO_GENERATION_QWEN_CALLS;
+      flags |= BAINOVA_GENERATION_QWEN_CALLS;
     if (setup.markup.native)
-      flags |= GUFO_GENERATION_NATIVE;
+      flags |= BAINOVA_GENERATION_NATIVE;
     if (dialect != nullptr && dialect->scan_tool_calls != nullptr)
-      flags |= GUFO_GENERATION_DIALECT;
+      flags |= BAINOVA_GENERATION_DIALECT;
     if (setup.track_spans)
-      flags |= GUFO_GENERATION_TRACK_SPANS;
+      flags |= BAINOVA_GENERATION_TRACK_SPANS;
     if (setup.buffered)
-      flags |= GUFO_GENERATION_BUFFERED;
+      flags |= BAINOVA_GENERATION_BUFFERED;
     if (reasoning.repeats && !reasoning.open.empty())
-      flags |= GUFO_GENERATION_REASONING_REPEATS;
-    std::uint32_t mode = GUFO_GENERATION_MODE_PLAIN;
+      flags |= BAINOVA_GENERATION_REASONING_REPEATS;
+    std::uint32_t mode = BAINOVA_GENERATION_MODE_PLAIN;
     if (setup.response_format)
-      mode = GUFO_GENERATION_MODE_STRUCTURED;
+      mode = BAINOVA_GENERATION_MODE_STRUCTURED;
     else if (setup.constrained_tools)
-      mode = GUFO_GENERATION_MODE_TOOL_ONLY;
+      mode = BAINOVA_GENERATION_MODE_TOOL_ONLY;
     config = {
         .initial = Initial(setup.initial),
         .mode = mode,
@@ -173,7 +173,7 @@ struct GenerationStream::Host {
   Host(const Host&) = delete;
   Host& operator=(const Host&) = delete;
 
-  static GufoQwenParameter Parameter(
+  static BainovaQwenParameter Parameter(
       const tokenization::QwenToolCallParameter& parameter) noexcept {
     return {.name = Bytes(parameter.name),
             .value = Bytes(parameter.value),
@@ -182,7 +182,7 @@ struct GenerationStream::Host {
   }
 
   static int QwenScan(void* context, const std::uint8_t* text, std::size_t len,
-                      GufoQwenScan* out) noexcept {
+                      BainovaQwenScan* out) noexcept {
     auto& host = *static_cast<Host*>(context);
     return host.failure.Guard(1, [&] {
       host.qwen = tokenization::ScanQwenToolCall(
@@ -212,7 +212,7 @@ struct GenerationStream::Host {
     });
   }
 
-  static GufoScannedArgument Argument(
+  static BainovaScannedArgument Argument(
       const ext::ScannedToolArgument& argument) noexcept {
     return {.name = Bytes(argument.name),
             .value = Bytes(argument.value),
@@ -220,9 +220,9 @@ struct GenerationStream::Host {
   }
 
   static int DialectScan(void* context, const std::uint8_t* text,
-                         std::size_t len, const GufoGenerationBytes* markers,
+                         std::size_t len, const BainovaGenerationBytes* markers,
                          std::size_t marker_count, int partial,
-                         GufoDialectScan* out) noexcept {
+                         BainovaDialectScan* out) noexcept {
     auto& host = *static_cast<Host*>(context);
     return host.failure.Guard(1, [&] {
       host.dialect_markers.clear();
@@ -248,7 +248,7 @@ struct GenerationStream::Host {
             .valid = call.valid,
             .complete = call.complete,
             .unfinished = call.unfinished ? Argument(*call.unfinished)
-                                          : GufoScannedArgument{},
+                                          : BainovaScannedArgument{},
         });
       }
       host.ranges.clear();
@@ -287,25 +287,25 @@ struct GenerationStream::Host {
 
   // Rethrows a callback's exception, then reports the status: false when
   // the event callback stopped the parse.
-  bool Check(GufoGenerationStatus status, const Events& events) const {
+  bool Check(BainovaGenerationStatus status, const Events& events) const {
     failure.Rethrow();
     events.failure.Rethrow();
     switch (status) {
-      case GUFO_GENERATION_COMPLETE:
+      case BAINOVA_GENERATION_COMPLETE:
         return true;
-      case GUFO_GENERATION_STOPPED:
+      case BAINOVA_GENERATION_STOPPED:
         return false;
-      case GUFO_GENERATION_TOOL_CHOICE_UNSATISFIED:
+      case BAINOVA_GENERATION_TOOL_CHOICE_UNSATISFIED:
         throw TextGenerationError(
             TextGenerationErrorCode::kToolChoiceUnsatisfied,
             events.not_completed
                 ? "model did not complete a declared tool call"
                 : "model did not produce a declared tool call");
-      case GUFO_GENERATION_UNSAFE_STREAM:
+      case BAINOVA_GENERATION_UNSAFE_STREAM:
         throw std::runtime_error("streamed tool call did not complete safely");
-      case GUFO_GENERATION_NO_MEMORY:
+      case BAINOVA_GENERATION_NO_MEMORY:
         throw std::bad_alloc();
-      case GUFO_GENERATION_INTERNAL:
+      case BAINOVA_GENERATION_INTERNAL:
         break;
     }
     throw std::logic_error("generation parser failed");
@@ -314,43 +314,43 @@ struct GenerationStream::Host {
   const ext::ToolDialect* dialect;
   std::span<const tokenization::ChatTool> tools;
   ext::ReasoningMarkup reasoning;
-  std::vector<GufoGenerationBytes> markers;
-  std::vector<GufoGenerationBytes> reasoning_markers;
-  std::vector<GufoGenerationBytes> closers;
-  std::vector<GufoGenerationBytes> heads;
-  std::vector<GufoGenerationBytes> parameters;
-  std::vector<GufoGenerationBytes> envelope_closers;
-  std::vector<GufoGenerationTool> tool_list;
-  GufoGenerationConfig config{};
+  std::vector<BainovaGenerationBytes> markers;
+  std::vector<BainovaGenerationBytes> reasoning_markers;
+  std::vector<BainovaGenerationBytes> closers;
+  std::vector<BainovaGenerationBytes> heads;
+  std::vector<BainovaGenerationBytes> parameters;
+  std::vector<BainovaGenerationBytes> envelope_closers;
+  std::vector<BainovaGenerationTool> tool_list;
+  BainovaGenerationConfig config{};
   core::ffi::CallbackFailure failure;
 
   tokenization::QwenToolCallScan qwen;
-  std::vector<GufoQwenParameter> qwen_parameters;
+  std::vector<BainovaQwenParameter> qwen_parameters;
   std::vector<std::string_view> dialect_markers;
   std::vector<ext::ScannedToolCall> scanned;
   std::vector<std::pair<std::size_t, std::size_t>> scanned_spans;
-  std::vector<std::vector<GufoScannedArgument>> scanned_arguments;
-  std::vector<GufoScannedCall> scanned_calls;
-  std::vector<GufoGenerationRange> ranges;
+  std::vector<std::vector<BainovaScannedArgument>> scanned_arguments;
+  std::vector<BainovaScannedCall> scanned_calls;
+  std::vector<BainovaGenerationRange> ranges;
 };
 
 GenerationStream::GenerationStream(const GenerationSetup& setup)
     : host_(std::make_unique<Host>(setup)) {
-  const auto status = gufo_generation_new(&host_->config, &handle_);
-  if (status == GUFO_GENERATION_NO_MEMORY)
+  const auto status = bainova_generation_new(&host_->config, &handle_);
+  if (status == BAINOVA_GENERATION_NO_MEMORY)
     throw std::bad_alloc();
-  if (status != GUFO_GENERATION_COMPLETE)
+  if (status != BAINOVA_GENERATION_COMPLETE)
     throw std::logic_error("generation parser rejected its config");
 }
 
 GenerationStream::~GenerationStream() {
-  gufo_generation_free(handle_);
+  bainova_generation_free(handle_);
 }
 
 bool GenerationStream::Feed(std::string_view bytes,
                             const GenerationEventFn& on_event) {
   Events events{.on_event = on_event};
-  const auto status = gufo_generation_feed(
+  const auto status = bainova_generation_feed(
       handle_, reinterpret_cast<const std::uint8_t*>(bytes.data()),
       bytes.size(), &Events::Receive, &events);
   return host_->Check(status, events);
@@ -359,7 +359,7 @@ bool GenerationStream::Feed(std::string_view bytes,
 bool GenerationStream::Finish(bool enforce_required, bool interrupted,
                               const GenerationEventFn& on_event) {
   Events events{.on_event = on_event};
-  const auto status = gufo_generation_finish(
+  const auto status = bainova_generation_finish(
       handle_, enforce_required, interrupted, &Events::Receive, &events);
   return host_->Check(status, events);
 }
@@ -391,7 +391,7 @@ GeneratedText ParseGeneratedText(const GenerationSetup& setup,
     return true;
   };
   Events events{.on_event = collect};
-  const auto status = gufo_generation_parse(
+  const auto status = bainova_generation_parse(
       &host.config, reinterpret_cast<const std::uint8_t*>(bytes.data()),
       bytes.size(), enforce_required, &Events::Receive, &events);
   if (!host.Check(status, events))
@@ -399,4 +399,4 @@ GeneratedText ParseGeneratedText(const GenerationSetup& setup,
   return generated;
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server

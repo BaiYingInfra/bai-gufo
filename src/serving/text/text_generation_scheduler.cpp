@@ -33,7 +33,7 @@
 #include "src/serving/text/generation_metrics.hpp"
 #include "src/serving/text/scheduled_text_request.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 namespace {
 
 constexpr std::size_t kDecodeProgressInterval = 50;
@@ -2810,7 +2810,7 @@ TextRequestPhase TextGenerationScheduler::Request::phase() const noexcept {
                : TextRequestPhase::kTerminal;
 }
 
-#ifdef GUFO_CACHE_TESTING
+#ifdef BAINOVA_CACHE_TESTING
 bool SnapshotPendingForTesting(
     const TextGenerationScheduler::Request& request) {
   return request && request.impl_->request->runner_request.SnapshotPending();
@@ -3336,4 +3336,4 @@ TextGenerationScheduler::Request TextGenerationScheduler::Submit(
                 publish_token_pieces, std::move(metadata));
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server

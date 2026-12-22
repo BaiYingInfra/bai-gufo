@@ -1,6 +1,6 @@
 //! Generation metrics and `usage` JSON encoding.
 
-use gufo_json::{Object, Value};
+use bainova_json::{Object, Value};
 
 use crate::format::{num_f64, num_usize, parse_json, push_member};
 
@@ -142,6 +142,6 @@ pub fn usage_json(m: &Metrics) -> Value {
     push_member(&mut metrics, "mean_inter_token_ms", num_f64(m.mean_inter_token_ms));
     push_member(&mut metrics, "max_inter_token_ms", num_f64(m.max_inter_token_ms));
     push_member(&mut metrics, "execution_plan", Value::String(m.execution_plan.clone()));
-    push_member(&mut usage, "gufo", Value::Object(metrics));
+    push_member(&mut usage, "bainova", Value::Object(metrics));
     Value::Object(usage)
 }

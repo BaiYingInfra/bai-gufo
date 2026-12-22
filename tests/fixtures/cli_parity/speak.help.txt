@@ -1,6 +1,6 @@
 Synthesize speech, or answer a spoken or written message in interleaved text and speech or in text, with a speech model that supports it.
 
-Usage: gufo speak [OPTIONS] [TEXT] [OPTIONS] [TEXT]...
+Usage: bainova speak [OPTIONS] [TEXT] [OPTIONS] [TEXT]...
 
 Arguments:
   [TEXT]...  The text to speak, when --text is not given

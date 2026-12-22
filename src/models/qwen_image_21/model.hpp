@@ -1,10 +1,10 @@
-#ifndef GUFO_MODELS_QWEN_IMAGE_21_MODEL_HPP_
-#define GUFO_MODELS_QWEN_IMAGE_21_MODEL_HPP_
+#ifndef BAINOVA_MODELS_QWEN_IMAGE_21_MODEL_HPP_
+#define BAINOVA_MODELS_QWEN_IMAGE_21_MODEL_HPP_
 
 #include <cstdint>
 #include <filesystem>
 #include <functional>
-#include <gufo/ext/image.hpp>
+#include <bainova/ext/image.hpp>
 #include <memory>
 #include <optional>
 #include <span>
@@ -13,7 +13,7 @@
 #include <string_view>
 #include <vector>
 
-namespace gufo::models::qwen_image_21 {
+namespace bainova::models::qwen_image_21 {
 
 using Image = ext::ImageBuffer;
 using Request = ext::ImageRequest;
@@ -113,5 +113,5 @@ private:
   std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace gufo::models::qwen_image_21
+}  // namespace bainova::models::qwen_image_21
 #endif

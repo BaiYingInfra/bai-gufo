@@ -1,5 +1,5 @@
-#ifndef GUFO_CORE_IMAGE_FETCH_HPP_
-#define GUFO_CORE_IMAGE_FETCH_HPP_
+#ifndef BAINOVA_CORE_IMAGE_FETCH_HPP_
+#define BAINOVA_CORE_IMAGE_FETCH_HPP_
 // The HTTPS fetch behind ReadImageUrl, ReadAudioUrl and ReadVideoUrl.
 #include <cstdint>
 #include <span>
@@ -8,7 +8,7 @@
 
 #include "src/formats/image/image.hpp"
 
-namespace gufo::core {
+namespace bainova::core {
 
 using AddressFilter = bool (*)(std::span<const std::uint8_t>) noexcept;
 /// Downloads `url` within `budget`, connecting only to addresses `allow`
@@ -17,5 +17,5 @@ using AddressFilter = bool (*)(std::span<const std::uint8_t>) noexcept;
                                                       ImageReadBudget& budget,
                                                       AddressFilter allow);
 
-}  // namespace gufo::core
+}  // namespace bainova::core
 #endif

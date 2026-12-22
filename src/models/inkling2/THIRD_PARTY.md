@@ -1,9 +1,9 @@
 # Third-party material
 
-The code in this directory was imported from `headbouyJB/inkling2-gufo` at
-`8bb6cd5` (MIT, see `LICENSE.inkling2`) and has been changed in Gufo since.
+The code in this directory was imported from `headbouyJB/inkling2-bainova` at
+`8bb6cd5` (MIT, see `LICENSE.inkling2`) and has been changed in Bainova since.
 Paths below are relative to `src/models/inkling2/`. No third-party source file
-is vendored; images are decoded by Gufo's own image decoder.
+is vendored; images are decoded by Bainova's own image decoder.
 
 Code copied or adapted from other projects:
 
@@ -76,7 +76,7 @@ SOFTWARE.
   and jinja2. Some cases contain excerpts of the WikiText-2 test split
   (Wikipedia text, CC BY-SA 3.0).
 - `hip/fast.hip`: original code from the extension's kernel lab, with the
-  prefill GEMMs, fused MoE tail and decode launch changes made in Gufo.
+  prefill GEMMs, fused MoE tail and decode launch changes made in Bainova.
 - `tests/`: original test programs; `tests/oracle/llama_dump.cpp` links
   libllama of a llama.cpp build as the oracle and contains no llama.cpp
   source.
@@ -84,7 +84,7 @@ SOFTWARE.
 
 ## Model weights
 
-The weights are not part of Gufo and are not covered by its license. Inkling 2
+The weights are not part of Bainova and are not covered by its license. Inkling 2
 Mini (Thinking Machines) is released under Apache 2.0 according to its model
 card; Unsloth's GGUF conversions carry their own terms. See each model page
 before using or redistributing them.

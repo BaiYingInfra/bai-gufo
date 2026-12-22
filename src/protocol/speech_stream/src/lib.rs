@@ -12,44 +12,44 @@ mod tests;
 use std::cell::Cell;
 use std::ffi::c_void;
 
-use gufo_ffi::{guard, input};
+use bainova_ffi::{guard, input};
 use session::{Call, Host, Session};
 
 /// Opaque speech stream handle. Single-threaded: one receive loop drives it.
-pub struct GufoSpeechStream {
+pub struct BainovaSpeechStream {
     inner: Session,
     host: CHost,
 }
 
 #[repr(C)]
-pub enum GufoSpeechCall {
+pub enum BainovaSpeechCall {
     Ok = 0,
     Failed = 1,
     Threw = 2,
 }
 
-pub type GufoSpeechSinkFn = unsafe extern "C" fn(*mut c_void, *const u8, usize) -> bool;
-pub type GufoSpeechBytesFn = unsafe extern "C" fn(*mut c_void, *const u8, usize);
-pub type GufoSpeechValidateFn = unsafe extern "C" fn(
+pub type BainovaSpeechSinkFn = unsafe extern "C" fn(*mut c_void, *const u8, usize) -> bool;
+pub type BainovaSpeechBytesFn = unsafe extern "C" fn(*mut c_void, *const u8, usize);
+pub type BainovaSpeechValidateFn = unsafe extern "C" fn(
     *mut c_void,
     *const u8,
     usize,
-    GufoSpeechBytesFn,
+    BainovaSpeechBytesFn,
     *mut c_void,
-) -> GufoSpeechCall;
-pub type GufoSpeechSynthesizeFn = unsafe extern "C" fn(
+) -> BainovaSpeechCall;
+pub type BainovaSpeechSynthesizeFn = unsafe extern "C" fn(
     *mut c_void,
     *const u8,
     usize,
-    GufoSpeechSinkFn,
+    BainovaSpeechSinkFn,
     *mut c_void,
     *mut bool,
-    GufoSpeechBytesFn,
+    BainovaSpeechBytesFn,
     *mut c_void,
-) -> GufoSpeechCall;
+) -> BainovaSpeechCall;
 
 #[repr(C)]
-pub struct GufoSpeechStreamService {
+pub struct BainovaSpeechStreamService {
     pub model_id: *const u8,
     pub model_id_len: usize,
     pub sample_rate: u32,
@@ -60,18 +60,18 @@ pub struct GufoSpeechStreamService {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GufoSpeechStreamHost {
+pub struct BainovaSpeechStreamHost {
     pub context: *mut c_void,
-    pub send_text: Option<GufoSpeechSinkFn>,
-    pub send_binary: Option<GufoSpeechSinkFn>,
+    pub send_text: Option<BainovaSpeechSinkFn>,
+    pub send_binary: Option<BainovaSpeechSinkFn>,
     pub cancelled: Option<unsafe extern "C" fn(*mut c_void) -> bool>,
-    pub log_info: Option<GufoSpeechBytesFn>,
-    pub validate: Option<GufoSpeechValidateFn>,
-    pub synthesize: Option<GufoSpeechSynthesizeFn>,
+    pub log_info: Option<BainovaSpeechBytesFn>,
+    pub validate: Option<BainovaSpeechValidateFn>,
+    pub synthesize: Option<BainovaSpeechSynthesizeFn>,
 }
 
-/// A `GufoSpeechStreamHost` whose callbacks are all present.
-struct CHost(GufoSpeechStreamHost);
+/// A `BainovaSpeechStreamHost` whose callbacks are all present.
+struct CHost(BainovaSpeechStreamHost);
 
 type Sink<'a> = &'a mut dyn FnMut(&[u8]) -> bool;
 
@@ -101,16 +101,16 @@ unsafe extern "C" fn on_audio(ctx: *mut c_void, data: *const u8, len: usize) -> 
 }
 
 /// Runs a host call with an error string for its `on_error`.
-fn with_error(run: impl FnOnce(*mut c_void) -> GufoSpeechCall) -> Call {
+fn with_error(run: impl FnOnce(*mut c_void) -> BainovaSpeechCall) -> Call {
     let mut error = String::new();
     match run((&mut error as *mut String).cast()) {
-        GufoSpeechCall::Ok => Call::Ok,
-        GufoSpeechCall::Failed => Call::Failed(error),
-        GufoSpeechCall::Threw => Call::Threw(error),
+        BainovaSpeechCall::Ok => Call::Ok,
+        BainovaSpeechCall::Failed => Call::Failed(error),
+        BainovaSpeechCall::Threw => Call::Threw(error),
     }
 }
 
-// `gufo_speech_stream_new`'s caller keeps the callbacks and context valid.
+// `bainova_speech_stream_new`'s caller keeps the callbacks and context valid.
 #[allow(unsafe_code)]
 impl Host for CHost {
     fn send_text(&self, text: &str) -> bool {
@@ -160,10 +160,10 @@ impl Host for CHost {
 /// and context stay valid until the handle is freed and never re-enter it.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_speech_stream_new(
-    service: *const GufoSpeechStreamService,
-    host: *const GufoSpeechStreamHost,
-) -> *mut GufoSpeechStream {
+pub unsafe extern "C" fn bainova_speech_stream_new(
+    service: *const BainovaSpeechStreamService,
+    host: *const BainovaSpeechStreamHost,
+) -> *mut BainovaSpeechStream {
     guard(std::ptr::null_mut(), || {
         // SAFETY: the caller passes null or valid pointers.
         let (Some(service), Some(host)) = (unsafe { service.as_ref() }, unsafe { host.as_ref() })
@@ -188,14 +188,14 @@ pub unsafe extern "C" fn gufo_speech_stream_new(
             task_voice_design: service.task_voice_design,
             task_custom_voice: service.task_custom_voice,
         });
-        Box::into_raw(Box::new(GufoSpeechStream { inner, host: CHost(*host) }))
+        Box::into_raw(Box::new(BainovaSpeechStream { inner, host: CHost(*host) }))
     })
 }
 
-gufo_ffi::export_free! {
+bainova_ffi::export_free! {
     /// Frees a session. Null is a no-op.
-    /// `handle` comes from `gufo_speech_stream_new`.
-    gufo_speech_stream_free(GufoSpeechStream)
+    /// `handle` comes from `bainova_speech_stream_new`.
+    bainova_speech_stream_free(BainovaSpeechStream)
 }
 
 /// Handles one client text message and returns 0 to keep reading, 1000 to
@@ -207,8 +207,8 @@ gufo_ffi::export_free! {
 /// bytes (or is null at length 0).
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_speech_stream_handle(
-    stream: *mut GufoSpeechStream,
+pub unsafe extern "C" fn bainova_speech_stream_handle(
+    stream: *mut BainovaSpeechStream,
     raw: *const u8,
     len: usize,
 ) -> u16 {

@@ -10,16 +10,16 @@
 #include <stdexcept>
 #include <utility>
 
-#include "gufo/ext/experimental/npu.hpp"
-#include "gufo/ext/families/qwen/npu/qwen3_decoder.hpp"
-#include "gufo/ext/families/qwen/npu/qwen3_prefill.hpp"
+#include "bainova/ext/experimental/npu.hpp"
+#include "bainova/ext/families/qwen/npu/qwen3_decoder.hpp"
+#include "bainova/ext/families/qwen/npu/qwen3_prefill.hpp"
 #include "src/models/qwen3_asr/config.hpp"
 #include "src/models/qwen3_asr/loader.hpp"
 #include "src/models/qwen3_asr/npu/split_q8.hpp"
 #include "src/models/qwen3_asr/tensor.hpp"
 
-namespace gufo::models::qwen3_asr::npu {
-namespace host = gufo::npu::host;
+namespace bainova::models::qwen3_asr::npu {
+namespace host = bainova::npu::host;
 
 namespace {
 
@@ -58,10 +58,10 @@ struct Runtime::Impl {
   LoadResult model;
   const TextConfig* text{};
   std::size_t capacity{};
-  gufo::npu::Device device;
-  gufo::npu::BfpGemm bfp;
-  gufo::npu::Q8Gemm q8;
-  bool profile{std::getenv("GUFO_NPU_PROFILE") != nullptr};
+  bainova::npu::Device device;
+  bainova::npu::BfpGemm bfp;
+  bainova::npu::Q8Gemm q8;
+  bool profile{std::getenv("BAINOVA_NPU_PROFILE") != nullptr};
   double gemm_ms{}, head_ms{};
 
   // Audio encoder.
@@ -78,9 +78,9 @@ struct Runtime::Impl {
   std::unique_ptr<Lane> lane;
   // Decode on the fused NPU program (one dispatch per token) when the
   // decoder's shape fits it; SplitQ8 products otherwise.
-  gufo::npu::Qwen3Decoder fused;
+  bainova::npu::Qwen3Decoder fused;
   // The whole decoder prefill in one NPU dispatch (with the fused decoder).
-  gufo::npu::Qwen3Prefill pre;
+  bainova::npu::Qwen3Prefill pre;
   std::vector<float> k_cache, v_cache;  // [layer][position][kv dim]
 
   const Tensor& Find(const std::string& name) const {
@@ -129,8 +129,8 @@ struct Runtime::Impl {
       throw std::runtime_error(model.error);
     text = &model.config.text;
     capacity = capacity_tokens;
-    device = gufo::npu::Device::Open();
-    bfp = gufo::npu::BfpGemm::Open(device, gufo::npu::FindDesign("bfpgemm"),
+    device = bainova::npu::Device::Open();
+    bfp = bainova::npu::BfpGemm::Open(device, bainova::npu::FindDesign("bfpgemm"),
                                    std::size_t(2040) << 20);
     const std::string a = "thinker.audio_tower.";
     conv1_w = Vector(a + "conv2d1.weight");
@@ -172,7 +172,7 @@ struct Runtime::Impl {
 
     embed = reinterpret_cast<const std::uint16_t*>(
         Find("thinker.model.embed_tokens.weight").data);
-    using Fused = gufo::npu::Qwen3Decoder;
+    using Fused = bainova::npu::Qwen3Decoder;
     // Decode runs on the fused program when the model and the context fit
     // it; otherwise decode products split between the NPU and the CPU.
     const bool fits =
@@ -185,7 +185,7 @@ struct Runtime::Impl {
         text->vocab_size <= std::uint32_t(Fused::kMaxHeadRows);
     if (fits) {
       try {
-        fused = Fused::Open(device, gufo::npu::FindDesign("qwen3dec"));
+        fused = Fused::Open(device, bainova::npu::FindDesign("qwen3dec"));
         if (std::size_t(fused.capacity()) < capacity) {
           std::fprintf(stderr,
                        "qwen3-asr npu: context %zu exceeds the fused decoder's "
@@ -193,7 +193,7 @@ struct Runtime::Impl {
                        capacity, int(fused.capacity()));
           fused = Fused();
         }
-      } catch (const gufo::npu::Error& e) {
+      } catch (const bainova::npu::Error& e) {
         std::fprintf(stderr, "qwen3-asr npu: fused decoder unavailable (%s)\n",
                      e.what());
         fused = Fused();
@@ -201,18 +201,18 @@ struct Runtime::Impl {
     }
     if (fused) {
       try {
-        pre = gufo::npu::Qwen3Prefill::Open(device,
-                                            gufo::npu::FindDesign("qwen3pre"));
-      } catch (const gufo::npu::Error& e) {
+        pre = bainova::npu::Qwen3Prefill::Open(device,
+                                            bainova::npu::FindDesign("qwen3pre"));
+      } catch (const bainova::npu::Error& e) {
         std::fprintf(stderr,
                      "qwen3-asr npu: fused prefill unavailable (%s); prefill "
                      "products run on BfpGemm\n",
                      e.what());
-        pre = gufo::npu::Qwen3Prefill();
+        pre = bainova::npu::Qwen3Prefill();
       }
     }
     if (!fused)
-      q8 = gufo::npu::Q8Gemm::Open(device, gufo::npu::FindDesign("q8gemm"),
+      q8 = bainova::npu::Q8Gemm::Open(device, bainova::npu::FindDesign("q8gemm"),
                                    std::size_t(2040) << 20);
     for (std::uint32_t l = 0; l < text->num_hidden_layers; ++l) {
       const std::string p = "thinker.model.layers." + std::to_string(l) + ".";
@@ -869,4 +869,4 @@ void Runtime::Generate(
                   maximum_new_tokens, generated, on_tokens, is_cancelled);
 }
 
-}  // namespace gufo::models::qwen3_asr::npu
+}  // namespace bainova::models::qwen3_asr::npu

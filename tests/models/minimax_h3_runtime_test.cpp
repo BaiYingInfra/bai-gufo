@@ -21,15 +21,15 @@
 
 namespace {
 
-using gufo::minimax_h3::CancellationToken;
-using gufo::minimax_h3::FailureInjector;
-using gufo::minimax_h3::InspectionOptions;
-using gufo::minimax_h3::LoadOptions;
-using gufo::minimax_h3::ModelInventory;
-using gufo::minimax_h3::Phase;
-using gufo::minimax_h3::PhaseSession;
-using gufo::minimax_h3::ResidencyBackend;
-using gufo::minimax_h3::ResidencyMode;
+using bainova::minimax_h3::CancellationToken;
+using bainova::minimax_h3::FailureInjector;
+using bainova::minimax_h3::InspectionOptions;
+using bainova::minimax_h3::LoadOptions;
+using bainova::minimax_h3::ModelInventory;
+using bainova::minimax_h3::Phase;
+using bainova::minimax_h3::PhaseSession;
+using bainova::minimax_h3::ResidencyBackend;
+using bainova::minimax_h3::ResidencyMode;
 
 void Expect(bool condition, const std::string& message) {
   if (!condition) {
@@ -156,7 +156,7 @@ struct ModelFixture {
 
   void WriteManifest() const {
     std::ostringstream manifest;
-    manifest << "{\"schema\":\"gufo.minimax-h3-source.v1\","
+    manifest << "{\"schema\":\"bainova.minimax-h3-source.v1\","
              << "\"model_kind\":\"minimax-h3-fl2va-bf16\","
              << "\"revision\":\"42ed227ee7df40d41602854ae760620d6eb651fe\","
              << "\"files\":[";
@@ -275,8 +275,8 @@ ModelInventory InspectFixture(const ModelFixture& fixture) {
 }
 
 void TestStrictJson() {
-  using gufo::minimax_h3::json::Error;
-  using gufo::minimax_h3::json::Parse;
+  using bainova::minimax_h3::json::Error;
+  using bainova::minimax_h3::json::Parse;
   const auto parsed = Parse(
       "{\"u\":18446744073709551615,\"s\":-7,\"f\":1e-6,"
       "\"unicode\":\"\\uD83E\\uDD8A\"}");
@@ -294,7 +294,7 @@ void TestStrictJson() {
 }
 
 void TestInspectionAndInventory() {
-  TemporaryDirectory temporary("gufo-h3-runtime");
+  TemporaryDirectory temporary("bainova-h3-runtime");
   ModelFixture fixture(temporary.path());
   const ModelInventory inventory = InspectFixture(fixture);
   Expect(inventory.tensors().size() == 5, "all fixture tensors inspected");
@@ -312,7 +312,7 @@ void TestInspectionAndInventory() {
 }
 
 void TestUnknownArchitectureRejected() {
-  TemporaryDirectory temporary("gufo-h3-runtime");
+  TemporaryDirectory temporary("bainova-h3-runtime");
   ModelFixture fixture(temporary.path());
   fixture.WriteIndexes(true);
   std::string error;
@@ -325,7 +325,7 @@ void TestUnknownArchitectureRejected() {
 }
 
 void TestPinnedManifestRequiredByDefault() {
-  TemporaryDirectory temporary("gufo-h3-runtime");
+  TemporaryDirectory temporary("bainova-h3-runtime");
   ModelFixture fixture(temporary.path());
   std::string error;
   const auto inventory = ModelInventory::Inspect(
@@ -333,12 +333,12 @@ void TestPinnedManifestRequiredByDefault() {
   Expect(!inventory.has_value(), "look-alike source manifest rejected");
   Expect(error.find("SHA-256") != std::string::npos,
          "pinned-manifest rejection identifies SHA-256");
-  Expect(gufo::minimax_h3::DefaultResidencyMode() == ResidencyMode::kDeviceCopy,
+  Expect(bainova::minimax_h3::DefaultResidencyMode() == ResidencyMode::kDeviceCopy,
          "measured initial default is explicit device copy");
 }
 
 void TestDeviceCopyAndMappedResidency() {
-  TemporaryDirectory temporary("gufo-h3-runtime");
+  TemporaryDirectory temporary("bainova-h3-runtime");
   ModelFixture fixture(temporary.path());
   const ModelInventory inventory = InspectFixture(fixture);
   FakeBackend backend;
@@ -381,7 +381,7 @@ void TestDeviceCopyAndMappedResidency() {
 }
 
 void TestFailureInjectionIsTransactional() {
-  TemporaryDirectory temporary("gufo-h3-runtime");
+  TemporaryDirectory temporary("bainova-h3-runtime");
   ModelFixture fixture(temporary.path());
   const ModelInventory inventory = InspectFixture(fixture);
   for (const ResidencyMode mode :
@@ -414,7 +414,7 @@ void TestFailureInjectionIsTransactional() {
                              nullptr, &failure, &error);
       Expect(!session.has_value(),
              "injected failure must reject " +
-                 std::string(gufo::minimax_h3::ToString(mode)) +
+                 std::string(bainova::minimax_h3::ToString(mode)) +
                  " at operation " + std::to_string(fail_after));
       Expect(backend.LiveResources() == 0,
              "injected failure restores resource baseline");
@@ -423,7 +423,7 @@ void TestFailureInjectionIsTransactional() {
 }
 
 void TestCancellationAndPhasePeaks() {
-  TemporaryDirectory temporary("gufo-h3-runtime");
+  TemporaryDirectory temporary("bainova-h3-runtime");
   ModelFixture fixture(temporary.path());
   const ModelInventory inventory = InspectFixture(fixture);
   FakeBackend backend;

@@ -39,7 +39,7 @@ struct Fixture {
   explicit Fixture(bool mixed = false, uint32_t experts = DS41_MAX_EXPERT) {
     weights.n_expert = experts;
     for (int& fd : fds) {
-      char path[] = "/tmp/gufo-ds41-experts-XXXXXX";
+      char path[] = "/tmp/bainova-ds41-experts-XXXXXX";
       fd = mkstemp(path);
       if (fd < 0) {
         ok = false;
@@ -378,7 +378,7 @@ int main() {
           "small batch drops the wide prefetch");
   }
   ds41_expert_store_destroy(store);
-  char histogram_path[] = "/tmp/gufo-ds41-histogram-XXXXXX";
+  char histogram_path[] = "/tmp/bainova-ds41-histogram-XXXXXX";
   const int histogram = mkstemp(histogram_path);
   const char data[] =
       "DS41_EXPERT_HISTOGRAM_V1\n4 12 50\n4 13 10\n5 14 40\n6 15 1\n";
@@ -408,7 +408,7 @@ int main() {
   ds41_expert_store_destroy(store);
   // Experts the ranking leaves out fill the rest of the seed, interleaved
   // across layers: expert 0 of layers 0 and 1 after the one ranked expert.
-  char partial_path[] = "/tmp/gufo-ds41-histogram-XXXXXX";
+  char partial_path[] = "/tmp/bainova-ds41-histogram-XXXXXX";
   const int partial = mkstemp(partial_path);
   const char partial_data[] = "DS41_EXPERT_HISTOGRAM_V1\n4 12 50\n";
   check(

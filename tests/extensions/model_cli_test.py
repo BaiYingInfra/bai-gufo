@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Manage extension-provided model weights with `gufo model`, against the
+"""Manage extension-provided model weights with `bainova model`, against the
 actual executable, a private store and a local server that answers like
 Hugging Face: /resolve redirects to a CDN host that serves byte ranges."""
 import hashlib
@@ -108,11 +108,11 @@ def extension(store, name, models, lock):
             "source": {"kind": "path", "location": str(source), "revision": ""}}
 
 
-def gufo(*args, check=True, encoding="utf-8"):
+def bainova(*args, check=True, encoding="utf-8"):
     result = subprocess.run([binary, *args], text=True, encoding=encoding,
                             capture_output=True, env=env)
     if check and result.returncode != 0:
-        raise AssertionError(f"gufo {' '.join(args)} failed:\n{result.stdout}\n{result.stderr}")
+        raise AssertionError(f"bainova {' '.join(args)} failed:\n{result.stdout}\n{result.stderr}")
     return result
 
 
@@ -120,7 +120,7 @@ def exactly(result, code, stdout, stderr=None):
     """The exit code and stdout, and stderr unless a download wrote to it.
     The module loader's warnings about the unbuilt fixture extensions are
     not the command's, but it loads each extension once."""
-    loader = r"Warning: extension (\S+) is not built for this gufo; run 'gufo extension update \1'\n"
+    loader = r"Warning: extension (\S+) is not built for this bainova; run 'bainova extension update \1'\n"
     lines = result.stderr.splitlines(keepends=True)
     warnings = [line for line in lines if re.fullmatch(loader, line)]
     own = "".join(line for line in lines if not re.fullmatch(loader, line))
@@ -168,16 +168,16 @@ with tempfile.TemporaryDirectory() as temporary:
     ]
     (extensions / "installed.json").write_text(json.dumps({"schema": 1, "extensions": entries}))
     store = root / "models"
-    env = {**os.environ, "GUFO_EXTENSIONS_DIR": str(extensions), "GUFO_MODELS_DIR": str(store),
+    env = {**os.environ, "BAINOVA_EXTENSIONS_DIR": str(extensions), "BAINOVA_MODELS_DIR": str(store),
            "HF_ENDPOINT": f"http://127.0.0.1:{server.server_address[1]}",
            "HF_HOME": str(root / "hf"), "HF_TOKEN": ""}
     env.pop("HF_HUB_CACHE", None)
     # Plain listings never read the registry.
     registry = root / "index.json"
     registry.write_text("invalid registry")
-    env["GUFO_EXTENSION_REGISTRY"] = str(registry)
+    env["BAINOVA_EXTENSION_REGISTRY"] = str(registry)
 
-    listing = json.loads(gufo("model", "list", "--json").stdout)
+    listing = json.loads(bainova("model", "list", "--json").stdout)
     rows = {m["id"]: m for m in listing["models"]}
     source = f"owner/repo@{REVISION}"
     big = len(FILES["weights/big.bin"]) + len(FILES["weights/config.json"])
@@ -195,31 +195,31 @@ with tempfile.TemporaryDirectory() as temporary:
     assert listing["problems"] == [
         "fixture_stale: model stale-model: component weights: models.lock.json is stale; "
         "run tools/models/lock.py"], listing
-    table = gufo("model", "list")
+    table = bainova("model", "list")
     assert table.stdout.startswith(f"Models (installed in {store}):\n"), table.stdout
     assert row(table.stdout, "fixture-model") == "fixture-model fixture_models 73 MB available Fixture model"
     # Then the module loader's warnings about the fixture extensions.
     assert table.stderr.startswith("Warning: " + listing["problems"][0] + "\n"), table.stderr
-    usage = gufo("model", check=False)
+    usage = bainova("model", check=False)
     assert usage.returncode == 2 and usage.stderr.startswith(
-        "error: 'gufo model' requires a subcommand"), usage
-    help_text = gufo("model", "--help")
-    assert help_text.returncode == 0 and "Usage: gufo model <COMMAND>" in help_text.stdout, help_text
+        "error: 'bainova model' requires a subcommand"), usage
+    help_text = bainova("model", "--help")
+    assert help_text.returncode == 0 and "Usage: bainova model <COMMAND>" in help_text.stdout, help_text
     for args, message in [
             (["list", "x"], "error: unexpected argument 'x' found"),
             (["install", "--json"], "error: unexpected argument '--json' found"),
             (["update", "--connections", "65"],
              "error: invalid value '65' for '--connections <N>': takes a number from 1 to 64"),
             (["bogus"], "error: unrecognized subcommand 'bogus'")]:
-        failed = gufo("model", *args, check=False)
+        failed = bainova("model", *args, check=False)
         assert failed.returncode == 2 and failed.stdout == "", failed
         assert failed.stderr.startswith(message), failed
-    exactly(gufo("model", "verify", "fixture-model", check=False), 1, "",
+    exactly(bainova("model", "verify", "fixture-model", check=False), 1, "",
             "Error: model fixture-model is not installed\n")
 
     # --registry reads models from each reviewed commit, without installing
     # or building extension code.
-    api = json.loads(gufo("diagnose", "--section", "extensions", "--json").stdout)["extensionApiVersion"]
+    api = json.loads(bainova("diagnose", "--section", "extensions", "--json").stdout)["extensionApiVersion"]
     remote = {"id": "registry-model", "provider": "remote", "description": "Registry weights",
               "components": [gated]}
     repository = root / "registry_fixture"
@@ -248,7 +248,7 @@ with tempfile.TemporaryDirectory() as temporary:
         "unsupported_fixture": {"source": unreachable,
                                 "releases": [{**release, "api_version": ">= 99.0.0"}]},
     }}))
-    listing = json.loads(gufo("model", "list", "--json", "--registry").stdout)
+    listing = json.loads(bainova("model", "list", "--json", "--registry").stdout)
     rows = {row["id"]: row for row in listing["models"]}
     assert rows["registry-model"]["extensionStatus"] == "not installed", rows
     assert rows["registry-model"]["status"] == "extension not installed", rows
@@ -261,39 +261,39 @@ with tempfile.TemporaryDirectory() as temporary:
     assert legacy[0]["description"] == "Registry fixture", legacy
     assert not any(row["extension"] == "unsupported_fixture" for row in listing["models"]), rows
     assert not any("cannot read" in p for p in listing["problems"]), listing
-    table = gufo("model", "list", "--registry").stdout
-    assert "extension not installed" in table and "gufo extension install" in table, table
-    assert "gufo extension install" not in gufo("model", "list").stdout
+    table = bainova("model", "list", "--registry").stdout
+    assert "extension not installed" in table and "bainova extension install" in table, table
+    assert "bainova extension install" not in bainova("model", "list").stdout
     assert not store.exists() and not (extensions / "registry_fixture").exists()
     # Reviewed commits are immutable: the second listing reads the cache.
     assert (extensions / ".registry-metadata" / f"{commit}.json").is_file()
     # Git marks objects read-only, which Windows refuses to delete.
     repository.rename(root / "moved_registry_fixture")
-    cached = json.loads(gufo("model", "list", "--json", "--registry").stdout)
+    cached = json.loads(bainova("model", "list", "--json", "--registry").stdout)
     assert any(row["id"] == "registry-model" for row in cached["models"]), cached
     registry.write_text("invalid registry")
-    offline = json.loads(gufo("model", "list", "--json", "--registry").stdout)
+    offline = json.loads(bainova("model", "list", "--json", "--registry").stdout)
     assert any("extension registry" in problem for problem in offline["problems"]), offline
     assert any(row["id"] == "fixture-model" for row in offline["models"]), offline
 
-    missing = gufo("prompt", "--model", "fixture-model", check=False)
+    missing = bainova("prompt", "--model", "fixture-model", check=False)
     exactly(missing, 1, "", "Error: model fixture-model is not installed; "
-            "run gufo model install fixture-model\n")
+            "run bainova model install fixture-model\n")
 
     # Without a token the gated file is refused, with a hint.
-    denied = gufo("model", "install", "gated-model", check=False)
+    denied = bainova("model", "install", "gated-model", check=False)
     assert denied.returncode == 1 and "HF_TOKEN" in denied.stderr, denied.stderr
     assert denied.stdout == f"Installing gated-model from fixture_models 1.0.0: weights (0 MB)\n", denied
     # Its partial download is all a remove finds.
     (store / "downloads").mkdir(exist_ok=True)
     (store / "downloads" / (hashlib.sha256(FILES["gated.bin"]).hexdigest() + ".part")).write_bytes(b"x")
-    exactly(gufo("model", "remove", "gated-model"), 0, "Removed the partial download of gated-model\n", "")
-    exactly(gufo("model", "remove", "gated-model", check=False), 1, "",
+    exactly(bainova("model", "remove", "gated-model"), 0, "Removed the partial download of gated-model\n", "")
+    exactly(bainova("model", "remove", "gated-model", check=False), 1, "",
             "Error: model gated-model is not installed\n")
 
     env["HF_TOKEN"] = TOKEN
     requests.clear()
-    installed = gufo("model", "install", "fixture-model", "--connections", "4")
+    installed = bainova("model", "install", "fixture-model", "--connections", "4")
     directory = store / "fixture-model"
     exactly(installed, 0, "Installing fixture-model from fixture_models 1.0.0, license mit: weights (73 MB)\n"
             f"Installed fixture-model in {directory}\nUse it with --model fixture-model\n")
@@ -317,7 +317,7 @@ with tempfile.TemporaryDirectory() as temporary:
     cached.parent.mkdir(parents=True)
     cached.symlink_to(Path("..", "..", "blobs", extra_sha[:2], extra_sha))
     requests.clear()
-    extra = gufo("model", "install", "fixture-model", "--component", "extra")
+    extra = bainova("model", "install", "fixture-model", "--component", "extra")
     assert "Reusing 1 files" in extra.stderr, extra.stderr
     assert not any("extra.json" in path or extra_sha in path for path, _ in requests), requests
     assert (directory / "extra.json").read_bytes() == FILES["extra.json"]
@@ -326,59 +326,59 @@ with tempfile.TemporaryDirectory() as temporary:
                             f"(73 MB)\nInstalled fixture-model in {directory}\nUse it with --model fixture-model\n"
                             f"  --extra-model {directory / 'extra.json'}\n"), extra.stdout
     assert (directory / "extra.json").read_bytes() == FILES["extra.json"]
-    entry = {m["id"]: m for m in json.loads(gufo("model", "list", "--json").stdout)["models"]}["fixture-model"]
+    entry = {m["id"]: m for m in json.loads(bainova("model", "list", "--json").stdout)["models"]}["fixture-model"]
     assert entry["status"] == "installed" and entry["path"] == str(directory / "weights" / "big.bin"), entry
     assert [c["installed"] for c in entry["components"]] == [True, True], entry
-    text = gufo("model", "list").stdout
+    text = bainova("model", "list").stdout
     assert row(text, "fixture-model") == ("fixture-model fixture_models 73 MB installed (weights, extra) "
                                           "Fixture model"), text
 
-    unknown = gufo("model", "install", "fixture-model", "--component", "nope", check=False)
+    unknown = bainova("model", "install", "fixture-model", "--component", "nope", check=False)
     exactly(unknown, 1, "", "Error: fixture-model has no component nope; it has weights (required), "
             "extra (optional)\n")
 
-    exactly(gufo("model", "verify"), 0, "fixture-model: ok\n", "")
-    exactly(gufo("model", "update"), 0, "fixture-model is up to date\n", "")
+    exactly(bainova("model", "verify"), 0, "fixture-model: ok\n", "")
+    exactly(bainova("model", "update"), 0, "fixture-model is up to date\n", "")
     # Commands get the installed path, for --model and --model=.
     path = str(directory / "weights" / "big.bin")
-    assert loaded(gufo("prompt", "--model", "fixture-model", check=False)) == path
-    assert loaded(gufo("prompt", "--model=fixture-model", check=False)) == path
+    assert loaded(bainova("prompt", "--model", "fixture-model", check=False)) == path
+    assert loaded(bainova("prompt", "--model=fixture-model", check=False)) == path
     # A damaged file fails verify and loses its blob; install repairs it.
     config = directory / "weights" / "config.json"
     config.unlink()
     config.write_bytes(b"damaged\n")
-    exactly(gufo("model", "verify", "fixture-model", check=False), 1,
+    exactly(bainova("model", "verify", "fixture-model", check=False), 1,
             "fixture-model: weights/config.json: wrong size\n"
-            "Run gufo model install <ID> again to repair a model.\n", "")
+            "Run bainova model install <ID> again to repair a model.\n", "")
     blob = store / "blobs" / hashlib.sha256(FILES["weights/config.json"]).hexdigest()
     assert not blob.exists()
-    gufo("model", "install", "fixture-model")
+    bainova("model", "install", "fixture-model")
     assert config.read_bytes() == FILES["weights/config.json"]
-    exactly(gufo("model", "verify"), 0, "fixture-model: ok\n", "")
-    gufo("model", "install", "gated-model")
-    exactly(gufo("model", "clean"), 0, "Nothing to clean\n", "")
+    exactly(bainova("model", "verify"), 0, "fixture-model: ok\n", "")
+    bainova("model", "install", "gated-model")
+    exactly(bainova("model", "clean"), 0, "Nothing to clean\n", "")
     (store / "fixture-model.staging").mkdir()
-    listed = gufo("model", "clean", "--keep", "gated-model").stdout.splitlines()
+    listed = bainova("model", "clean", "--keep", "gated-model").stdout.splitlines()
     assert listed[:2] == ["fixture-model.staging  directory  left by an interrupted install",
                           "fixture-model/  73 MB  installed, not kept"], listed
     assert directory.exists(), "clean without --delete deletes nothing"
-    exactly(gufo("model", "clean", "--delete"), 0, "Deleted fixture-model.staging\nDeleted 1 entry, 0 MB. "
-            "Running gufo processes keep open files until they exit.\n", "")
-    exactly(gufo("model", "remove", "fixture-model"), 0,
-            "Removed fixture-model. Running gufo processes keep its files until they exit.\n", "")
+    exactly(bainova("model", "clean", "--delete"), 0, "Deleted fixture-model.staging\nDeleted 1 entry, 0 MB. "
+            "Running bainova processes keep open files until they exit.\n", "")
+    exactly(bainova("model", "remove", "fixture-model"), 0,
+            "Removed fixture-model. Running bainova processes keep its files until they exit.\n", "")
     assert not directory.exists()
     remaining = [p.name for p in (store / "blobs").iterdir()]
     assert remaining == [hashlib.sha256(FILES["gated.bin"]).hexdigest()], remaining
-    gufo("model", "remove", "gated-model")
+    bainova("model", "remove", "gated-model")
     assert not list((store / "blobs").iterdir())
 
     # A store path with a character the Windows code page can represent.
-    env["GUFO_MODELS_DIR"] = str(root / "modèles")
-    gufo("model", "install", "gated-model")
+    env["BAINOVA_MODELS_DIR"] = str(root / "modèles")
+    bainova("model", "install", "gated-model")
     accented = root / "modèles" / "gated-model" / "gated.bin"
     assert accented.read_bytes() == FILES["gated.bin"]
     prompt_encoding = "mbcs" if os.name == "nt" else "utf-8"
-    assert loaded(gufo("prompt", "--model", "gated-model", check=False,
+    assert loaded(bainova("prompt", "--model", "gated-model", check=False,
                        encoding=prompt_encoding)) == str(accented)
 server.shutdown()
 print("model CLI test passed")

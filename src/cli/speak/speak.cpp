@@ -6,10 +6,10 @@
 #include <string>
 #include <vector>
 
-#include "gufo/ext/registry.hpp"
-#include "gufo/ext/tts.hpp"
+#include "bainova/ext/registry.hpp"
+#include "bainova/ext/tts.hpp"
 
-namespace gufo::cli {
+namespace bainova::cli {
 namespace {
 volatile std::sig_atomic_t g_speak_cancel = 0;  // NOLINT
 void HandleSpeakInterrupt(int) {
@@ -44,7 +44,7 @@ int RunSpeak(ext::SpeakOptions o, const std::vector<std::string>& positionals) {
   if (provider->speak_driver == nullptr) {
     std::cerr << "Error: " << provider->id
               << (provider->create || provider->create_with_options
-                      ? " does not support gufo speak; use gufo serve tts\n"
+                      ? " does not support bainova speak; use bainova serve tts\n"
                       : " is not available in this build\n");
     return 1;
   }
@@ -56,4 +56,4 @@ int RunSpeak(ext::SpeakOptions o, const std::vector<std::string>& positionals) {
   return status;
 }
 
-}  // namespace gufo::cli
+}  // namespace bainova::cli

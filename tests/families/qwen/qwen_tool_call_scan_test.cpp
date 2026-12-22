@@ -24,7 +24,7 @@
 //
 // Semantic assertions only: no assertion inspects a time, a work count or a
 // cost ratio, and nothing requires the baseline inefficiency to remain. The
-// emitted GUFO_METRIC (wall microseconds of the bounded streaming sweep) is
+// emitted BAINOVA_METRIC (wall microseconds of the bounded streaming sweep) is
 // measurement, not correctness; a strictly faster scanner that preserves all
 // outputs below keeps every check green.
 
@@ -44,9 +44,9 @@
 
 namespace {
 
-using gufo::crypto::Sha256Hasher;
-using gufo::tokenization::QwenToolCallScan;
-using gufo::tokenization::ScanQwenToolCall;
+using bainova::crypto::Sha256Hasher;
+using bainova::tokenization::QwenToolCallScan;
+using bainova::tokenization::ScanQwenToolCall;
 
 int g_failures = 0;
 
@@ -62,7 +62,7 @@ void Expect(bool condition, const std::string& msg) {
 
 std::string Sha256Hex(std::string_view value) {
   const auto* bytes = reinterpret_cast<const std::uint8_t*>(value.data());
-  return gufo::crypto::Sha256Hex({bytes, value.size()});
+  return bainova::crypto::Sha256Hex({bytes, value.size()});
 }
 
 // ---------------------------------------------------------------------------
@@ -162,7 +162,7 @@ void AppendBool(Sha256Hasher& hasher, bool value) {
 }
 
 void AppendParam(Sha256Hasher& hasher,
-                 const gufo::tokenization::QwenToolCallParameter& parameter) {
+                 const bainova::tokenization::QwenToolCallParameter& parameter) {
   AppendBytes(hasher, parameter.name);
   AppendBytes(hasher, parameter.value);
   AppendBool(hasher, parameter.framed);
@@ -715,7 +715,7 @@ SweepResult RunSweep(const Workload& workload, std::size_t piece,
   return sweep;
 }
 
-// Fixed oracle contract/parameters; hashed into every GUFO_CHECK record.
+// Fixed oracle contract/parameters; hashed into every BAINOVA_CHECK record.
 constexpr const char* kContractSpec =
     "GF0014 ScanQwenToolCall probe scoping contract: corpus C1 canonical "
     "framed multi-parameter (progress past own closer, complete end=whole); "
@@ -773,20 +773,20 @@ int main() {
   if (g_failures == 0) {
     const std::string equivalence_sha256 = equivalence.FinishHex();
     std::printf(
-        "GUFO_METRIC {\"name\":\"qwen_tool_call_scan_wall_us\","
+        "BAINOVA_METRIC {\"name\":\"qwen_tool_call_scan_wall_us\","
         "\"value\":%lld,\"unit\":\"us\",\"direction\":\"lower\","
         "\"equivalence_sha256\":\"%s\"}\n",
         static_cast<long long>(sweep.scan_us + 0.5),
         equivalence_sha256.c_str());
     std::printf(
-        "GUFO_CHECK {\"case_id\":\"GF0014\",\"status\":\"pass\","
+        "BAINOVA_CHECK {\"case_id\":\"GF0014\",\"status\":\"pass\","
         "\"contract_sha256\":\"%s\",\"executed\":true}\n",
         contract_sha256.c_str());
     std::fflush(stdout);
     return 0;
   }
   std::printf(
-      "GUFO_CHECK {\"case_id\":\"GF0014\",\"status\":\"fail\","
+      "BAINOVA_CHECK {\"case_id\":\"GF0014\",\"status\":\"fail\","
       "\"contract_sha256\":\"%s\",\"executed\":true}\n",
       contract_sha256.c_str());
   std::fflush(stdout);

@@ -1,6 +1,6 @@
 Serve Qwen3-TTS speech synthesis.
 
-Usage: gufo serve tts [OPTIONS]
+Usage: bainova serve tts [OPTIONS]
 
 Options:
   -h, --help  Print help

@@ -3,10 +3,10 @@
 #include <optional>
 #include <string_view>
 
-#include "gufo/ext/gguf_reader.hpp"
-#include "gufo/ext/text.hpp"
+#include "bainova/ext/gguf_reader.hpp"
+#include "bainova/ext/text.hpp"
 
-namespace gufo::models::qwen {
+namespace bainova::models::qwen {
 
 [[nodiscard]] bool ProbeQwen(std::string_view model_root);
 [[nodiscard]] bool ProbeQwenGguf(const core::GgufReader& reader);
@@ -17,4 +17,4 @@ QwenSamplingDefaults(const core::ModelConfig& config);
 [[nodiscard]] std::optional<sampling::TextSamplingDefaults>
 QwenSamplingDefaults(const core::GgufReader& reader);
 
-}  // namespace gufo::models::qwen
+}  // namespace bainova::models::qwen

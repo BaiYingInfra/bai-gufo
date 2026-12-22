@@ -1,5 +1,5 @@
-#ifndef GUFO_FAMILIES_QWEN_QWEN4EXP_KERNELS_HC_MIX_HPP_
-#define GUFO_FAMILIES_QWEN_QWEN4EXP_KERNELS_HC_MIX_HPP_
+#ifndef BAINOVA_FAMILIES_QWEN_QWEN4EXP_KERNELS_HC_MIX_HPP_
+#define BAINOVA_FAMILIES_QWEN_QWEN4EXP_KERNELS_HC_MIX_HPP_
 
 // Host-visible operands of the qwen4exp fused hyper-connection mixer
 // (hc_mix_fused.hip.hpp implements it).
@@ -7,7 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace gufo::models::qwen4exp::rocm {
+namespace bainova::models::qwen4exp::rocm {
 
 /// Operands of HcMixQ8Fused: the decode combine HcCombineQ8_1 would run
 /// (res, block_out, inject, gamma, xn, xn_q8), the next mixer's Q8_0
@@ -54,6 +54,6 @@ struct HcFusedMix {
 /// zeroed once; every launch leaves its counters zero again, so captured
 /// graphs replay it. Launches sharing one state must be stream-ordered.
 
-}  // namespace gufo::models::qwen4exp::rocm
+}  // namespace bainova::models::qwen4exp::rocm
 
-#endif  // GUFO_FAMILIES_QWEN_QWEN4EXP_KERNELS_HC_MIX_HPP_
+#endif  // BAINOVA_FAMILIES_QWEN_QWEN4EXP_KERNELS_HC_MIX_HPP_

@@ -1,5 +1,5 @@
-#ifndef GUFO_TESTS_SUPPORT_LAYERED_PREFILL_CONFORMANCE_HPP_
-#define GUFO_TESTS_SUPPORT_LAYERED_PREFILL_CONFORMANCE_HPP_
+#ifndef BAINOVA_TESTS_SUPPORT_LAYERED_PREFILL_CONFORMANCE_HPP_
+#define BAINOVA_TESTS_SUPPORT_LAYERED_PREFILL_CONFORMANCE_HPP_
 
 // Shared conformance check for runners whose scheduling profile splits prompt
 // passes into layer groups (SetPrefillYield). Every such runner must pass it.
@@ -10,9 +10,9 @@
 #include <string>
 #include <vector>
 
-#include "gufo/ext/text.hpp"
+#include "bainova/ext/text.hpp"
 
-namespace gufo::test {
+namespace bainova::test {
 
 struct LayeredPrefillCase {
   /// Prefilled in passes of the profile's width, split by layers.
@@ -43,6 +43,6 @@ struct LayeredPrefillCase {
     const std::shared_ptr<ext::TextModelRunner>& runner,
     const LayeredPrefillCase& test);
 
-}  // namespace gufo::test
+}  // namespace bainova::test
 
-#endif  // GUFO_TESTS_SUPPORT_LAYERED_PREFILL_CONFORMANCE_HPP_
+#endif  // BAINOVA_TESTS_SUPPORT_LAYERED_PREFILL_CONFORMANCE_HPP_

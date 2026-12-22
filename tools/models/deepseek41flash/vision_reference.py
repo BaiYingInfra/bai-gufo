@@ -27,7 +27,7 @@ import torch.nn.functional as F
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from gufo.gguf import parse_gguf  # noqa: E402
+from bainova.gguf import parse_gguf  # noqa: E402
 
 PATCH = 14
 DOWNSAMPLE = 3

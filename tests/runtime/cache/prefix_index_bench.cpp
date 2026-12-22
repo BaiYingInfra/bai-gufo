@@ -3,8 +3,8 @@
 
 #include "tests/runtime/cache/prefix_index_fixture.hpp"
 
-using namespace gufo::cache;
-using namespace gufo::cache::testing;
+using namespace bainova::cache;
+using namespace bainova::cache::testing;
 int main() {
   ResourceLedger ledger{kIndexLimits};
   {

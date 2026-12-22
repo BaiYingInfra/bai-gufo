@@ -1,5 +1,5 @@
 // GPU parity test: MiniMax H3 Qwen3-VL vision tower port against the
-// transformers oracle captured by tools/h3/gufo-h3-vision-oracle.py. Also
+// transformers oracle captured by tools/h3/bainova-h3-vision-oracle.py. Also
 // validates the engine's patch builder (merge-block row order, row layout,
 // and (x/255 - 0.5)/0.5 normalization) against the shipped processor.
 // Skips with 77 when the external checkpoint or fixture is absent.
@@ -26,7 +26,7 @@
 
 namespace {
 
-namespace h3 = gufo::minimax_h3;
+namespace h3 = bainova::minimax_h3;
 
 int failures = 0;
 
@@ -122,12 +122,12 @@ void Compare(const std::vector<float>& expected,
 }  // namespace
 
 int main() {
-  const char* root = std::getenv("GUFO_H3_MODEL_ROOT");
+  const char* root = std::getenv("BAINOVA_H3_MODEL_ROOT");
   if (root == nullptr || !std::filesystem::exists(root)) {
-    std::cout << "SKIP: GUFO_H3_MODEL_ROOT unset or missing\n";
+    std::cout << "SKIP: BAINOVA_H3_MODEL_ROOT unset or missing\n";
     return 77;
   }
-  const std::filesystem::path fixture_path(GUFO_H3_VISION_FIXTURE);
+  const std::filesystem::path fixture_path(BAINOVA_H3_VISION_FIXTURE);
   if (!std::filesystem::exists(fixture_path)) {
     std::cout << "SKIP: fixture " << fixture_path << " missing\n";
     return 77;
@@ -145,7 +145,7 @@ int main() {
     const h3::json::Value fixture =
         h3::json::ParseFile(fixture_path, 1U << 20U);
     CHECK(RequireField(fixture, "schema").AsString() ==
-          "gufo.minimax-h3-vision-tower-golden.v1");
+          "bainova.minimax-h3-vision-tower-golden.v1");
     const h3::json::Value quality = RequireField(fixture, "quality_bounds");
     l2_bound = RequireField(quality, "relative_l2").AsDouble();
     max_bound = RequireField(quality, "relative_max").AsDouble();
@@ -158,9 +158,9 @@ int main() {
           RequireField(image, "sha256").AsString());
     rgb = [&] {
       const std::vector<std::uint8_t> bytes =
-          gufo::core::ReadImageFile(directory /
+          bainova::core::ReadImageFile(directory /
                                     RequireField(image, "path").AsString());
-      return gufo::core::DecodeImage(bytes).pixels;
+      return bainova::core::DecodeImage(bytes).pixels;
     }();
     pixels_expected = LoadBlob(directory, files, "video-vision-pixels.f32");
     output_expected = LoadBlob(directory, files, "video-vision-output.f32");
@@ -191,7 +191,7 @@ int main() {
   }
 
   const auto inventory = h3::ModelInventory::Inspect(
-      std::filesystem::path(root), GUFO_H3_SOURCE_MANIFEST, &error);
+      std::filesystem::path(root), BAINOVA_H3_SOURCE_MANIFEST, &error);
   if (!inventory.has_value()) {
     std::cerr << "FAIL inventory: " << error << '\n';
     return 1;

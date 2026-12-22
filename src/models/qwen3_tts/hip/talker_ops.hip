@@ -12,7 +12,7 @@
 
 #include "src/models/qwen3_tts/hip/talker_ops.hpp"
 
-namespace gufo::models::qwen3_tts::hip {
+namespace bainova::models::qwen3_tts::hip {
 namespace {
 
 // Preserve the descending shared-memory sum tree. Once only the first wave
@@ -2097,6 +2097,6 @@ bool LaunchBfloat16GemvSwiGlu(const void* gate_weights_bfloat16,
   }
 }
 
-}  // namespace gufo::models::qwen3_tts::hip
+}  // namespace bainova::models::qwen3_tts::hip
 
 #endif  // defined(ENGINE_ENABLE_HIP)

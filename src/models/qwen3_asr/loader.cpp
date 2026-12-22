@@ -4,9 +4,9 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
-#include <gufo/ext/platform/mapped_file.hpp>
-#include <gufo/ext/platform/prefault.hpp>
-#include <gufo/ext/safetensors.hpp>
+#include <bainova/ext/platform/mapped_file.hpp>
+#include <bainova/ext/platform/prefault.hpp>
+#include <bainova/ext/safetensors.hpp>
 #include <memory>
 #include <span>
 #include <stdexcept>
@@ -14,7 +14,7 @@
 #include <string_view>
 #include <utility>
 
-namespace gufo::models::qwen3_asr {
+namespace bainova::models::qwen3_asr {
 namespace {
 
 class MappedFile {
@@ -212,4 +212,4 @@ bool LooksLikeQwen3Asr(const std::string& model_dir) {
   return config.has_value() && IsSupportedModelConfig(*config);
 }
 
-}  // namespace gufo::models::qwen3_asr
+}  // namespace bainova::models::qwen3_asr

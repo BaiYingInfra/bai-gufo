@@ -21,7 +21,7 @@
 #include "src/models/inkling2/engine.hpp"
 #include "src/models/inkling2/vision/vision_image.hpp"
 
-namespace gufo::models::inkling2 {
+namespace bainova::models::inkling2 {
 
 using ImageDigest = std::array<std::uint8_t, 32>;
 
@@ -138,4 +138,4 @@ private:
   std::size_t rows_bytes_ = 0;
 };
 
-}  // namespace gufo::models::inkling2
+}  // namespace bainova::models::inkling2

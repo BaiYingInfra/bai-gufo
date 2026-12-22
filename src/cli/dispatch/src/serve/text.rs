@@ -1,63 +1,63 @@
-//! `gufo serve llm`, the default modality (`TextServeConfig`).
+//! `bainova serve llm`, the default modality (`TextServeConfig`).
 
 use super::{
-    Command, GufoCliSigned, GufoCliString, GufoCliUnsigned, Outcome, ServedNames, parse_modality,
+    Command, BainovaCliSigned, BainovaCliString, BainovaCliUnsigned, Outcome, ServedNames, parse_modality,
     signed, string, texts, unsigned,
 };
-use crate::abi::GufoCliBytes;
+use crate::abi::BainovaCliBytes;
 use crate::draft::MTP_MODEL_HELP;
-use crate::lora::{GufoCliLora, Lora, LoraOptions};
+use crate::lora::{BainovaCliLora, Lora, LoraOptions};
 use crate::parser::{self, Kind, Parsed, Parser};
 use crate::provider::Declared;
-use crate::sampling::{GufoCliSampling, Sampling, SamplingOptions};
+use crate::sampling::{BainovaCliSampling, Sampling, SamplingOptions};
 
 /// Options left unset keep the C++ defaults; without
 /// `max_pending_requests_per_client`, the host uses `max_pending_requests`.
 /// Sampling options that are set are the ones the command line supplied.
 #[repr(C)]
-pub struct GufoCliServeLlm {
-    pub model: GufoCliBytes,
-    pub lora: GufoCliLora,
+pub struct BainovaCliServeLlm {
+    pub model: BainovaCliBytes,
+    pub lora: BainovaCliLora,
     /// `--mmproj`.
-    pub vision_model_path: GufoCliBytes,
-    pub served_model_names: *const GufoCliBytes,
+    pub vision_model_path: BainovaCliBytes,
+    pub served_model_names: *const BainovaCliBytes,
     pub served_model_name_count: usize,
-    pub max_context: GufoCliUnsigned,
+    pub max_context: BainovaCliUnsigned,
     pub enable_yarn: bool,
-    pub max_tokens: GufoCliSigned,
-    pub sampling: GufoCliSampling,
+    pub max_tokens: BainovaCliSigned,
+    pub sampling: BainovaCliSampling,
     /// `--think`.
-    pub reasoning_mode: GufoCliString,
-    pub reasoning_effort: GufoCliString,
-    pub preserve_thinking: GufoCliString,
-    pub reasoning_budget: GufoCliSigned,
+    pub reasoning_mode: BainovaCliString,
+    pub reasoning_effort: BainovaCliString,
+    pub preserve_thinking: BainovaCliString,
+    pub reasoning_budget: BainovaCliSigned,
     /// `--speculative`; empty when not given.
-    pub speculative_backend: GufoCliBytes,
-    pub dflash_model_path: GufoCliBytes,
-    pub dspark_model_path: GufoCliBytes,
-    pub mtp_model_path: GufoCliBytes,
+    pub speculative_backend: BainovaCliBytes,
+    pub dflash_model_path: BainovaCliBytes,
+    pub dspark_model_path: BainovaCliBytes,
+    pub mtp_model_path: BainovaCliBytes,
     /// Deprecated options given on the command line; each is logged and
     /// ignored.
     pub draft_policy_given: bool,
     pub draft_tokens_given: bool,
     pub min_draft_tokens_given: bool,
     pub prefill_chunk_given: bool,
-    pub max_pending_requests: GufoCliUnsigned,
-    pub max_pending_requests_per_client: GufoCliUnsigned,
-    pub request_timeout_ms: GufoCliUnsigned,
-    pub stall_timeout_ms: GufoCliUnsigned,
-    pub max_output_bytes: GufoCliUnsigned,
-    pub max_buffered_output_bytes: GufoCliUnsigned,
-    pub max_buffered_output_bytes_total: GufoCliUnsigned,
+    pub max_pending_requests: BainovaCliUnsigned,
+    pub max_pending_requests_per_client: BainovaCliUnsigned,
+    pub request_timeout_ms: BainovaCliUnsigned,
+    pub stall_timeout_ms: BainovaCliUnsigned,
+    pub max_output_bytes: BainovaCliUnsigned,
+    pub max_buffered_output_bytes: BainovaCliUnsigned,
+    pub max_buffered_output_bytes_total: BainovaCliUnsigned,
     /// `--cache-ram-bytes`, already checked: `off` or a byte count.
-    pub cache_ram: GufoCliString,
-    pub cache_disk_directory: GufoCliBytes,
+    pub cache_ram: BainovaCliString,
+    pub cache_disk_directory: BainovaCliBytes,
     /// `--cache-ram-reserve-bytes`: RAM left to the OS and other processes.
-    pub cache_ram_reserve_bytes: GufoCliUnsigned,
-    pub cache_disk_bytes: GufoCliUnsigned,
-    pub cache_disk_staging_bytes: GufoCliUnsigned,
+    pub cache_ram_reserve_bytes: BainovaCliUnsigned,
+    pub cache_disk_bytes: BainovaCliUnsigned,
+    pub cache_disk_staging_bytes: BainovaCliUnsigned,
     pub log_progress: bool,
-    pub trace_path: GufoCliBytes,
+    pub trace_path: BainovaCliBytes,
 }
 
 /// The parsed options; `None` keeps the default.
@@ -99,19 +99,19 @@ pub(crate) struct Config {
     pub trace_path: Vec<u8>,
 }
 
-/// The arrays a `GufoCliServeLlm` points into.
+/// The arrays a `BainovaCliServeLlm` points into.
 pub(crate) struct Ffi {
-    _names: Vec<GufoCliBytes>,
-    _files: Vec<crate::lora::GufoCliLoraFile>,
+    _names: Vec<BainovaCliBytes>,
+    _files: Vec<crate::lora::BainovaCliLoraFile>,
 }
 
 impl Config {
     /// The C mirror, valid while `self` and the returned `Ffi` live.
-    pub(crate) fn ffi(&self) -> (GufoCliServeLlm, Ffi) {
+    pub(crate) fn ffi(&self) -> (BainovaCliServeLlm, Ffi) {
         let names = texts(&self.served_model_names);
-        let bytes = |value: &Vec<u8>| GufoCliBytes::new(value);
+        let bytes = |value: &Vec<u8>| BainovaCliBytes::new(value);
         let (lora, files) = self.lora.ffi();
-        let config = GufoCliServeLlm {
+        let config = BainovaCliServeLlm {
             lora,
             model: bytes(&self.model),
             vision_model_path: bytes(&self.vision_model_path),
@@ -198,7 +198,7 @@ pub(crate) struct Options {
 impl Command for Options {
     fn new(_: &[u8]) -> Self {
         let mut parser = Parser::new(
-            b"gufo serve llm",
+            b"bainova serve llm",
             b"Start the OpenAI/Anthropic-compatible text LLM HTTP server.",
         );
         let mut add = |short: &[u8], long: &[u8], hint: &[u8], help: &[u8], group: &[u8], kind| {

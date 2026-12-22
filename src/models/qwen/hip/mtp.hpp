@@ -1,10 +1,10 @@
-#ifndef GUFO_MODELS_QWEN_HIP_MTP_HPP_
-#define GUFO_MODELS_QWEN_HIP_MTP_HPP_
+#ifndef BAINOVA_MODELS_QWEN_HIP_MTP_HPP_
+#define BAINOVA_MODELS_QWEN_HIP_MTP_HPP_
 
 #include <cstddef>
 #include <cstdint>
-#include <gufo/ext/draft_backend.hpp>
-#include <gufo/ext/families/qwen/text/tokenizer.hpp>
+#include <bainova/ext/draft_backend.hpp>
+#include <bainova/ext/families/qwen/text/tokenizer.hpp>
 #include <memory>
 #include <span>
 #include <string>
@@ -16,7 +16,7 @@
 #if defined(ENGINE_ENABLE_HIP)
 #include <hip/hip_runtime.h>
 
-namespace gufo::hip {
+namespace bainova::hip {
 
 /// Immutable GPU-visible MTP layer weights. Current GGUF K-quant matrices are
 /// expanded once to BF16; the tied embedding and LM head remain shared with
@@ -213,7 +213,7 @@ private:
   std::string last_error_;
 };
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 #endif  // defined(ENGINE_ENABLE_HIP)
 
-#endif  // GUFO_MODELS_QWEN_HIP_MTP_HPP_
+#endif  // BAINOVA_MODELS_QWEN_HIP_MTP_HPP_

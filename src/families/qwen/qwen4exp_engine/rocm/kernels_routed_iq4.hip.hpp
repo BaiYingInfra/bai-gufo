@@ -1,9 +1,9 @@
-#ifndef GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_ROCM_KERNELS_ROUTED_IQ4_HIP_HPP_
-#define GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_ROCM_KERNELS_ROUTED_IQ4_HIP_HPP_
+#ifndef BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_ROCM_KERNELS_ROUTED_IQ4_HIP_HPP_
+#define BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_ROCM_KERNELS_ROUTED_IQ4_HIP_HPP_
 
 #include "src/families/qwen/hip_common/quant_ops.hpp"
 
-namespace gufo::models::qwen4exp::rocm {
+namespace bainova::models::qwen4exp::rocm {
 namespace {
 
 __device__ __forceinline__ void LoadRoutedIq4(const std::uint8_t* blk, int f_c,
@@ -55,9 +55,9 @@ __device__ __forceinline__ void DecodeRoutedIq4(const std::uint32_t (&words)[4],
 #pragma unroll
   for (int i = 0; i < 4; ++i) {
     const std::uint32_t q_lo =
-        gufo::hip::Iq4NlLookup4(words[i] & 0x0F0F0F0FU) ^ 0x80808080U;
+        bainova::hip::Iq4NlLookup4(words[i] & 0x0F0F0F0FU) ^ 0x80808080U;
     const std::uint32_t q_hi =
-        gufo::hip::Iq4NlLookup4((words[i] >> 4U) & 0x0F0F0F0FU) ^ 0x80808080U;
+        bainova::hip::Iq4NlLookup4((words[i] >> 4U) & 0x0F0F0F0FU) ^ 0x80808080U;
     const std::uint32_t p0 =
         __builtin_amdgcn_perm(q_lo, kIqHalfMagic, 0x01050004U);
     const std::uint32_t p1 =
@@ -78,6 +78,6 @@ __device__ __forceinline__ void DecodeRoutedIq4(const std::uint32_t (&words)[4],
 }
 
 }  // namespace
-}  // namespace gufo::models::qwen4exp::rocm
+}  // namespace bainova::models::qwen4exp::rocm
 
 #endif

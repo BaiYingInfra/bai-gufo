@@ -13,8 +13,8 @@
 #include <immintrin.h>
 #endif
 
-namespace gufo::models::qwen3_asr::npu {
-namespace host = gufo::npu::host;
+namespace bainova::models::qwen3_asr::npu {
+namespace host = bainova::npu::host;
 
 Lane::Lane() : thread_([this] { Loop(); }) {}
 
@@ -124,7 +124,7 @@ float RowDot(const std::int16_t* x, const std::int8_t* w, const float* s,
 
 }  // namespace
 
-SplitQ8::SplitQ8(gufo::npu::Q8Gemm& gemm, const std::uint16_t* bf16, int n,
+SplitQ8::SplitQ8(bainova::npu::Q8Gemm& gemm, const std::uint16_t* bf16, int n,
                  int k, int npu_rows)
     : gemm_(&gemm), n_(n), k_(k), npu_rows_(std::clamp(npu_rows, 0, n)) {
   if (k % 32)
@@ -182,4 +182,4 @@ int NpuRows(int n, int k) {
   return std::min(n, int(std::lround(share * n / 8.0)) * 8);
 }
 
-}  // namespace gufo::models::qwen3_asr::npu
+}  // namespace bainova::models::qwen3_asr::npu

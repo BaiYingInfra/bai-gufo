@@ -29,7 +29,7 @@
 #include "src/runtime/hip/hip_utils.hpp"
 #include "src/runtime/logging/logging.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 
 namespace {
 
@@ -410,7 +410,7 @@ void NoteHipblasGemmRefusal(HipblasGemmRefusal reason,
     return;
   }
   server::Logger::LogFormatted(
-      server::LogLevel::kWarn, "gufo.dispatch",
+      server::LogLevel::kWarn, "bainova.dispatch",
       "event=hipblaslt refused instance=%s reason=%s rows=%llu m=%llu k=%llu "
       "algorithmId=%lld",
       instance.c_str(), HipblasGemmRefusalName(reason),
@@ -491,7 +491,7 @@ struct HipblasLtGemm::Impl {
     // before the first request.
     if (server::Logger::Enabled(server::LogLevel::kInfo)) {
       server::Logger::LogFormatted(
-          server::LogLevel::kInfo, "gufo.dispatch",
+          server::LogLevel::kInfo, "bainova.dispatch",
           "event=hipblaslt plan_cache instance=%s enabled=%s path=%s "
           "status=%s entries=%llu",
           instance.c_str(), database_loaded ? "true" : "false",
@@ -959,5 +959,5 @@ bool HipblasLtGemm::SavePlans(const std::string& path,
   return detail::SaveHipblasLtPlanDatabase(path, database, error);
 }
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 #endif  // defined(ENGINE_ENABLE_HIP)

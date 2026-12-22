@@ -1,4 +1,4 @@
-#include <gufo/cache_manifest.h>
+#include <bainova/cache_manifest.h>
 #include <sys/resource.h>
 #include <sys/vfs.h>
 #include <sys/wait.h>
@@ -17,7 +17,7 @@
 
 #include "src/runtime/cache/disk.hpp"
 
-using namespace gufo::cache;
+using namespace bainova::cache;
 namespace fs = std::filesystem;
 namespace {
 std::atomic<int> fail_sync{-1}, fail_write{-1};
@@ -46,7 +46,7 @@ ResourceLedger ledger{{1ULL << 32, 1ULL << 32, 0, 0}};
 struct Directory {
   fs::path path;
   Directory() {
-    char name[] = "/tmp/gufo-publication-test-XXXXXX";
+    char name[] = "/tmp/bainova-publication-test-XXXXXX";
     path = mkdtemp(name);
   }
   ~Directory() { fs::remove_all(path); }
@@ -895,14 +895,14 @@ void Failures() {
   CheckPublished(store, dir.path);
 }
 }  // namespace
-extern "C" GufoCacheStatus __real_gufo_cache_manifest_encode(
-    const GufoCacheManifest*, GufoCacheBufferFn, void*);
-extern "C" GufoCacheStatus __wrap_gufo_cache_manifest_encode(
-    const GufoCacheManifest* manifest, GufoCacheBufferFn buffer,
+extern "C" BainovaCacheStatus __real_bainova_cache_manifest_encode(
+    const BainovaCacheManifest*, BainovaCacheBufferFn, void*);
+extern "C" BainovaCacheStatus __wrap_bainova_cache_manifest_encode(
+    const BainovaCacheManifest* manifest, BainovaCacheBufferFn buffer,
     void* context) {
   if (fail_manifest_encode)
-    return GUFO_CACHE_NO_MEMORY;
-  return __real_gufo_cache_manifest_encode(manifest, buffer, context);
+    return BAINOVA_CACHE_NO_MEMORY;
+  return __real_bainova_cache_manifest_encode(manifest, buffer, context);
 }
 extern "C" int __real_fsync(int);
 extern "C" int __wrap_fsync(int fd) {

@@ -1,13 +1,13 @@
-//! The `GUFOMNF2` disk manifest of format versions 2 and 3: explicit
+//! The `NOVAMNF2` disk manifest of format versions 2 and 3: explicit
 //! little-endian, length-delimited fields, then the CRC-64 of every preceding
 //! byte. Only manifests with window components use version 3, which also
 //! records the window size, so each manifest has exactly one encoding.
 
 use crate::crc;
 
-/// include/gufo/cache_manifest.h repeats the limits and versions for C++.
+/// include/bainova/cache_manifest.h repeats the limits and versions for C++.
 pub const MAX_MANIFEST_BYTES: usize = 16 * 1024 * 1024;
-pub const MAGIC: [u8; 8] = *b"GUFOMNF2";
+pub const MAGIC: [u8; 8] = *b"NOVAMNF2";
 pub const FORMAT_VERSION: u32 = 2;
 pub const WINDOW_FORMAT_VERSION: u32 = 3;
 pub const MAX_TOKENS: usize = 2 * 1024 * 1024;
@@ -39,7 +39,7 @@ const PAYLOAD_BYTES: usize = 32;
 const TOKEN_BLOCK: usize = 4096;
 const PAYLOAD_BLOCK: usize = 512;
 
-/// One payload reference, laid out as `GufoCachePayload`.
+/// One payload reference, laid out as `BainovaCachePayload`.
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Payload {

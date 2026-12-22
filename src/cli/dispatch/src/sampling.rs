@@ -1,25 +1,25 @@
-//! The sampling options of `gufo serve llm`, `prompt`, `chat` and `bench`:
+//! The sampling options of `bainova serve llm`, `prompt`, `chat` and `bench`:
 //! the C++ `RegisterSamplingOptions` they shared (src/cli/sampling_options.hpp
-//! at gufo-org/gufo#1587), with its two help variants.
+//! at bainova-org/bainova#1587), with its two help variants.
 
 use crate::parser::{Kind, Parsed};
-use crate::values::{GufoCliFloat, GufoCliSigned, GufoCliUnsigned, float, signed, unsigned};
+use crate::values::{BainovaCliFloat, BainovaCliSigned, BainovaCliUnsigned, float, signed, unsigned};
 
 /// `sampling::SamplingConfig`; the options that are set are the ones the
 /// command line supplied (`sampling::SamplingOverrides`).
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GufoCliSampling {
-    pub temperature: GufoCliFloat,
-    pub top_k: GufoCliSigned,
-    pub top_p: GufoCliFloat,
-    pub min_p: GufoCliFloat,
-    pub min_keep: GufoCliUnsigned,
-    pub seed: GufoCliSigned,
-    pub repeat_penalty: GufoCliFloat,
-    pub repeat_last_n: GufoCliUnsigned,
-    pub frequency_penalty: GufoCliFloat,
-    pub presence_penalty: GufoCliFloat,
+pub struct BainovaCliSampling {
+    pub temperature: BainovaCliFloat,
+    pub top_k: BainovaCliSigned,
+    pub top_p: BainovaCliFloat,
+    pub min_p: BainovaCliFloat,
+    pub min_keep: BainovaCliUnsigned,
+    pub seed: BainovaCliSigned,
+    pub repeat_penalty: BainovaCliFloat,
+    pub repeat_last_n: BainovaCliUnsigned,
+    pub frequency_penalty: BainovaCliFloat,
+    pub presence_penalty: BainovaCliFloat,
 }
 
 /// The sampling options a command line set; `None` keeps the default.
@@ -38,8 +38,8 @@ pub(crate) struct Sampling {
 }
 
 impl Sampling {
-    pub(crate) fn ffi(&self) -> GufoCliSampling {
-        GufoCliSampling {
+    pub(crate) fn ffi(&self) -> BainovaCliSampling {
+        BainovaCliSampling {
             temperature: float(self.temperature),
             top_k: signed(self.top_k),
             top_p: float(self.top_p),

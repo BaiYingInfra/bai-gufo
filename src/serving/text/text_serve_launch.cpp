@@ -12,7 +12,7 @@
 #include <string_view>
 #include <utility>
 
-#include "gufo/ext/registry.hpp"
+#include "bainova/ext/registry.hpp"
 #include "src/runtime/logging/logging.hpp"
 #include "src/runtime/logging/trace.hpp"
 #include "src/runtime/mem/ledger.hpp"
@@ -24,7 +24,7 @@
 #include "src/serving/text/sampling_request.hpp"
 #include "src/serving/text/speculative_settings.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 namespace {
 
 // Deep snapshot captures and post-failure device probes legitimately hold
@@ -344,4 +344,4 @@ std::optional<ServeResult> LaunchTextServer(ServeLaunchContext& context,
   return std::nullopt;
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server

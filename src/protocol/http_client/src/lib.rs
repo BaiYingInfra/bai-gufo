@@ -1,4 +1,4 @@
-//! The HTTP/1.1 client behind Gufo's outgoing requests: hyper over tokio,
+//! The HTTP/1.1 client behind Bainova's outgoing requests: hyper over tokio,
 //! with rustls for HTTPS. It reads proxies from the environment and follows
 //! redirects as curl does, and reports each failure as a named code.
 

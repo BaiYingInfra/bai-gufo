@@ -1,4 +1,4 @@
-//! `gufo extension list` (extension.cpp `List`): every extension this gufo
+//! `bainova extension list` (extension.cpp `List`): every extension this bainova
 //! knows about, one row per name: built in, installed as a module, or offered
 //! by the registry. The registry is optional here: without it the local
 //! extensions are still listed.
@@ -11,7 +11,7 @@ use crate::host::{Host, Stream, print};
 use crate::index;
 use crate::store::{self, Installed};
 use crate::version;
-use gufo_json::Value;
+use bainova_json::Value;
 
 #[derive(Default)]
 struct Row<'a> {
@@ -23,7 +23,7 @@ struct Row<'a> {
     installed: Option<&'a Installed>,
     /// Installed module: ready or needs update.
     status: &'static str,
-    /// Newest registry release this gufo supports.
+    /// Newest registry release this bainova supports.
     newest: String,
     /// Why no registry release qualifies.
     reason: String,
@@ -143,7 +143,7 @@ pub fn warn_unlisted(host: &mut impl Host, name: &[u8], version: &[u8]) -> Resul
             name,
             b" ",
             version,
-            b" is no longer listed in the extension registry; it stays installed until 'gufo extension remove ",
+            b" is no longer listed in the extension registry; it stays installed until 'bainova extension remove ",
             name,
             b"'\n",
         ],

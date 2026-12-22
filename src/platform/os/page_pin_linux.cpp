@@ -9,7 +9,7 @@
 
 #include "src/platform/os/page_pin.hpp"
 
-namespace gufo::platform {
+namespace bainova::platform {
 
 int PinHostPages(void* data, std::size_t bytes) noexcept {
   if (data == nullptr || bytes == 0)
@@ -46,4 +46,4 @@ void UnpinHostPages(int pin) noexcept {
   }
 }
 
-}  // namespace gufo::platform
+}  // namespace bainova::platform

@@ -4,7 +4,7 @@
 #include <limits>
 #include <optional>
 
-namespace gufo::models::qwen3_tts {
+namespace bainova::models::qwen3_tts {
 
 std::size_t DTypeSize(DType dtype) {
   switch (dtype) {
@@ -51,4 +51,4 @@ void TensorStore::Add(Tensor tensor) {
   tensors_.push_back(std::move(tensor));
 }
 
-}  // namespace gufo::models::qwen3_tts
+}  // namespace bainova::models::qwen3_tts

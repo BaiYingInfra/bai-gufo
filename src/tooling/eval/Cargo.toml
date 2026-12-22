@@ -1,5 +1,5 @@
 [package]
-name = "gufo-eval"
+name = "bainova-eval"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,5 +8,5 @@ license.workspace = true
 
 [dependencies]
 clap = { version = "=4.5.61", default-features = false, features = ["std", "error-context", "help", "usage", "string"] }
-gufo-http-client = { path = "../../protocol/http_client" }
-gufo-json = { path = "../../formats/json" }
+bainova-http-client = { path = "../../protocol/http_client" }
+bainova-json = { path = "../../formats/json" }

@@ -15,8 +15,8 @@
 #include <cstdint>
 #include <deque>
 #include <future>
-#include <gufo/ext/cancellable_gate.hpp>
-#include <gufo/ext/utf8.hpp>
+#include <bainova/ext/cancellable_gate.hpp>
+#include <bainova/ext/utf8.hpp>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -35,7 +35,7 @@
 #include "src/models/qwen3_asr/prompt.hpp"
 #include "src/models/qwen3_asr/tokenizer.hpp"
 
-namespace gufo::models::qwen3_asr::hip {
+namespace bainova::models::qwen3_asr::hip {
 namespace {
 
 using Clock = std::chrono::steady_clock;
@@ -1563,11 +1563,11 @@ std::size_t TranscriptionHipRuntime::PeakDecodeBatchSize() const noexcept {
              : 0U;
 }
 
-}  // namespace gufo::models::qwen3_asr::hip
+}  // namespace bainova::models::qwen3_asr::hip
 
 #else
 
-namespace gufo::models::qwen3_asr::hip {
+namespace bainova::models::qwen3_asr::hip {
 
 struct TranscriptionHipRuntime::Impl {};
 
@@ -1614,6 +1614,6 @@ std::size_t TranscriptionHipRuntime::PeakDecodeBatchSize() const noexcept {
   return 0U;
 }
 
-}  // namespace gufo::models::qwen3_asr::hip
+}  // namespace bainova::models::qwen3_asr::hip
 
 #endif

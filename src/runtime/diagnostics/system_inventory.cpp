@@ -13,7 +13,7 @@
 #include <hip/hip_runtime.h>
 #endif
 
-namespace gufo::diagnostics {
+namespace bainova::diagnostics {
 
 namespace {
 
@@ -37,19 +37,19 @@ std::string EscapeJsonStr(std::string_view str) {
 
 }  // namespace
 
-// gufo_diagnostics' build passes both; a compile outside it reports unknown
+// bainova_diagnostics' build passes both; a compile outside it reports unknown
 // rather than a made-up value.
 std::string BuildCompiler() {
-#if defined(GUFO_CXX_COMPILER)
-  return GUFO_CXX_COMPILER;
+#if defined(BAINOVA_CXX_COMPILER)
+  return BAINOVA_CXX_COMPILER;
 #else
   return "unknown";
 #endif
 }
 
 std::string BuildRevision() {
-#if defined(GUFO_REVISION)
-  return GUFO_REVISION;
+#if defined(BAINOVA_REVISION)
+  return BAINOVA_REVISION;
 #else
   return "unknown";
 #endif
@@ -58,7 +58,7 @@ std::string BuildRevision() {
 const SysfsGpuDevice* SelectRdna35Device(
     const std::vector<SysfsGpuDevice>& gpus) noexcept {
   for (const auto& gpu : gpus) {
-    if (!gufo::hip::Rdna35PciArch(gpu.pci_id).empty()) {
+    if (!bainova::hip::Rdna35PciArch(gpu.pci_id).empty()) {
       return &gpu;
     }
   }
@@ -118,9 +118,9 @@ SystemInventory CollectSystemInventory(const LinuxSysfs& sysfs) {
     inv.toolchain.kernel_release = "unknown";
   }
 
-#if defined(GUFO_ROCM_VERSION)
-  // The ROCm release Gufo was built against, from rocm-core.
-  inv.toolchain.rocm_version = GUFO_ROCM_VERSION;
+#if defined(BAINOVA_ROCM_VERSION)
+  // The ROCm release Bainova was built against, from rocm-core.
+  inv.toolchain.rocm_version = BAINOVA_ROCM_VERSION;
 #endif
 
   // 4. GPU (Sysfs + HIP query). Without DRM sysfs (Windows) only HIP
@@ -128,7 +128,7 @@ SystemInventory CollectSystemInventory(const LinuxSysfs& sysfs) {
   const auto gpus = sysfs.QueryDrmGpuDevices();
   // Prefer the card that is the RDNA 3.5 iGPU. A discrete AMD GPU in the same
   // machine is a different device and must not supply the PCI id, the
-  // compute-unit count or the GTT counters of the part Gufo runs on; nor may
+  // compute-unit count or the GTT counters of the part Bainova runs on; nor may
   // HIP's device 0 be assumed to be it.
   [[maybe_unused]] const SysfsGpuDevice* selected = SelectRdna35Device(gpus);
   if (gpus.empty() && !linux_host) {
@@ -150,12 +150,12 @@ SystemInventory CollectSystemInventory(const LinuxSysfs& sysfs) {
       inv.gpu.compute_units = primary_gpu.compute_units;
 
     const std::string_view pci_view = primary_gpu.pci_id;
-    if (const std::string_view pci_arch = gufo::hip::Rdna35PciArch(pci_view);
+    if (const std::string_view pci_arch = bainova::hip::Rdna35PciArch(pci_view);
         !pci_arch.empty()) {
       inv.gpu.architecture = std::string(pci_arch);
       inv.gpu.availability = "available";
       inv.memory.memory_type =
-          std::string(gufo::hip::Rdna35MemoryType(pci_arch));
+          std::string(bainova::hip::Rdna35MemoryType(pci_arch));
     } else {
       inv.gpu.architecture = primary_gpu.pci_id;
       inv.gpu.availability = "unsupported GPU (" + primary_gpu.pci_id + ")";
@@ -215,13 +215,13 @@ SystemInventory CollectSystemInventory(const LinuxSysfs& sysfs) {
       // distinct machines and must not share a fingerprint or a disk-cache
       // identity.
       const std::string_view raw_view(prop.gcnArchName);
-      if (gufo::hip::IsRdna35(raw_view)) {
-        inv.gpu.architecture = std::string(gufo::hip::IsStrixPoint(raw_view)
-                                               ? gufo::hip::kGfx1150
-                                               : gufo::hip::kGfx1151);
+      if (bainova::hip::IsRdna35(raw_view)) {
+        inv.gpu.architecture = std::string(bainova::hip::IsStrixPoint(raw_view)
+                                               ? bainova::hip::kGfx1150
+                                               : bainova::hip::kGfx1151);
         inv.gpu.availability = "available";
         inv.memory.memory_type =
-            std::string(gufo::hip::Rdna35MemoryType(inv.gpu.architecture));
+            std::string(bainova::hip::Rdna35MemoryType(inv.gpu.architecture));
       } else {
         inv.gpu.architecture = prop.gcnArchName;
         inv.gpu.availability = "unsupported architecture";
@@ -354,4 +354,4 @@ std::string SystemInventory::ToHuman() const {
   return oss.str();
 }
 
-}  // namespace gufo::diagnostics
+}  // namespace bainova::diagnostics

@@ -125,7 +125,7 @@ static __device__ __forceinline__ int __vsubss4(const int a, const int b) {
 // Wrapping per-byte subtraction, as CUDA defines __vsub4. Setting each byte's
 // high bit of a and clearing it in b keeps every byte difference from
 // borrowing into its neighbour; the XOR then restores the true high bit.
-// (Gufo #1295; the saturating __vsubss4 it replaces gives the same bytes for
+// (Bainova #1295; the saturating __vsubss4 it replaces gives the same bytes for
 // every caller here, ds41_mmq_check_sign_helpers.)
 static __device__ __forceinline__ int __vsub4(const int a, const int b) {
     const unsigned int a_high = (unsigned int) a | 0x80808080u;
@@ -150,7 +150,7 @@ static __device__ __forceinline__ unsigned int __vcmpeq4(unsigned int a, unsigne
 // 0xff in each byte where a and b differ, 0x00 where they match. Adding 0x7f
 // to a byte's low seven bits carries into its high bit exactly when one of
 // them is set, and cannot carry further, so no compare or byte shuffles are
-// needed (llama.cpp #27962, Gufo #1295).
+// needed (llama.cpp #27962, Bainova #1295).
 static __device__ __forceinline__ unsigned int __vcmpne4(unsigned int a, unsigned int b) {
     const unsigned int x    = a ^ b;
     const unsigned int low  = ((x & 0x7f7f7f7fu) + 0x7f7f7f7fu) & 0x80808080u;

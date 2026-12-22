@@ -14,7 +14,7 @@
 #include "src/platform/npu/npu.hpp"
 #include "src/platform/npu/xrt_load.hpp"
 
-namespace gufo::npu {
+namespace bainova::npu {
 namespace {
 
 int DelayLoadFilter(DWORD code) {
@@ -38,17 +38,17 @@ bool BindXrtImports() {
 
 }  // namespace
 
-const GufoNpuXrt& Xrt() {
+const BainovaNpuXrt& Xrt() {
   static const bool loaded = BindXrtImports();
   if (!loaded)
     throw Error(
         "XRT (xrt_coreutil.dll from the AMD NPU driver) is not installed");
-  return *gufo_npu_xrt();
+  return *bainova_npu_xrt();
 }
 
 std::vector<DeviceInfo> ProbeDevices() {
   std::vector<DeviceInfo> out;
-  const GufoNpuXrt* xrt = nullptr;
+  const BainovaNpuXrt* xrt = nullptr;
   try {
     xrt = &Xrt();
   } catch (const Error&) {
@@ -72,4 +72,4 @@ std::vector<DeviceInfo> ProbeDevices() {
   return out;
 }
 
-}  // namespace gufo::npu
+}  // namespace bainova::npu

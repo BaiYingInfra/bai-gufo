@@ -1,4 +1,4 @@
-//! What `gufo extension install <SOURCE>` names, how installs are described,
+//! What `bainova extension install <SOURCE>` names, how installs are described,
 //! and the unvalidated-code prompt (extension.cpp `ParseSource`, `Describe`,
 //! `Confirm`).
 
@@ -81,7 +81,7 @@ pub fn parse(host: &mut impl Host, text: &[u8]) -> Result<Request> {
         return Err(fail(&[
             b"'",
             text,
-            b"' is a command: did you mean 'gufo extension ",
+            b"' is a command: did you mean 'bainova extension ",
             text,
             b"'?",
         ]));
@@ -122,9 +122,9 @@ pub fn confirm(host: &mut impl Host, request: &Request) -> Result<bool> {
             source.location.as_bytes(),
             at,
             source.revision.as_bytes(),
-            b" has not been validated by the Gufo maintainers.\n",
+            b" has not been validated by the Bainova maintainers.\n",
             b"It may contain malicious code, which runs while it builds and in every\n",
-            b"gufo command that loads it. Review the source before continuing.\n",
+            b"bainova command that loads it. Review the source before continuing.\n",
         ],
     )?;
     if request.yes {
@@ -205,7 +205,7 @@ mod tests {
         }
         assert_eq!(
             message(parse(&mut host, b"list")),
-            "'list' is a command: did you mean 'gufo extension list'?"
+            "'list' is a command: did you mean 'bainova extension list'?"
         );
         let named = parse(&mut host, b"abc@1.2.3").unwrap();
         assert_eq!(

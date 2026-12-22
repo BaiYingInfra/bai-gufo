@@ -43,7 +43,7 @@
 #include "src/runtime/cache/disk_catalog.hpp"
 #include "src/runtime/cache/prefix_index.hpp"
 
-using namespace gufo::cache;
+using namespace bainova::cache;
 namespace fs = std::filesystem;
 
 namespace {
@@ -255,7 +255,7 @@ Tiers* g_running{};
 // returns, so a fixture write that throws leaves the holder a root to remove.
 void BuildTier(Tiers& holder, const fs::path& parent, unsigned checkpoints,
                unsigned refs) {
-  auto pattern = (parent / "gufo-disk-perf-XXXXXX").string();
+  auto pattern = (parent / "bainova-disk-perf-XXXXXX").string();
   const char* created = mkdtemp(pattern.data());
   if (!created)
     throw std::runtime_error("cannot create tier directory");
@@ -548,7 +548,7 @@ int main() {
   // path, decides what goes: a directory containing this build could be
   // named for the test.
   for (const auto& entry : fs::directory_iterator(parent))
-    if (entry.path().filename().string().rfind("gufo-disk-perf-", 0) == 0) {
+    if (entry.path().filename().string().rfind("bainova-disk-perf-", 0) == 0) {
       std::error_code error;
       fs::remove_all(entry.path(), error);
     }

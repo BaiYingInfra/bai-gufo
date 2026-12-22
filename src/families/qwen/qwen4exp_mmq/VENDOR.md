@@ -2,21 +2,21 @@
 
 Adapted from `ggml-org/llama.cpp` at
 `5c0e9468378eba6bf3cc1989ff5d62fbbe4d9e3a` (MIT; see `LICENSE`).
-The upstream source directory is `ggml/src/ggml-cuda`; Gufo builds these
+The upstream source directory is `ggml/src/ggml-cuda`; Bainova builds these
 sources with HIP for AMD RDNA 3.5 APUs (`gfx1151` Strix Halo, `gfx1150`
 Strix Point).
 
 `qwen4exp_mmq.h` is the public adapter. It supplies Q8_0 dense projections and
 Q4_K, Q5_K, Q5_1 and Q8_0 routed expert projections, including the paired
 Q4_K gate/up path. `qwen4exp_ggml_stubs.*` supplies the minimal context and scratch
-pool without the ggml graph runtime. Gufo owns scheduling and HIP graphs.
+pool without the ggml graph runtime. Bainova owns scheduling and HIP graphs.
 
 The kernels use native HIP runtime, hipBLAS and HIP numeric types. The
 upstream runtime aliases, NVIDIA capability dispatch and PTX branches have
 been removed; retained matrix fragments use AMD WMMA/MFMA. Headers use the
-`.hpp` suffix. Gufo owns scheduling and HIP graphs.
+`.hpp` suffix. Bainova owns scheduling and HIP graphs.
 
-When importing an upstream fix, preserve the Gufo namespace, adapter and
+When importing an upstream fix, preserve the Bainova namespace, adapter and
 HIP-only dispatch, update the pin, and run the operator tests of every model
 that links this tier (`tests/models/qwen38_flash_next/` and
 `tests/models/qwen4_35b_a3b/`) plus the AR/MTP session replay.

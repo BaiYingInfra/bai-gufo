@@ -1,5 +1,5 @@
-#ifndef GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_EXECUTOR_HPP_
-#define GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_EXECUTOR_HPP_
+#ifndef BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_EXECUTOR_HPP_
+#define BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_EXECUTOR_HPP_
 
 #include <hip/hip_fp16.h>
 #include <hip/hip_runtime.h>
@@ -11,10 +11,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
-#include <gufo/ext/experimental/device_lora.hpp>
-#include <gufo/ext/experimental/host_allocations.hpp>
-#include <gufo/ext/experimental/state_memory.hpp>
-#include <gufo/ext/session_mode.hpp>
+#include <bainova/ext/experimental/device_lora.hpp>
+#include <bainova/ext/experimental/host_allocations.hpp>
+#include <bainova/ext/experimental/state_memory.hpp>
+#include <bainova/ext/session_mode.hpp>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -40,21 +40,21 @@
 #include "src/families/qwen/qwen4exp_model/weights.hpp"
 #include "src/families/qwen/vision/device_input.hpp"
 
-namespace gufo::models::qwen4exp {
+namespace bainova::models::qwen4exp {
 class Session;
-}  // namespace gufo::models::qwen4exp
-namespace gufo::models::qwen4exp::rocm {
+}  // namespace bainova::models::qwen4exp
+namespace bainova::models::qwen4exp::rocm {
 class Executor;
-}  // namespace gufo::models::qwen4exp::rocm
+}  // namespace bainova::models::qwen4exp::rocm
 
-namespace gufo::ext::qwen::qwen4exp {
+namespace bainova::ext::qwen::qwen4exp {
 /// The executor behind DefaultStages.
 struct DefaultStagesImpl {
   const models::qwen4exp::rocm::Executor* executor{nullptr};
 };
-}  // namespace gufo::ext::qwen::qwen4exp
+}  // namespace bainova::ext::qwen::qwen4exp
 
-namespace gufo::models::qwen4exp::rocm {
+namespace bainova::models::qwen4exp::rocm {
 
 class Session;
 class SnapshotAllocator;
@@ -149,7 +149,7 @@ public:
   }
   [[nodiscard]] std::size_t AllocatedBytes() const noexcept;
   /// The account of this session's K/V regions.
-  [[nodiscard]] const std::shared_ptr<gufo::mem::StateAccount>& state_account()
+  [[nodiscard]] const std::shared_ptr<bainova::mem::StateAccount>& state_account()
       const noexcept {
     return account_;
   }
@@ -175,8 +175,8 @@ private:
   friend class Executor;
   friend struct ExecutorTestAccess;  // eager/replay checks in GPU tests
   friend struct PrefillCheckpoint;
-  friend class gufo::models::qwen4exp::ContinuationAdapter;
-  friend class gufo::models::qwen4exp::Session;
+  friend class bainova::models::qwen4exp::ContinuationAdapter;
+  friend class bainova::models::qwen4exp::Session;
   friend struct ext::qwen::qwen4exp::AttentionArgs;
   friend struct ext::qwen::qwen4exp::LinearAttentionArgs;
   Session() = default;
@@ -278,17 +278,17 @@ private:
   std::unordered_set<std::uint64_t> warmed_;
   /// The session's declared state (Executor::DeclareSessionState); the
   /// pointers above and the regions below point into it.
-  std::unique_ptr<gufo::mem::SessionState> state_;
+  std::unique_ptr<bainova::mem::SessionState> state_;
   /// Charges the K/V regions' pages to the shared state budget.
-  std::shared_ptr<gufo::mem::StateAccount> account_;
+  std::shared_ptr<bainova::mem::StateAccount> account_;
   /// Trunk and MTP K/V, one region per buffer, backed as rows are written.
-  std::vector<std::shared_ptr<gufo::mem::Region>> kv_regions_;
-  std::vector<std::shared_ptr<gufo::mem::Region>> mtp_kv_regions_;
+  std::vector<std::shared_ptr<bainova::mem::Region>> kv_regions_;
+  std::vector<std::shared_ptr<bainova::mem::Region>> mtp_kv_regions_;
   /// Pooled indexer keys, one region per attention layer and one for the
   /// predictor. Small (17 MiB at 262,144 tokens), so backed whole; regions
   /// so checkpoints share their pages like the K/V's.
-  std::vector<std::shared_ptr<gufo::mem::Region>> pooled_regions_;
-  std::vector<std::shared_ptr<gufo::mem::Region>> mtp_pooled_regions_;
+  std::vector<std::shared_ptr<bainova::mem::Region>> pooled_regions_;
+  std::vector<std::shared_ptr<bainova::mem::Region>> mtp_pooled_regions_;
   std::size_t allocated_bytes_{0};
   std::size_t rollback_bytes_{0};
   std::function<bool()> is_cancelled_;
@@ -803,25 +803,25 @@ private:
   /// `conv` and `state`, attention layers the others.
   struct SessionStateLayout {
     struct Layer {
-      gufo::mem::StateBufferId conv{0};
-      gufo::mem::StateBufferId state{0};
-      gufo::mem::StateBufferId k{0};
-      gufo::mem::StateBufferId v{0};
-      gufo::mem::StateBufferId index_k{0};
-      gufo::mem::StateBufferId block_k{0};
+      bainova::mem::StateBufferId conv{0};
+      bainova::mem::StateBufferId state{0};
+      bainova::mem::StateBufferId k{0};
+      bainova::mem::StateBufferId v{0};
+      bainova::mem::StateBufferId index_k{0};
+      bainova::mem::StateBufferId block_k{0};
     };
     explicit SessionStateLayout(std::size_t margin_tokens)
         : state(margin_tokens) {}
-    gufo::mem::StateDeclaration state;
+    bainova::mem::StateDeclaration state;
     std::vector<Layer> layers;
-    std::optional<gufo::mem::StateBufferId> ple_history;
-    gufo::mem::StateBufferId control{0};
+    std::optional<bainova::mem::StateBufferId> ple_history;
+    bainova::mem::StateBufferId control{0};
     /// MTP sessions only: `mtp` holds k, v, index_k and block_k.
     std::optional<Layer> mtp;
-    gufo::mem::StateBufferId mtp_target_hidden{0};
-    gufo::mem::StateBufferId mtp_h{0};
-    std::optional<gufo::mem::StateBufferId> mtp_draft_rows;
-    gufo::mem::StateBufferId mtp_draft_ids{0};
+    bainova::mem::StateBufferId mtp_target_hidden{0};
+    bainova::mem::StateBufferId mtp_h{0};
+    std::optional<bainova::mem::StateBufferId> mtp_draft_rows;
+    bainova::mem::StateBufferId mtp_draft_ids{0};
   };
   /// The state CreateSession() allocates and SessionBytes() and
   /// DemandMappedBytes() count.
@@ -1327,7 +1327,7 @@ private:
   Scratch narrow_s_{};
   std::vector<Scratch> wide_sets_;
   std::vector<std::uint32_t> wide_set_rows_;
-  std::unique_ptr<gufo::mem::ScratchArena> scratch_arena_;
+  std::unique_ptr<bainova::mem::ScratchArena> scratch_arena_;
   std::uint32_t narrow_batch_{1};
   /// Rows of the set s_ belongs to: the mapped wide set's during a wide pass.
   mutable std::uint32_t scratch_rows_{1};
@@ -1567,9 +1567,9 @@ private:
   void* indexer_fused_state_{nullptr};  ///< IndexerDecodeFused's counters
 };
 
-}  // namespace gufo::models::qwen4exp::rocm
+}  // namespace bainova::models::qwen4exp::rocm
 
-namespace gufo::ext::qwen::qwen4exp {
+namespace bainova::ext::qwen::qwen4exp {
 
 /// Layer and LayerEdit over device layers.
 struct LayerAccess {
@@ -1634,6 +1634,6 @@ struct MtpHeadArgs {
   const models::qwen4exp::rocm::Session* draft;
 };
 
-}  // namespace gufo::ext::qwen::qwen4exp
+}  // namespace bainova::ext::qwen::qwen4exp
 
-#endif  // GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_EXECUTOR_HPP_
+#endif  // BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_EXECUTOR_HPP_

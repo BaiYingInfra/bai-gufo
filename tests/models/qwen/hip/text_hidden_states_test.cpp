@@ -1,18 +1,18 @@
 // Qwen hidden-state encoding (`TextModelRunner::EncodeHiddenStates`) on a
 // real checkpoint.
 //
-// GUFO_QWEN_HIDDEN_MODEL names a qwen35 GGUF (MOSS-Image uses its Qwen3.5-9B
+// BAINOVA_QWEN_HIDDEN_MODEL names a qwen35 GGUF (MOSS-Image uses its Qwen3.5-9B
 // text encoder); without it the test skips with 77. It checks shape, repeated
 // positive/empty-prompt isolation, cancellation, invalid input and that a
 // concurrent session on the same weights is unaffected.
 //
-// GUFO_QWEN_HIDDEN_REFERENCE optionally names a file written by
+// BAINOVA_QWEN_HIDDEN_REFERENCE optionally names a file written by
 // tools/qwen27b/hidden_state_reference.py from the same checkpoint's
 // unquantized Hugging Face weights. The adapter's rows are then compared with
 // the reference's pre-norm rows, and the final norm, applied once to the
 // adapter's rows, with the reference's normalized rows. That pins the
 // documented semantics: no normalization inside the runner, exactly one in
-// the consumer. GUFO_QWEN_HIDDEN_MIN_COSINE overrides the per-row cosine
+// the consumer. BAINOVA_QWEN_HIDDEN_MIN_COSINE overrides the per-row cosine
 // floor (default 0.99, chosen for BF16/F16 checkpoints).
 
 #include <algorithm>
@@ -40,9 +40,9 @@
 
 namespace {
 
-using gufo::ext::TextHiddenStates;
-using gufo::ext::TextHiddenStateStatus;
-using gufo::ext::TextRunnerToken;
+using bainova::ext::TextHiddenStates;
+using bainova::ext::TextHiddenStateStatus;
+using bainova::ext::TextRunnerToken;
 
 constexpr std::uint32_t kContext = 4096;
 constexpr std::size_t kDecodeSteps = 4;
@@ -88,7 +88,7 @@ Reference LoadReference(const char* path) {
   std::array<char, 4> magic{};
   Read(in, magic.data(), magic.size());
   Expect(std::string_view(magic.data(), magic.size()) == "GQHS",
-         "not a Gufo Qwen hidden-state reference");
+         "not a Bainova Qwen hidden-state reference");
   std::uint32_t header[3]{};
   Read(in, header, 3);
   Expect(header[0] == 1, "unsupported hidden-state reference version");
@@ -112,7 +112,7 @@ Reference LoadReference(const char* path) {
   return reference;
 }
 
-TextHiddenStates Encode(const gufo::ext::TextModelRunner& runner,
+TextHiddenStates Encode(const bainova::ext::TextModelRunner& runner,
                         std::span<const TextRunnerToken> tokens) {
   TextHiddenStates states;
   std::string error;
@@ -133,7 +133,7 @@ bool SameBytes(std::span<const float> a, std::span<const float> b) {
          (a.empty() || std::memcmp(a.data(), b.data(), a.size_bytes()) == 0);
 }
 
-std::vector<float> Logits(gufo::hip::QwenGpuExecutor& executor) {
+std::vector<float> Logits(bainova::hip::QwenGpuExecutor& executor) {
   const auto view = executor.CopyLastLogits();
   return {view.begin(), view.end()};
 }
@@ -141,7 +141,7 @@ std::vector<float> Logits(gufo::hip::QwenGpuExecutor& executor) {
 // Greedy prefill plus a few decode steps on a session executor, optionally
 // encoding on the runner between prefill and decode.
 std::vector<std::vector<float>> RunSession(
-    gufo::hip::QwenGpuExecutor& session,
+    bainova::hip::QwenGpuExecutor& session,
     std::span<const TextRunnerToken> prompt,
     const std::function<void()>& between) {
   std::vector<std::vector<float>> logits;
@@ -185,11 +185,11 @@ std::vector<float> NormalizeOnce(std::span<const float> row,
   return out;
 }
 
-void CompareWithReference(const gufo::ext::TextModelRunner& runner,
+void CompareWithReference(const bainova::ext::TextModelRunner& runner,
                           const Reference& reference, std::size_t width) {
   Expect(reference.width == width,
          "hidden-state reference width does not match the GGUF");
-  const char* floor_text = std::getenv("GUFO_QWEN_HIDDEN_MIN_COSINE");
+  const char* floor_text = std::getenv("BAINOVA_QWEN_HIDDEN_MIN_COSINE");
   const double floor = floor_text != nullptr ? std::atof(floor_text) : 0.99;
   for (std::size_t c = 0; c < reference.cases.size(); ++c) {
     const auto& item = reference.cases[c];
@@ -233,15 +233,15 @@ void CompareWithReference(const gufo::ext::TextModelRunner& runner,
 
 void Run(const char* model_path) {
   std::string error;
-  auto owner = gufo::core::GgufReader::OpenFile(model_path, &error);
+  auto owner = bainova::core::GgufReader::OpenFile(model_path, &error);
   Expect(owner != nullptr, error);
-  auto model = gufo::hip::QwenGpuModel::CreateFromGguf(
-      std::shared_ptr<const gufo::core::GgufReader>(std::move(owner)), &error);
+  auto model = bainova::hip::QwenGpuModel::CreateFromGguf(
+      std::shared_ptr<const bainova::core::GgufReader>(std::move(owner)), &error);
   Expect(model != nullptr, error);
   const std::size_t width = model->GetConfig().hidden_size;
-  const auto runner = gufo::models::qwen::CreateQwenTextRunner(
-      model, kContext, nullptr, gufo::speculative::SpeculativeOptions{},
-      gufo::speculative::DFlashDraftPolicy::kAdaptive, {}, {});
+  const auto runner = bainova::models::qwen::CreateQwenTextRunner(
+      model, kContext, nullptr, bainova::speculative::SpeculativeOptions{},
+      bainova::speculative::DFlashDraftPolicy::kAdaptive, {}, {});
 
   const auto encoding = runner->HiddenStateEncoding();
   Expect(encoding.has_value() && encoding->width == width &&
@@ -261,7 +261,7 @@ void Run(const char* model_path) {
 
   // A session on the same weights: encoding between its prefill and decode
   // must not change a single logit.
-  gufo::hip::QwenGpuExecutor session(model, kContext);
+  bainova::hip::QwenGpuExecutor session(model, kContext);
   const auto baseline = RunSession(session, positive, {});
   const auto interleaved = RunSession(session, positive, [&] {
     (void)Encode(*runner, empty);
@@ -315,10 +315,10 @@ void Run(const char* model_path) {
              TextHiddenStateStatus::kInvalidInput,
          "a prompt above max_tokens is invalid input");
 
-  if (const char* path = std::getenv("GUFO_QWEN_HIDDEN_REFERENCE"))
+  if (const char* path = std::getenv("BAINOVA_QWEN_HIDDEN_REFERENCE"))
     CompareWithReference(*runner, LoadReference(path), width);
   else
-    std::cout << "GUFO_QWEN_HIDDEN_REFERENCE unset: reference comparison "
+    std::cout << "BAINOVA_QWEN_HIDDEN_REFERENCE unset: reference comparison "
                  "skipped\n";
   std::cout << "positive rows=" << a.rows << " empty rows=" << e.rows
             << " width=" << width << '\n';
@@ -329,9 +329,9 @@ void Run(const char* model_path) {
 int main(int argc, const char* const* argv) {
   try {
     const char* model =
-        argc > 1 ? argv[1] : std::getenv("GUFO_QWEN_HIDDEN_MODEL");
+        argc > 1 ? argv[1] : std::getenv("BAINOVA_QWEN_HIDDEN_MODEL");
     if (model == nullptr) {
-      std::cout << "Set GUFO_QWEN_HIDDEN_MODEL for the Qwen hidden-state "
+      std::cout << "Set BAINOVA_QWEN_HIDDEN_MODEL for the Qwen hidden-state "
                    "check.\n";
       return 77;
     }

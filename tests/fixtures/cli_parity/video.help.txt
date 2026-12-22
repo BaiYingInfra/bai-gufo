@@ -2,7 +2,7 @@ Generate MiniMax H3 text-to-video on an AMD RDNA 3.5 GPU.
 Supply a model directory and a positional text prompt. Canvas, frame,
 and denoising defaults come from the selected preset.
 
-Usage: gufo video [OPTIONS] [PROMPT]...
+Usage: bainova video [OPTIONS] [PROMPT]...
 
 Arguments:
   [PROMPT]...  Prompt words, joined with spaces

@@ -1,10 +1,10 @@
-#ifndef GUFO_MODELS_QWEN_IMAGE_21_WEIGHTS_HPP_
-#define GUFO_MODELS_QWEN_IMAGE_21_WEIGHTS_HPP_
+#ifndef BAINOVA_MODELS_QWEN_IMAGE_21_WEIGHTS_HPP_
+#define BAINOVA_MODELS_QWEN_IMAGE_21_WEIGHTS_HPP_
 
 #include <cstddef>
 #include <filesystem>
-#include <gufo/ext/gguf_reader.hpp>
-#include <gufo/ext/json.hpp>
+#include <bainova/ext/gguf_reader.hpp>
+#include <bainova/ext/json.hpp>
 #include <map>
 #include <memory>
 #include <span>
@@ -14,7 +14,7 @@
 
 #include "src/models/qwen_image_21/model.hpp"
 
-namespace gufo::models::qwen_image_21 {
+namespace bainova::models::qwen_image_21 {
 
 struct Weight {
   std::vector<int> shape;
@@ -54,5 +54,5 @@ private:
   SamplingConfig sampling_;
 };
 
-}  // namespace gufo::models::qwen_image_21
+}  // namespace bainova::models::qwen_image_21
 #endif

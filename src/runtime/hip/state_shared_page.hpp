@@ -1,5 +1,5 @@
-#ifndef GUFO_CORE_HIP_STATE_SHARED_PAGE_HPP_
-#define GUFO_CORE_HIP_STATE_SHARED_PAGE_HPP_
+#ifndef BAINOVA_CORE_HIP_STATE_SHARED_PAGE_HPP_
+#define BAINOVA_CORE_HIP_STATE_SHARED_PAGE_HPP_
 
 #include <hip/hip_runtime.h>
 
@@ -16,7 +16,7 @@
 #include "src/runtime/mem/ledger.hpp"
 #include "src/runtime/mem/shared_rows.hpp"
 
-namespace gufo::mem {
+namespace bainova::mem {
 
 class PagePool;
 
@@ -211,6 +211,6 @@ private:
   std::vector<bool> mixed_;
 };
 
-}  // namespace gufo::mem
+}  // namespace bainova::mem
 
-#endif  // GUFO_CORE_HIP_STATE_SHARED_PAGE_HPP_
+#endif  // BAINOVA_CORE_HIP_STATE_SHARED_PAGE_HPP_

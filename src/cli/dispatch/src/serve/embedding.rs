@@ -1,16 +1,16 @@
-//! `gufo serve embedding` (`EmbeddingServeConfig`).
+//! `bainova serve embedding` (`EmbeddingServeConfig`).
 
 use super::{Command, Outcome, ServedNames, add_served_model_names, parse_modality, texts};
-use crate::abi::GufoCliBytes;
+use crate::abi::BainovaCliBytes;
 use crate::parser::{Kind, Parser};
 use crate::provider::Declared;
 
 #[repr(C)]
-pub struct GufoCliServeEmbedding {
-    pub model: GufoCliBytes,
-    pub served_model_names: *const GufoCliBytes,
+pub struct BainovaCliServeEmbedding {
+    pub model: BainovaCliBytes,
+    pub served_model_names: *const BainovaCliBytes,
     pub served_model_name_count: usize,
-    pub default_prompt_name: GufoCliBytes,
+    pub default_prompt_name: BainovaCliBytes,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -20,20 +20,20 @@ pub(crate) struct Config {
     pub default_prompt_name: Vec<u8>,
 }
 
-/// The arrays a `GufoCliServeEmbedding` points into.
+/// The arrays a `BainovaCliServeEmbedding` points into.
 pub(crate) struct Ffi {
-    _names: Vec<GufoCliBytes>,
+    _names: Vec<BainovaCliBytes>,
 }
 
 impl Config {
     /// The C mirror, valid while `self` and the returned `Ffi` live.
-    pub(crate) fn ffi(&self) -> (GufoCliServeEmbedding, Ffi) {
+    pub(crate) fn ffi(&self) -> (BainovaCliServeEmbedding, Ffi) {
         let names = texts(&self.served_model_names);
-        let config = GufoCliServeEmbedding {
-            model: GufoCliBytes::new(&self.model),
+        let config = BainovaCliServeEmbedding {
+            model: BainovaCliBytes::new(&self.model),
             served_model_names: names.as_ptr(),
             served_model_name_count: names.len(),
-            default_prompt_name: GufoCliBytes::new(&self.default_prompt_name),
+            default_prompt_name: BainovaCliBytes::new(&self.default_prompt_name),
         };
         (config, Ffi { _names: names })
     }
@@ -49,7 +49,7 @@ pub(crate) struct Options {
 impl Command for Options {
     fn new(_: &[u8]) -> Self {
         let mut parser = Parser::new(
-            b"gufo serve embedding",
+            b"bainova serve embedding",
             b"Serve EmbeddingGemma 2 text, image and audio embeddings.",
         );
         let model = parser.add(

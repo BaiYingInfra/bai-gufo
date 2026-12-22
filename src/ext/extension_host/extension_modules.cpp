@@ -14,12 +14,12 @@
 #include <utility>
 #include <vector>
 
-#include "gufo/ext/registry.hpp"
+#include "bainova/ext/registry.hpp"
 #include "src/ext/extension_host/extension_store.hpp"
 #include "src/platform/crypto/sha256.hpp"
 #include "src/platform/os/module.hpp"
 
-namespace gufo::ext::extension_modules {
+namespace bainova::ext::extension_modules {
 namespace {
 using BuildIdFn = const char* (*)();
 using ManifestFn = const char* (*)();
@@ -31,10 +31,10 @@ std::atomic<bool> g_disabled{false};
 // `depends`, each with the identity its dependents are built against ("" for
 // one that exports nothing). Empty where modules cannot have dependencies.
 const std::vector<std::pair<std::string, std::string>>& HostExtensions() {
-  // `name=identity` pairs joined by commas (gufo_extension_host_identities).
+  // `name=identity` pairs joined by commas (bainova_extension_host_identities).
   static const auto extensions = [] {
     std::vector<std::pair<std::string, std::string>> parsed;
-    std::string_view text = GUFO_EXTENSION_HOST_EXTENSIONS;
+    std::string_view text = BAINOVA_EXTENSION_HOST_EXTENSIONS;
     while (!text.empty()) {
       const auto comma = text.find(',');
       const auto pair = text.substr(0, comma);
@@ -148,17 +148,17 @@ Module Load(const std::filesystem::path& path) {
     return address;
   };
   const std::string_view build_id =
-      reinterpret_cast<BuildIdFn>(symbol("gufo_ext_module_build_id_v1"))();
+      reinterpret_cast<BuildIdFn>(symbol("bainova_ext_module_build_id_v1"))();
   module.manifest = json::parse(
-      reinterpret_cast<ManifestFn>(symbol("gufo_ext_module_manifest_v1"))());
+      reinterpret_cast<ManifestFn>(symbol("bainova_ext_module_manifest_v1"))());
   const auto expected = ModuleBuildId(module.manifest);
   if (build_id != expected)
     throw std::runtime_error(path.string() + " was built for build identity " +
-                             std::string(build_id) + ", this gufo expects " +
+                             std::string(build_id) + ", this bainova expects " +
                              expected);
   module.name = module.manifest.member_str("name");
   module.register_extension =
-      reinterpret_cast<RegisterFn>(symbol("gufo_ext_module_register_v1"));
+      reinterpret_cast<RegisterFn>(symbol("bainova_ext_module_register_v1"));
   return module;
 }
 
@@ -173,9 +173,9 @@ const std::vector<Module>& Modules() {
   std::call_once(once, [] {
     if (g_disabled)
       return;
-    if (!platform::ModulesBindToExecutable(GUFO_EXECUTABLE_FILE_NAME)) {
+    if (!platform::ModulesBindToExecutable(BAINOVA_EXECUTABLE_FILE_NAME)) {
       Warn(std::string("extension modules load only into ") +
-           GUFO_EXECUTABLE_FILE_NAME);
+           BAINOVA_EXECUTABLE_FILE_NAME);
       return;
     }
     try {
@@ -183,7 +183,7 @@ const std::vector<Module>& Modules() {
       for (const auto& installed : extension_store::ReadStore(store)) {
         std::filesystem::path path;
         try {
-          // Checked before loading: a module whose dependency this gufo
+          // Checked before loading: a module whose dependency this bainova
           // lacks would not resolve its symbols.
           const auto manifest = extension_store::Manifest(
               extension_store::SourceDirectory(store, installed.name));
@@ -195,7 +195,7 @@ const std::vector<Module>& Modules() {
         }
         if (!std::filesystem::exists(path)) {
           Warn("extension " + installed.name +
-               " is not built for this gufo; run 'gufo extension update " +
+               " is not built for this bainova; run 'bainova extension update " +
                installed.name + "'");
           continue;
         }
@@ -219,7 +219,7 @@ const std::vector<Module>& Modules() {
 }  // namespace
 
 std::string_view HostBuildId() {
-  return GUFO_EXTENSION_BUILD_ID;
+  return BAINOVA_EXTENSION_BUILD_ID;
 }
 
 std::string ModuleBuildId(const json::Value& manifest) {
@@ -286,8 +286,8 @@ void CheckDependencies(const json::Value& manifest,
       throw std::runtime_error(
           "extension " + manifest.member_str("name") + " depends on " +
           dependency +
-          ", which this gufo does not build in; a module may depend only on "
-          "an in-tree extension built into gufo");
+          ", which this bainova does not build in; a module may depend only on "
+          "an in-tree extension built into bainova");
   }
 }
 
@@ -296,9 +296,9 @@ void Verify(const std::filesystem::path& module_path) {
   ext::Registry registry;
   module.register_extension(&registry, module.source.c_str());
 }
-}  // namespace gufo::ext::extension_modules
+}  // namespace bainova::ext::extension_modules
 
-namespace gufo::ext {
+namespace bainova::ext {
 bool ExtensionModuleShadows(std::string_view name) {
   return std::ranges::any_of(
       extension_modules::Modules(), [&](const auto& module) {
@@ -321,4 +321,4 @@ void RegisterExtensionModules(Registry& registry) {
     }
   }
 }
-}  // namespace gufo::ext
+}  // namespace bainova::ext

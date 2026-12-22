@@ -11,7 +11,7 @@
 #include "src/serving/launch/serve_launch_context.hpp"
 #include "src/serving/launch/serve_process.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 std::optional<ServeResult> LaunchEmbeddingServer(ServeLaunchContext& context,
                                                  EmbeddingServeConfig& config) {
   auto provider_options = context.ParseProviderOptions();
@@ -58,4 +58,4 @@ std::optional<ServeResult> LaunchEmbeddingServer(ServeLaunchContext& context,
   return std::nullopt;
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server

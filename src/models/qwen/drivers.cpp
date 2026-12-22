@@ -21,13 +21,13 @@
 #include <utility>
 #include <vector>
 
-#include "gufo/ext/crypto.hpp"
-#include "gufo/ext/families/qwen/control_tokens/control_tokens.hpp"
-#include "gufo/ext/families/qwen/text/chat_template.hpp"
-#include "gufo/ext/families/qwen/text/tokenizer.hpp"
-#include "gufo/ext/families/qwen/vision/encoder.hpp"
-#include "gufo/ext/families/qwen/vision/prompt.hpp"
-#include "gufo/ext/text.hpp"
+#include "bainova/ext/crypto.hpp"
+#include "bainova/ext/families/qwen/control_tokens/control_tokens.hpp"
+#include "bainova/ext/families/qwen/text/chat_template.hpp"
+#include "bainova/ext/families/qwen/text/tokenizer.hpp"
+#include "bainova/ext/families/qwen/vision/encoder.hpp"
+#include "bainova/ext/families/qwen/vision/prompt.hpp"
+#include "bainova/ext/text.hpp"
 #include "src/families/qwen/config/qwen_config.hpp"
 #include "src/families/qwen/hip_common/execution_policy.hpp"
 #include "src/models/qwen/generator.hpp"
@@ -37,7 +37,7 @@
 #include "src/models/qwen/hip/qwen_speculative_verifier.hpp"
 #include "src/tooling/logit_compare/logit_comparator.hpp"
 
-namespace gufo::models::qwen {
+namespace bainova::models::qwen {
 namespace {
 
 constexpr std::size_t kDefaultContext = 4096;
@@ -157,26 +157,26 @@ void PrintTokenTrace(std::span<const tokenization::TokenId> tokens) {
             << " sha256=" << crypto::Sha256Hex(bytes) << '\n';
 }
 
-static std::optional<gufo::ReasoningEffort> ParseReasoningEffort(
+static std::optional<bainova::ReasoningEffort> ParseReasoningEffort(
     std::string_view value) {
   if (value == "minimal")
-    return gufo::ReasoningEffort::kMinimal;
+    return bainova::ReasoningEffort::kMinimal;
   if (value == "low")
-    return gufo::ReasoningEffort::kLow;
+    return bainova::ReasoningEffort::kLow;
   if (value == "medium")
-    return gufo::ReasoningEffort::kMedium;
+    return bainova::ReasoningEffort::kMedium;
   if (value == "high")
-    return gufo::ReasoningEffort::kHigh;
+    return bainova::ReasoningEffort::kHigh;
   if (value == "xhigh")
-    return gufo::ReasoningEffort::kXHigh;
+    return bainova::ReasoningEffort::kXHigh;
   if (value == "max")
-    return gufo::ReasoningEffort::kMax;
+    return bainova::ReasoningEffort::kMax;
   return std::nullopt;
 }
 
-static gufo::ReasoningOptions PromptReasoningOptions(
+static bainova::ReasoningOptions PromptReasoningOptions(
     const ext::TextPromptOptions& options) {
-  gufo::ReasoningOptions reasoning;
+  bainova::ReasoningOptions reasoning;
   reasoning.enabled = options.thinking_mode();
   if (options.reasoning_effort != "auto") {
     reasoning.effort = ParseReasoningEffort(options.reasoning_effort);
@@ -812,7 +812,7 @@ int RunQwenPromptImpl(const ext::TextPromptOptions& opt,
   int dev_count = 0;
   if (!opt.force_cpu && hipGetDeviceCount(&dev_count) == hipSuccess &&
       dev_count > 0) {
-    auto gpu_exec = gufo::hip::QwenGpuExecutor::CreateFromGguf(reader, &err);
+    auto gpu_exec = bainova::hip::QwenGpuExecutor::CreateFromGguf(reader, &err);
     if (gpu_exec) {
       PrintModelLoadTime(model_load_start);
       auto prompt_tokens = encode_prompt(gpu_exec->GetTokenizer());
@@ -985,7 +985,7 @@ int RunQwenChatImpl(const ext::TextPromptOptions& opt,
   }
   PrintModelLoadTime(model_load_start);
 
-  std::cout << "=== Gufo Interactive Chat (" << architecture << ") ===\n"
+  std::cout << "=== Bainova Interactive Chat (" << architecture << ") ===\n"
             << "Type 'exit' or Ctrl+D to quit.\n\n";
 
   std::vector<tokenization::ChatMessage> history;
@@ -1099,4 +1099,4 @@ int RunQwenChat(const ext::TextPromptOptions& opt,
                 std::chrono::steady_clock::time_point model_load_start) {
   return RunQwenChatImpl(opt, reader, model_load_start);
 }
-}  // namespace gufo::models::qwen
+}  // namespace bainova::models::qwen

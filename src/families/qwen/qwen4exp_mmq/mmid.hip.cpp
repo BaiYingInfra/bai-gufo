@@ -1,5 +1,5 @@
 #include "qwen4exp_mmq_prelude.h"
-#include <gufo/ext/experimental/managed_alloc.hpp>
+#include <bainova/ext/experimental/managed_alloc.hpp>
 namespace qwen4exp_mmq {
 #include "common.hpp"
 #include "mmid.hpp"
@@ -148,7 +148,7 @@ static void launch_mm_ids_helper_scan(
         // the old allocation is left to the process (it happens once per
         // widest shape).
         int32_t * grown = nullptr;
-        HIP_CHECK(gufo::hip::AllocateDevice(&grown, need * sizeof(int32_t)));
+        HIP_CHECK(bainova::hip::AllocateDevice(&grown, need * sizeof(int32_t)));
         g_ids_scratch = grown;
         g_ids_scratch_elems = need;
     }

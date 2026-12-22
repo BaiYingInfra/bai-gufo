@@ -15,13 +15,13 @@
 
 #if defined(__AVX2__) && defined(__FMA__)
 #include <immintrin.h>
-#define GUFO_NPU_HOST_AVX2 1
+#define BAINOVA_NPU_HOST_AVX2 1
 #endif
 
-namespace gufo::npu::host {
+namespace bainova::npu::host {
 namespace {
 
-#ifdef GUFO_NPU_HOST_AVX2
+#ifdef BAINOVA_NPU_HOST_AVX2
 // e^x for 8 lanes: range reduction by ln 2 and a degree-6 polynomial
 // (relative error ~2e-7 over the float range; clamps at +-88).
 inline __m256 Exp8(__m256 x) {
@@ -272,7 +272,7 @@ std::uint16_t FloatToBf16(float f) {
 
 void RoundBf16(float* x, std::size_t n) {
   std::size_t i = 0;
-#ifdef GUFO_NPU_HOST_AVX2
+#ifdef BAINOVA_NPU_HOST_AVX2
   // Round to nearest even; finite inputs (activations).
   const __m256i bias = _mm256_set1_epi32(0x7fff), one = _mm256_set1_epi32(1),
                 mask = _mm256_set1_epi32(int(0xffff0000u));
@@ -290,7 +290,7 @@ void RoundBf16(float* x, std::size_t n) {
 
 void Bf16ToFloat(const std::uint16_t* src, float* dst, std::size_t n) {
   std::size_t i = 0;
-#ifdef GUFO_NPU_HOST_AVX2
+#ifdef BAINOVA_NPU_HOST_AVX2
   for (; i + 8 <= n; i += 8) {
     const __m128i h =
         _mm_loadu_si128(reinterpret_cast<const __m128i*>(src + i));
@@ -304,7 +304,7 @@ void Bf16ToFloat(const std::uint16_t* src, float* dst, std::size_t n) {
 
 void FloatToBf16(const float* src, std::uint16_t* dst, std::size_t n) {
   std::size_t i = 0;
-#ifdef GUFO_NPU_HOST_AVX2
+#ifdef BAINOVA_NPU_HOST_AVX2
   // Round to nearest even; finite inputs (activations).
   const __m256i bias = _mm256_set1_epi32(0x7fff), one = _mm256_set1_epi32(1);
   for (; i + 16 <= n; i += 16) {
@@ -331,7 +331,7 @@ void FloatToBf16(const float* src, std::uint16_t* dst, std::size_t n) {
 void ExpInPlace(float* x, std::size_t n, float shift, float* sum) {
   std::size_t i = 0;
   float total = 0;
-#ifdef GUFO_NPU_HOST_AVX2
+#ifdef BAINOVA_NPU_HOST_AVX2
   const __m256 sh = _mm256_set1_ps(shift);
   __m256 acc = _mm256_setzero_ps();
   for (; i + 8 <= n; i += 8) {
@@ -371,7 +371,7 @@ void SoftmaxRowBf16(std::uint16_t* x, std::size_t n, std::size_t lo,
 
 namespace {
 
-#ifdef GUFO_NPU_HOST_AVX2
+#ifdef BAINOVA_NPU_HOST_AVX2
 // One bfp16ebs8 block from 8 lanes: the shared exponent is the largest, and
 // mantissas round to nearest even. Blocks below 2^-121 encode as zero.
 inline void EncodeBlock8(__m256 x, std::uint8_t* out) {
@@ -409,7 +409,7 @@ inline void EncodeBlock8(__m256 x, std::uint8_t* out) {
 void EncodeBfp16Blocks(const float* values, std::size_t blocks,
                        std::uint8_t* out, std::size_t stride,
                        std::size_t src_stride) {
-#ifdef GUFO_NPU_HOST_AVX2
+#ifdef BAINOVA_NPU_HOST_AVX2
   for (std::size_t i = 0; i < blocks; ++i)
     EncodeBlock8(_mm256_loadu_ps(values + i * src_stride), out + i * stride);
 #else
@@ -420,7 +420,7 @@ void EncodeBfp16Blocks(const float* values, std::size_t blocks,
 
 void EncodeBfp16BlocksBf16(const std::uint16_t* values, std::size_t blocks,
                            std::uint8_t* out, std::size_t stride) {
-#ifdef GUFO_NPU_HOST_AVX2
+#ifdef BAINOVA_NPU_HOST_AVX2
   for (std::size_t i = 0; i < blocks; ++i) {
     const __m128i h =
         _mm_loadu_si128(reinterpret_cast<const __m128i*>(values + 8 * i));
@@ -439,7 +439,7 @@ void EncodeBfp16BlocksBf16(const std::uint16_t* values, std::size_t blocks,
 
 void EncodeBfp16Block(const float* values, std::uint8_t* out) {
   int e = 0;
-#ifdef GUFO_NPU_HOST_AVX2
+#ifdef BAINOVA_NPU_HOST_AVX2
   const __m256 x = _mm256_loadu_ps(values);
   __m256i ex = _mm256_and_si256(_mm256_srli_epi32(_mm256_castps_si256(x), 23),
                                 _mm256_set1_epi32(0xff));
@@ -481,7 +481,7 @@ void EncodeBfp16Block(const float* values, std::uint8_t* out) {
 float Dot(const float* a, const float* b, std::size_t n) {
   std::size_t i = 0;
   float s = 0;
-#ifdef GUFO_NPU_HOST_AVX2
+#ifdef BAINOVA_NPU_HOST_AVX2
   __m256 acc0 = _mm256_setzero_ps(), acc1 = _mm256_setzero_ps();
   for (; i + 16 <= n; i += 16) {
     acc0 =
@@ -503,7 +503,7 @@ float Dot(const float* a, const float* b, std::size_t n) {
 
 void Axpy(float a, const float* x, float* y, std::size_t n) {
   std::size_t i = 0;
-#ifdef GUFO_NPU_HOST_AVX2
+#ifdef BAINOVA_NPU_HOST_AVX2
   const __m256 va = _mm256_set1_ps(a);
   for (; i + 8 <= n; i += 8)
     _mm256_storeu_ps(y + i, _mm256_fmadd_ps(va, _mm256_loadu_ps(x + i),
@@ -654,7 +654,7 @@ void ActivateRows(float* x, std::size_t rows, std::size_t dim,
                 for (std::size_t r = b; r < e; ++r) {
                   float* p = x + r * dim;
                   std::size_t i = 0;
-#ifdef GUFO_NPU_HOST_AVX2
+#ifdef BAINOVA_NPU_HOST_AVX2
                   __m256 v;
                   for (; i + 8 <= dim; i += 8) {
                     __m256 in = _mm256_loadu_ps(p + i);
@@ -682,7 +682,7 @@ void GatedRows(const float* gate, std::size_t gate_stride, const float* up,
           const float* u = up + r * up_stride;
           float* o = out + r * out_stride;
           std::size_t i = 0;
-#ifdef GUFO_NPU_HOST_AVX2
+#ifdef BAINOVA_NPU_HOST_AVX2
           __m256 v;
           for (; i + 8 <= dim; i += 8) {
             if (!Activate8(a, _mm256_loadu_ps(g + i), &v))
@@ -760,7 +760,7 @@ void SoftmaxStep(float* s, std::size_t a, std::size_t z, float* top, float* sum,
   *sum += total;
 }
 
-#ifdef GUFO_NPU_HOST_AVX2
+#ifdef BAINOVA_NPU_HOST_AVX2
 // s0, s1 [kTile] = q0, q1 . a transposed key tile kd [dim][kTile].
 void TileScores2(const float* q0, const float* q1, const float* kd,
                  std::size_t dim, float* s0, float* s1) {
@@ -899,7 +899,7 @@ void AttentionTiled(const AttentionArgs& p, const std::size_t* kb,
               const std::size_t h = kh * group + g, qi = (r - r0) * group + g;
               const float* q = p.q + r * p.q_stride + h * D;
               float* o = acc.data() + qi * DV;
-#ifdef GUFO_NPU_HOST_AVX2
+#ifdef BAINOVA_NPU_HOST_AVX2
               // Two heads of the group at once: they share every key and
               // value load.
               if (pairs && g + 1 < group) {
@@ -979,4 +979,4 @@ void Attention(const AttentionArgs& p, const KeyRange& keys, bool skip_empty) {
     AttentionTiled(p, kb.data(), ke.data(), skip_empty);
 }
 
-}  // namespace gufo::npu::host
+}  // namespace bainova::npu::host

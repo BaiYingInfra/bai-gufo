@@ -76,14 +76,14 @@ std::size_t BatchForShape(std::size_t shape) {
 // the evidence the single-instance runs already carry); the env var opens more
 // so the gate can drive the cross-instance window.
 std::size_t InstanceCount() {
-  const char* value = std::getenv("GUFO_PLAN_CACHE_TEST_INSTANCES");
+  const char* value = std::getenv("BAINOVA_PLAN_CACHE_TEST_INSTANCES");
   if (value == nullptr) {
     return 1;
   }
   char* end = nullptr;
   const unsigned long long parsed = std::strtoull(value, &end, 10);
   Expect(end != value && parsed >= 1,
-         "GUFO_PLAN_CACHE_TEST_INSTANCES is a "
+         "BAINOVA_PLAN_CACHE_TEST_INSTANCES is a "
          "positive integer (got: " +
              std::string(value) + ")");
   return static_cast<std::size_t>(parsed);
@@ -92,14 +92,14 @@ std::size_t InstanceCount() {
 // The plan-cache scans are the concurrent half of this test, so the gate can
 // widen or close them without a rebuild: 0 leaves only the dispatcher lanes.
 std::size_t ReaderCount() {
-  const char* value = std::getenv("GUFO_PLAN_CACHE_TEST_READERS");
+  const char* value = std::getenv("BAINOVA_PLAN_CACHE_TEST_READERS");
   if (value == nullptr) {
     return kReaderCount;
   }
   char* end = nullptr;
   const unsigned long long parsed = std::strtoull(value, &end, 10);
   Expect(end != value,
-         "GUFO_PLAN_CACHE_TEST_READERS is a non-negative integer (got: " +
+         "BAINOVA_PLAN_CACHE_TEST_READERS is a non-negative integer (got: " +
              std::string(value) + ")");
   return static_cast<std::size_t>(parsed);
 }
@@ -155,7 +155,7 @@ struct DeviceOutput {
 // follows a plan the vector is moving.
 //
 // A reader takes its own output path so two writers never share one file.
-void ScanPlansLoop(gufo::hip::HipblasLtGemm& gemm, const std::string& path,
+void ScanPlansLoop(bainova::hip::HipblasLtGemm& gemm, const std::string& path,
                    std::atomic<bool>& stop, std::atomic<std::uint64_t>& scans,
                    std::atomic<std::uint64_t>& failures,
                    std::string& first_error) {
@@ -188,13 +188,13 @@ int main() {
   // Default options: no persisted plan database, so every shape resolves
   // through the heuristic path - the path a fresh server takes at ramp-up.
   const std::size_t instances = InstanceCount();
-  std::vector<std::unique_ptr<gufo::hip::HipblasLtGemm>> gemms;
+  std::vector<std::unique_ptr<bainova::hip::HipblasLtGemm>> gemms;
   gemms.reserve(instances);
   for (std::size_t instance = 0; instance < instances; ++instance) {
-    gufo::hip::HipblasLtGemmOptions options;
+    bainova::hip::HipblasLtGemmOptions options;
     options.instance = "gate" + std::to_string(instance);
     gemms.push_back(
-        std::make_unique<gufo::hip::HipblasLtGemm>(std::move(options)));
+        std::make_unique<bainova::hip::HipblasLtGemm>(std::move(options)));
   }
 
   DeviceBuffers buffers(kMaxBatch);
@@ -221,7 +221,7 @@ int main() {
   std::atomic<std::uint64_t> resolutions{0};
   // The cache's own tally, read back after the concurrent phase: it counts what
   // the implementation resolved, independent of what each dispatch reported.
-  gufo::hip::ResetHipblasLtPlanCounters();
+  bainova::hip::ResetHipblasLtPlanCounters();
 
   // The reader lanes start before the dispatchers so their scans overlap the
   // whole install window, and stop only after every dispatcher has joined.
@@ -230,7 +230,7 @@ int main() {
       std::chrono::steady_clock::now().time_since_epoch().count();
   const auto scan_directory =
       std::filesystem::temp_directory_path() /
-      ("gufo-plan-cache-concurrency-" + std::to_string(stamp));
+      ("bainova-plan-cache-concurrency-" + std::to_string(stamp));
   std::filesystem::create_directories(scan_directory);
   std::atomic<bool> stop_scans{false};
   std::atomic<std::uint64_t> scans{0};
@@ -261,7 +261,7 @@ int main() {
           // the shared plan vector interleave instead of serializing by luck.
           const std::size_t index = (shape + thread * 3 + round) % kShapeCount;
           const std::size_t batch = BatchForShape(index);
-          gufo::hip::HipblasLtDispatchInfo info;
+          bainova::hip::HipblasLtDispatchInfo info;
           bool ok = false;
           {
             // The gate covers the library invocation and nothing else, so the
@@ -330,8 +330,8 @@ int main() {
   // peer's plan instead of resolving again, which is what these two counters
   // pin. They also pin the opposite failure: a lookup that misses an installed
   // plan and resolves a shape twice.
-  const std::uint64_t resolved = gufo::hip::HipblasLtPlanResolutions();
-  const std::uint64_t hits = gufo::hip::HipblasLtPlanCacheHits();
+  const std::uint64_t resolved = bainova::hip::HipblasLtPlanResolutions();
+  const std::uint64_t hits = bainova::hip::HipblasLtPlanCacheHits();
   Expect(resolved == expected_resolutions,
          "the cache resolved each distinct shape once per instance (cache "
          "resolutions=" +

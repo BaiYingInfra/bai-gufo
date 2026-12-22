@@ -24,7 +24,7 @@
 #include "src/families/qwen/kernels/ops/gemm.hpp"
 #include "src/families/qwen/vision/encoder.hpp"
 
-namespace gufo::models::qwen::vision {
+namespace bainova::models::qwen::vision {
 namespace {
 using Bf16 = hip_bfloat16;
 constexpr unsigned kHidden = 1152;
@@ -55,7 +55,7 @@ struct Allocation {
     // Movable managed pages can evict text inference queues even when no
     // image request is using this sidecar.
     Allocation allocation;
-    Check(gufo::hip::AllocateDevice(&allocation.data, bytes));
+    Check(bainova::hip::AllocateDevice(&allocation.data, bytes));
     return allocation;
   }
   ~Allocation() {
@@ -108,7 +108,7 @@ public:
 
 private:
   static constexpr std::size_t kBytes = 16ULL << 20;
-  gufo::hip::HostAllocations allocations_;
+  bainova::hip::HostAllocations allocations_;
   void* data_{nullptr};
   std::size_t capacity_;
   hipStream_t stream_;
@@ -403,7 +403,7 @@ struct Encoder::Impl {
   std::unordered_map<std::string, Allocation> weights;
   hipStream_t stream{nullptr};
   hipblasHandle_t blas{nullptr};
-  std::unique_ptr<gufo::hip::HipblasLtGemm> lt;
+  std::unique_ptr<bainova::hip::HipblasLtGemm> lt;
   bool uploaded{false};
 
   Impl(const std::filesystem::path& path, std::uint32_t width)
@@ -536,8 +536,8 @@ struct Encoder::Impl {
     if (blas == nullptr)
       CheckBlas(hipblasCreate(&blas));
     CheckBlas(hipblasSetStream(blas, stream));
-    lt = std::make_unique<gufo::hip::HipblasLtGemm>(
-        gufo::hip::HipblasLtGemmOptions{.ignore_environment = true,
+    lt = std::make_unique<bainova::hip::HipblasLtGemm>(
+        bainova::hip::HipblasLtGemmOptions{.ignore_environment = true,
                                         .instance = "vision"});
     PinnedUpload upload(stream);
     for (const auto& tensor : reader->GetTensors()) {
@@ -791,4 +791,4 @@ void PrepareForServing(const std::shared_ptr<Encoder>& encoder) {
           " device_heap_free_bytes=" + std::to_string(heap_free) + " " +
           server::Logger::MemoryStatus());
 }
-}  // namespace gufo::models::qwen::vision
+}  // namespace bainova::models::qwen::vision

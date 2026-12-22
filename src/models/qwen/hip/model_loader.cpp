@@ -2,12 +2,12 @@
 #include <algorithm>
 #include <atomic>
 #include <cstring>
-#include <gufo/ext/experimental/heap_placement.hpp>
-#include <gufo/ext/experimental/state_memory.hpp>
-#include <gufo/ext/experimental/weight_upload.hpp>
-#include <gufo/ext/families/qwen/text/chat_template.hpp>
-#include <gufo/ext/platform/pages.hpp>
-#include <gufo/ext/platform/prefault.hpp>
+#include <bainova/ext/experimental/heap_placement.hpp>
+#include <bainova/ext/experimental/state_memory.hpp>
+#include <bainova/ext/experimental/weight_upload.hpp>
+#include <bainova/ext/families/qwen/text/chat_template.hpp>
+#include <bainova/ext/platform/pages.hpp>
+#include <bainova/ext/platform/prefault.hpp>
 #include <limits>
 #include <memory>
 #include <span>
@@ -18,7 +18,7 @@
 #include "src/families/qwen/kernels/ops/gemm.hpp"
 #include "src/models/qwen/hip/executor.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 namespace {
 
 void ReleaseWeightRegions(std::vector<QwenGpuWeightRegion>& regions) noexcept {
@@ -421,5 +421,5 @@ std::unique_ptr<QwenGpuExecutor> QwenGpuExecutor::CreateFromGguf(
   return Create(std::move(model), error_msg, max_context, policy);
 }
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 #endif  // defined(ENGINE_ENABLE_HIP)

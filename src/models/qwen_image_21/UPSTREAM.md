@@ -42,7 +42,7 @@ denoising step. Every request starts with separate caches and RNG.
 The raw system prompt is `Comprehend and analyze the provided prompt.`; its
 14-token prefix is removed from the encoder output, as in the pinned pipeline.
 The repository README recommends 2048² output, while this Diffusers revision
-defaults `output_resolution` to 1024. Gufo follows the pipeline default;
+defaults `output_resolution` to 1024. Bainova follows the pipeline default;
 explicit `size` selects larger outputs without changing reference-image resizing.
 Convolution bias follows the pinned PyTorch/MIOpen BF16 path: round the product
 before adding bias. Linear projections retain their single final rounding.
@@ -78,7 +78,7 @@ than one 1 MP reference) fill the condition caches before the first step in
 timestep-zero modulation, so this is the joint first step split by rows (not
 checked for bit identity with the joint step).
 
-Gufo's RNG differs from PyTorch's. Compare shared initial noise, not numeric
+Bainova's RNG differs from PyTorch's. Compare shared initial noise, not numeric
 seeds alone. Edit RNG seeds also bind the ordered, resized RGBA references:
 reusing a generation seed must not replay the noise that generated the source.
 This preserves repeatability for identical requests, including successive edits,
@@ -88,7 +88,7 @@ Diffusers and Transformers source is Apache-2.0 licensed. The separately
 downloaded weights use the
 [Qwen Research License](https://huggingface.co/Qwen/Qwen-Image-2.1/blob/b3179ad355be050328e483a9dfdd9e60cd62adfa/LICENSE),
 which limits the granted use to non-commercial purposes; commercial use requires
-a separate license. Gufo's MIT license does not relicense those weights.
+a separate license. Bainova's MIT license does not relicense those weights.
 
 ## LoRA adapters
 
@@ -109,9 +109,9 @@ Qwen-Image-2.1 adapters target. Relevant files under `comfy/`:
   the FP32 epsilon, then blends with the strength.
 - `model_patcher.py` `patch_weight_to_device`: patches apply in list order to a
   copy in `lora_compute_dtype` (FP32 on CPU, FP16 on some GPUs) that rounds to
-  BF16 once. Gufo always merges in FP32 from the uploaded BF16 weight.
+  BF16 once. Bainova always merges in FP32 from the uploaded BF16 weight.
 
-Gufo additionally reads `lora_alpha`/`use_rslora` from the Diffusers
+Bainova additionally reads `lora_alpha`/`use_rslora` from the Diffusers
 `lora_adapter_metadata` JSON when no `.alpha` tensor exists (Diffusers
 `loaders/lora_base.py`), and rejects whatever ComfyUI would skip or apply
 partially. `tools/models/qwen_image_21/lora_reference.py` reimplements these

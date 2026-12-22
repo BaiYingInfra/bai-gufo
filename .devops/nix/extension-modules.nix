@@ -1,5 +1,5 @@
-# Extensions built as loadable modules for one gufo package (gufo-org/gufo#1075),
-# with the same `gufo extension install` that users run, against the package's
+# Extensions built as loadable modules for one bainova package (bainova-org/bainova#1075),
+# with the same `bainova extension install` that users run, against the package's
 # own SDK output.
 {
   lib,
@@ -8,58 +8,58 @@
 }:
 
 rec {
-  # `gufo` with its SDK: `gufo extension install` works out of the box.
+  # `bainova` with its SDK: `bainova extension install` works out of the box.
   withSdk =
-    gufo:
-    runCommand "gufo-sdk-${gufo.version}"
+    bainova:
+    runCommand "bainova-sdk-${bainova.version}"
       {
         nativeBuildInputs = [ makeWrapper ];
-        meta.mainProgram = "gufo";
+        meta.mainProgram = "bainova";
       }
       ''
         mkdir -p $out/bin
-        makeWrapper ${gufo}/bin/gufo $out/bin/gufo \
-          --set-default GUFO_SDK_DIR ${gufo.sdk}/lib/gufo/sdk
-        ln -s gufo $out/bin/gufo-server
+        makeWrapper ${bainova}/bin/bainova $out/bin/bainova \
+          --set-default BAINOVA_SDK_DIR ${bainova.sdk}/lib/bainova/sdk
+        ln -s bainova $out/bin/bainova-server
       '';
 
   # A read-only extension store holding `extensions`, pinned sources such as
   # non-flake inputs. Unvalidated code: review each source before adding it.
   store =
     {
-      gufo,
+      bainova,
       extensions,
     }:
-    runCommand "gufo-extension-modules-${gufo.version}" { } ''
+    runCommand "bainova-extension-modules-${bainova.version}" { } ''
       export HOME=$TMPDIR
-      export GUFO_SDK_DIR=${gufo.sdk}/lib/gufo/sdk
-      export GUFO_EXTENSIONS_DIR=$out
+      export BAINOVA_SDK_DIR=${bainova.sdk}/lib/bainova/sdk
+      export BAINOVA_EXTENSIONS_DIR=$out
       ${lib.concatMapStringsSep "\n" (
-        extension: "${gufo}/bin/gufo extension install ${extension} --yes"
+        extension: "${bainova}/bin/bainova extension install ${extension} --yes"
       ) extensions}
       rm -f $out/.lock
-      ${gufo}/bin/gufo extension list
+      ${bainova}/bin/bainova extension list
     '';
 
-  # `gufo` that loads `extensions` as modules in every command.
+  # `bainova` that loads `extensions` as modules in every command.
   withExtensions =
     {
-      gufo,
+      bainova,
       extensions,
     }:
     let
-      modules = store { inherit gufo extensions; };
+      modules = store { inherit bainova extensions; };
     in
-    runCommand "gufo-with-extensions-${gufo.version}"
+    runCommand "bainova-with-extensions-${bainova.version}"
       {
         nativeBuildInputs = [ makeWrapper ];
         passthru = { inherit modules; };
-        meta.mainProgram = "gufo";
+        meta.mainProgram = "bainova";
       }
       ''
         mkdir -p $out/bin
-        makeWrapper ${gufo}/bin/gufo $out/bin/gufo \
-          --set-default GUFO_EXTENSIONS_DIR ${modules}
-        ln -s gufo $out/bin/gufo-server
+        makeWrapper ${bainova}/bin/bainova $out/bin/bainova \
+          --set-default BAINOVA_EXTENSIONS_DIR ${modules}
+        ln -s bainova $out/bin/bainova-server
       '';
 }

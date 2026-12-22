@@ -1,6 +1,6 @@
 Serve decision models (/v1/systemone).
 
-Usage: gufo serve decision [OPTIONS]
+Usage: bainova serve decision [OPTIONS]
 
 Options:
   -h, --help  Print help

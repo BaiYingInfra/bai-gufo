@@ -30,14 +30,14 @@
 typedef struct ihipStream_t* hipStream_t;
 typedef struct ihipEvent_t* hipEvent_t;
 
-namespace gufo::core {
+namespace bainova::core {
 class GgufReader;
 }
-namespace gufo::hip {
+namespace bainova::hip {
 class WeightUpload;
 }
 
-namespace gufo::models::qwen4exp {
+namespace bainova::models::qwen4exp {
 
 class Dflash2 {
 public:
@@ -242,4 +242,4 @@ private:
                     std::size_t pos0, int n, bool quantized);
 };
 
-}  // namespace gufo::models::qwen4exp
+}  // namespace bainova::models::qwen4exp

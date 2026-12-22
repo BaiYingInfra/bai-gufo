@@ -5,12 +5,12 @@
 #include <string_view>
 #include <vector>
 
-#include "gufo/ext/registry.hpp"
-#include "gufo/ext/text.hpp"
-#include "gufo/ext/version.hpp"
+#include "bainova/ext/registry.hpp"
+#include "bainova/ext/text.hpp"
+#include "bainova/ext/version.hpp"
 #include "src/formats/json/cpp/json.hpp"
 
-namespace gufo::cli {
+namespace bainova::cli {
 namespace {
 // Empty for an extension that records no revision.
 std::string RevisionText(const ext::ExtensionInfo& extension) {
@@ -203,4 +203,4 @@ std::string ExtensionDiagnostics(bool json_mode) {
   report["sharedKeys"] = std::move(shared_keys);
   return report.dump() + "\n";
 }
-}  // namespace gufo::cli
+}  // namespace bainova::cli

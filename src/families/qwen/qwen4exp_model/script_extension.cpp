@@ -8,7 +8,7 @@
 #include "src/families/qwen/qwen4exp_model/model_traits.hpp"
 #include "src/families/qwen/text/tokenizer.hpp"
 
-namespace gufo::models::qwen4exp {
+namespace bainova::models::qwen4exp {
 namespace {
 
 /// Extension groups in device order. Kana sits next to Han so Japanese, which
@@ -161,4 +161,4 @@ DraftExtensionTokens ScriptDraftExtension(
   return out;
 }
 
-}  // namespace gufo::models::qwen4exp
+}  // namespace bainova::models::qwen4exp

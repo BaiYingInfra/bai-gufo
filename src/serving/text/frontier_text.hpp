@@ -1,15 +1,15 @@
-#ifndef GUFO_SERVER_FRONTIER_TEXT_HPP_
-#define GUFO_SERVER_FRONTIER_TEXT_HPP_
+#ifndef BAINOVA_SERVER_FRONTIER_TEXT_HPP_
+#define BAINOVA_SERVER_FRONTIER_TEXT_HPP_
 
 #include <cstddef>
 #include <optional>
 #include <span>
 #include <string>
 
-#include "gufo/ext/text.hpp"
+#include "bainova/ext/text.hpp"
 #include "src/serving/text/continuation_types.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
 // Text matching for ComponentTextCache::AlignToLiveFrontier (#1154).
 struct FrontierEnd {
@@ -44,6 +44,6 @@ std::optional<FrontierEnd> FrontierTextEnd(
     std::span<const ContinuationToken> prompt, std::size_t common,
     const ext::TextModelRunner& runner, TrimEdges edges);
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 
-#endif  // GUFO_SERVER_FRONTIER_TEXT_HPP_
+#endif  // BAINOVA_SERVER_FRONTIER_TEXT_HPP_

@@ -8,12 +8,12 @@
 #include <string>
 #include <utility>
 
-#include "gufo/ext/options.hpp"
-#include "gufo/ext/registry.hpp"
+#include "bainova/ext/options.hpp"
+#include "bainova/ext/registry.hpp"
 #include "src/serving/launch/serve_launch_context.hpp"
 #include "src/serving/launch/serve_process.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 namespace {
 
 namespace experimental = ext::experimental;
@@ -212,4 +212,4 @@ std::optional<ServeResult> LaunchMediaServer(ServeLaunchContext& context,
   return std::nullopt;
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server

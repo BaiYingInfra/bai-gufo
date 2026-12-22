@@ -3,8 +3,8 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
-#include <gufo/ext/registry.hpp>
-#include <gufo/ext/text.hpp>
+#include <bainova/ext/registry.hpp>
+#include <bainova/ext/text.hpp>
 #include <iostream>
 #include <memory>
 #include <optional>
@@ -29,8 +29,8 @@
 namespace {
 
 std::string dispatched;
-gufo::sampling::SamplingConfig dispatched_sampling;
-gufo::ext::ParsedOptions dispatched_options;
+bainova::sampling::SamplingConfig dispatched_sampling;
+bainova::ext::ParsedOptions dispatched_options;
 std::size_t dispatched_draft_tokens = 0;
 std::size_t dispatched_min_draft_tokens = 0;
 std::string dispatched_draft_policy;
@@ -38,19 +38,19 @@ std::string dispatched_mtp_model;
 bool invalid_defaults = false;
 // What the runner-only providers' factories last received and answered.
 int runner_created = 0;
-gufo::ext::TextSpeculativeConfig runner_speculative;
+bainova::ext::TextSpeculativeConfig runner_speculative;
 std::string runner_error;
 
 // The runner of `runner-text` drafts from a separate file; `self-draft-text`
 // checkpoints carry their own draft, as EXL3 Flash-Next packs do. Neither
 // returns a runner: the error tells which way the factory decided.
-std::shared_ptr<gufo::ext::TextModelRunner> CreateRunner(
-    const gufo::ext::TextRunnerOptions& options, bool self_draft,
+std::shared_ptr<bainova::ext::TextModelRunner> CreateRunner(
+    const bainova::ext::TextRunnerOptions& options, bool self_draft,
     std::string* error) {
   ++runner_created;
   runner_speculative = options.speculative;
   const bool missing = options.speculative.backend !=
-                           gufo::ext::TextSpeculativeBackend::kDisabled &&
+                           bainova::ext::TextSpeculativeBackend::kDisabled &&
                        options.speculative.draft_model_path.empty();
   *error = missing && !self_draft ? "fixture runner requires a draft model"
                                   : "fixture runner";
@@ -58,9 +58,9 @@ std::shared_ptr<gufo::ext::TextModelRunner> CreateRunner(
   return nullptr;
 }
 
-std::optional<gufo::sampling::TextSamplingDefaults> SamplingDefaults(
-    const gufo::core::GgufReader&) {
-  gufo::sampling::TextSamplingDefaults defaults;
+std::optional<bainova::sampling::TextSamplingDefaults> SamplingDefaults(
+    const bainova::core::GgufReader&) {
+  bainova::sampling::TextSamplingDefaults defaults;
   defaults.thinking_unspecified = {.temperature = 0.75F, .top_k = 7};
   defaults.thinking_enabled = {.temperature = 0.25F, .top_k = 5};
   defaults.thinking_disabled = {.temperature = 0.5F, .top_k = 6};
@@ -71,7 +71,7 @@ std::optional<gufo::sampling::TextSamplingDefaults> SamplingDefaults(
 }
 
 template<typename Options>
-int Dispatch(std::string_view command, const gufo::core::GgufReader& reader,
+int Dispatch(std::string_view command, const bainova::core::GgufReader& reader,
              const Options& driver_options) {
   const auto& options = driver_options.provider_options;
   dispatched_draft_tokens = driver_options.draft_tokens;
@@ -96,7 +96,7 @@ bool ProbeDirectory(std::string_view root, std::string_view provider) {
       std::filesystem::path(root) / std::string(provider), error);
 }
 
-bool ProbeArchitecture(const gufo::core::GgufReader& reader,
+bool ProbeArchitecture(const bainova::core::GgufReader& reader,
                        std::string_view architecture) {
   return reader.GetMetadataString("general.architecture") == architecture;
 }
@@ -105,7 +105,7 @@ bool ProbeArchitecture(const gufo::core::GgufReader& reader,
 
 // Stand in for the generated registry. No provider exists until the CLI calls
 // this function, so each command is tested in a separate process.
-void gufo::ext::RegisterBuiltExtensions(gufo::ext::Registry& registry) {
+void bainova::ext::RegisterBuiltExtensions(bainova::ext::Registry& registry) {
   const std::vector<std::string> all = {"prompt", "chat", "bench"};
   registry.BeginExtension({.name = "fixture", .version = "1", .source = ""});
   // Provider options of each type, one restricted to prompt and chat, and a
@@ -134,7 +134,7 @@ void gufo::ext::RegisterBuiltExtensions(gufo::ext::Registry& registry) {
   // Another capability's options never reach the text commands.
   registry.AddProvider({
       .id = "test-embedding",
-      .capability = gufo::ext::Capability::kEmbeddings,
+      .capability = bainova::ext::Capability::kEmbeddings,
       .keys = {"safetensors:test-embedding"},
       .options = {{"--fixture-embedding", OptionType::kString, all, ""}},
   });
@@ -267,7 +267,7 @@ namespace {
 int Run(std::string_view command, std::span<const char* const> args) {
   dispatched.clear();
   dispatched_options.clear();
-  return gufo::test::RunTextCommand(command, args);
+  return bainova::test::RunTextCommand(command, args);
 }
 
 int Run(std::string_view command, const std::string& model,
@@ -287,7 +287,7 @@ bool Fail(std::string_view command, std::string_view what) {
 // repeated options fail before dispatch.
 bool CheckProviderOptions(std::string_view command, const std::string& model,
                           const std::string& other) {
-  using gufo::ext::FindOption;
+  using bainova::ext::FindOption;
   const bool bench = command == "bench";
   const std::string selected = std::string(command) + ":test-text";
   if (Run(command, model, {}) != 42 || !dispatched_options.empty()) {
@@ -508,28 +508,28 @@ bool CheckSamplingDefaults(std::string_view command, const char* model) {
 // parses them and prepares its runner; false when either rejects them.
 bool PrepareRunner(std::string_view command, std::string_view provider_id,
                    std::vector<const char*> flags,
-                   gufo::ext::TextRunnerOptions* options) {
-  const auto* provider = gufo::ext::FindTextProvider(provider_id);
+                   bainova::ext::TextRunnerOptions* options) {
+  const auto* provider = bainova::ext::FindTextProvider(provider_id);
   std::string error;
   if (command == "bench") {
-    const auto parsed = gufo::test::ParseBenchOptions(flags, &error);
+    const auto parsed = bainova::test::ParseBenchOptions(flags, &error);
     return parsed &&
-           gufo::cli::PrepareRunnerOptions(*parsed, *provider, options, &error);
+           bainova::cli::PrepareRunnerOptions(*parsed, *provider, options, &error);
   }
-  const auto parsed = gufo::test::ParsePromptOptions(flags, &error);
+  const auto parsed = bainova::test::ParsePromptOptions(flags, &error);
   return parsed &&
-         gufo::cli::PrepareRunnerOptions(*parsed, *provider, options, &error);
+         bainova::cli::PrepareRunnerOptions(*parsed, *provider, options, &error);
 }
 
 // A provider without a driver loads its runner with the speculative
-// configuration `gufo serve` would give it: the backend, the draft model of
+// configuration `bainova serve` would give it: the backend, the draft model of
 // that backend's option and the provider's draft settings. The factory then
 // accepts or rejects the backend, so speculation is never dropped silently.
 // The preparation is checked in every build; the load needs the GPU engine.
 bool CheckRunnerSpeculative(std::string_view command,
                             const std::string& model) {
   runner_error.clear();
-  using Backend = gufo::ext::TextSpeculativeBackend;
+  using Backend = bainova::ext::TextSpeculativeBackend;
   struct Case {
     std::vector<const char*> flags;
     Backend backend;
@@ -566,7 +566,7 @@ bool CheckRunnerSpeculative(std::string_view command,
        ""},
       {{}, Backend::kDisabled, "", 7, 1, ""},
   };
-  const auto matches = [](const gufo::ext::TextSpeculativeConfig& received,
+  const auto matches = [](const bainova::ext::TextSpeculativeConfig& received,
                           const Case& entry) {
     return received.backend == entry.backend &&
            received.draft_model_path == entry.draft_model &&
@@ -575,7 +575,7 @@ bool CheckRunnerSpeculative(std::string_view command,
            received.draft_policy == entry.policy;
   };
   for (const auto& entry : cases) {
-    gufo::ext::TextRunnerOptions prepared;
+    bainova::ext::TextRunnerOptions prepared;
     if (!PrepareRunner(command, "runner-text", entry.flags, &prepared) ||
         !matches(prepared.speculative, entry)) {
       return Fail(command,
@@ -600,7 +600,7 @@ bool CheckRunnerSpeculative(std::string_view command,
 }
 
 // Without its draft model a backend still reaches a runner, from a GGUF or a
-// model directory, which decides as under `gufo serve`: a checkpoint may carry
+// model directory, which decides as under `bainova serve`: a checkpoint may carry
 // its own draft. A provider's own drivers read the draft model from the
 // command line, so the command rejects a missing one before dispatching.
 struct RunnerModel {
@@ -611,7 +611,7 @@ struct RunnerModel {
 bool CheckMissingDraftModel(std::string_view command,
                             const std::string& driver_model,
                             const std::vector<RunnerModel>& runner_models) {
-  using Backend = gufo::ext::TextSpeculativeBackend;
+  using Backend = bainova::ext::TextSpeculativeBackend;
   const struct {
     const char* backend;
     Backend expected;
@@ -621,7 +621,7 @@ bool CheckMissingDraftModel(std::string_view command,
   for (const auto& [backend, expected] : backends) {
     const std::vector<const char*> flags = {"--speculative", backend};
     for (const auto* provider : {"runner-text", "self-draft-text"}) {
-      gufo::ext::TextRunnerOptions prepared;
+      bainova::ext::TextRunnerOptions prepared;
       if (!PrepareRunner(command, provider, flags, &prepared) ||
           prepared.speculative.backend != expected ||
           !prepared.speculative.draft_model_path.empty()) {
@@ -661,16 +661,16 @@ bool CheckMissingDraftModel(std::string_view command,
 // Each backend drafts from its own option's model, which may be empty; unknown
 // backends are refused. RequireDraftModel refuses an empty draft model.
 bool CheckSpeculativeConfig() {
-  using Backend = gufo::ext::TextSpeculativeBackend;
+  using Backend = bainova::ext::TextSpeculativeBackend;
   const auto is = [](std::string_view backend, const std::string& draft,
                      Backend expected, std::string_view draft_model) {
     const auto config =
-        gufo::server::SpeculativeConfigFor(backend, draft, draft, draft);
+        bainova::server::SpeculativeConfigFor(backend, draft, draft, draft);
     return config.backend == expected && config.draft_model_path == draft_model;
   };
   const auto rejects = [](std::string_view backend, std::string_view message) {
     try {
-      gufo::server::RequireDraftModel(backend, {}, {}, {});
+      bainova::server::RequireDraftModel(backend, {}, {}, {});
     } catch (const std::invalid_argument& exception) {
       return std::string_view(exception.what()) == message;
     }
@@ -679,25 +679,25 @@ bool CheckSpeculativeConfig() {
   const bool mapped =
       is("", "d", Backend::kDisabled, "") &&
       is("off", "d", Backend::kDisabled, "") &&
-      gufo::server::SpeculativeConfigFor("mtp", "m", "f", "s")
+      bainova::server::SpeculativeConfigFor("mtp", "m", "f", "s")
               .draft_model_path == "m" &&
-      gufo::server::SpeculativeConfigFor("dflash2", "m", "f", "s")
+      bainova::server::SpeculativeConfigFor("dflash2", "m", "f", "s")
               .draft_model_path == "f" &&
-      gufo::server::SpeculativeConfigFor("dspark", "m", "f", "s")
+      bainova::server::SpeculativeConfigFor("dspark", "m", "f", "s")
               .draft_model_path == "s" &&
       is("mtp", "d", Backend::kMtp, "d") &&
       is("dflash2", "d", Backend::kDFlash, "d") &&
       is("dspark", "d", Backend::kDSpark, "d") &&
       is("mtp", "", Backend::kMtp, "") &&
       // Only an explicit off turns off a model's own drafter.
-      gufo::server::SpeculativeConfigFor("off", "", "", "").off &&
-      !gufo::server::SpeculativeConfigFor("", "", "", "").off &&
-      !gufo::server::SpeculativeConfigFor("mtp", "m", "", "").off;
+      bainova::server::SpeculativeConfigFor("off", "", "", "").off &&
+      !bainova::server::SpeculativeConfigFor("", "", "", "").off &&
+      !bainova::server::SpeculativeConfigFor("mtp", "m", "", "").off;
   bool required = true;
   try {
-    gufo::server::RequireDraftModel("", {}, {}, {});
-    gufo::server::RequireDraftModel("off", {}, {}, {});
-    gufo::server::RequireDraftModel("mtp", "m", {}, {});
+    bainova::server::RequireDraftModel("", {}, {}, {});
+    bainova::server::RequireDraftModel("off", {}, {}, {});
+    bainova::server::RequireDraftModel("mtp", "m", {}, {});
   } catch (const std::invalid_argument&) {
     required = false;
   }
@@ -717,22 +717,22 @@ bool CheckSpeculativeConfig() {
 }  // namespace
 
 // A driver given `--speculative mtp` without `--mtp-model` drafts from the
-// checkpoint itself when its GGUF carries its own MTP block, as `gufo serve`
+// checkpoint itself when its GGUF carries its own MTP block, as `bainova serve`
 // does; an explicit `--mtp-model` still wins, and a GGUF that declares the
 // block without its tensors still needs one.
 bool CheckBuiltInMtpHead(std::string_view command) {
   const auto path =
       std::filesystem::temp_directory_path() /
-      ("gufo-text-dispatch-" + std::to_string(gufo::platform::ProcessId()) +
+      ("bainova-text-dispatch-" + std::to_string(bainova::platform::ProcessId()) +
        "-mtp-head.gguf");
   const auto write = [&](bool head) {
-    gufo::test_fixture::GgufBuilder builder;
+    bainova::test_fixture::GgufBuilder builder;
     builder.AddMetadataString("general.architecture", "test-text");
     builder.AddMetadataUint32("test-text.block_count", 2);
     builder.AddMetadataUint32("test-text.nextn_predict_layers", 1);
     if (head) {
       builder.AddTensor("blk.1.nextn.eh_proj.weight", {32, 16},
-                        gufo::core::GgmlType::kF32, 0);
+                        bainova::core::GgmlType::kF32, 0);
     }
     const auto bytes = builder.Build(4096);
     std::ofstream file(path, std::ios::binary);
@@ -768,23 +768,23 @@ bool CheckBuiltInMtpHead(std::string_view command) {
   return missing_ok;
 }
 
-// `gufo serve` takes the same default from a model path: a GGUF with the MTP
+// `bainova serve` takes the same default from a model path: a GGUF with the MTP
 // block drafts from itself, an explicit --mtp-model wins, and a GGUF without
 // the block, a directory or a missing file keep the given path.
 bool CheckServeMtpDefault() {
   const auto root =
       std::filesystem::temp_directory_path() /
-      ("gufo-text-dispatch-" + std::to_string(gufo::platform::ProcessId()) +
+      ("bainova-text-dispatch-" + std::to_string(bainova::platform::ProcessId()) +
        "-serve-mtp");
   std::filesystem::create_directories(root);
   const auto write = [](const std::filesystem::path& path, bool head) {
-    gufo::test_fixture::GgufBuilder builder;
+    bainova::test_fixture::GgufBuilder builder;
     builder.AddMetadataString("general.architecture", "test-text");
     builder.AddMetadataUint32("test-text.block_count", 2);
     builder.AddMetadataUint32("test-text.nextn_predict_layers", 1);
     if (head) {
       builder.AddTensor("blk.1.nextn.eh_proj.weight", {32, 16},
-                        gufo::core::GgmlType::kF32, 0);
+                        bainova::core::GgmlType::kF32, 0);
     }
     const auto bytes = builder.Build(4096);
     std::ofstream file(path, std::ios::binary);
@@ -793,7 +793,7 @@ bool CheckServeMtpDefault() {
   };
   const auto with_head = (root / "head.gguf").string();
   const auto without_head = (root / "plain.gguf").string();
-  using gufo::server::DefaultMtpModelPathForFile;
+  using bainova::server::DefaultMtpModelPathForFile;
   const bool ok =
       write(with_head, true) && write(without_head, false) &&
       DefaultMtpModelPathForFile("mtp", with_head, "") == with_head &&
@@ -817,14 +817,14 @@ bool CheckServeMtpDefault() {
 bool CheckUnsizedTensors(std::string_view command) {
   const auto path =
       std::filesystem::temp_directory_path() /
-      ("gufo-text-dispatch-" + std::to_string(gufo::platform::ProcessId()) +
+      ("bainova-text-dispatch-" + std::to_string(bainova::platform::ProcessId()) +
        "-unsized.gguf");
   const auto write = [&](std::string_view architecture) {
-    gufo::test_fixture::GgufBuilder builder;
+    bainova::test_fixture::GgufBuilder builder;
     builder.AddMetadataString("general.architecture",
                               std::string(architecture));
     // Q4_K rows are whole 256-element blocks; core cannot size 100 columns.
-    builder.AddTensor("custom.weight", {100, 2}, gufo::core::GgmlType::kQ4_K,
+    builder.AddTensor("custom.weight", {100, 2}, bainova::core::GgmlType::kQ4_K,
                       0);
     const auto bytes = builder.Build(256);
     std::ofstream file(path, std::ios::binary);
@@ -849,13 +849,13 @@ namespace {
 
 // A server backend that, like the scheduler, hands Wait the answer's pieces
 // only for a streamed request; every request's history is kept.
-class ChatBackend final : public gufo::server::TextGenerationBackend {
+class ChatBackend final : public bainova::server::TextGenerationBackend {
 public:
-  std::vector<gufo::server::ChatRequest> requests;
+  std::vector<bainova::server::ChatRequest> requests;
   std::vector<std::string> raw_prompts;
   std::vector<std::size_t> raw_limits;
   std::size_t max_tokens = 0;
-  gufo::sampling::SamplingConfig sampling;
+  bainova::sampling::SamplingConfig sampling;
 
   std::string model_id() const override { return "chat-fixture"; }
   bool ready() const override { return true; }
@@ -864,18 +864,18 @@ public:
   }
   std::shared_ptr<GenerationRequest> start_complete(
       std::string_view prompt, std::size_t limit,
-      const gufo::sampling::SamplingConfig& config,
+      const bainova::sampling::SamplingConfig& config,
       const CancellationCheck& cancelled, bool stream, bool /*ignore_eos*/,
       std::string_view client, const std::vector<std::string>& stops,
       bool progress, bool cache_prompt, bool cache_persist, bool cache_capture,
-      std::span<const gufo::ext::TextLoraScale> lora) override {
+      std::span<const bainova::ext::TextLoraScale> lora) override {
     // The fixture's raw completion has no end-of-sequence token.
     return TextGenerationBackend::start_complete(
         prompt, limit, config, cancelled, stream, false, client, stops,
         progress, cache_prompt, cache_persist, cache_capture, lora);
   }
   Result complete(std::string_view prompt, std::size_t limit,
-                  const gufo::sampling::SamplingConfig& config,
+                  const bainova::sampling::SamplingConfig& config,
                   const CancellationCheck&, const TokenCallback& on_token,
                   std::string_view, const std::vector<std::string>&, bool, bool,
                   bool) override {
@@ -886,11 +886,11 @@ public:
     Result result;
     result.text = "raw answer";
     if (on_token)
-      on_token(gufo::server::TokenPiece(result.text));
+      on_token(bainova::server::TokenPiece(result.text));
     return result;
   }
-  Result chat(const gufo::server::ChatRequest& request, std::size_t limit,
-              const gufo::sampling::SamplingConfig& config,
+  Result chat(const bainova::server::ChatRequest& request, std::size_t limit,
+              const bainova::sampling::SamplingConfig& config,
               const CancellationCheck&,
               const TokenCallback& on_token) override {
     requests.push_back(request);
@@ -899,8 +899,8 @@ public:
     return Pending(requests.size(), true).Wait(on_token, {}, {});
   }
   std::shared_ptr<GenerationRequest> start_chat(
-      const gufo::server::ChatRequest& request, std::size_t,
-      const gufo::sampling::SamplingConfig&, const CancellationCheck&,
+      const bainova::server::ChatRequest& request, std::size_t,
+      const bainova::sampling::SamplingConfig&, const CancellationCheck&,
       bool stream_output) override {
     requests.push_back(request);
     return std::make_shared<Pending>(requests.size(), stream_output);
@@ -919,7 +919,7 @@ private:
       for (const auto& piece : pieces) {
         result.text += piece;
         if (stream_ && on_token)
-          on_token(gufo::server::TokenPiece(piece));
+          on_token(bainova::server::TokenPiece(piece));
       }
       result.completion_tokens = pieces.size();
       return result;
@@ -944,19 +944,19 @@ public:
     }
   }
 
-  bool Matches(const gufo::ext::ChatMessage& message) const {
+  bool Matches(const bainova::ext::ChatMessage& message) const {
     if (message.images.size() != bytes.size())
       return false;
     for (std::size_t i = 0; i < bytes.size(); ++i) {
       const auto& image = message.images[i];
       if (image.offset != 0 || !image.bytes || *image.bytes != bytes[i] ||
-          image.detail != gufo::ext::ChatMessage::ImageDetail::kAuto)
+          image.detail != bainova::ext::ChatMessage::ImageDetail::kAuto)
         return false;
     }
     return true;
   }
 
-  TemporaryDirectory directory{"gufo-cli-images"};
+  TemporaryDirectory directory{"bainova-cli-images"};
   const std::array<std::vector<std::uint8_t>, 2> bytes{
       {{'a', 0, 'b'}, {0xff, 'c'}}};
   std::vector<std::string> paths;
@@ -969,7 +969,7 @@ public:
 bool CheckPromptSession() {
   ChatBackend backend;
   ImageFiles images;
-  gufo::ext::TextPromptOptions options;
+  bainova::ext::TextPromptOptions options;
   options.prompt_text = "Compare";
   options.system_prompt = "Be brief.";
   options.image_paths = images.paths;
@@ -979,14 +979,14 @@ bool CheckPromptSession() {
   options.sampling.temperature = 0.25F;
   options.sampling.seed = 7;
   std::ostringstream out;
-  const auto result = gufo::cli::RunPromptSession(backend, options, out);
+  const auto result = bainova::cli::RunPromptSession(backend, options, out);
   const bool images_ok =
       backend.requests.size() == 1 && backend.raw_prompts.empty() &&
       backend.requests[0].messages.size() == 2 &&
-      backend.requests[0].messages[0].role == gufo::ext::ChatRole::kSystem &&
+      backend.requests[0].messages[0].role == bainova::ext::ChatRole::kSystem &&
       backend.requests[0].messages[0].content == "Be brief." &&
       backend.requests[0].messages[0].images.empty() &&
-      backend.requests[0].messages[1].role == gufo::ext::ChatRole::kUser &&
+      backend.requests[0].messages[1].role == bainova::ext::ChatRole::kUser &&
       backend.requests[0].messages[1].content == "Compare" &&
       images.Matches(backend.requests[0].messages[1]) &&
       backend.requests[0].add_vision_id &&
@@ -999,7 +999,7 @@ bool CheckPromptSession() {
 
   options.image_paths = {(images.directory.path() / "missing.png").string()};
   try {
-    gufo::cli::RunPromptSession(backend, options, out);
+    bainova::cli::RunPromptSession(backend, options, out);
     return Fail("prompt", "a missing image must fail before dispatch");
   } catch (const std::runtime_error& error) {
     if (std::string(error.what()).find(options.image_paths[0]) ==
@@ -1008,7 +1008,7 @@ bool CheckPromptSession() {
   }
   options.use_chat_template = false;
   try {
-    gufo::cli::RunPromptSession(backend, options, out);
+    bainova::cli::RunPromptSession(backend, options, out);
     return Fail("prompt", "raw images must fail before dispatch");
   } catch (const std::invalid_argument& error) {
     if (std::string(error.what()) != "--raw cannot be used with --image")
@@ -1020,14 +1020,14 @@ bool CheckPromptSession() {
   options.image_paths.clear();
   options.add_vision_id = false;
   out.str("");
-  gufo::cli::RunPromptSession(backend, options, out);
+  bainova::cli::RunPromptSession(backend, options, out);
   if (backend.raw_prompts != std::vector<std::string>{"Compare"} ||
       backend.requests.size() != 1 || out.str() != "raw answer")
     return Fail("prompt", "raw text must keep the complete() path");
   options.use_chat_template = true;
   options.system_prompt.clear();
   options.reasoning_mode = "auto";
-  gufo::cli::RunPromptSession(backend, options, out);
+  bainova::cli::RunPromptSession(backend, options, out);
   const auto& text_request = backend.requests.back();
   return text_request.messages.size() == 1 &&
                  text_request.messages[0].content == "Compare" &&
@@ -1037,11 +1037,11 @@ bool CheckPromptSession() {
              : Fail("prompt", "text-only chat defaults must be retained");
 }
 
-// `gufo chat` on a runner-only provider prints each streamed answer and keeps
+// `bainova chat` on a runner-only provider prints each streamed answer and keeps
 // the conversation, reasoning apart, for the next turn.
 bool CheckChatSession() {
   ChatBackend backend;
-  gufo::ext::TextPromptOptions options;
+  bainova::ext::TextPromptOptions options;
   options.system_prompt = "Be brief.";
   ImageFiles images;
   options.image_paths = images.paths;
@@ -1049,18 +1049,18 @@ bool CheckChatSession() {
   std::istringstream in("\nfirst\n\nsecond\n/exit\nnever\n");
   std::ostringstream out;
   std::size_t answers = 0;
-  const int status = gufo::cli::RunChatSession(
+  const int status = bainova::cli::RunChatSession(
       backend, options, in, out,
-      [&](const gufo::server::TextGenerationBackend::Result&) {
+      [&](const bainova::server::TextGenerationBackend::Result&) {
         ++answers;
         if (answers == 1) {
           for (const auto& path : images.paths)
             std::filesystem::remove(path);
         }
       });
-  using Role = gufo::ext::ChatRole;
+  using Role = bainova::ext::ChatRole;
   const auto& requests = backend.requests;
-  const auto is = [](const gufo::ext::ChatMessage& message, Role role,
+  const auto is = [](const bainova::ext::ChatMessage& message, Role role,
                      std::string_view content, std::string_view thought = {}) {
     return message.role == role && message.content == content &&
            message.thought == thought;
@@ -1090,12 +1090,12 @@ bool CheckChatSession() {
 bool CheckChatImageErrors() {
   ChatBackend backend;
   ImageFiles images;
-  gufo::ext::TextPromptOptions options;
+  bainova::ext::TextPromptOptions options;
   options.image_paths = {(images.directory.path() / "missing.png").string()};
   std::istringstream in("first\n");
   std::ostringstream out;
   try {
-    gufo::cli::RunChatSession(backend, options, in, out);
+    bainova::cli::RunChatSession(backend, options, in, out);
     return Fail("chat", "a missing first-turn image must fail before dispatch");
   } catch (const std::runtime_error& error) {
     if (std::string(error.what()).find(options.image_paths[0]) ==
@@ -1103,7 +1103,7 @@ bool CheckChatImageErrors() {
       return Fail("chat", "an image read error must identify its path");
   }
   std::istringstream exit("/exit\n");
-  return gufo::cli::RunChatSession(backend, options, exit, out) == 0 &&
+  return bainova::cli::RunChatSession(backend, options, exit, out) == 0 &&
                  backend.requests.empty()
              ? true
              : Fail("chat",
@@ -1122,9 +1122,9 @@ bool CheckBenchSession() {
        cases) {
     ChatBackend backend;
     std::ostringstream out;
-    gufo::ext::Registry registry;
-    gufo::cli::ProviderOptions provider(registry, "bench");
-    gufo::cli::BenchCommandLine line;
+    bainova::ext::Registry registry;
+    bainova::cli::ProviderOptions provider(registry, "bench");
+    bainova::cli::BenchCommandLine line;
     line.n_prompt_given = !prompts.empty();
     line.n_gen_given = !generations.empty();
     if (line.n_prompt_given)
@@ -1132,10 +1132,10 @@ bool CheckBenchSession() {
     if (line.n_gen_given)
       line.options.n_gens = generations;
     const auto opt =
-        gufo::cli::CheckBenchCommandLine(std::move(line), provider);
+        bainova::cli::CheckBenchCommandLine(std::move(line), provider);
     if (!opt)
       return Fail("bench", "one-sided workloads must pass CLI validation");
-    gufo::cli::RunBenchSession(backend, *opt, out);
+    bainova::cli::RunBenchSession(backend, *opt, out);
     std::vector<std::size_t> lengths;
     for (const auto& prompt : backend.raw_prompts)
       lengths.push_back(prompt.size());
@@ -1157,9 +1157,9 @@ int main(int argc, char** argv) {
   const auto write_model = [](std::string_view architecture) {
     const auto path =
         std::filesystem::temp_directory_path() /
-        ("gufo-text-dispatch-" + std::to_string(gufo::platform::ProcessId()) +
+        ("bainova-text-dispatch-" + std::to_string(bainova::platform::ProcessId()) +
          "-" + std::string(architecture) + ".gguf");
-    gufo::test_fixture::GgufBuilder builder;
+    bainova::test_fixture::GgufBuilder builder;
     builder.AddMetadataString("general.architecture",
                               std::string(architecture));
     const auto bytes = builder.Build(0);
@@ -1175,7 +1175,7 @@ int main(int argc, char** argv) {
   const auto write_directory = [](std::string_view provider) {
     const auto root =
         std::filesystem::temp_directory_path() /
-        ("gufo-text-dispatch-" + std::to_string(gufo::platform::ProcessId()) +
+        ("bainova-text-dispatch-" + std::to_string(bainova::platform::ProcessId()) +
          "-" + std::string(provider));
     std::filesystem::create_directories(root);
     std::ofstream(root / std::string(provider)) << "";
@@ -1191,7 +1191,7 @@ int main(int argc, char** argv) {
   const std::array<const char*, 2> args = {"--model", model.c_str()};
   int status = 1;
   if (command == "prompt" || command == "chat" || command == "bench") {
-    status = gufo::test::RunTextCommand(command, args);
+    status = bainova::test::RunTextCommand(command, args);
   }
   const bool dispatched_command =
       status == 42 && dispatched == std::string(command) + ":test-text";

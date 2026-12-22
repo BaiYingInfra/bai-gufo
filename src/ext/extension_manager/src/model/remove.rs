@@ -1,4 +1,4 @@
-//! `gufo model remove` (model.cpp `Remove`).
+//! `bainova model remove` (model.cpp `Remove`).
 
 use super::{Locked, catalog, find_installed, lock, store};
 use crate::config::Config;
@@ -31,7 +31,7 @@ pub fn remove(host: &mut impl Host, config: &Config, name: &[u8]) -> Result<i32>
     store::write(&directory, &installed)?;
     fs::remove_all(&directory.join(fs::path(&id)))?;
     store::collect_garbage(&directory, &installed);
-    let text = b". Running gufo processes keep its files until they exit.\n";
+    let text = b". Running bainova processes keep its files until they exit.\n";
     print(host, Stream::Out, &[b"Removed ", name, text])?;
     Ok(0)
 }

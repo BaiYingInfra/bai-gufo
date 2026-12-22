@@ -1,5 +1,5 @@
-#ifndef GUFO_CORE_PLATFORM_MAPPED_FILE_HPP_
-#define GUFO_CORE_PLATFORM_MAPPED_FILE_HPP_
+#ifndef BAINOVA_CORE_PLATFORM_MAPPED_FILE_HPP_
+#define BAINOVA_CORE_PLATFORM_MAPPED_FILE_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -7,7 +7,7 @@
 #include <optional>
 #include <string>
 
-namespace gufo::platform {
+namespace bainova::platform {
 
 /// Positional-read file handle: int fd on POSIX, HANDLE on Windows.
 #if defined(_WIN32)
@@ -134,6 +134,6 @@ PlatformFile ReopenRandomReadFile(PlatformFile file, bool& direct) noexcept;
 /// failure.
 PlatformFile ReopenCachedRandomReadFile(PlatformFile file) noexcept;
 
-}  // namespace gufo::platform
+}  // namespace bainova::platform
 
-#endif  // GUFO_CORE_PLATFORM_MAPPED_FILE_HPP_
+#endif  // BAINOVA_CORE_PLATFORM_MAPPED_FILE_HPP_

@@ -1,6 +1,6 @@
-#include <gufo/ext/generated/qwen4_35b_a3b_constants.hpp>
-#include <gufo/ext/registry.hpp>
-#include <gufo/ext/text.hpp>
+#include <bainova/ext/generated/qwen4_35b_a3b_constants.hpp>
+#include <bainova/ext/registry.hpp>
+#include <bainova/ext/text.hpp>
 
 #include "src/models/qwen4_35b_a3b/probe.hpp"
 
@@ -9,7 +9,7 @@
 #include "src/models/qwen4_35b_a3b/kernels/rocm/model_ops.hpp"
 #include "src/models/qwen4_35b_a3b/traits.hpp"
 
-namespace gufo::models::qwen4_35b_a3b {
+namespace bainova::models::qwen4_35b_a3b {
 namespace {
 
 std::shared_ptr<ext::TextModelRunner> CreateRunner(
@@ -38,22 +38,22 @@ int RunChat(const ext::TextPromptOptions& opt, const core::GgufReader& reader,
 }
 
 }  // namespace
-}  // namespace gufo::models::qwen4_35b_a3b
+}  // namespace bainova::models::qwen4_35b_a3b
 #endif
 
-void qwen4_35b_a3b_provider_register(gufo::ext::Registry& registry) {
-  registry.AddProvider(gufo::ext::generated::extension_qwen4_35b_a3b::
+void qwen4_35b_a3b_provider_register(bainova::ext::Registry& registry) {
+  registry.AddProvider(bainova::ext::generated::extension_qwen4_35b_a3b::
                            kProvider_qwen4_35b_a3b_q4);
 #if defined(ENGINE_ENABLE_HIP)
   registry.AddTextProvider({
       .id = "qwen4-35b-a3b-q4",
-      .probe = &gufo::models::qwen4_35b_a3b::ProbeQwen4,
-      .probe_gguf = &gufo::models::qwen4_35b_a3b::ProbeQwen4Gguf,
-      .create = &gufo::models::qwen4_35b_a3b::CreateRunner,
-      .bench_driver = &gufo::models::qwen4_35b_a3b::RunBenchmark,
-      .prompt_driver = &gufo::models::qwen4_35b_a3b::RunPrompt,
-      .chat_driver = &gufo::models::qwen4_35b_a3b::RunChat,
-      .sampling_defaults = &gufo::models::qwen4_35b_a3b::Qwen4SamplingDefaults,
+      .probe = &bainova::models::qwen4_35b_a3b::ProbeQwen4,
+      .probe_gguf = &bainova::models::qwen4_35b_a3b::ProbeQwen4Gguf,
+      .create = &bainova::models::qwen4_35b_a3b::CreateRunner,
+      .bench_driver = &bainova::models::qwen4_35b_a3b::RunBenchmark,
+      .prompt_driver = &bainova::models::qwen4_35b_a3b::RunPrompt,
+      .chat_driver = &bainova::models::qwen4_35b_a3b::RunChat,
+      .sampling_defaults = &bainova::models::qwen4_35b_a3b::Qwen4SamplingDefaults,
       .speculative_defaults = {{.backend = "mtp",
                                 .max_draft_tokens = 7,
                                 .min_draft_tokens = 1}},

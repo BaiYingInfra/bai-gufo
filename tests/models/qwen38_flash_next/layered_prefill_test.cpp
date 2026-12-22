@@ -1,6 +1,6 @@
 // Layered prefill on real weights: a prompt's passes split into layer groups,
 // with another session decoding between them, must leave every token and
-// log-probability of both unchanged (gufo::test::CheckLayeredPrefill).
+// log-probability of both unchanged (bainova::test::CheckLayeredPrefill).
 
 #include <cstdlib>
 #include <iostream>
@@ -14,13 +14,13 @@
 #include "tests/models/qwen38_flash_next/flash_next_options.hpp"
 #include "tests/support/layered_prefill_conformance.hpp"
 
-namespace qfn = gufo::models::qwen4exp;
+namespace qfn = bainova::models::qwen4exp;
 
 namespace {
 
 constexpr std::uint32_t kContext = 16384;
 
-std::vector<gufo::ext::TextRunnerToken> Tokens(const qfn::Model& model,
+std::vector<bainova::ext::TextRunnerToken> Tokens(const qfn::Model& model,
                                                const std::string& text) {
   const auto ids = model.Tokenize(text);
   return {ids.begin(), ids.end()};
@@ -37,9 +37,9 @@ std::string Ledger(std::size_t entries) {
 }
 
 bool Check(const char* name,
-           const std::shared_ptr<gufo::ext::TextModelRunner>& runner,
-           const gufo::test::LayeredPrefillCase& test) {
-  const auto failures = gufo::test::CheckLayeredPrefill(runner, test);
+           const std::shared_ptr<bainova::ext::TextModelRunner>& runner,
+           const bainova::test::LayeredPrefillCase& test) {
+  const auto failures = bainova::test::CheckLayeredPrefill(runner, test);
   for (const auto& failure : failures)
     std::cerr << name << ": " << failure << '\n';
   std::cout << name << ',' << (failures.empty() ? "PASS" : "FAIL") << '\n';
@@ -81,7 +81,7 @@ int main(int argc, char** argv) {
     if (!model)
       throw std::runtime_error(error);
 
-    gufo::test::LayeredPrefillCase test;
+    bainova::test::LayeredPrefillCase test;
     // Three passes: two full 4,096-row ones and a tail.
     test.prompt = Tokens(*model, Ledger(600));
     if (test.prompt.size() <= 2 * model->PrefillCapacity())
@@ -94,8 +94,8 @@ int main(int argc, char** argv) {
     test.decoder_output_tokens = 64;
     test.prompt_output_tokens = 8;
 
-    gufo::ext::TextSpeculativeConfig speculative;
-    speculative.backend = gufo::ext::TextSpeculativeBackend::kMtp;
+    bainova::ext::TextSpeculativeConfig speculative;
+    speculative.backend = bainova::ext::TextSpeculativeBackend::kMtp;
     const auto ar = qfn::CreateQwen4expTextRunner(model, kContext);
     const auto with_mtp =
         qfn::CreateQwen4expTextRunner(model, kContext, speculative);

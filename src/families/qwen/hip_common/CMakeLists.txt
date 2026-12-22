@@ -7,5 +7,5 @@
 # Header-only on purpose: it compiles no object of its own, so every consumer
 # compiles these headers with its own per-source options (including the wave-32
 # versus wave-64 kernel split) and production code objects stay identical.
-add_library(gufo_qwen_hip_common INTERFACE)
-target_include_directories(gufo_qwen_hip_common INTERFACE ${PROJECT_SOURCE_DIR})
+add_library(bainova_qwen_hip_common INTERFACE)
+target_include_directories(bainova_qwen_hip_common INTERFACE ${PROJECT_SOURCE_DIR})

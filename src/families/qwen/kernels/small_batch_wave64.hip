@@ -4,7 +4,7 @@
 #include "src/families/qwen/kernels/ops/gemm.hpp"
 #include "src/families/qwen/kernels/ops/swiglu.hpp"
 
-namespace gufo::hip::detail {
+namespace bainova::hip::detail {
 namespace {
 
 template<core::GgmlType Type>
@@ -602,9 +602,9 @@ bool TryLaunchKQuantSmallBatchWave64(core::GgmlType type, const void* w,
   }
 }
 
-}  // namespace gufo::hip::detail
+}  // namespace bainova::hip::detail
 
-namespace gufo::hip {
+namespace bainova::hip {
 
 bool TryLaunchPackedQuantSwiGLUFp32(core::GgmlType type, const void* gate_up,
                                     const float* input, float* output,
@@ -663,5 +663,5 @@ bool TryLaunchPackedQuantSwiGLUFp32(core::GgmlType type, const void* gate_up,
   return true;
 }
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 #endif  // defined(ENGINE_ENABLE_HIP)

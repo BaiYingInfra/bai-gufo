@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "api_version": ">= 0.3.90",
   "entry": "qwen_register",
-  "registration_target": "gufo_qwen",
+  "registration_target": "bainova_qwen",
   "depends": [],
   "platforms": [
     "linux",
@@ -23,7 +23,7 @@
       "speculative": [
         "dflash2"
       ],
-      "target": "gufo_qwen_hip",
+      "target": "bainova_qwen_hip",
       "entry": "qwen_provider_register",
       "serving": {
         "draft_options": {
@@ -138,10 +138,10 @@
     }
   ],
   "targets": {
-    "gufo_qwen": {
+    "bainova_qwen": {
       "requires": []
     },
-    "gufo_qwen_hip": {
+    "bainova_qwen_hip": {
       "requires": [
         "hip"
       ]

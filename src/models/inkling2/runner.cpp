@@ -1,4 +1,4 @@
-// Gufo text runner for Inkling 2 Mini: component cache (cache_adapter.*,
+// Bainova text runner for Inkling 2 Mini: component cache (cache_adapter.*,
 // state_layout.*) with prefix reuse, RAM and disk cache, --sessions N with
 // per-session memory claims, layered prefill, batched decode across sessions.
 // Speculative decoding: DFlash2 (--dflash-model), verified exactly (see
@@ -18,18 +18,18 @@
 #include <condition_variable>
 #include <cstdio>
 #include <cstdlib>
-#include <gufo/ext/component_cache_resources.hpp>
-#include <gufo/ext/experimental/admission_query.hpp>
-#include <gufo/ext/experimental/device_lora.hpp>
-#include <gufo/ext/experimental/state_memory.hpp>
-#include <gufo/ext/gguf_identity.hpp>
-#include <gufo/ext/gguf_reader.hpp>
-#include <gufo/ext/host_budget.hpp>
-#include <gufo/ext/image.hpp>
-#include <gufo/ext/prompt_lookup.hpp>
-#include <gufo/ext/sampling.hpp>
-#include <gufo/ext/sha256.hpp>
-#include <gufo/ext/transfer_pool.hpp>
+#include <bainova/ext/component_cache_resources.hpp>
+#include <bainova/ext/experimental/admission_query.hpp>
+#include <bainova/ext/experimental/device_lora.hpp>
+#include <bainova/ext/experimental/state_memory.hpp>
+#include <bainova/ext/gguf_identity.hpp>
+#include <bainova/ext/gguf_reader.hpp>
+#include <bainova/ext/host_budget.hpp>
+#include <bainova/ext/image.hpp>
+#include <bainova/ext/prompt_lookup.hpp>
+#include <bainova/ext/sampling.hpp>
+#include <bainova/ext/sha256.hpp>
+#include <bainova/ext/transfer_pool.hpp>
 #include <limits>
 #include <memory>
 #include <mutex>
@@ -48,14 +48,14 @@
 #include "src/models/inkling2/engine.hpp"
 #include "src/models/inkling2/image_cache.hpp"
 #include "src/models/inkling2/text/gguf_meta.hpp"
-#include "src/models/inkling2/text/gufo_adapter.hpp"
+#include "src/models/inkling2/text/bainova_adapter.hpp"
 #include "src/models/inkling2/vision/vision_encoder.hpp"
 
-namespace gufo::models::inkling2 {
+namespace bainova::models::inkling2 {
 namespace {
 
-namespace g = ::gufo::ext;
-namespace ga = ::inkling2::text::gufo_adapter;
+namespace g = ::bainova::ext;
+namespace ga = ::inkling2::text::bainova_adapter;
 
 constexpr std::string_view kStateAbi = "inkling2-hip-m2-v2";
 /// Layer groups one pass may be split into (48 visits; the host caps it by pass
@@ -506,7 +506,7 @@ public:
       c.temporary_scratch_bytes = c.temporary_scratch_bytes.value_or(0) +
                                   kVisionScratchBytes + ImageCache::kRowsBytes;
     }
-    if (const auto memory = gufo::hip::QueryAdmissionMemory())
+    if (const auto memory = bainova::hip::QueryAdmissionMemory())
       c.state_capacity_bytes = memory->free_bytes;
     // RAM cache budget (--cache-ram-bytes caps it) and the host memory kept
     // free above it.
@@ -534,7 +534,7 @@ public:
   // <|message_model|><|content_thinking|>R<|end_message|> then either
   // <|message_model|><|content_text|>A<|end_message|> or a tool block
   // <|message_model|>NAME<|content_invoke_tool_json|>{"name":"NAME","args":{...}}<|end_message|>.
-  // Gufo's response parsers know one reasoning span and "content", and
+  // Bainova's response parsers know one reasoning span and "content", and
   // v0.35.0's tool grammar can name a function only once, so the framing the
   // host does not need is not streamed: the text reads
   // "<|message_model|><|content_thinking|>R<|end_message|>" (reasoning
@@ -742,7 +742,7 @@ public:
         const bool low = part.detail == g::ChatMessage::ImageDetail::kLow;
         entry->image = image_cache_.Decoded(part.bytes, low, [&] {
           auto out = std::make_shared<DecodedImage>();
-          // Gufo's decoder (PNG, JPEG, WebP; display orientation, RGB8), the
+          // Bainova's decoder (PNG, JPEG, WebP; display orientation, RGB8), the
           // one that validated the upload.
           try {
             const core::Image decoded = core::DecodeImage(*part.bytes);
@@ -750,7 +750,7 @@ public:
             out->pixels.h = static_cast<int>(decoded.height);
             out->pixels.rgb = decoded.pixels;
             // detail: low caps the longer side at 512 pixels (at most 13 x 13
-            // = 169 rows), as Gufo's Qwen path does.
+            // = 169 rows), as Bainova's Qwen path does.
             if (low)
               vision::ShrinkToFit(&out->pixels, kLowDetailMaxSide);
           } catch (const std::exception& e) {
@@ -888,12 +888,12 @@ public:
     // Several sessions prefill in each other's yields.
     if (sessions > 1)
       engine_->ReserveYieldSpill();
-    return MakeResources(ledger, gufo::hip::PlanComponentTransfers(sessions));
+    return MakeResources(ledger, bainova::hip::PlanComponentTransfers(sessions));
   }
   [[nodiscard]] std::unique_ptr<g::ComponentCacheResources> MakeResources(
       cache::ResourceLedger& ledger,
-      std::optional<gufo::hip::ComponentTransferPlan> transfers) const {
-    gufo::hip::ComponentCacheHooks hooks;
+      std::optional<bainova::hip::ComponentTransferPlan> transfers) const {
+    bainova::hip::ComponentCacheHooks hooks;
     hooks.host_ceiling = [] { return g::HostSnapshotCeilingBytes(); };
     hooks.warn = [](std::string_view m) {
       std::fprintf(stderr, "[inkling2 cache] %.*s\n", int(m.size()), m.data());
@@ -905,7 +905,7 @@ public:
       hooks.transfer_streams = transfers->native_streams;
       hooks.transfer_leases = transfers->leases;
     }
-    return gufo::hip::CreateHipComponentCacheResources(
+    return bainova::hip::CreateHipComponentCacheResources(
         std::make_unique<Inkling2CacheAdapter>(engine_, identity_, durable_,
                                                engine_->ubatch()),
         ledger, std::move(hooks));
@@ -2493,7 +2493,7 @@ private:
   mutable hipStream_t vision_stream_ = nullptr;
   g::TextRunnerToken t_header_{}, t_text_{}, t_thinking_{}, t_end_message_{},
       t_invoke_{};
-  ::gufo::hip::ResidentLoraFactors factors_;
+  ::bainova::hip::ResidentLoraFactors factors_;
   mutable std::mutex dsp_mutex_;
   bool has_drafter_ = false;
   struct Feedback {
@@ -2527,12 +2527,12 @@ private:
     return *adapted;
   }
   mutable Feedback stock_feedback_;
-  mutable ::gufo::hip::LoraLeases<::gufo::hip::SelectionFeedback<Feedback>>
+  mutable ::bainova::hip::LoraLeases<::bainova::hip::SelectionFeedback<Feedback>>
       active_feedback_;
 };
 
 /// The layout of the identity text (schema line, artifact id,
-/// tokenizer/template hash, state ABI) follows Gufo's
+/// tokenizer/template hash, state ABI) follows Bainova's
 /// src/models/qwen/continuation_identity.cpp (MIT, v0.35.0, 0260e11).
 ///
 /// Canonical compatibility identity of the cache adapter: everything that
@@ -2677,7 +2677,7 @@ std::shared_ptr<ext::TextModelRunner> CreateInkling2TextRunner(
                    "context %u\n",
                    max_context, engine->config().n_ctx_train);
     // A disk cache needs an identity that survives the process: the hash of the
-    // whole artifact (computed once, cached privately by Gufo by
+    // whole artifact (computed once, cached privately by Bainova by
     // inode/size/mtime), as the in-tree runners do.
     std::string fingerprint = options.disk_cache.model_artifact_fingerprint;
     if (!options.disk_cache.directory.empty() && fingerprint.empty()) {
@@ -2744,4 +2744,4 @@ std::shared_ptr<ext::TextModelRunner> CreateInkling2TextRunner(
   }
 }
 
-}  // namespace gufo::models::inkling2
+}  // namespace bainova::models::inkling2

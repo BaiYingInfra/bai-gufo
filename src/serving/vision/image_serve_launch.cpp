@@ -11,7 +11,7 @@
 #include "src/serving/launch/serve_process.hpp"
 #include "src/serving/vision/image_service.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 std::optional<ServeResult> LaunchImageServer(ServeLaunchContext& context,
                                              ImageServeConfig& config) {
   auto provider_options = context.ParseProviderOptions();
@@ -71,4 +71,4 @@ std::optional<ServeResult> LaunchImageServer(ServeLaunchContext& context,
   return std::nullopt;
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server

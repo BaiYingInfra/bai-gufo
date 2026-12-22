@@ -1,5 +1,5 @@
-#ifndef GUFO_TOKENIZATION_QWEN_TOKENIZER_HPP_
-#define GUFO_TOKENIZATION_QWEN_TOKENIZER_HPP_
+#ifndef BAINOVA_TOKENIZATION_QWEN_TOKENIZER_HPP_
+#define BAINOVA_TOKENIZATION_QWEN_TOKENIZER_HPP_
 
 #include <array>
 #include <cstddef>
@@ -13,11 +13,11 @@
 #include <utility>
 #include <vector>
 
-namespace gufo::core {
+namespace bainova::core {
 class GgufReader;
 }
 
-namespace gufo::tokenization {
+namespace bainova::tokenization {
 
 using TokenId = std::uint32_t;
 
@@ -153,6 +153,6 @@ private:
   PreTokenizer pre_tokenizer_{PreTokenizer::kNone};
 };
 
-}  // namespace gufo::tokenization
+}  // namespace bainova::tokenization
 
-#endif  // GUFO_TOKENIZATION_QWEN_TOKENIZER_HPP_
+#endif  // BAINOVA_TOKENIZATION_QWEN_TOKENIZER_HPP_

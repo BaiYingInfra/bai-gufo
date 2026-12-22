@@ -5,8 +5,8 @@
 #include <chrono>
 #include <cmath>
 #include <cstring>
-#include <gufo/ext/experimental/device_lora.hpp>
-#include <gufo/ext/gguf_reader.hpp>
+#include <bainova/ext/experimental/device_lora.hpp>
+#include <bainova/ext/gguf_reader.hpp>
 #include <limits>
 #include <numeric>
 #include <optional>
@@ -26,7 +26,7 @@
 #include "src/families/qwen/qwen4exp_model/rope_scaling.hpp"
 #include "src/families/qwen/qwen4exp_model/weights.hpp"
 
-namespace gufo::models::qwen4exp {
+namespace bainova::models::qwen4exp {
 namespace {
 
 // The narrow prompt pass is the weight source's PreferredPrefillChunk():
@@ -2942,4 +2942,4 @@ bool Session::EvaluateBatchImpl(std::span<const AdvanceRequest> requests,
   return true;
 }
 
-}  // namespace gufo::models::qwen4exp
+}  // namespace bainova::models::qwen4exp

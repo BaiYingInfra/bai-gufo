@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """GF0004 reproducer: present-null prompt_tokens_details in terminal usage.
 
-Runs the production parser ``tools/gufo/serving_bench.run_request`` against a
+Runs the production parser ``tools/bainova/serving_bench.run_request`` against a
 mocked ``urlopen`` SSE stream (no network, no server) and compares each
 present-null terminal-usage variant with the module's own pinned absent-details
 accounting.
@@ -10,19 +10,19 @@ Contract (independent derivation, not the suspected branch):
   * ``run_request(endpoint_profile="openai")`` promises to "accept plain
     OpenAI usage" for third-party OpenAI-compatible endpoints.  Every other
     optional usage slot maps JSON null to absent ("usage": null chunks are
-    skipped, a null "gufo" block is downgraded under the openai profile, null
+    skipped, a null "bainova" block is downgraded under the openai profile, null
     "timings"/"delta"/"finish_reason" are ignored, ``_optional_number`` maps
     null to missing).  A present-null optional sub-object must therefore be
     indistinguishable from an absent one.
   * The pinned absent-key accounting (plain usage 12/2/14, no details, no
-    gufo block, no llama timings) is: no exception, cached_prompt_tokens 0,
+    bainova block, no llama timings) is: no exception, cached_prompt_tokens 0,
     cache_hit False, prefill_tokens 12, metrics_source "none", every
     server-side field None, prefill/decode rates None, draft counts 0/0 with
     acceptance None ("no cache info" means all 12 prompt tokens were
     processed).  The same accounting must hold for the present-null variants.
   * Strictness on contradictory data is retained: non-null invalid details
-    types, invalid cached counts, a null required count, and a missing gufo
-    block under the strict gufo profile must still raise RuntimeError.
+    types, invalid cached counts, a null required count, and a missing bainova
+    block under the strict bainova profile must still raise RuntimeError.
 
 Exit code 0 when every executed case behaved as required, 1 otherwise.
 Modes: no arguments -> full contract (acceptance + controls + strict
@@ -38,14 +38,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 
-from gufo import serving_bench
+from bainova import serving_bench
 
 OPENAI_USAGE = {"prompt_tokens": 12, "completion_tokens": 2,
                 "total_tokens": 14}
 CONTENT = ("one", " two")
 
 # Independently derived accounting for a stream with plain usage counts, no
-# cache information, no gufo block and no llama timings.  Derived from the
+# cache information, no bainova block and no llama timings.  Derived from the
 # RequestObservation field contract (server-side fields are None when the
 # endpoint supplies no metrics) plus the module's own absent-details rule
 # prefill_tokens = prompt_tokens - cached_prompt_tokens with cached 0.
@@ -98,7 +98,7 @@ CONTRACT = {
         "serving_bench.run_request against a mocked SSE terminal usage: a "
         "present-null prompt_tokens_details, a present-null cached_tokens "
         "inside an otherwise valid details dict, and the same present-null "
-        "details on the raw gufo text-completions path must all be accepted "
+        "details on the raw bainova text-completions path must all be accepted "
         "and observed identically to the module's pinned absent-details "
         "accounting (prompt 12, cached 0, prefill 12, cache_hit false, "
         "metrics_source 'none', server-side fields and derived rates None, "
@@ -106,11 +106,11 @@ CONTRACT = {
         "must observe the same values; contradictory data must still be "
         "rejected with RuntimeError (non-null invalid details type, string "
         "or negative cached_tokens, null required prompt_tokens, missing "
-        "gufo block under the strict gufo profile)."
+        "bainova block under the strict bainova profile)."
     ),
     "oracle_basis": (
         "module invariant: JSON null is indistinguishable from absent for "
-        "every other optional usage slot (usage, gufo block, timings, delta, "
+        "every other optional usage slot (usage, bainova block, timings, delta, "
         "finish_reason, _optional_number/_optional_integer), pinned "
         "absent-key accounting in tests/tools/serving_bench_test.py:540-551, "
         "RequestObservation field docs, and the sibling interface_bench.py "
@@ -123,7 +123,7 @@ CONTRACT = {
         {"id": "C2", "endpoint_profile": "openai", "raw": False,
          "usage": {**OPENAI_USAGE,
                    "prompt_tokens_details": {"cached_tokens": None}}},
-        {"id": "C3", "endpoint_profile": "gufo", "raw": True,
+        {"id": "C3", "endpoint_profile": "bainova", "raw": True,
          "usage": {**OPENAI_USAGE, "prompt_tokens_details": None}},
     ],
     "control_cases": [
@@ -150,7 +150,7 @@ CONTRACT = {
         {"id": "N4", "endpoint_profile": "openai", "raw": False,
          "usage": {**OPENAI_USAGE, "prompt_tokens": None},
          "message": "incompatible schema"},
-        {"id": "N5", "endpoint_profile": "gufo", "raw": False,
+        {"id": "N5", "endpoint_profile": "bainova", "raw": False,
          "usage": dict(OPENAI_USAGE),
          "message": "incompatible schema"},
     ],
@@ -324,12 +324,12 @@ def main():
                      "prompt_tokens_details", accepts(CONTRACT["acceptance_cases"][0], dump=True))
         record("C2", "openai profile accepts {\"cached_tokens\": null} "
                      "inside details", accepts(CONTRACT["acceptance_cases"][1]))
-        record("C3", "gufo profile raw text completions accept "
+        record("C3", "bainova profile raw text completions accept "
                      "present-null prompt_tokens_details",
                accepts(CONTRACT["acceptance_cases"][2]))
 
     status = "pass" if all(RESULTS) else "fail"
-    print("GUFO_CHECK " + json.dumps(
+    print("BAINOVA_CHECK " + json.dumps(
         {"case_id": "GF0004",
          "status": status,
          "contract_sha256": CONTRACT_SHA256,

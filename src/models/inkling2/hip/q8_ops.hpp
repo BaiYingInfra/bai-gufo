@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace gufo::models::inkling2::q8 {
+namespace bainova::models::inkling2::q8 {
 
 inline constexpr int kEmbd = 2304, kBlock = 8;
 
@@ -30,4 +30,4 @@ void Gemv8NQ(hipStream_t s, int n, const void* const* w, const int* m, int k,
 /// dst[i] = F16(src[i]), i < n.
 void ToHalf(hipStream_t s, const float* src, std::size_t n, _Float16* dst);
 
-}  // namespace gufo::models::inkling2::q8
+}  // namespace bainova::models::inkling2::q8

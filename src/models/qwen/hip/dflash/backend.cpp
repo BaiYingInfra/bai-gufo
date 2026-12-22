@@ -5,8 +5,8 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <gufo/ext/families/qwen/control_tokens/control_tokens.hpp>
-#include <gufo/ext/sampling.hpp>
+#include <bainova/ext/families/qwen/control_tokens/control_tokens.hpp>
+#include <bainova/ext/sampling.hpp>
 #include <limits>
 #include <optional>
 #include <ranges>
@@ -18,7 +18,7 @@
 
 #include "src/models/qwen/hip/dflash.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 namespace {
 
 constexpr std::array<std::uint8_t, 8> kDFlashDraftPersistentMagic = {
@@ -1074,5 +1074,5 @@ void QwenDFlashGpuDraftBackend::Reset() noexcept {
   draft_vocab_stale_ = true;
 }
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 #endif  // defined(ENGINE_ENABLE_HIP)

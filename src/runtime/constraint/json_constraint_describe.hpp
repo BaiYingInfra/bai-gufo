@@ -1,11 +1,11 @@
-#ifndef GUFO_CORE_JSON_CONSTRAINT_DESCRIBE_HPP_
-#define GUFO_CORE_JSON_CONSTRAINT_DESCRIBE_HPP_
+#ifndef BAINOVA_CORE_JSON_CONSTRAINT_DESCRIBE_HPP_
+#define BAINOVA_CORE_JSON_CONSTRAINT_DESCRIBE_HPP_
 
 #include <string>
 
 #include "src/runtime/constraint/json_constraint.hpp"
 
-namespace gufo::sampling {
+namespace bainova::sampling {
 
 // A deterministic text of everything a compiled grammar holds: rules, byte
 // classes, argument sets, roots, prompt and flags, and each lexeme's
@@ -14,6 +14,6 @@ namespace gufo::sampling {
 // leaves grammars unchanged.
 std::string DescribeJsonConstraint(const JsonConstraint& grammar);
 
-}  // namespace gufo::sampling
+}  // namespace bainova::sampling
 
 #endif

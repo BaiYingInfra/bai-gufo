@@ -1,5 +1,5 @@
-#ifndef GUFO_SERVER_TEXT_GENERATION_SCHEDULER_HPP_
-#define GUFO_SERVER_TEXT_GENERATION_SCHEDULER_HPP_
+#ifndef BAINOVA_SERVER_TEXT_GENERATION_SCHEDULER_HPP_
+#define BAINOVA_SERVER_TEXT_GENERATION_SCHEDULER_HPP_
 
 #include <chrono>
 #include <cstddef>
@@ -15,7 +15,7 @@
 #include "src/serving/text/text_lora.hpp"
 #include "src/serving/text/text_model_runner.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
 enum class TextRequestPhase : std::uint8_t {
   kQueued,
@@ -136,7 +136,7 @@ public:
 
   private:
     friend class TextGenerationScheduler;
-#ifdef GUFO_CACHE_TESTING
+#ifdef BAINOVA_CACHE_TESTING
     // The fixture pauses the scheduler before observing its capture future.
     friend bool SnapshotPendingForTesting(const Request& request);
 #endif
@@ -208,6 +208,6 @@ private:
 
 using TextRequestMetadata = TextGenerationScheduler::RequestMetadata;
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 
-#endif  // GUFO_SERVER_TEXT_GENERATION_SCHEDULER_HPP_
+#endif  // BAINOVA_SERVER_TEXT_GENERATION_SCHEDULER_HPP_

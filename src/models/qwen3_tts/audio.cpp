@@ -16,9 +16,9 @@
 #include <utility>
 #include <vector>
 
-#include "gufo/ext/audio.hpp"
+#include "bainova/ext/audio.hpp"
 
-namespace gufo::models::qwen3_tts {
+namespace bainova::models::qwen3_tts {
 namespace {
 
 constexpr std::int64_t kResamplerRadius = 24;
@@ -180,4 +180,4 @@ std::vector<float> ResampleMono(const AudioBuffer& audio,
   return result;
 }
 
-}  // namespace gufo::models::qwen3_tts
+}  // namespace bainova::models::qwen3_tts

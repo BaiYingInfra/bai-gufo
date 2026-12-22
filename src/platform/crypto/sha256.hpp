@@ -1,5 +1,5 @@
-#ifndef GUFO_CORE_CRYPTO_SHA256_HPP_
-#define GUFO_CORE_CRYPTO_SHA256_HPP_
+#ifndef BAINOVA_CORE_CRYPTO_SHA256_HPP_
+#define BAINOVA_CORE_CRYPTO_SHA256_HPP_
 
 #include <array>
 #include <cstddef>
@@ -10,10 +10,10 @@
 #include <string>
 
 // The Rust state behind Sha256Hasher; see
-// src/platform/crypto/include/gufo/crypto.h.
-struct GufoSha256;
+// src/platform/crypto/include/bainova/crypto.h.
+struct BainovaSha256;
 
-namespace gufo::crypto {
+namespace bainova::crypto {
 
 /// Incremental SHA-256 over a byte stream.
 class Sha256Hasher {
@@ -28,14 +28,14 @@ public:
 
 private:
   struct StateDeleter {
-    void operator()(GufoSha256* state) const noexcept;
+    void operator()(BainovaSha256* state) const noexcept;
   };
-  std::unique_ptr<GufoSha256, StateDeleter> state_;
+  std::unique_ptr<BainovaSha256, StateDeleter> state_;
 };
 
 [[nodiscard]] std::string Sha256Hex(std::span<const std::uint8_t> bytes);
 [[nodiscard]] std::string Sha256FileHex(const std::filesystem::path& path);
 
-}  // namespace gufo::crypto
+}  // namespace bainova::crypto
 
-#endif  // GUFO_CORE_CRYPTO_SHA256_HPP_
+#endif  // BAINOVA_CORE_CRYPTO_SHA256_HPP_

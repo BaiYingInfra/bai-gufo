@@ -1,12 +1,12 @@
 {
   "schema": 1,
   "name": "compare",
-  "target": "gufo_compare",
+  "target": "bainova_compare",
   "kind": "static",
-  "purpose": "Reference/candidate logit comparison with absolute and relative tolerances, reported by `gufo bench` and the model oracle tests.",
+  "purpose": "Reference/candidate logit comparison with absolute and relative tolerances, reported by `bainova bench` and the model oracle tests.",
   "consumers": [
-    "gufo_llm_cli",
-    "gufo_qwen_qwen4exp_engine"
+    "bainova_llm_cli",
+    "bainova_qwen_qwen4exp_engine"
   ],
   "checks": [
     "qwen27b_target_test",

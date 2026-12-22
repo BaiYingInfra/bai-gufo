@@ -1,5 +1,5 @@
-#ifndef GUFO_SERVER_AUDIO_STREAM_HPP_
-#define GUFO_SERVER_AUDIO_STREAM_HPP_
+#ifndef BAINOVA_SERVER_AUDIO_STREAM_HPP_
+#define BAINOVA_SERVER_AUDIO_STREAM_HPP_
 
 #include <algorithm>
 #include <cmath>
@@ -11,7 +11,7 @@
 
 #include "src/formats/base64/cpp/base64.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
 // An empty result for nonempty input reports an invalid waveform.
 inline std::string EncodePcm16(std::span<const float> samples) {
@@ -54,6 +54,6 @@ inline bool DecodeAudioBase64(std::string_view text, std::size_t limit,
          core::Base64Status::kOk;
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 
-#endif  // GUFO_SERVER_AUDIO_STREAM_HPP_
+#endif  // BAINOVA_SERVER_AUDIO_STREAM_HPP_

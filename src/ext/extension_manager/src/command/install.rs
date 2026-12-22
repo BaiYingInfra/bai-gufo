@@ -1,4 +1,4 @@
-//! `gufo extension install` and the install step `update` shares
+//! `bainova extension install` and the install step `update` shares
 //! (extension.cpp `Install`, `Perform`, `CheckSdkDependencies`).
 
 use crate::build::{self, Target};
@@ -23,7 +23,7 @@ pub struct Session<'a> {
     pub directory: &'a Path,
 }
 
-/// Refuses, before building, a dependency the SDK's gufo does not build in.
+/// Refuses, before building, a dependency the SDK's bainova does not build in.
 pub fn check_sdk_dependencies(host: &mut impl Host, sdk: &Sdk, manifest: &[u8]) -> Result<()> {
     let description = &sdk.description;
     let mut available = Vec::new();
@@ -80,11 +80,11 @@ pub fn perform(
     if builtin && !replace_builtin {
         return Err(fail(&[
             name.as_bytes(),
-            b" is built into this gufo; pass --replace-builtin to replace it",
+            b" is built into this bainova; pass --replace-builtin to replace it",
         ]));
     }
     if !builtin && replace_builtin {
-        return Err(fail(&[b"--replace-builtin: this gufo has no built-in ", name.as_bytes()]));
+        return Err(fail(&[b"--replace-builtin: this bainova has no built-in ", name.as_bytes()]));
     }
     let ignore: &[u8] = if replace_builtin { name.as_bytes() } else { b"" };
     host.check_conflicts_builtin(&manifest_text, ignore)?;

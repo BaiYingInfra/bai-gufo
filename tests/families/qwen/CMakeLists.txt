@@ -3,13 +3,13 @@
 
 add_executable(qwen_config_test qwen_config_test.cpp)
 target_include_directories(qwen_config_test PRIVATE ${PROJECT_SOURCE_DIR})
-target_link_libraries(qwen_config_test PRIVATE gufo_core gufo_qwen_config)
+target_link_libraries(qwen_config_test PRIVATE bainova_core bainova_qwen_config)
 add_test(NAME qwen_config_test COMMAND qwen_config_test)
 set_tests_properties(qwen_config_test PROPERTIES
   LABELS "cpu;families;qwen;config;correctness")
 
 add_executable(qwen_draft_vocab_test qwen_draft_vocab_test.cpp)
-target_link_libraries(qwen_draft_vocab_test PRIVATE gufo_qwen_draft_vocab)
+target_link_libraries(qwen_draft_vocab_test PRIVATE bainova_qwen_draft_vocab)
 add_test(NAME qwen_draft_vocab_test COMMAND qwen_draft_vocab_test)
 set_tests_properties(qwen_draft_vocab_test PROPERTIES
   LABELS "cpu;families;qwen;speculative;correctness")
@@ -18,7 +18,7 @@ set_tests_properties(qwen_draft_vocab_test PROPERTIES
 # workload behind the generation_parse facade; emits one measurement line.
 add_executable(qwen_tool_call_scan_test qwen_tool_call_scan_test.cpp)
 target_include_directories(qwen_tool_call_scan_test PRIVATE ${PROJECT_SOURCE_DIR})
-target_link_libraries(qwen_tool_call_scan_test PRIVATE gufo_core gufo_qwen_text)
+target_link_libraries(qwen_tool_call_scan_test PRIVATE bainova_core bainova_qwen_text)
 add_test(NAME qwen_tool_call_scan_test COMMAND qwen_tool_call_scan_test)
 set_tests_properties(qwen_tool_call_scan_test PROPERTIES
   LABELS "cpu;families;qwen;tokenization;performance" TIMEOUT 300)
@@ -34,10 +34,10 @@ set_tests_properties(npu_prefill_plan_test PROPERTIES LABELS "cpu;npu" TIMEOUT 3
 
 # On-device check of Qwen3Decoder against a double reference (compiled designs
 # only); skipped without an NPU.
-if(GUFO_NPU_DESIGNS_AVAILABLE)
+if(BAINOVA_NPU_DESIGNS_AVAILABLE)
   add_executable(npu_qwen3dec_device_test npu_qwen3dec_device_test.cpp)
   target_include_directories(npu_qwen3dec_device_test PRIVATE ${PROJECT_SOURCE_DIR})
-  target_link_libraries(npu_qwen3dec_device_test PRIVATE gufo_qwen_npu)
+  target_link_libraries(npu_qwen3dec_device_test PRIVATE bainova_qwen_npu)
   add_dependencies(npu_qwen3dec_device_test npu_design_qwen3dec)
   add_test(NAME npu_qwen3dec_device_test COMMAND npu_qwen3dec_device_test "${qwen3dec_NPU_DIR}" 5)
   set_tests_properties(npu_qwen3dec_device_test PROPERTIES LABELS "npu" SKIP_RETURN_CODE 77)

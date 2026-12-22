@@ -20,7 +20,7 @@
 #include "src/formats/audio_decode/cpp/audio.hpp"
 #include "src/formats/base64/cpp/base64.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 namespace {
 
 constexpr std::size_t kMaximumEncodedBytes = 12U << 20U;
@@ -313,4 +313,4 @@ std::vector<float> ResampleMono16k(const AudioBuffer& audio) {
   return ResampleMono(audio, 16000);
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server

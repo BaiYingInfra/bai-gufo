@@ -1,5 +1,5 @@
-#ifndef GUFO_MODELS_EMBEDDING_GEMMA2_LOADER_HPP_
-#define GUFO_MODELS_EMBEDDING_GEMMA2_LOADER_HPP_
+#ifndef BAINOVA_MODELS_EMBEDDING_GEMMA2_LOADER_HPP_
+#define BAINOVA_MODELS_EMBEDDING_GEMMA2_LOADER_HPP_
 
 #include <cstddef>
 #include <memory>
@@ -9,7 +9,7 @@
 #include "config.hpp"
 #include "tensor.hpp"
 
-namespace gufo::models::embedding_gemma2 {
+namespace bainova::models::embedding_gemma2 {
 
 /// Tensor name prefix of the text backbone in model.safetensors. The vision
 /// and audio towers share the file; unused towers are not uploaded.
@@ -43,6 +43,6 @@ struct ExpectedTensor {
 [[nodiscard]] std::vector<ExpectedTensor> ExpectedVisionTensors();
 [[nodiscard]] std::vector<ExpectedTensor> ExpectedAudioTensors();
 
-}  // namespace gufo::models::embedding_gemma2
+}  // namespace bainova::models::embedding_gemma2
 
-#endif  // GUFO_MODELS_EMBEDDING_GEMMA2_LOADER_HPP_
+#endif  // BAINOVA_MODELS_EMBEDDING_GEMMA2_LOADER_HPP_

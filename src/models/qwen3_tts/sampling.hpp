@@ -1,5 +1,5 @@
-#ifndef GUFO_MODELS_QWEN3_TTS_SAMPLING_HPP_
-#define GUFO_MODELS_QWEN3_TTS_SAMPLING_HPP_
+#ifndef BAINOVA_MODELS_QWEN3_TTS_SAMPLING_HPP_
+#define BAINOVA_MODELS_QWEN3_TTS_SAMPLING_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -8,7 +8,7 @@
 
 #include "src/ext/tts.hpp"
 
-namespace gufo::models::qwen3_tts {
+namespace bainova::models::qwen3_tts {
 
 using SamplingOptions = ext::TtsSamplingOptions;
 
@@ -26,6 +26,6 @@ std::uint32_t SampleCodec(std::vector<TokenScore>& candidates,
                           std::size_t top_k, float top_p, float temperature,
                           std::mt19937* random);
 
-}  // namespace gufo::models::qwen3_tts
+}  // namespace bainova::models::qwen3_tts
 
-#endif  // GUFO_MODELS_QWEN3_TTS_SAMPLING_HPP_
+#endif  // BAINOVA_MODELS_QWEN3_TTS_SAMPLING_HPP_

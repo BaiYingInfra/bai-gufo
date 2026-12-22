@@ -1,4 +1,4 @@
-#include <gufo/ext/families/qwen/qwen4exp_mmq/qwen4exp_mmq.h>
+#include <bainova/ext/families/qwen/qwen4exp_mmq/qwen4exp_mmq.h>
 #include <hip/hip_runtime.h>
 
 #include <algorithm>
@@ -172,7 +172,7 @@ bool Same(const Maps& a, const Maps& b, const char* what) {
 // Check the router independently of the assignment-map builder: softmax,
 // selection without replacement, lowest-index ties, and renormalization.
 void CheckRouter(int tokens, int experts, int used, int pattern) {
-  namespace q = gufo::models::qwen4exp::rocm;
+  namespace q = bainova::models::qwen4exp::rocm;
   const int stride = experts + 1;
   const std::size_t count = static_cast<std::size_t>(tokens) * used;
   constexpr std::int32_t kIdGuard = -771;
@@ -290,9 +290,9 @@ void CheckRouter(int tokens, int experts, int used, int pattern) {
 /// A decode pass's router as one launch (RouterFusedKernel) against SmallGemm
 /// and RouterTopK: every logit, id and weight byte, twice on the same counters.
 template<typename Weight>
-void CheckRouterFused(gufo::models::qwen4exp::rocm::WeightType type,
+void CheckRouterFused(bainova::models::qwen4exp::rocm::WeightType type,
                       std::uint32_t tokens) {
-  namespace q = gufo::models::qwen4exp::rocm;
+  namespace q = bainova::models::qwen4exp::rocm;
   constexpr std::uint32_t kRows = 513;
   constexpr std::uint32_t kCols = 2560;
   constexpr std::uint32_t kExperts = 512;
@@ -380,7 +380,7 @@ void CheckRouterFused(gufo::models::qwen4exp::rocm::WeightType type,
 int main() {
   try {
     for (std::uint32_t tokens = 1; tokens <= 8; ++tokens) {
-      namespace q = gufo::models::qwen4exp::rocm;
+      namespace q = bainova::models::qwen4exp::rocm;
       CheckRouterFused<float>(q::WeightType::kF32, tokens);
       CheckRouterFused<_Float16>(q::WeightType::kF16, tokens);
     }

@@ -1,11 +1,11 @@
-#ifndef GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_DEVICE_MODEL_HPP_
-#define GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_DEVICE_MODEL_HPP_
+#ifndef BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_DEVICE_MODEL_HPP_
+#define BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_DEVICE_MODEL_HPP_
 
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
-#include <gufo/ext/families/qwen/draft_vocab/draft_vocab.hpp>
-#include <gufo/ext/gguf_reader.hpp>
+#include <bainova/ext/families/qwen/draft_vocab/draft_vocab.hpp>
+#include <bainova/ext/gguf_reader.hpp>
 #include <memory>
 #include <span>
 #include <string>
@@ -18,11 +18,11 @@
 #include "src/families/qwen/qwen4exp_model/rope_scaling.hpp"
 #include "src/families/qwen/qwen4exp_model/weights.hpp"
 
-namespace gufo::ext::qwen::qwen4exp {
+namespace bainova::ext::qwen::qwen4exp {
 class WeightSource;
-}  // namespace gufo::ext::qwen::qwen4exp
+}  // namespace bainova::ext::qwen::qwen4exp
 
-namespace gufo::models::qwen4exp::rocm {
+namespace bainova::models::qwen4exp::rocm {
 
 /// One weight resident in device memory, still in its GGUF encoding, or in
 /// the encoding its weight source describes by `format_state` (Tensor).
@@ -339,6 +339,6 @@ private:
   std::size_t max_q8_cols_{32};
 };
 
-}  // namespace gufo::models::qwen4exp::rocm
+}  // namespace bainova::models::qwen4exp::rocm
 
-#endif  // GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_DEVICE_MODEL_HPP_
+#endif  // BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_DEVICE_MODEL_HPP_

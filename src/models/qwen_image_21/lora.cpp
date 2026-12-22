@@ -5,7 +5,7 @@
 
 #include <string>
 
-namespace gufo::models::qwen_image_21 {
+namespace bainova::models::qwen_image_21 {
 namespace {
 
 constexpr std::string_view kPrefixes[] = {
@@ -88,4 +88,4 @@ LoraAdapter::LoraAdapter(const std::filesystem::path& path,
                          const BaseShape& base)
     : lora::Adapter(path, Schema(base)) {}
 
-}  // namespace gufo::models::qwen_image_21
+}  // namespace bainova::models::qwen_image_21

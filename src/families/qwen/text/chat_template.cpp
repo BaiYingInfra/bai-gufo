@@ -21,7 +21,7 @@
 #include "src/formats/gguf/cpp/gguf_reader.hpp"
 #include "src/platform/crypto/sha256.hpp"
 
-namespace gufo::tokenization {
+namespace bainova::tokenization {
 
 std::size_t RenderedPromptBoundBytes(std::uint32_t context_tokens) noexcept {
   constexpr std::size_t kFloor = 1024ULL * 1024ULL;
@@ -1256,4 +1256,4 @@ std::optional<std::vector<TokenId>> QwenChatTemplate::RenderAndTokenize(
                         content_spans, tok_opts, options.dialect);
 }
 
-}  // namespace gufo::tokenization
+}  // namespace bainova::tokenization

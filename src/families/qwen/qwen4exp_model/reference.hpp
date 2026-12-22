@@ -1,5 +1,5 @@
-#ifndef GUFO_FAMILIES_QWEN_QWEN4EXP_MODEL_REFERENCE_HPP_
-#define GUFO_FAMILIES_QWEN_QWEN4EXP_MODEL_REFERENCE_HPP_
+#ifndef BAINOVA_FAMILIES_QWEN_QWEN4EXP_MODEL_REFERENCE_HPP_
+#define BAINOVA_FAMILIES_QWEN_QWEN4EXP_MODEL_REFERENCE_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -11,7 +11,7 @@
 #include "src/families/qwen/qwen4exp_model/weights.hpp"
 #include "src/families/qwen/vision/prompt.hpp"
 
-namespace gufo::models::qwen4exp {
+namespace bainova::models::qwen4exp {
 
 /// Single-token, float32, scalar reference of the qwen4exp graph.
 /// It exists to pin the semantics of every operator the GPU runtime must
@@ -98,6 +98,6 @@ private:
   std::vector<float> ple_conv_history_;  ///< [PleConvHistory()][hc_dim]
 };
 
-}  // namespace gufo::models::qwen4exp
+}  // namespace bainova::models::qwen4exp
 
-#endif  // GUFO_FAMILIES_QWEN_QWEN4EXP_MODEL_REFERENCE_HPP_
+#endif  // BAINOVA_FAMILIES_QWEN_QWEN4EXP_MODEL_REFERENCE_HPP_

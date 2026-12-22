@@ -10,19 +10,19 @@
 #include "src/formats/json/cpp/json.hpp"
 #include "src/models/embedding_gemma2/image_processor.hpp"
 #include "src/platform/crypto/sha256.hpp"
-#if defined(GUFO_IMAGE_TEST_GPU)
+#if defined(BAINOVA_IMAGE_TEST_GPU)
 #include "src/models/embedding_gemma2/hip/encoder_runtime.hpp"
 #include "src/models/embedding_gemma2/tokenizer.hpp"
 #endif
 
-namespace model = gufo::models::embedding_gemma2;
+namespace model = bainova::models::embedding_gemma2;
 namespace {
 void Check(bool condition, const std::string& message) {
   if (!condition)
     throw std::runtime_error(message);
 }
-gufo::core::Image MakeImage(const gufo::json::Value& specification) {
-  gufo::core::Image image;
+bainova::core::Image MakeImage(const bainova::json::Value& specification) {
+  bainova::core::Image image;
   image.width = static_cast<std::uint32_t>(specification.member_size("width"));
   image.height =
       static_cast<std::uint32_t>(specification.member_size("height"));
@@ -40,12 +40,12 @@ gufo::core::Image MakeImage(const gufo::json::Value& specification) {
 }  // namespace
 int main(int argc, char** argv) {
   try {
-    std::ifstream input(GUFO_EMBEDDING_GEMMA2_IMAGE_GOLDEN);
+    std::ifstream input(BAINOVA_EMBEDDING_GEMMA2_IMAGE_GOLDEN);
     Check(input.good(), "image reference fixture must exist");
     std::ostringstream contents;
     contents << input.rdbuf();
-    const auto fixture = gufo::json::parse(contents.str());
-#if defined(GUFO_IMAGE_TEST_GPU)
+    const auto fixture = bainova::json::parse(contents.str());
+#if defined(BAINOVA_IMAGE_TEST_GPU)
     std::string error;
     const char* configured = std::getenv("EMBEDDING_GEMMA2_MODEL_ROOT");
     const std::string path = argc > 1     ? argv[1]
@@ -66,7 +66,7 @@ int main(int argc, char** argv) {
 #endif
     for (const auto& probe : fixture.find("cases")->items()) {
       const auto name = probe.member_str("name");
-#if defined(GUFO_IMAGE_TEST_GPU)
+#if defined(BAINOVA_IMAGE_TEST_GPU)
       model::EncoderSequence sequence;
       for (const auto& id : probe.find("token_ids")->items())
         sequence.tokens.push_back(static_cast<std::uint32_t>(id.as_size()));
@@ -83,10 +83,10 @@ int main(int argc, char** argv) {
         std::vector<std::uint8_t> bytes;
         for (float pixel : patches.pixels)
           bytes.push_back(static_cast<std::uint8_t>(std::lround(pixel * 255)));
-        const auto hash = gufo::crypto::Sha256Hex(bytes);
+        const auto hash = bainova::crypto::Sha256Hex(bytes);
         Check(hash == specification.member_str("patch_sha256"),
               name + " resized patch bytes differ: " + hash);
-#if defined(GUFO_IMAGE_TEST_GPU)
+#if defined(BAINOVA_IMAGE_TEST_GPU)
         while (cursor < sequence.tokens.size() &&
                sequence.tokens[cursor] != 258880)
           ++cursor;
@@ -95,7 +95,7 @@ int main(int argc, char** argv) {
         cursor += count;
 #endif
       }
-#if defined(GUFO_IMAGE_TEST_GPU)
+#if defined(BAINOVA_IMAGE_TEST_GPU)
       std::vector<std::vector<float>> vectors;
       Check(encoder->EmbedMultimodal({sequence}, &vectors, &error), error);
       Check(vectors.size() == 1 && vectors[0].size() == 768,

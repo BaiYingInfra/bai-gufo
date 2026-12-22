@@ -1,5 +1,5 @@
-#ifndef GUFO_CORE_IMAGE_HPP_
-#define GUFO_CORE_IMAGE_HPP_
+#ifndef BAINOVA_CORE_IMAGE_HPP_
+#define BAINOVA_CORE_IMAGE_HPP_
 
 #include <chrono>
 #include <cstddef>
@@ -10,7 +10,7 @@
 #include <string_view>
 #include <vector>
 
-namespace gufo::core {
+namespace bainova::core {
 
 inline constexpr std::size_t kMaxEncodedImageBytes = 20 * 1024 * 1024;
 inline constexpr std::size_t kMaxImagePixels = 32 * 1024 * 1024;
@@ -73,5 +73,5 @@ struct ImageReadBudget {
 [[nodiscard]] std::vector<std::uint8_t> ReadVideoUrl(std::string_view url,
                                                      ImageReadBudget& budget);
 
-}  // namespace gufo::core
+}  // namespace bainova::core
 #endif

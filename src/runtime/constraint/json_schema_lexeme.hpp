@@ -1,5 +1,5 @@
-#ifndef GUFO_CORE_JSON_SCHEMA_LEXEME_HPP_
-#define GUFO_CORE_JSON_SCHEMA_LEXEME_HPP_
+#ifndef BAINOVA_CORE_JSON_SCHEMA_LEXEME_HPP_
+#define BAINOVA_CORE_JSON_SCHEMA_LEXEME_HPP_
 
 #include <bitset>
 #include <memory>
@@ -9,7 +9,7 @@
 
 #include "src/formats/json/cpp/json.hpp"
 
-namespace gufo::sampling {
+namespace bainova::sampling {
 
 class JsonSchemaEmpty : public std::invalid_argument {
 public:
@@ -67,5 +67,5 @@ private:
   std::bitset<256> alphabet_;
 };
 
-}  // namespace gufo::sampling
+}  // namespace bainova::sampling
 #endif

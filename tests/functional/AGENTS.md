@@ -75,7 +75,7 @@ Run the smallest set that covers the change:
 python3 -m unittest discover -s tests/functional -p 'test_*.py'
 python3 tests/functional/run.py --output /tmp/one --sampling-preset qwen38 \
   --expected-input-modalities text,image --record-baseline --suite <name> \
-  -- ./result/bin/gufo serve llm --model <weights> [model options]
+  -- ./result/bin/bainova serve llm --model <weights> [model options]
 ```
 
 Then run the suite in its configuration group with two `--order-seed` values,

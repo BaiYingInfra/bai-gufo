@@ -1,6 +1,6 @@
 #include "src/runtime/cache/disk.hpp"
 
-#include <gufo/cache_manifest.h>
+#include <bainova/cache_manifest.h>
 
 #include <algorithm>
 #include <array>
@@ -27,7 +27,7 @@
 #include "src/platform/ffi/cpp/rust_callback.hpp"
 #include "src/platform/os/fs.hpp"
 
-namespace gufo::cache {
+namespace bainova::cache {
 namespace detail {
 struct DiskAvailability {
   ResourceCharge metadata;
@@ -38,7 +38,7 @@ namespace {
 // New payloads are synchronized in batches by concurrent threads.
 constexpr std::size_t kPayloadSyncBatch = 128;
 constexpr std::size_t kPayloadSyncThreads = 32;
-#ifdef GUFO_CACHE_TESTING
+#ifdef BAINOVA_CACHE_TESTING
 thread_local void (*reference_validation_hook)(bool) noexcept {};
 #endif
 template<class F>
@@ -83,46 +83,46 @@ std::uint64_t Multiply(std::uint64_t a, std::uint64_t b) {
   return a * b;
 }
 // The C interface mirrors these definitions.
-static_assert(GUFO_CACHE_APPEND_ROWS ==
+static_assert(BAINOVA_CACHE_APPEND_ROWS ==
               static_cast<int>(ComponentKind::kAppendRows));
-static_assert(GUFO_CACHE_PRIVATE_STATE ==
+static_assert(BAINOVA_CACHE_PRIVATE_STATE ==
               static_cast<int>(ComponentKind::kPrivateState));
-static_assert(GUFO_CACHE_WINDOW_ROWS ==
+static_assert(BAINOVA_CACHE_WINDOW_ROWS ==
               static_cast<int>(ComponentKind::kWindowRows));
-static_assert(GUFO_CACHE_MAX_PURPOSE ==
+static_assert(BAINOVA_CACHE_MAX_PURPOSE ==
               static_cast<int>(CheckpointPurpose::kLearned));
-static_assert(GUFO_CACHE_FORMAT_VERSION == kDiskFormatVersion);
-static_assert(GUFO_CACHE_WINDOW_FORMAT_VERSION == kDiskWindowFormatVersion);
-static_assert(GUFO_CACHE_MAX_MANIFEST_BYTES == kMaxManifestBytes);
+static_assert(BAINOVA_CACHE_FORMAT_VERSION == kDiskFormatVersion);
+static_assert(BAINOVA_CACHE_WINDOW_FORMAT_VERSION == kDiskWindowFormatVersion);
+static_assert(BAINOVA_CACHE_MAX_MANIFEST_BYTES == kMaxManifestBytes);
 static_assert(std::is_same_v<Token, std::uint32_t> &&
-              sizeof(DiskFileId) == sizeof(GufoCachePayload::file));
+              sizeof(DiskFileId) == sizeof(BainovaCachePayload::file));
 // Throws for a failed codec call: a rejected manifest as before, memory
 // exhaustion as std::bad_alloc, and an exception of a callback as itself.
-void Check(GufoCacheStatus status,
+void Check(BainovaCacheStatus status,
            const core::ffi::CallbackFailure* failure = nullptr) {
   if (failure)
     failure->Rethrow();
   switch (status) {
-    case GUFO_CACHE_COMPLETE:
+    case BAINOVA_CACHE_COMPLETE:
       return;
-    case GUFO_CACHE_REJECTED:
+    case BAINOVA_CACHE_REJECTED:
       Invalid();
-    case GUFO_CACHE_NO_MEMORY:
+    case BAINOVA_CACHE_NO_MEMORY:
       throw std::bad_alloc();
-    case GUFO_CACHE_STOPPED:
-    case GUFO_CACHE_INTERNAL:
+    case BAINOVA_CACHE_STOPPED:
+    case BAINOVA_CACHE_INTERNAL:
       break;
   }
   throw std::logic_error("disk manifest codec failed");
 }
-GufoCachePayload CodecPayload(const DiskPayload& p) {
-  GufoCachePayload c{};
+BainovaCachePayload CodecPayload(const DiskPayload& p) {
+  BainovaCachePayload c{};
   std::copy(p.file.begin(), p.file.end(), c.file);
   c.bytes = p.bytes;
   c.checksum = p.checksum;
   return c;
 }
-DiskPayload FromCodec(const GufoCachePayload& c) {
+DiskPayload FromCodec(const BainovaCachePayload& c) {
   DiskPayload p;
   std::copy(std::begin(c.file), std::end(c.file), p.file.begin());
   p.bytes = c.bytes;
@@ -130,7 +130,7 @@ DiskPayload FromCodec(const GufoCachePayload& c) {
   return p;
 }
 std::optional<DiskPayload> OptionalPayload(int present,
-                                           const GufoCachePayload& c) {
+                                           const BainovaCachePayload& c) {
   if (!present)
     return {};
   return FromCodec(c);
@@ -139,15 +139,15 @@ struct MetadataPlan {
   // `retained` includes the token bytes, `tokens` counts them.
   std::size_t retained{}, references{}, tokens{};
 };
-MetadataPlan RetainedMetadata(const GufoCacheManifestPlan& plan) {
+MetadataPlan RetainedMetadata(const BainovaCacheManifestPlan& plan) {
   auto retained = Add(plan.input_bytes, plan.tokens * sizeof(Token));
   retained = Add(retained, plan.components * sizeof(DiskComponent));
   retained = Add(retained, plan.chunks * sizeof(DiskPayload));
   return {retained, plan.references, plan.tokens};
 }
 MetadataPlan PlanMetadata(std::span<const std::uint8_t> bytes) {
-  GufoCacheManifestPlan plan{};
-  Check(gufo_cache_manifest_plan(bytes.data(), bytes.size(), &plan));
+  BainovaCacheManifestPlan plan{};
+  Check(bainova_cache_manifest_plan(bytes.data(), bytes.size(), &plan));
   return RetainedMetadata(plan);
 }
 class Fd {
@@ -459,7 +459,7 @@ struct Geometry {
 }  // namespace
 std::uint64_t DiskChecksum(std::span<const std::uint8_t> bytes,
                            std::uint64_t crc) {
-  Check(gufo_cache_checksum(bytes.data(), bytes.size(), crc, &crc));
+  Check(bainova_cache_checksum(bytes.data(), bytes.size(), crc, &crc));
   return crc;
 }
 namespace {
@@ -470,18 +470,18 @@ struct CodecView {
   CodecView(const DiskManifest& m, std::span<const Token> tokens);
   CodecView(const CodecView&) = delete;
   CodecView& operator=(const CodecView&) = delete;
-  std::vector<GufoCachePayload> chunks;
-  std::vector<GufoCacheComponent> components;
-  GufoCacheManifest manifest{};
+  std::vector<BainovaCachePayload> chunks;
+  std::vector<BainovaCacheComponent> components;
+  BainovaCacheManifest manifest{};
 };
 CodecView::CodecView(const DiskManifest& m, std::span<const Token> tokens) {
   // Reject oversized manifests before allocating the C view.
-  if (m.components.size() > GUFO_CACHE_MAX_COMPONENTS)
+  if (m.components.size() > BAINOVA_CACHE_MAX_COMPONENTS)
     Invalid();
   std::size_t chunk_count{};
   for (const auto& c : m.components) {
     chunk_count += c.chunks.size();
-    if (chunk_count > GUFO_CACHE_MAX_REFERENCES)
+    if (chunk_count > BAINOVA_CACHE_MAX_REFERENCES)
       Invalid();
   }
   chunks.reserve(chunk_count);
@@ -504,13 +504,13 @@ CodecView::CodecView(const DiskManifest& m, std::span<const Token> tokens) {
         .chunks = c.chunks.empty() ? nullptr : chunks.data() + first,
         .chunk_count = c.chunks.size(),
         .has_tail = c.tail.has_value(),
-        .tail = c.tail ? CodecPayload(*c.tail) : GufoCachePayload{},
+        .tail = c.tail ? CodecPayload(*c.tail) : BainovaCachePayload{},
         .has_private_state = c.private_state.has_value(),
         .private_state = c.private_state ? CodecPayload(*c.private_state)
-                                         : GufoCachePayload{},
+                                         : BainovaCachePayload{},
     });
   }
-  manifest = GufoCacheManifest{
+  manifest = BainovaCacheManifest{
       .checkpoint = m.checkpoint.value,
       .lineage = m.lineage.value,
       .compatibility = {},
@@ -535,7 +535,7 @@ void Encode(const DiskManifest& m, std::span<const Token> tokens,
     std::vector<std::uint8_t>& bytes;
     core::ffi::CallbackFailure failure;
   } out{bytes, {}};
-  const auto status = gufo_cache_manifest_encode(
+  const auto status = bainova_cache_manifest_encode(
       &view.manifest,
       [](void* context, std::size_t len) noexcept -> std::uint8_t* {
         auto& out = *static_cast<Output*>(context);
@@ -559,10 +559,10 @@ DiskManifest DecodeManifest(std::span<const std::uint8_t> bytes) {
     DiskManifest m;
     core::ffi::CallbackFailure failure;
   } decoder;
-  const GufoCacheManifestSink sink{
+  const BainovaCacheManifestSink sink{
       .context = &decoder,
       .begin =
-          [](void* context, const GufoCacheManifest* view) noexcept {
+          [](void* context, const BainovaCacheManifest* view) noexcept {
             auto& decoder = *static_cast<Decoder*>(context);
             return decoder.failure.Guard(1, [&] {
               auto& m = decoder.m;
@@ -589,7 +589,7 @@ DiskManifest DecodeManifest(std::span<const std::uint8_t> bytes) {
             });
           },
       .component =
-          [](void* context, const GufoCacheComponent* c) noexcept {
+          [](void* context, const BainovaCacheComponent* c) noexcept {
             auto& decoder = *static_cast<Decoder*>(context);
             return decoder.failure.Guard(1, [&] {
               DiskComponent component;
@@ -611,7 +611,7 @@ DiskManifest DecodeManifest(std::span<const std::uint8_t> bytes) {
             });
           },
       .chunks =
-          [](void* context, const GufoCachePayload* chunks,
+          [](void* context, const BainovaCachePayload* chunks,
              std::size_t count) noexcept {
             auto& decoder = *static_cast<Decoder*>(context);
             return decoder.failure.Guard(1, [&] {
@@ -622,7 +622,7 @@ DiskManifest DecodeManifest(std::span<const std::uint8_t> bytes) {
             });
           },
   };
-  Check(gufo_cache_manifest_decode(bytes.data(), bytes.size(), &sink),
+  Check(bainova_cache_manifest_decode(bytes.data(), bytes.size(), &sink),
         &decoder.failure);
   return std::move(decoder.m);
 }
@@ -805,7 +805,7 @@ struct DiskStore::Impl {
     });
     return gone;
   }
-#ifdef GUFO_CACHE_TESTING
+#ifdef BAINOVA_CACHE_TESTING
   // Cross-checks the claim index against a full walk of the indexed entries.
   void CheckClaims() const {
     std::unordered_map<Key, std::uint32_t, KeyHash> walked;
@@ -861,7 +861,7 @@ struct DiskStore::Impl {
     // The charge returns to the ledger outside the verification lock.
     node = {};
   }
-#ifdef GUFO_CACHE_TESTING
+#ifdef BAINOVA_CACHE_TESTING
   std::function<void(DiskPublicationStep)> crash_hook;
 #define DISK_STEP(step)                      \
   do {                                       \
@@ -1089,7 +1089,7 @@ struct DiskStore::Impl {
                      [](const auto&, const auto&) { return false; });
       return;
     }
-#ifdef GUFO_CACHE_TESTING
+#ifdef BAINOVA_CACHE_TESTING
     const auto hook = reference_validation_hook;
     if (hook)
       hook(true);
@@ -1603,7 +1603,7 @@ struct DiskStore::Impl {
     // before allocating them. Host buffers remain caller-owned.
     std::uint64_t estimate =
         Add(128, Add(m.input.size(), Multiply(m.tokens.size(), 4)));
-    GufoCacheManifestPlan counts{.input_bytes = m.input.size(),
+    BainovaCacheManifestPlan counts{.input_bytes = m.input.size(),
                                  .tokens = m.tokens.size(),
                                  .components = m.components.size(),
                                  .chunks = 0,
@@ -1626,7 +1626,7 @@ struct DiskStore::Impl {
     std::size_t manifest_bytes{};
     if (streamed) {
       const CodecView view(m, m.tokens);
-      Check(gufo_cache_manifest_validate(&view.manifest, &manifest_bytes));
+      Check(bainova_cache_manifest_validate(&view.manifest, &manifest_bytes));
       bytes.reserve(manifest_bytes);
     } else {
       Encode(m, m.tokens, bytes);
@@ -2819,7 +2819,7 @@ void DiskStore::SetRemovalObserver(
   std::lock_guard guard(impl_->mutex);
   impl_->removal_observer = std::move(observer);
 }
-#ifdef GUFO_CACHE_TESTING
+#ifdef BAINOVA_CACHE_TESTING
 void DiskStore::SetReferenceValidationHook(void (*hook)(bool) noexcept) {
   reference_validation_hook = hook;
 }
@@ -2833,4 +2833,4 @@ void DiskStore::CheckClaimsForTesting() const {
   impl_->CheckClaims();
 }
 #endif
-}  // namespace gufo::cache
+}  // namespace bainova::cache

@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-namespace gufo::models::inkling2::vision {
+namespace bainova::models::inkling2::vision {
 
 inline constexpr int kPatch = 20;  // patch size
 inline constexpr int kMerge = 2;   // 2x2 merge
@@ -50,4 +50,4 @@ bool ShrinkToFit(ImageU8* img, int max_side);
 const ImageU8& ApplyPlan(const ImageU8& img, const ImagePlan& plan,
                          ImageU8* scratch);
 
-}  // namespace gufo::models::inkling2::vision
+}  // namespace bainova::models::inkling2::vision

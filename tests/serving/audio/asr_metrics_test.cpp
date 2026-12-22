@@ -14,12 +14,12 @@
 
 namespace {
 
-using gufo::server::AsrService;
-using gufo::server::AsrServiceOptions;
-using gufo::server::LiveTranscription;
-using gufo::server::VoiceConversation;
-using gufo::server::testing::Expect;
-using gufo::server::testing::Sample;
+using bainova::server::AsrService;
+using bainova::server::AsrServiceOptions;
+using bainova::server::LiveTranscription;
+using bainova::server::VoiceConversation;
+using bainova::server::testing::Expect;
+using bainova::server::testing::Sample;
 
 enum class Mode { kOk, kError, kBlock, kThrow, kInvalid };
 
@@ -62,9 +62,9 @@ public:
             .validate_model = false,
             .model_id = "asr-test",
             .runner =
-                [this](const gufo::ext::TranscriptionRequest&,
-                       const gufo::ext::CancellationCheck& is_cancelled,
-                       gufo::ext::TranscriptionResult* result,
+                [this](const bainova::ext::TranscriptionRequest&,
+                       const bainova::ext::CancellationCheck& is_cancelled,
+                       bainova::ext::TranscriptionResult* result,
                        std::string* error) {
                   if (mode.load() == Mode::kBlock) {
                     ++entered;
@@ -89,7 +89,7 @@ public:
                   result->timings.total_ms = processing_ms.load();
                   return true;
                 },
-            .live = [this](const gufo::ext::LiveTranscriptionOptions&,
+            .live = [this](const bainova::ext::LiveTranscriptionOptions&,
                            std::string*) -> std::unique_ptr<LiveTranscription> {
               if (refuse_sessions)
                 return nullptr;
@@ -115,14 +115,14 @@ public:
   }
 
   bool Transcribe(bool cancelled = false) {
-    gufo::ext::TranscriptionResult result;
+    bainova::ext::TranscriptionResult result;
     std::string error;
     return service->Transcribe(
         {}, [cancelled] { return cancelled; }, &result, &error);
   }
 
   std::string Scrape(std::string_view path = "/metrics") {
-    return gufo::server::testing::Scrape(server, path);
+    return bainova::server::testing::Scrape(server, path);
   }
 
   std::atomic<Mode> mode{Mode::kOk};
@@ -143,7 +143,7 @@ void WaitUntilInFlight(AsrServer& server, std::string_view count) {
   const auto deadline =
       std::chrono::steady_clock::now() + std::chrono::seconds(5);
   while (server.entered.load() < 1 ||
-         Sample(server.Scrape(), "gufo_asr_requests_in_flight") != count) {
+         Sample(server.Scrape(), "bainova_asr_requests_in_flight") != count) {
     assert(std::chrono::steady_clock::now() < deadline);
     std::this_thread::sleep_for(std::chrono::milliseconds(1));
   }
@@ -161,35 +161,35 @@ int main() {
   AsrServer server;
 
   const auto fresh = server.Scrape();
-  Expect(fresh, "gufo_asr_requests_total{status=\"ok\"}", "0");
-  Expect(fresh, "gufo_asr_requests_in_flight", "0");
-  Expect(fresh, "gufo_asr_request_seconds_count", "0");
-  Expect(fresh, "gufo_asr_queue_seconds_count", "0");
-  Expect(fresh, "gufo_asr_live_sessions", "0");
-  Expect(fresh, "gufo_asr_voice_sessions", "0");
+  Expect(fresh, "bainova_asr_requests_total{status=\"ok\"}", "0");
+  Expect(fresh, "bainova_asr_requests_in_flight", "0");
+  Expect(fresh, "bainova_asr_request_seconds_count", "0");
+  Expect(fresh, "bainova_asr_queue_seconds_count", "0");
+  Expect(fresh, "bainova_asr_live_sessions", "0");
+  Expect(fresh, "bainova_asr_voice_sessions", "0");
   assert(fresh.find("llamacpp:") == std::string::npos);
-  assert(fresh.find("gufo_embedding_") == std::string::npos);
-  assert(fresh.find("gufo_device_lost_total") == std::string::npos);
+  assert(fresh.find("bainova_embedding_") == std::string::npos);
+  assert(fresh.find("bainova_device_lost_total") == std::string::npos);
   assert(server.Scrape("/v1/metrics") == fresh);
 
   assert(server.Transcribe());
   assert(server.Transcribe());
   auto body = server.Scrape();
-  Expect(body, "gufo_asr_requests_total{status=\"ok\"}", "2");
-  Expect(body, "gufo_asr_audio_seconds_total{kind=\"batch\"}", "4");
-  Expect(body, "gufo_asr_request_seconds_count", "2");
-  Expect(body, "gufo_asr_real_time_factor_count", "2");
+  Expect(body, "bainova_asr_requests_total{status=\"ok\"}", "2");
+  Expect(body, "bainova_asr_audio_seconds_total{kind=\"batch\"}", "4");
+  Expect(body, "bainova_asr_request_seconds_count", "2");
+  Expect(body, "bainova_asr_real_time_factor_count", "2");
 
   assert(!server.Transcribe(true));
   server.mode = Mode::kError;
   assert(!server.Transcribe());
   body = server.Scrape();
-  Expect(body, "gufo_asr_requests_total{status=\"cancelled\"}", "1");
-  Expect(body, "gufo_asr_requests_total{status=\"error\"}", "1");
-  Expect(body, "gufo_asr_requests_total{status=\"ok\"}", "2");
-  Expect(body, "gufo_asr_audio_seconds_total{kind=\"batch\"}", "4");
-  Expect(body, "gufo_asr_request_seconds_count", "4");
-  Expect(body, "gufo_asr_real_time_factor_count", "2");
+  Expect(body, "bainova_asr_requests_total{status=\"cancelled\"}", "1");
+  Expect(body, "bainova_asr_requests_total{status=\"error\"}", "1");
+  Expect(body, "bainova_asr_requests_total{status=\"ok\"}", "2");
+  Expect(body, "bainova_asr_audio_seconds_total{kind=\"batch\"}", "4");
+  Expect(body, "bainova_asr_request_seconds_count", "4");
+  Expect(body, "bainova_asr_real_time_factor_count", "2");
 
   server.mode = Mode::kInvalid;
   assert(!server.Transcribe());
@@ -202,11 +202,11 @@ int main() {
   }
   assert(threw);
   body = server.Scrape();
-  Expect(body, "gufo_asr_requests_total{status=\"invalid\"}", "1");
-  Expect(body, "gufo_asr_requests_total{status=\"error\"}", "2");
-  Expect(body, "gufo_asr_requests_in_flight", "0");
-  Expect(body, "gufo_asr_request_seconds_count", "6");
-  Expect(body, "gufo_asr_real_time_factor_count", "2");
+  Expect(body, "bainova_asr_requests_total{status=\"invalid\"}", "1");
+  Expect(body, "bainova_asr_requests_total{status=\"error\"}", "2");
+  Expect(body, "bainova_asr_requests_in_flight", "0");
+  Expect(body, "bainova_asr_request_seconds_count", "6");
+  Expect(body, "bainova_asr_real_time_factor_count", "2");
 
   server.mode = Mode::kBlock;
   std::jthread first([&] {
@@ -225,35 +225,35 @@ int main() {
   first.join();
   second.join();
   body = server.Scrape();
-  Expect(body, "gufo_asr_requests_in_flight", "0");
-  Expect(body, "gufo_asr_requests_total{status=\"ok\"}", "4");
+  Expect(body, "bainova_asr_requests_in_flight", "0");
+  Expect(body, "bainova_asr_requests_total{status=\"ok\"}", "4");
 
-  const auto seconds_before = Bucket(body, "gufo_asr_request_seconds", "0.1");
-  const auto factor_before = Bucket(body, "gufo_asr_real_time_factor", "0.2");
-  const auto factor_half = Bucket(body, "gufo_asr_real_time_factor", "0.5");
-  const auto seconds_all = Bucket(body, "gufo_asr_request_seconds", "+Inf");
+  const auto seconds_before = Bucket(body, "bainova_asr_request_seconds", "0.1");
+  const auto factor_before = Bucket(body, "bainova_asr_real_time_factor", "0.2");
+  const auto factor_half = Bucket(body, "bainova_asr_real_time_factor", "0.5");
+  const auto seconds_all = Bucket(body, "bainova_asr_request_seconds", "+Inf");
   server.delay = std::chrono::milliseconds(120);
   server.processing_ms = 500.0;
   assert(server.Transcribe());
   server.delay = std::chrono::milliseconds(0);
   body = server.Scrape();
-  assert(Bucket(body, "gufo_asr_request_seconds", "0.1") == seconds_before);
-  assert(Bucket(body, "gufo_asr_request_seconds", "+Inf") == seconds_all + 1);
-  assert(Bucket(body, "gufo_asr_real_time_factor", "0.2") == factor_before);
-  assert(Bucket(body, "gufo_asr_real_time_factor", "0.5") == factor_half + 1);
+  assert(Bucket(body, "bainova_asr_request_seconds", "0.1") == seconds_before);
+  assert(Bucket(body, "bainova_asr_request_seconds", "+Inf") == seconds_all + 1);
+  assert(Bucket(body, "bainova_asr_real_time_factor", "0.2") == factor_before);
+  assert(Bucket(body, "bainova_asr_real_time_factor", "0.5") == factor_half + 1);
   // A runner that reports no wait adds no observations.
-  Expect(body, "gufo_asr_queue_seconds_count", "0");
+  Expect(body, "bainova_asr_queue_seconds_count", "0");
 
   // A reported wait is observed and leaves the real-time factor: 500 ms total
   // with 400 ms queued is 0.1 s of processing for 2 s of audio.
-  const auto factor_tenth = Bucket(body, "gufo_asr_real_time_factor", "0.05");
+  const auto factor_tenth = Bucket(body, "bainova_asr_real_time_factor", "0.05");
   server.queue_ms = 400.0;
   assert(server.Transcribe());
   body = server.Scrape();
-  Expect(body, "gufo_asr_queue_seconds_count", "1");
-  assert(Bucket(body, "gufo_asr_queue_seconds", "0.25") == 0);
-  assert(Bucket(body, "gufo_asr_queue_seconds", "0.5") == 1);
-  assert(Bucket(body, "gufo_asr_real_time_factor", "0.05") == factor_tenth + 1);
+  Expect(body, "bainova_asr_queue_seconds_count", "1");
+  assert(Bucket(body, "bainova_asr_queue_seconds", "0.25") == 0);
+  assert(Bucket(body, "bainova_asr_queue_seconds", "0.5") == 1);
+  assert(Bucket(body, "bainova_asr_real_time_factor", "0.05") == factor_tenth + 1);
   // A failed request still reports the wait it measured. A request cancelled
   // before the runner runs reports nothing.
   server.mode = Mode::kError;
@@ -262,7 +262,7 @@ int main() {
   server.mode = Mode::kOk;
   server.queue_ms = -1.0;
   server.processing_ms = 0.0;
-  Expect(server.Scrape(), "gufo_asr_queue_seconds_count", "2");
+  Expect(server.Scrape(), "bainova_asr_queue_seconds_count", "2");
 
   std::string error;
   auto live = server.service->CreateLiveTranscription({.rate = 16000}, &error);
@@ -273,39 +273,39 @@ int main() {
   assert(live->Push(samples, {}, &error));
   assert(live->Push(samples, {}, &error));
   body = server.Scrape();
-  Expect(body, "gufo_asr_live_sessions", "1");
-  Expect(body, "gufo_asr_voice_sessions", "2");
-  Expect(body, "gufo_asr_sessions_total{kind=\"live\"}", "1");
-  Expect(body, "gufo_asr_sessions_total{kind=\"voice\"}", "2");
-  Expect(body, "gufo_asr_audio_seconds_total{kind=\"live\"}", "1");
+  Expect(body, "bainova_asr_live_sessions", "1");
+  Expect(body, "bainova_asr_voice_sessions", "2");
+  Expect(body, "bainova_asr_sessions_total{kind=\"live\"}", "1");
+  Expect(body, "bainova_asr_sessions_total{kind=\"voice\"}", "2");
+  Expect(body, "bainova_asr_audio_seconds_total{kind=\"live\"}", "1");
 
   live.reset();
   voice.reset();
   body = server.Scrape();
-  Expect(body, "gufo_asr_live_sessions", "0");
-  Expect(body, "gufo_asr_voice_sessions", "1");
-  Expect(body, "gufo_asr_audio_seconds_total{kind=\"live\"}", "1");
+  Expect(body, "bainova_asr_live_sessions", "0");
+  Expect(body, "bainova_asr_voice_sessions", "1");
+  Expect(body, "bainova_asr_audio_seconds_total{kind=\"live\"}", "1");
   second_voice.reset();
-  Expect(server.Scrape(), "gufo_asr_voice_sessions", "0");
+  Expect(server.Scrape(), "bainova_asr_voice_sessions", "0");
 
   server.refuse_sessions = true;
   assert(!server.service->CreateLiveTranscription({.rate = 16000}, &error));
   assert(!server.service->CreateVoiceConversation(24000, &error));
   body = server.Scrape();
-  Expect(body, "gufo_asr_sessions_total{kind=\"live\"}", "1");
-  Expect(body, "gufo_asr_sessions_total{kind=\"voice\"}", "2");
-  Expect(body, "gufo_asr_live_sessions", "0");
+  Expect(body, "bainova_asr_sessions_total{kind=\"live\"}", "1");
+  Expect(body, "bainova_asr_sessions_total{kind=\"voice\"}", "2");
+  Expect(body, "bainova_asr_live_sessions", "0");
   assert(body.find("llamacpp:") == std::string::npos);
-  assert(body.find("gufo_embedding_") == std::string::npos);
+  assert(body.find("bainova_embedding_") == std::string::npos);
 
   auto orphaned = std::make_unique<AsrService>(AsrServiceOptions{
       .validate_model = false,
       .model_id = "asr-orphan",
-      .runner = [](const gufo::ext::TranscriptionRequest&,
-                   const gufo::ext::CancellationCheck&,
-                   gufo::ext::TranscriptionResult*,
+      .runner = [](const bainova::ext::TranscriptionRequest&,
+                   const bainova::ext::CancellationCheck&,
+                   bainova::ext::TranscriptionResult*,
                    std::string*) { return true; },
-      .live = [](const gufo::ext::LiveTranscriptionOptions&,
+      .live = [](const bainova::ext::LiveTranscriptionOptions&,
                  std::string*) -> std::unique_ptr<LiveTranscription> {
         return std::make_unique<FakeLive>();
       },
@@ -318,8 +318,8 @@ int main() {
   auto orphan_voice = orphaned->CreateVoiceConversation(24000, &error);
   assert(orphan_live && orphan_voice);
   const auto open = orphaned->RenderMetrics();
-  Expect(open, "gufo_asr_live_sessions", "1");
-  Expect(open, "gufo_asr_voice_sessions", "1");
+  Expect(open, "bainova_asr_live_sessions", "1");
+  Expect(open, "bainova_asr_voice_sessions", "1");
   orphaned.reset();
   assert(orphan_live->Push(samples, {}, &error));
   orphan_live.reset();

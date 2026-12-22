@@ -1,5 +1,5 @@
-#ifndef GUFO_SERVER_GENERATION_PARSE_HPP_
-#define GUFO_SERVER_GENERATION_PARSE_HPP_
+#ifndef BAINOVA_SERVER_GENERATION_PARSE_HPP_
+#define BAINOVA_SERVER_GENERATION_PARSE_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -14,9 +14,9 @@
 #include "src/serving/api/responses_logprobs.hpp"
 #include "src/serving/text/text_generation_backend.hpp"
 
-struct GufoGeneration;
+struct BainovaGeneration;
 
-namespace gufo::server {
+namespace bainova::server {
 
 /// The call markup of one admitted request's tool dialect. The strings live
 /// for the process: they are constants or a registered dialect's.
@@ -57,7 +57,7 @@ struct GenerationSetup {
   bool buffered{false};
 };
 
-/// One event of the Rust parser (include/gufo/generation_parse.h); the views
+/// One event of the Rust parser (include/bainova/generation_parse.h); the views
 /// are valid during the callback.
 struct GenerationEvent {
   enum class Kind : std::uint8_t {
@@ -103,7 +103,7 @@ public:
 
 private:
   std::unique_ptr<Host> host_;
-  GufoGeneration* handle_{nullptr};
+  BainovaGeneration* handle_{nullptr};
 };
 
 struct GeneratedCall {
@@ -125,6 +125,6 @@ struct GeneratedText {
 GeneratedText ParseGeneratedText(const GenerationSetup& setup,
                                  std::string_view bytes, bool enforce_required);
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 
-#endif  // GUFO_SERVER_GENERATION_PARSE_HPP_
+#endif  // BAINOVA_SERVER_GENERATION_PARSE_HPP_

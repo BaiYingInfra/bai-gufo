@@ -1,5 +1,5 @@
-#ifndef GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_STAGES_HPP_
-#define GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_STAGES_HPP_
+#ifndef BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_STAGES_HPP_
+#define BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_STAGES_HPP_
 
 // The per-layer work of a Flash-Next pass as overridable stages. The
 // executor owns the pipeline (passes, KV, recurrent state, rollback,
@@ -36,7 +36,7 @@
 
 #include "src/families/qwen/qwen4exp_engine/primitives.hpp"
 
-namespace gufo::ext::qwen::qwen4exp {
+namespace bainova::ext::qwen::qwen4exp {
 
 class DefaultStages;
 struct DefaultStagesImpl;
@@ -298,6 +298,6 @@ public:
   }
 };
 
-}  // namespace gufo::ext::qwen::qwen4exp
+}  // namespace bainova::ext::qwen::qwen4exp
 
-#endif  // GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_STAGES_HPP_
+#endif  // BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_STAGES_HPP_

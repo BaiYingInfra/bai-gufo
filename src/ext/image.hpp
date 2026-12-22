@@ -11,10 +11,10 @@
 #include <string_view>
 #include <vector>
 
-#include "gufo/ext/options.hpp"
+#include "bainova/ext/options.hpp"
 #include "src/formats/image/image.hpp"
 
-namespace gufo::ext {
+namespace bainova::ext {
 
 struct ImageBuffer {
   int width{0};
@@ -193,4 +193,4 @@ void RegisterImageProvider(ImageProvider provider);
 const ImageProvider* FindImageProvider(std::string_view id);
 const ImageProvider* ProbeImageProvider(std::string_view model_root);
 
-}  // namespace gufo::ext
+}  // namespace bainova::ext

@@ -9,7 +9,7 @@
 
 #include "loader.hpp"
 
-namespace gufo::models::embedding_gemma2::reference {
+namespace bainova::models::embedding_gemma2::reference {
 namespace {
 
 float Bf16ToFloat(const std::byte* bytes) {
@@ -315,4 +315,4 @@ std::vector<float> CpuEncoder::Embed(
   return pooled;
 }
 
-}  // namespace gufo::models::embedding_gemma2::reference
+}  // namespace bainova::models::embedding_gemma2::reference

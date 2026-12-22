@@ -28,7 +28,7 @@
 #include "src/families/qwen/text/tokenizer.hpp"
 #include "src/formats/gguf/cpp/gguf_reader.hpp"
 
-namespace q = gufo::models::qwen4exp;
+namespace q = bainova::models::qwen4exp;
 
 namespace {
 
@@ -47,7 +47,7 @@ std::vector<std::int32_t> ParseTokens(const std::string& text) {
 }
 
 void PrintTop(const std::vector<float>& logits,
-              const gufo::tokenization::QwenTokenizer& tokenizer,
+              const bainova::tokenization::QwenTokenizer& tokenizer,
               std::uint32_t top) {
   std::vector<std::uint32_t> order(logits.size());
   std::iota(order.begin(), order.end(), 0U);
@@ -113,7 +113,7 @@ int main(int argc, char** argv) {
   }
 
   std::string error;
-  auto reader = gufo::core::GgufReader::OpenFile(model_path, &error);
+  auto reader = bainova::core::GgufReader::OpenFile(model_path, &error);
   if (!reader) {
     std::fprintf(stderr, "open failed: %s\n", error.c_str());
     return 1;
@@ -124,7 +124,7 @@ int main(int argc, char** argv) {
     return 1;
   }
   auto tokenizer =
-      gufo::tokenization::QwenTokenizer::CreateFromGguf(*reader, &error);
+      bainova::tokenization::QwenTokenizer::CreateFromGguf(*reader, &error);
   if (!tokenizer) {
     std::fprintf(stderr, "tokenizer failed: %s\n", error.c_str());
     return 1;

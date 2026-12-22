@@ -1,5 +1,5 @@
-#ifndef GUFO_SERVING_TEXT_COMPONENT_CACHE_SUPPORT_HPP_
-#define GUFO_SERVING_TEXT_COMPONENT_CACHE_SUPPORT_HPP_
+#ifndef BAINOVA_SERVING_TEXT_COMPONENT_CACHE_SUPPORT_HPP_
+#define BAINOVA_SERVING_TEXT_COMPONENT_CACHE_SUPPORT_HPP_
 
 #include <algorithm>
 #include <array>
@@ -24,7 +24,7 @@
 #include "src/runtime/mem/ledger.hpp"
 #include "src/serving/text/component_text_cache.hpp"
 
-namespace gufo::server::component_cache_detail {
+namespace bainova::server::component_cache_detail {
 
 using Clock = std::chrono::steady_clock;
 
@@ -326,6 +326,6 @@ inline void LogRestoreFailure(std::size_t tokens,
   }
 }
 
-}  // namespace gufo::server::component_cache_detail
+}  // namespace bainova::server::component_cache_detail
 
-#endif  // GUFO_SERVING_TEXT_COMPONENT_CACHE_SUPPORT_HPP_
+#endif  // BAINOVA_SERVING_TEXT_COMPONENT_CACHE_SUPPORT_HPP_

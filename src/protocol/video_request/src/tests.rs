@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::options::{json_frame, json_unsigned};
-use gufo_json::{Limits, parse_value};
+use bainova_json::{Limits, parse_value};
 
 /// Maps "alias" to the root model; seconds "1" and "5" have frames.
 #[derive(Default)]
@@ -38,12 +38,12 @@ impl Host for Fake {
         })
     }
 
-    fn accept(&mut self, a: &GufoVideoAccepted) -> Outcome<()> {
+    fn accept(&mut self, a: &BainovaVideoAccepted) -> Outcome<()> {
         self.call("accept", b"")?;
         // SAFETY: the decoder lends valid ranges during the call.
         let text =
-            |t: GufoVideoText| String::from_utf8_lossy(unsafe { t.get() }.unwrap()).into_owned();
-        let keyframe = |source: u8, t: GufoVideoText| match source {
+            |t: BainovaVideoText| String::from_utf8_lossy(unsafe { t.get() }.unwrap()).into_owned();
+        let keyframe = |source: u8, t: BainovaVideoText| match source {
             0 => "None".to_string(),
             // SAFETY: as above.
             1 => format!("Upload({:?})", unsafe { t.get() }.unwrap()),
@@ -177,7 +177,7 @@ fn members_and_defaults() {
     );
     assert_eq!(
         json(
-            r#"{"model":"minimax-h3-dev","prompt":"p","seconds":"1","gufo":{"preset":"dev","frames":22,"selected_frame":3,"seed":-0,"output_format":"ppm"}}"#
+            r#"{"model":"minimax-h3-dev","prompt":"p","seconds":"1","bainova":{"preset":"dev","frames":22,"selected_frame":3,"seed":-0,"output_format":"ppm"}}"#
         ),
         "minimax-h3-dev p 512x512 1 dev ppm seed=0 d=22 f=Some(22) s=Some(3) None None"
     );
@@ -186,24 +186,24 @@ fn members_and_defaults() {
         "400 invalid_model unsupported video model"
     );
     let mismatch =
-        r#"{"model":"minimax-h3-fast","prompt":"p","seconds":"1","gufo":{"preset":"exact"}}"#;
+        r#"{"model":"minimax-h3-fast","prompt":"p","seconds":"1","bainova":{"preset":"exact"}}"#;
     assert_eq!(
         json(mismatch),
-        "400 preset_model_mismatch model alias and 'gufo.preset' must select the same preset"
+        "400 preset_model_mismatch model alias and 'bainova.preset' must select the same preset"
     );
     assert_eq!(
-        with(r#","gufo":{"steps":1}"#),
-        "400 invalid_strix_options 'gufo' must contain only supported video options"
+        with(r#","bainova":{"steps":1}"#),
+        "400 invalid_strix_options 'bainova' must contain only supported video options"
     );
-    assert_eq!(with(r#","gufo":{"seed":1.5}"#).split(' ').nth(1), Some("invalid_seed"));
-    assert_eq!(with(r#","gufo":{"frames":-1}"#).split(' ').nth(1), Some("invalid_frames"));
+    assert_eq!(with(r#","bainova":{"seed":1.5}"#).split(' ').nth(1), Some("invalid_seed"));
+    assert_eq!(with(r#","bainova":{"frames":-1}"#).split(' ').nth(1), Some("invalid_frames"));
     assert_eq!(
-        with(r#","gufo":{"output_format":1}"#).split(' ').nth(1),
+        with(r#","bainova":{"output_format":1}"#).split(' ').nth(1),
         Some("invalid_output_format")
     );
-    assert_eq!(with(r#","gufo":{"preset":null}"#).split(' ').nth(1), Some("invalid_preset"));
+    assert_eq!(with(r#","bainova":{"preset":null}"#).split(' ').nth(1), Some("invalid_preset"));
     assert_eq!(
-        with(r#","gufo":{"selected_frame":2147483648}"#).split(' ').nth(1),
+        with(r#","bainova":{"selected_frame":2147483648}"#).split(' ').nth(1),
         Some("invalid_selected_frame")
     );
     // Keyframes are classified, not loaded.
@@ -226,7 +226,7 @@ fn check_order() {
         "400 invalid_parameter_type 'model', 'prompt', and optional 'size' must be strings"
     );
     // normalize_model before the required check, duration_frames before the
-    // model check, `gufo` before the mismatch check.
+    // model check, `bainova` before the mismatch check.
     let mut fake = Fake::default();
     let missing = run(b"", br#"{"model":"","prompt":"p"}"#, &mut fake);
     assert_eq!(
@@ -238,11 +238,11 @@ fn check_order() {
     let seconds = run(b"", br#"{"model":"nope","prompt":"p","seconds":"2"}"#, &mut fake);
     assert_eq!(seconds, "400 invalid_seconds bad seconds \u{fffd}");
     let mut fake = Fake::default();
-    let model = run(b"", br#"{"model":"nope","prompt":"p","seconds":"1","gufo":[]}"#, &mut fake);
+    let model = run(b"", br#"{"model":"nope","prompt":"p","seconds":"1","bainova":[]}"#, &mut fake);
     assert_eq!(model, "400 invalid_model unsupported video model");
     assert_eq!(fake.calls, ["normalize nope", "duration 1"]);
-    let gufo = r#"{"model":"minimax-h3-fast","prompt":"p","seconds":"1","gufo":{"preset":"exact","seed":-1}}"#;
-    assert_eq!(json(gufo).split(' ').nth(1), Some("invalid_seed"));
+    let bainova = r#"{"model":"minimax-h3-fast","prompt":"p","seconds":"1","bainova":{"preset":"exact","seed":-1}}"#;
+    assert_eq!(json(bainova).split(' ').nth(1), Some("invalid_seed"));
 }
 
 #[test]
@@ -256,7 +256,7 @@ fn callbacks() {
     }
     // A rejection never reaches accept.
     let mut fake = Fake::default();
-    run(b"", br#"{"model":"alias","prompt":"p","seconds":"1","gufo":1}"#, &mut fake);
+    run(b"", br#"{"model":"alias","prompt":"p","seconds":"1","bainova":1}"#, &mut fake);
     assert_eq!(fake.calls, ["normalize alias", "duration 1"]);
 }
 
@@ -264,21 +264,21 @@ fn callbacks() {
 fn forms() {
     let invalid = "400 invalid_multipart_form multipart ";
     assert_eq!(
-        multipart(&[("gufo", b"[1]", false)]),
-        format!("{invalid}'gufo' field must contain a JSON object")
+        multipart(&[("bainova", b"[1]", false)]),
+        format!("{invalid}'bainova' field must contain a JSON object")
     );
     for bad in [&b"{"[..], b"\xff", b""] {
         assert_eq!(
-            multipart(&[("gufo", bad, false)]),
-            format!("{invalid}'gufo' field must contain valid JSON")
+            multipart(&[("bainova", bad, false)]),
+            format!("{invalid}'bainova' field must contain valid JSON")
         );
     }
     // A file part reads as "", so not an object.
     assert_eq!(
-        multipart(&[("gufo", b"{}", true)]),
-        "400 invalid_strix_options 'gufo' must contain only supported video options"
+        multipart(&[("bainova", b"{}", true)]),
+        "400 invalid_strix_options 'bainova' must contain only supported video options"
     );
-    assert!(multipart(&[("gufo", br#"{"seed":3}"#, false)]).contains("seed=3"));
+    assert!(multipart(&[("bainova", br#"{"seed":3}"#, false)]).contains("seed=3"));
     // Keyframe uploads keep their bytes; other file parts read as "".
     assert!(
         multipart(&[("first_frame", b"\x89PNG", true), ("last_frame", b"data:", false)])
@@ -346,7 +346,7 @@ unsafe extern "C" fn duration(
     seconds: *const u8,
     len: usize,
     frames: *mut i32,
-    error: *mut GufoVideoText,
+    error: *mut BainovaVideoText,
 ) -> c_int {
     // SAFETY: the decoder passes readable seconds and writable outputs.
     unsafe {
@@ -354,11 +354,11 @@ unsafe extern "C" fn duration(
             *frames = 22;
             return 0;
         }
-        *error = GufoVideoText::new(b"no such duration");
+        *error = BainovaVideoText::new(b"no such duration");
     }
     1
 }
-unsafe extern "C" fn accept(context: *mut c_void, accepted: *const GufoVideoAccepted) -> c_int {
+unsafe extern "C" fn accept(context: *mut c_void, accepted: *const BainovaVideoAccepted) -> c_int {
     // SAFETY: the context is the test's `String`; `accepted` is valid.
     unsafe {
         let accepted = &*accepted;
@@ -394,47 +394,47 @@ unsafe extern "C" fn reject(
     }
 }
 
-const HOST: GufoVideoHost = GufoVideoHost {
+const HOST: BainovaVideoHost = BainovaVideoHost {
     normalize_model: Some(normalize),
     duration_frames: Some(duration),
     accept: Some(accept),
     reject: Some(reject),
 };
 
-fn abi(request: &GufoVideoRequest, host: &GufoVideoHost) -> (GufoVideoDecode, String) {
+fn abi(request: &BainovaVideoRequest, host: &BainovaVideoHost) -> (BainovaVideoDecode, String) {
     let mut out = String::new();
     // SAFETY: every pointer is valid for the call.
-    let status = unsafe { gufo_video_decode(request, host, (&raw mut out).cast()) };
+    let status = unsafe { bainova_video_decode(request, host, (&raw mut out).cast()) };
     (status, out)
 }
 
 #[test]
 fn c_abi() {
-    let request = |body: &'static [u8]| GufoVideoRequest {
-        content_type: GufoVideoText::new(b""),
-        body: GufoVideoText::new(body),
+    let request = |body: &'static [u8]| BainovaVideoRequest {
+        content_type: BainovaVideoText::new(b""),
+        body: BainovaVideoText::new(body),
     };
     let body = br#"{"model":"x","prompt":"p","seconds":"1","first_frame":"data:a"}"#;
     assert_eq!(
         abi(&request(body), &HOST),
-        (GufoVideoDecode::Accepted, "minimax-h3 -1 -1 2 6".into())
+        (BainovaVideoDecode::Accepted, "minimax-h3 -1 -1 2 6".into())
     );
     let rejected = abi(&request(br#"{"model":"x","prompt":"p","seconds":"2"}"#), &HOST);
     assert_eq!(
         rejected,
-        (GufoVideoDecode::Rejected, "400 invalid_seconds no such duration".into())
+        (BainovaVideoDecode::Rejected, "400 invalid_seconds no such duration".into())
     );
     // SAFETY: null is the case under test.
-    let null = |request, host| unsafe { gufo_video_decode(request, host, std::ptr::null_mut()) };
-    assert_eq!(null(std::ptr::null(), &HOST), GufoVideoDecode::Internal);
-    assert_eq!(null(&request(body), std::ptr::null()), GufoVideoDecode::Internal);
+    let null = |request, host| unsafe { bainova_video_decode(request, host, std::ptr::null_mut()) };
+    assert_eq!(null(std::ptr::null(), &HOST), BainovaVideoDecode::Internal);
+    assert_eq!(null(&request(body), std::ptr::null()), BainovaVideoDecode::Internal);
     // A missing callback fails before any call, even for a body it rejects.
-    let missing = GufoVideoHost { accept: None, ..HOST };
+    let missing = BainovaVideoHost { accept: None, ..HOST };
     let rejected = br#"{"model":"x","prompt":"p","seconds":"2"}"#;
-    assert_eq!(abi(&request(rejected), &missing), (GufoVideoDecode::Internal, String::new()));
-    let dangling = GufoVideoRequest {
-        content_type: GufoVideoText { data: std::ptr::null(), len: 1 },
-        body: GufoVideoText::new(body),
+    assert_eq!(abi(&request(rejected), &missing), (BainovaVideoDecode::Internal, String::new()));
+    let dangling = BainovaVideoRequest {
+        content_type: BainovaVideoText { data: std::ptr::null(), len: 1 },
+        body: BainovaVideoText::new(body),
     };
-    assert_eq!(abi(&dangling, &HOST).0, GufoVideoDecode::Internal);
+    assert_eq!(abi(&dangling, &HOST).0, BainovaVideoDecode::Internal);
 }

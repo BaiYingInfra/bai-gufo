@@ -2,7 +2,7 @@
 
 #include "src/runtime/constraint/json_constraint.hpp"
 
-namespace gufo::sampling {
+namespace bainova::sampling {
 
 const JsonConstraint::ToolSyntax& JsonConstraint::Syntax(ToolFormat format) {
   // Native envelope approach: llama.cpp common/parsers/qwen3-coder.cpp at
@@ -26,4 +26,4 @@ const JsonConstraint::ToolSyntax& JsonConstraint::Syntax(ToolFormat format) {
   throw std::invalid_argument("the JSON tool format has no native syntax");
 }
 
-}  // namespace gufo::sampling
+}  // namespace bainova::sampling

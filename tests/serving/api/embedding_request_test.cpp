@@ -25,15 +25,15 @@
 
 namespace {
 
-using gufo::json::Value;
-using gufo::server::EmbeddingBatch;
-using gufo::server::EmbeddingInput;
-using gufo::server::EmbeddingRequestOptions;
-using gufo::server::EmbeddingService;
-using gufo::server::EmbeddingServiceOptions;
-using gufo::server::EmbeddingStatus;
-using gufo::server::HttpRequest;
-using gufo::server::HttpResponse;
+using bainova::json::Value;
+using bainova::server::EmbeddingBatch;
+using bainova::server::EmbeddingInput;
+using bainova::server::EmbeddingRequestOptions;
+using bainova::server::EmbeddingService;
+using bainova::server::EmbeddingServiceOptions;
+using bainova::server::EmbeddingStatus;
+using bainova::server::HttpRequest;
+using bainova::server::HttpResponse;
 
 constexpr std::size_t kWidth = 768;
 
@@ -138,8 +138,8 @@ std::string Run(Side& side, bool rust, const HttpRequest& request) {
   std::string result;
   try {
     result = Describe(
-        rust ? gufo::server::HandleEmbeddingsApiRequest(request, *side.service)
-             : gufo::server::embeddings_api_reference::
+        rust ? bainova::server::HandleEmbeddingsApiRequest(request, *side.service)
+             : bainova::server::embeddings_api_reference::
                    HandleEmbeddingsApiRequest(request, *side.service));
   } catch (const std::exception& error) {
     result = std::string("exception: ") + error.what();
@@ -461,7 +461,7 @@ Value Mutate(std::mt19937_64& random, const Value& value, std::size_t& target) {
   if (target-- == 0) {
     switch (random() % 4) {
       case 0:
-        return gufo::json::parse(kValues[random() % std::size(kValues)]);
+        return bainova::json::parse(kValues[random() % std::size(kValues)]);
       case 1:
         if (value.is_object() && !value.empty()) {
           Value out = Value::object();
@@ -483,14 +483,14 @@ Value Mutate(std::mt19937_64& random, const Value& value, std::size_t& target) {
         break;
       case 2:
         if (value.is_number() || value.is_bool() || value.is_null())
-          return gufo::json::parse(kNumbers[random() % std::size(kNumbers)]);
+          return bainova::json::parse(kNumbers[random() % std::size(kNumbers)]);
         break;
       default:
         if (value.is_string())
           return Value(Spice(random, value.str()));
         break;
     }
-    return gufo::json::parse(kValues[random() % std::size(kValues)]);
+    return bainova::json::parse(kValues[random() % std::size(kValues)]);
   }
   if (value.is_array()) {
     Value out = Value::array();
@@ -528,7 +528,7 @@ std::string EditBytes(std::mt19937_64& random, std::string text) {
 std::string MutateText(std::mt19937_64& random, const std::string& text) {
   Value value;
   try {
-    value = gufo::json::parse(text);
+    value = bainova::json::parse(text);
   } catch (const std::exception&) {
     return EditBytes(random, text);  // A body that repeats a member.
   }

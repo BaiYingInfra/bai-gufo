@@ -6,7 +6,7 @@
 
 #include "src/serving/launch/provider_option_selection.hpp"
 
-namespace gufo::cli {
+namespace bainova::cli {
 namespace {
 
 std::string_view ValueHint(ext::OptionType type) {
@@ -77,4 +77,4 @@ ext::ParsedOptions ProviderOptions::Select(std::string_view provider_id) const {
                                        provider_id);
 }
 
-}  // namespace gufo::cli
+}  // namespace bainova::cli

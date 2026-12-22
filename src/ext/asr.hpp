@@ -10,9 +10,9 @@
 #include <string_view>
 #include <vector>
 
-#include "gufo/ext/options.hpp"
+#include "bainova/ext/options.hpp"
 
-namespace gufo::ext {
+namespace bainova::ext {
 
 struct TranscriptionTimings {
   double decode_audio_ms{0.0};
@@ -156,7 +156,7 @@ public:
   /// Names a client may select as Settings::voice. Empty: replies speak only
   /// the conversation's own voice, which has no name.
   virtual std::vector<std::string> voices() const { return {}; }
-  /// Removes the latest user turn (audio or text) from the context. Gufo calls
+  /// Removes the latest user turn (audio or text) from the context. Bainova calls
   /// it only when that turn is closed and nothing followed it. Conversations
   /// that cannot remove turns keep the default, which fails.
   /// Whether Respond honours Settings::response_instructions and
@@ -245,4 +245,4 @@ void RegisterAsrProvider(AsrProvider provider);
 const AsrProvider* FindAsrProvider(std::string_view id);
 const AsrProvider* ProbeAsrProvider(std::string_view model_root);
 
-}  // namespace gufo::ext
+}  // namespace bainova::ext

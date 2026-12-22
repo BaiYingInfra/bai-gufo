@@ -17,7 +17,7 @@
 
 namespace {
 
-using gufo::test_fixture::GgufBuilder;
+using bainova::test_fixture::GgufBuilder;
 
 void Expect(bool condition, std::string_view msg) {
   if (!condition) {
@@ -40,20 +40,20 @@ void TestQwen35ConfigExtraction() {
   builder.AddMetadataUint32("qwen35.full_attention_interval", 4);
   builder.AddMetadataFloat32("qwen35.rope.freq_base", 1000000.0F);
 
-  builder.AddTensor("token_embd.weight", {2560, 8}, gufo::core::GgmlType::kBF16,
+  builder.AddTensor("token_embd.weight", {2560, 8}, bainova::core::GgmlType::kBF16,
                     0);
   builder.AddTensor("blk.0.attn_q.weight", {256, 8},
-                    gufo::core::GgmlType::kQ4_K, 64);
-  builder.AddTensor("mtp.0.proj.weight", {256, 8}, gufo::core::GgmlType::kQ8_0,
+                    bainova::core::GgmlType::kQ4_K, 64);
+  builder.AddTensor("mtp.0.proj.weight", {256, 8}, bainova::core::GgmlType::kQ8_0,
                     128);
 
   auto binary = builder.Build(512);
   std::string err;
   auto reader =
-      gufo::core::GgufReader::OpenMemory(binary.data(), binary.size(), &err);
+      bainova::core::GgufReader::OpenMemory(binary.data(), binary.size(), &err);
   Expect(reader != nullptr, "Reader open succeeds: " + err);
 
-  auto config = gufo::models::qwen::ExtractQwenConfig(*reader, &err);
+  auto config = bainova::models::qwen::ExtractQwenConfig(*reader, &err);
   Expect(config.has_value(), "ExtractQwenConfig succeeds: " + err);
   Expect(config->num_layers == 36, "36 layers");
   Expect(config->hidden_size == 2560, "2560 hidden size");
@@ -85,25 +85,25 @@ void TestQwen38_27BConfigExtraction() {
   builder.AddMetadataUint32("qwen35.rope.dimension_count", 64);
   builder.AddMetadataFloat32("qwen35.rope.freq_base", 10000000.0F);
 
-  builder.AddTensor("token_embd.weight", {5120, 8}, gufo::core::GgmlType::kBF16,
+  builder.AddTensor("token_embd.weight", {5120, 8}, bainova::core::GgmlType::kBF16,
                     0);
   builder.AddTensor("blk.3.attn_q.weight", {256, 8},
-                    gufo::core::GgmlType::kQ4_K, 64);
+                    bainova::core::GgmlType::kQ4_K, 64);
   builder.AddTensor("blk.63.ffn_gate.weight", {256, 8},
-                    gufo::core::GgmlType::kQ4_K, 128);
+                    bainova::core::GgmlType::kQ4_K, 128);
   builder.AddTensor("blk.64.nextn.enorm.weight", {5120},
-                    gufo::core::GgmlType::kQ8_0, 192);
+                    bainova::core::GgmlType::kQ8_0, 192);
 
   auto binary = builder.Build(512);
 
   std::string err;
   auto reader =
-      gufo::core::GgufReader::OpenMemory(binary.data(), binary.size(), &err);
+      bainova::core::GgufReader::OpenMemory(binary.data(), binary.size(), &err);
   Expect(reader != nullptr, "Reader open succeeds: " + err);
   Expect(reader->GetTensorCount() == 4, "4 tensors parsed for 27B");
 
   // Config extraction and verification for 27B
-  auto config = gufo::models::qwen::ExtractQwenConfig(*reader, &err);
+  auto config = bainova::models::qwen::ExtractQwenConfig(*reader, &err);
   Expect(config.has_value(), "ExtractModelConfig succeeds for 27B: " + err);
   Expect(config->num_layers == 64, "64 layers for 27B");
   Expect(config->hidden_size == 5120, "5120 hidden size for 27B");
@@ -135,18 +135,18 @@ void TestVisionExclusionRejection() {
 
   // Add vision encoder tensor
   builder.AddTensor("model.visual.patch_embed.weight", {768, 3, 14, 14},
-                    gufo::core::GgmlType::kF16, 0);
+                    bainova::core::GgmlType::kF16, 0);
 
   auto binary = builder.Build();
 
   std::string err;
   auto reader =
-      gufo::core::GgufReader::OpenMemory(binary.data(), binary.size(), &err);
+      bainova::core::GgufReader::OpenMemory(binary.data(), binary.size(), &err);
   Expect(reader != nullptr, "Reader open succeeds");
   Expect(reader->HasVisionTensors(), "Vision tensors detected");
 
   // Must fail closed on text-only contract
-  auto config = gufo::models::qwen::ExtractQwenConfig(*reader, &err);
+  auto config = bainova::models::qwen::ExtractQwenConfig(*reader, &err);
   Expect(!config.has_value(),
          "Config extraction fails closed when vision weights present");
   Expect(err.find("vision") != std::string::npos,

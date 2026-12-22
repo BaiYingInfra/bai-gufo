@@ -1,11 +1,11 @@
 #include "src/formats/base64/cpp/base64.hpp"
 
-#include <gufo/base64.h>
+#include <bainova/base64.h>
 
 #include <limits>
 #include <stdexcept>
 
-namespace gufo::core {
+namespace bainova::core {
 namespace {
 
 template<typename String, typename Write>
@@ -32,9 +32,9 @@ std::string EncodeBase64(std::span<const std::byte> bytes) {
   bool encoded = false;
   WriteString(text, size, [&](char* out, std::size_t) noexcept {
     encoded =
-        gufo_base64_encode(reinterpret_cast<const std::uint8_t*>(bytes.data()),
+        bainova_base64_encode(reinterpret_cast<const std::uint8_t*>(bytes.data()),
                            bytes.size(), reinterpret_cast<std::uint8_t*>(out),
-                           size) == GUFO_BASE64_OK;
+                           size) == BAINOVA_BASE64_OK;
     return encoded ? size : 0;
   });
   if (!encoded) {
@@ -45,31 +45,31 @@ std::string EncodeBase64(std::span<const std::byte> bytes) {
 
 namespace {
 
-GufoBase64Status DecodeInto(std::string_view text, const Base64Options& options,
+BainovaBase64Status DecodeInto(std::string_view text, const Base64Options& options,
                             void* out, std::size_t capacity,
                             std::size_t& size) noexcept {
-  return gufo_base64_decode(reinterpret_cast<const std::uint8_t*>(text.data()),
+  return bainova_base64_decode(reinterpret_cast<const std::uint8_t*>(text.data()),
                             text.size(), options.canonical, options.max_decoded,
                             static_cast<std::uint8_t*>(out), capacity, &size);
 }
 
-Base64Status DecodeStatus(GufoBase64Status status) {
+Base64Status DecodeStatus(BainovaBase64Status status) {
   switch (status) {
-    case GUFO_BASE64_OK:
+    case BAINOVA_BASE64_OK:
       return Base64Status::kOk;
-    case GUFO_BASE64_LENGTH:
+    case BAINOVA_BASE64_LENGTH:
       return Base64Status::kLength;
-    case GUFO_BASE64_PADDING:
+    case BAINOVA_BASE64_PADDING:
       return Base64Status::kPadding;
-    case GUFO_BASE64_AFTER_PADDING:
+    case BAINOVA_BASE64_AFTER_PADDING:
       return Base64Status::kAfterPadding;
-    case GUFO_BASE64_CHARACTER:
+    case BAINOVA_BASE64_CHARACTER:
       return Base64Status::kCharacter;
-    case GUFO_BASE64_NON_CANONICAL:
+    case BAINOVA_BASE64_NON_CANONICAL:
       return Base64Status::kNonCanonical;
-    case GUFO_BASE64_TOO_LONG:
+    case BAINOVA_BASE64_TOO_LONG:
       return Base64Status::kTooLong;
-    case GUFO_BASE64_INTERNAL:
+    case BAINOVA_BASE64_INTERNAL:
       break;
   }
   throw std::logic_error("Rust base64 decoder failed internally");
@@ -84,14 +84,14 @@ Base64Status DecodeBase64(std::string_view text, const Base64Options& options,
 
 Base64Status DecodeBase64(std::string_view text, const Base64Options& options,
                           std::string& bytes) {
-  GufoBase64Status status = GUFO_BASE64_INTERNAL;
+  BainovaBase64Status status = BAINOVA_BASE64_INTERNAL;
   WriteString(bytes, text.size() / 4 * 3,
               [&](char* out, std::size_t capacity) noexcept {
                 std::size_t size = 0;
                 status = DecodeInto(text, options, out, capacity, size);
-                return status == GUFO_BASE64_OK ? size : 0;
+                return status == BAINOVA_BASE64_OK ? size : 0;
               });
   return DecodeStatus(status);
 }
 
-}  // namespace gufo::core
+}  // namespace bainova::core

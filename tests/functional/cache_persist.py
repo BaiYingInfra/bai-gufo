@@ -34,13 +34,13 @@ def chat(url, model, history, persist=None):
     result = continuation.call(url, body)
     usage = result["usage"]
     total, cached, prefill = (usage["prompt_tokens"], usage["cached_tokens"],
-                              usage["gufo"]["prefill_tokens"])
+                              usage["bainova"]["prefill_tokens"])
     assert cached + prefill == total, usage
     # The server echoes the value it applied, true by default.
     echoed = result.get("cache_persist")
     assert echoed is (persist is not False), f"cache_persist echo {echoed!r}"
     return body, {"total": total, "cached": cached, "prefill": prefill,
-                  "disk": usage["gufo"]["cache_disk_hit"],
+                  "disk": usage["bainova"]["cache_disk_hit"],
                   "text": result["choices"][0]["message"]["content"].strip()}
 
 

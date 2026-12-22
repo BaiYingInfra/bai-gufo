@@ -4,7 +4,7 @@
 
 #include "src/platform/crypto/sha256.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 namespace {
 constexpr std::size_t kHalf = sizeof(cache::CompatibilityDigest) / 2;
 }  // namespace
@@ -92,4 +92,4 @@ SelectionPartitions::Register(
     registered_.shrink_to_fit();
   return partition;
 }
-}  // namespace gufo::server
+}  // namespace bainova::server

@@ -8,10 +8,10 @@
 #include <string_view>
 #include <vector>
 
-#include "gufo/ext/embeddings.hpp"
-#include "gufo/ext/options.hpp"
+#include "bainova/ext/embeddings.hpp"
+#include "bainova/ext/options.hpp"
 
-namespace gufo::ext {
+namespace bainova::ext {
 
 /// A query or one document: text, image, audio and video parts in order, as
 /// embeddings take them (`EmbeddingPart`; an image is a URL or data URL, a
@@ -113,4 +113,4 @@ void RegisterRerankProvider(RerankProvider provider);
 const RerankProvider* FindRerankProvider(std::string_view id);
 const RerankProvider* ProbeRerankProvider(std::string_view model_root);
 
-}  // namespace gufo::ext
+}  // namespace bainova::ext

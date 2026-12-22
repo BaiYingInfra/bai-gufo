@@ -1,11 +1,11 @@
-#include <gufo/ext/generated/qwen_constants.hpp>
-#include <gufo/ext/registry.hpp>
-#include <gufo/ext/text.hpp>
+#include <bainova/ext/generated/qwen_constants.hpp>
+#include <bainova/ext/registry.hpp>
+#include <bainova/ext/text.hpp>
 
 #include "src/models/qwen/probe.hpp"
 #include "src/models/qwen/runner.hpp"
 
-namespace gufo::models::qwen {
+namespace bainova::models::qwen {
 
 #if defined(ENGINE_ENABLE_HIP)
 int RunQwenBenchmark(const ext::TextBenchOptions& opt,
@@ -21,21 +21,21 @@ int RunQwenChat(const ext::TextPromptOptions& opt,
                 std::chrono::steady_clock::time_point model_load_start);
 #endif
 
-}  // namespace gufo::models::qwen
+}  // namespace bainova::models::qwen
 
-void qwen_provider_register(gufo::ext::Registry& registry) {
+void qwen_provider_register(bainova::ext::Registry& registry) {
   registry.AddProvider(
-      gufo::ext::generated::extension_qwen::kProvider_qwen27_q4);
+      bainova::ext::generated::extension_qwen::kProvider_qwen27_q4);
 #if defined(ENGINE_ENABLE_HIP)
   registry.AddTextProvider({
       .id = "qwen27-q4",
-      .probe = &gufo::models::qwen::ProbeQwen,
-      .probe_gguf = &gufo::models::qwen::ProbeQwenGguf,
-      .create = &gufo::models::qwen::CreateQwenTextRunner,
-      .bench_driver = &gufo::models::qwen::RunQwenBenchmark,
-      .prompt_driver = &gufo::models::qwen::RunQwenPrompt,
-      .chat_driver = &gufo::models::qwen::RunQwenChat,
-      .sampling_defaults = &gufo::models::qwen::QwenSamplingDefaults,
+      .probe = &bainova::models::qwen::ProbeQwen,
+      .probe_gguf = &bainova::models::qwen::ProbeQwenGguf,
+      .create = &bainova::models::qwen::CreateQwenTextRunner,
+      .bench_driver = &bainova::models::qwen::RunQwenBenchmark,
+      .prompt_driver = &bainova::models::qwen::RunQwenPrompt,
+      .chat_driver = &bainova::models::qwen::RunQwenChat,
+      .sampling_defaults = &bainova::models::qwen::QwenSamplingDefaults,
       .speculative_defaults = {{.backend = "dflash2",
                                 .max_draft_tokens = 7,
                                 .min_draft_tokens = 1,

@@ -10,13 +10,13 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
-#include <gufo/ext/experimental/device_error.hpp>
-#include <gufo/ext/safetensors.hpp>
+#include <bainova/ext/experimental/device_error.hpp>
+#include <bainova/ext/safetensors.hpp>
 #include <stdexcept>
 
 #include "src/models/qwen3_reranker/hip/kernels.hpp"
 
-namespace gufo::models::qwen3_reranker {
+namespace bainova::models::qwen3_reranker {
 namespace {
 
 // Row pitches (elements) of the bf16 GEMM operands: k + 64, which keeps
@@ -28,16 +28,16 @@ constexpr int kLdQ =
     2048 + 64;  // k = heads * head_dim (O input, attention context)
 constexpr int kLdI = 3072 + 64;  // k = intermediate (down input)
 
-// A checked HIP failure throws gufo::hip::DeviceError, whose `lost` bit (from
+// A checked HIP failure throws bainova::hip::DeviceError, whose `lost` bit (from
 // IsDeviceLoss) is what the runner below reports: a loss is kDeviceLost, so the
 // host marks the service lost; every other HIP error is an ordinary kFailed.
 #define QRR_HIP(expr)                                        \
   do {                                                       \
     const hipError_t e_ = (expr);                            \
     if (e_ != hipSuccess) {                                  \
-      throw ::gufo::hip::DeviceError(                        \
+      throw ::bainova::hip::DeviceError(                        \
           std::string(#expr) + ": " + hipGetErrorString(e_), \
-          ::gufo::hip::IsDeviceLoss(e_));                    \
+          ::bainova::hip::IsDeviceLoss(e_));                    \
     }                                                        \
   } while (0)
 
@@ -706,7 +706,7 @@ Status Engine::Score(const std::vector<std::vector<std::int32_t>>& seqs,
       i = j;
     }
     return Status::kOk;
-  } catch (const gufo::hip::DeviceError& e) {
+  } catch (const bainova::hip::DeviceError& e) {
     if (err)
       *err = e.what();
     return e.lost ? Status::kDeviceLost : Status::kFailed;
@@ -737,4 +737,4 @@ std::size_t Engine::DeviceBytes() const {
   return impl_->device_bytes;
 }
 
-}  // namespace gufo::models::qwen3_reranker
+}  // namespace bainova::models::qwen3_reranker

@@ -1,12 +1,12 @@
-#ifndef GUFO_RUNTIME_HIP_DEVICE_ERROR_HPP_
-#define GUFO_RUNTIME_HIP_DEVICE_ERROR_HPP_
+#ifndef BAINOVA_RUNTIME_HIP_DEVICE_ERROR_HPP_
+#define BAINOVA_RUNTIME_HIP_DEVICE_ERROR_HPP_
 
 #include <hip/hip_runtime_api.h>
 
 #include <stdexcept>
 #include <string>
 
-namespace gufo::hip {
+namespace bainova::hip {
 
 // HIP errors that leave the device or its context unusable (sticky faults,
 // device gone). A caller that has to tell a lost device apart from a rejected
@@ -40,6 +40,6 @@ struct DeviceError : std::runtime_error {
   bool lost;
 };
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 
-#endif  // GUFO_RUNTIME_HIP_DEVICE_ERROR_HPP_
+#endif  // BAINOVA_RUNTIME_HIP_DEVICE_ERROR_HPP_

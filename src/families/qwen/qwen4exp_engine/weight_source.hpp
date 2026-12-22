@@ -1,5 +1,5 @@
-#ifndef GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_WEIGHT_SOURCE_HPP_
-#define GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_WEIGHT_SOURCE_HPP_
+#ifndef BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_WEIGHT_SOURCE_HPP_
+#define BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_WEIGHT_SOURCE_HPP_
 
 // Where a Flash-Next model's weights, tokenizer and n-gram table come from.
 // The GGUF artifact (trunk shards plus the MTP sidecar) is the default
@@ -17,7 +17,7 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <gufo/ext/gguf_reader.hpp>
+#include <bainova/ext/gguf_reader.hpp>
 #include <memory>
 #include <span>
 #include <string>
@@ -30,22 +30,22 @@
 #include "src/families/qwen/qwen4exp_model/rope_scaling.hpp"
 #include "src/families/qwen/qwen4exp_model/weights.hpp"
 
-namespace gufo::tokenization {
+namespace bainova::tokenization {
 class QwenTokenizer;
-}  // namespace gufo::tokenization
+}  // namespace bainova::tokenization
 
-namespace gufo::ext::qwen::qwen4exp {
+namespace bainova::ext::qwen::qwen4exp {
 
 /// The scheme labelling a weight source's own Identity() / DraftIdentity()
 /// in disk cache identities; GGUF identities keep "gguf-sha256-v1".
 inline constexpr std::string_view kWeightSourceIdentityScheme =
     "flash-next-weight-source-sha256-v1";
 
-using ::gufo::models::qwen4exp::Config;
-using ::gufo::models::qwen4exp::ModelWeights;
-using ::gufo::models::qwen4exp::MtpWeights;
-using ::gufo::models::qwen4exp::NgramTable;
-using ::gufo::models::qwen4exp::TensorRef;
+using ::bainova::models::qwen4exp::Config;
+using ::bainova::models::qwen4exp::ModelWeights;
+using ::bainova::models::qwen4exp::MtpWeights;
+using ::bainova::models::qwen4exp::NgramTable;
+using ::bainova::models::qwen4exp::TensorRef;
 
 /// The device upload as a source's own tensors see it. The model is walked
 /// twice: a measuring walk sizes the weight heap, then the uploading walk
@@ -92,14 +92,14 @@ public:
   /// Binds the MTP draft block; called only after Open with an MTP path.
   virtual bool BindMtp(const Config& trunk, MtpWeights* mtp,
                        std::string* error) = 0;
-  virtual std::unique_ptr<::gufo::tokenization::QwenTokenizer> Tokenizer(
+  virtual std::unique_ptr<::bainova::tokenization::QwenTokenizer> Tokenizer(
       const Config& config, std::string* error) = 0;
   /// The PLE n-gram table (Config::ple_layer >= 0), read from disk per token.
   virtual std::unique_ptr<NgramTable> Ngram(const ModelWeights& weights,
                                             std::string* error) = 0;
   /// File regions TensorRef::shard indexes: the trunk's, or the draft
   /// block's with `mtp`.
-  [[nodiscard]] virtual std::span<const ::gufo::core::GgufMappedRegion> Regions(
+  [[nodiscard]] virtual std::span<const ::bainova::core::GgufMappedRegion> Regions(
       bool mtp) const = 0;
   /// After each walk of the upload (the measuring one, then the uploading
   /// one, also when it failed), once every region read it queued has
@@ -167,6 +167,6 @@ public:
 [[nodiscard]] std::unique_ptr<WeightSource> CreateGgufWeightSource(
     std::string fallback_name);
 
-}  // namespace gufo::ext::qwen::qwen4exp
+}  // namespace bainova::ext::qwen::qwen4exp
 
-#endif  // GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_WEIGHT_SOURCE_HPP_
+#endif  // BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_WEIGHT_SOURCE_HPP_

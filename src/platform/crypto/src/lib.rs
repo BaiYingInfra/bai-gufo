@@ -1,27 +1,27 @@
 //! Cryptographic hashes for C++. `src/platform/crypto/sha256.hpp` wraps the C
-//! interface in `include/gufo/crypto.h`.
+//! interface in `include/bainova/crypto.h`.
 #![deny(unsafe_code)]
 #![deny(clippy::undocumented_unsafe_blocks)]
 
 pub mod sha256;
 
-use gufo_ffi::{guard, guard_or};
+use bainova_ffi::{guard, guard_or};
 use std::ffi::c_int;
 
 /// The opaque C handle of an incremental SHA-256.
-pub struct GufoSha256(sha256::Sha256);
+pub struct BainovaSha256(sha256::Sha256);
 
 const OK: c_int = 0;
 const FAILED: c_int = 1;
 
-fn boxed(state: sha256::Sha256) -> *mut GufoSha256 {
-    Box::into_raw(Box::new(GufoSha256(state)))
+fn boxed(state: sha256::Sha256) -> *mut BainovaSha256 {
+    Box::into_raw(Box::new(BainovaSha256(state)))
 }
 
 /// Returns a new state, or null on failure.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub extern "C" fn gufo_sha256_new() -> *mut GufoSha256 {
+pub extern "C" fn bainova_sha256_new() -> *mut BainovaSha256 {
     guard(std::ptr::null_mut(), || boxed(sha256::Sha256::new()))
 }
 
@@ -29,11 +29,11 @@ pub extern "C" fn gufo_sha256_new() -> *mut GufoSha256 {
 /// is finished, as an OpenSSL `EVP_MD_CTX_copy_ex` copy is.
 ///
 /// # Safety
-/// `state` is null or comes from `gufo_sha256_new` or `gufo_sha256_clone`
+/// `state` is null or comes from `bainova_sha256_new` or `bainova_sha256_clone`
 /// and is not freed, and no other call uses it concurrently.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_sha256_clone(state: *const GufoSha256) -> *mut GufoSha256 {
+pub unsafe extern "C" fn bainova_sha256_clone(state: *const BainovaSha256) -> *mut BainovaSha256 {
     guard_or(std::ptr::null_mut(), || {
         // SAFETY: the caller upholds the contract above; `as_ref` rejects null.
         let state = unsafe { state.as_ref() }?;
@@ -48,8 +48,8 @@ pub unsafe extern "C" fn gufo_sha256_clone(state: *const GufoSha256) -> *mut Guf
 /// `bytes` points to `len` readable bytes, or `len` is 0.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_sha256_update(
-    state: *mut GufoSha256,
+pub unsafe extern "C" fn bainova_sha256_update(
+    state: *mut BainovaSha256,
     bytes: *const u8,
     len: usize,
 ) -> c_int {
@@ -57,7 +57,7 @@ pub unsafe extern "C" fn gufo_sha256_update(
         // SAFETY: the caller upholds the contract above; `as_mut` rejects null.
         let state = unsafe { state.as_mut() }?;
         // SAFETY: the caller guarantees `len` readable bytes.
-        let bytes = unsafe { gufo_ffi::input(bytes, len) }?;
+        let bytes = unsafe { bainova_ffi::input(bytes, len) }?;
         Some(match state.0.update(bytes) {
             Ok(()) => OK,
             Err(sha256::Finished) => FAILED,
@@ -73,12 +73,12 @@ pub unsafe extern "C" fn gufo_sha256_update(
 /// `out` points to 32 writable bytes.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_sha256_finish(state: *mut GufoSha256, out: *mut u8) -> c_int {
+pub unsafe extern "C" fn bainova_sha256_finish(state: *mut BainovaSha256, out: *mut u8) -> c_int {
     guard_or(FAILED, || {
         // SAFETY: the caller upholds the contract above; `as_mut` rejects null.
         let state = unsafe { state.as_mut() }?;
         // SAFETY: the caller guarantees 32 exclusively writable bytes.
-        let out = unsafe { gufo_ffi::output(out, 32) }?;
+        let out = unsafe { bainova_ffi::output(out, 32) }?;
         Some(match state.0.finish() {
             Ok(digest) => {
                 out.copy_from_slice(&digest);
@@ -89,10 +89,10 @@ pub unsafe extern "C" fn gufo_sha256_finish(state: *mut GufoSha256, out: *mut u8
     })
 }
 
-gufo_ffi::export_free! {
+bainova_ffi::export_free! {
     /// Frees a handle; null is a no-op.
-    /// `handle` comes from `gufo_sha256_new` or `gufo_sha256_clone`.
-    gufo_sha256_free(GufoSha256)
+    /// `handle` comes from `bainova_sha256_new` or `bainova_sha256_clone`.
+    bainova_sha256_free(BainovaSha256)
 }
 
 #[cfg(test)]
@@ -111,19 +111,19 @@ mod abi_tests {
         let mut out = [0u8; 32];
         // SAFETY: null is explicitly supported; the state lives until freed.
         unsafe {
-            assert!(gufo_sha256_clone(std::ptr::null()).is_null());
-            assert_eq!(gufo_sha256_update(std::ptr::null_mut(), b"a".as_ptr(), 1), FAILED);
-            assert_eq!(gufo_sha256_finish(std::ptr::null_mut(), out.as_mut_ptr()), FAILED);
-            gufo_sha256_free(std::ptr::null_mut());
+            assert!(bainova_sha256_clone(std::ptr::null()).is_null());
+            assert_eq!(bainova_sha256_update(std::ptr::null_mut(), b"a".as_ptr(), 1), FAILED);
+            assert_eq!(bainova_sha256_finish(std::ptr::null_mut(), out.as_mut_ptr()), FAILED);
+            bainova_sha256_free(std::ptr::null_mut());
 
-            let state = gufo_sha256_new();
+            let state = bainova_sha256_new();
             assert!(!state.is_null());
-            assert_eq!(gufo_sha256_update(state, std::ptr::null(), 0), OK);
-            assert_eq!(gufo_sha256_update(state, std::ptr::null(), 1), FAILED);
-            assert_eq!(gufo_sha256_finish(state, std::ptr::null_mut()), FAILED);
-            assert_eq!(gufo_sha256_update(state, b"abc".as_ptr(), 3), OK);
-            assert_eq!(gufo_sha256_finish(state, out.as_mut_ptr()), OK);
-            gufo_sha256_free(state);
+            assert_eq!(bainova_sha256_update(state, std::ptr::null(), 0), OK);
+            assert_eq!(bainova_sha256_update(state, std::ptr::null(), 1), FAILED);
+            assert_eq!(bainova_sha256_finish(state, std::ptr::null_mut()), FAILED);
+            assert_eq!(bainova_sha256_update(state, b"abc".as_ptr(), 3), OK);
+            assert_eq!(bainova_sha256_finish(state, out.as_mut_ptr()), OK);
+            bainova_sha256_free(state);
         }
         assert_eq!(hex(&out), ABC);
     }
@@ -133,20 +133,20 @@ mod abi_tests {
         let mut out = [0u8; 32];
         // SAFETY: the state lives until it is freed at the end.
         unsafe {
-            let state = gufo_sha256_new();
-            assert_eq!(gufo_sha256_update(state, b"abc".as_ptr(), 3), OK);
-            assert_eq!(gufo_sha256_finish(state, out.as_mut_ptr()), OK);
+            let state = bainova_sha256_new();
+            assert_eq!(bainova_sha256_update(state, b"abc".as_ptr(), 3), OK);
+            assert_eq!(bainova_sha256_finish(state, out.as_mut_ptr()), OK);
             assert_eq!(hex(&out), ABC);
             let mut again = [7u8; 32];
-            assert_eq!(gufo_sha256_update(state, b"a".as_ptr(), 1), FAILED);
-            assert_eq!(gufo_sha256_finish(state, again.as_mut_ptr()), FAILED);
+            assert_eq!(bainova_sha256_update(state, b"a".as_ptr(), 1), FAILED);
+            assert_eq!(bainova_sha256_finish(state, again.as_mut_ptr()), FAILED);
             assert_eq!(again, [7u8; 32]);
-            let copy = gufo_sha256_clone(state);
+            let copy = bainova_sha256_clone(state);
             assert!(!copy.is_null());
-            assert_eq!(gufo_sha256_finish(copy, again.as_mut_ptr()), FAILED);
+            assert_eq!(bainova_sha256_finish(copy, again.as_mut_ptr()), FAILED);
             assert_eq!(again, [7u8; 32]);
-            gufo_sha256_free(copy);
-            gufo_sha256_free(state);
+            bainova_sha256_free(copy);
+            bainova_sha256_free(state);
         }
     }
 
@@ -155,15 +155,15 @@ mod abi_tests {
         let (mut prefix, mut full) = ([0u8; 32], [0u8; 32]);
         // SAFETY: both states live until they are freed at the end.
         unsafe {
-            let state = gufo_sha256_new();
-            assert_eq!(gufo_sha256_update(state, b"ab".as_ptr(), 2), OK);
-            let copy = gufo_sha256_clone(state);
+            let state = bainova_sha256_new();
+            assert_eq!(bainova_sha256_update(state, b"ab".as_ptr(), 2), OK);
+            let copy = bainova_sha256_clone(state);
             assert!(!copy.is_null());
-            assert_eq!(gufo_sha256_update(state, b"c".as_ptr(), 1), OK);
-            assert_eq!(gufo_sha256_finish(copy, prefix.as_mut_ptr()), OK);
-            assert_eq!(gufo_sha256_finish(state, full.as_mut_ptr()), OK);
-            gufo_sha256_free(copy);
-            gufo_sha256_free(state);
+            assert_eq!(bainova_sha256_update(state, b"c".as_ptr(), 1), OK);
+            assert_eq!(bainova_sha256_finish(copy, prefix.as_mut_ptr()), OK);
+            assert_eq!(bainova_sha256_finish(state, full.as_mut_ptr()), OK);
+            bainova_sha256_free(copy);
+            bainova_sha256_free(state);
         }
         assert_eq!(
             hex(&prefix),

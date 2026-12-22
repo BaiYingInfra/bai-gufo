@@ -54,18 +54,18 @@ void TestGpuErrorsThrow() {
   assert(threw);
 }
 
-using gufo::core::GgmlType;
-using gufo::core::ModelConfig;
-using gufo::models::QwenTensorRef;
-using gufo::models::qwen::build_synthetic_qwen_weights;
-using gufo::models::qwen::HipModuleContext;
-using gufo::models::qwen::make_small_qwen_config;
-using gufo::models::qwen::NormForward;
-using gufo::models::qwen::NormLayerView;
-using gufo::models::qwen::QuantGemm;
-using gufo::models::qwen::ResidualAdd;
-using gufo::test::make_random_tensor;
-using gufo::test::make_seeded_rng;
+using bainova::core::GgmlType;
+using bainova::core::ModelConfig;
+using bainova::models::QwenTensorRef;
+using bainova::models::qwen::build_synthetic_qwen_weights;
+using bainova::models::qwen::HipModuleContext;
+using bainova::models::qwen::make_small_qwen_config;
+using bainova::models::qwen::NormForward;
+using bainova::models::qwen::NormLayerView;
+using bainova::models::qwen::QuantGemm;
+using bainova::models::qwen::ResidualAdd;
+using bainova::test::make_random_tensor;
+using bainova::test::make_seeded_rng;
 
 // Copies a host F32 QwenTensorRef into a freshly-allocated device buffer.
 void ToDevice(const QwenTensorRef& host, float** dptr) {

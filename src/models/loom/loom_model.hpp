@@ -1,6 +1,6 @@
 // Loom package probing and the shared model handle (libloom_text_embed).
-#ifndef GUFO_LOOM_MODEL_HPP_
-#define GUFO_LOOM_MODEL_HPP_
+#ifndef BAINOVA_LOOM_MODEL_HPP_
+#define BAINOVA_LOOM_MODEL_HPP_
 
 #include <algorithm>
 #include <array>
@@ -12,12 +12,12 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
-#include <gufo/ext/generated/loom_constants.hpp>
-#include <gufo/ext/host.hpp>
-#include <gufo/ext/json.hpp>
-#include <gufo/ext/registry.hpp>
-#include <gufo/ext/sha256.hpp>
-#include <gufo/ext/text.hpp>
+#include <bainova/ext/generated/loom_constants.hpp>
+#include <bainova/ext/host.hpp>
+#include <bainova/ext/json.hpp>
+#include <bainova/ext/registry.hpp>
+#include <bainova/ext/sha256.hpp>
+#include <bainova/ext/text.hpp>
 #include <iterator>
 #include <map>
 #include <memory>
@@ -33,13 +33,13 @@
 #include "loom_api.hpp"
 #include "loom_package.hpp"
 
-namespace gufo::loom {
+namespace bainova::loom {
 
 namespace fs = std::filesystem;
 using ext::TextRunnerToken;
 
 inline constexpr std::uint64_t kExtentSlack = 1024;
-// Retained row checkpoints, and host blocks naming them in Gufo's cache.
+// Retained row checkpoints, and host blocks naming them in Bainova's cache.
 inline constexpr std::size_t kCheckpoints = 64;
 inline constexpr std::size_t kMarkerBytes = 16;
 // Marker blocks plus the cache's per-slot metadata.
@@ -122,7 +122,7 @@ inline std::string BackendName(const ext::TextSpeculativeConfig& speculative) {
 // releasing a cache entry can release a checkpoint inside a runner call).
 class LoomModel {
 public:
-  // Gufo's own options size and complete the package: --sessions rows, each
+  // Bainova's own options size and complete the package: --sessions rows, each
   // able to reach --context (the package's context by default) at once, and
   // --mmproj or the draft model in place of the card's vision or draft file.
   // Loom opens its default device, the first AMD GPU.
@@ -163,13 +163,13 @@ public:
         .model_path = package_.load_path.c_str(),
         .preset = preset.c_str(),
         .device_uri = nullptr,
-        // Gufo sizes the pool in tokens (row_context), not bytes.
+        // Bainova sizes the pool in tokens (row_context), not bytes.
         .memory_bytes = 0,
         .rows = static_cast<std::uint32_t>(
             std::max<std::size_t>(options.session_count, 1)),
         .checkpoints = kCheckpoints,
     };
-    // Every row's full context, committed at load: Gufo admits requests per
+    // Every row's full context, committed at load: Bainova admits requests per
     // session, so the pool never refuses one it admitted.
     embed_options.row_context =
         options.max_context ? options.max_context : UINT32_MAX;
@@ -384,7 +384,7 @@ public:
   bool opens_reasoning{false};
   // The request's grammar can constrain this package's raw tokens: its
   // reasoning markers and (when the request declares tools) its native
-  // tool-call syntax are the ones Gufo's grammars are written for.
+  // tool-call syntax are the ones Bainova's grammars are written for.
   bool constraint_ok{false};
   // The marker that starts a native tool call (a lazy tool grammar restricts
   // once it is written).
@@ -395,6 +395,6 @@ public:
   [[nodiscard]] bool has_images() const { return !images.empty(); }
 };
 
-}  // namespace gufo::loom
+}  // namespace bainova::loom
 
-#endif  // GUFO_LOOM_MODEL_HPP_
+#endif  // BAINOVA_LOOM_MODEL_HPP_

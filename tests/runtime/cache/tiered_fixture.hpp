@@ -1,5 +1,5 @@
-#ifndef GUFO_TESTS_CACHE_TIERED_FIXTURE_HPP_
-#define GUFO_TESTS_CACHE_TIERED_FIXTURE_HPP_
+#ifndef BAINOVA_TESTS_CACHE_TIERED_FIXTURE_HPP_
+#define BAINOVA_TESTS_CACHE_TIERED_FIXTURE_HPP_
 
 #include <cassert>
 #include <filesystem>
@@ -9,11 +9,11 @@
 #include "src/runtime/cache/streaming.hpp"
 #include "tests/runtime/cache/fake_adapter.hpp"
 
-namespace gufo::cache::testing {
+namespace bainova::cache::testing {
 struct TieredDirectory {
   std::filesystem::path path;
   TieredDirectory() {
-    char pattern[] = "/tmp/gufo-tiered-test-XXXXXX";
+    char pattern[] = "/tmp/bainova-tiered-test-XXXXXX";
     path = mkdtemp(pattern);
   }
   ~TieredDirectory() { std::filesystem::remove_all(path); }
@@ -172,5 +172,5 @@ struct TieredFixture {
             InputIdentity(tokens.size()), 0};
   }
 };
-}  // namespace gufo::cache::testing
+}  // namespace bainova::cache::testing
 #endif

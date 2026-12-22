@@ -1,11 +1,11 @@
-#ifndef GUFO_CORE_PLATFORM_GPU_BUDGET_HPP_
-#define GUFO_CORE_PLATFORM_GPU_BUDGET_HPP_
+#ifndef BAINOVA_CORE_PLATFORM_GPU_BUDGET_HPP_
+#define BAINOVA_CORE_PLATFORM_GPU_BUDGET_HPP_
 
 #include <cstdint>
 #include <optional>
 #include <span>
 
-namespace gufo::platform {
+namespace bainova::platform {
 
 /// The OS's accounting of one GPU's local video memory for this process.
 struct GpuLocalBudget {
@@ -23,6 +23,6 @@ struct GpuLocalBudget {
 std::optional<GpuLocalBudget> QueryGpuLocalBudget(
     std::span<const std::uint8_t, 8> luid, unsigned node) noexcept;
 
-}  // namespace gufo::platform
+}  // namespace bainova::platform
 
-#endif  // GUFO_CORE_PLATFORM_GPU_BUDGET_HPP_
+#endif  // BAINOVA_CORE_PLATFORM_GPU_BUDGET_HPP_

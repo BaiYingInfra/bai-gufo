@@ -1,17 +1,17 @@
-#ifndef GUFO_MODELS_QWEN_HIP_DETAIL_DECODE_STEP_HPP_
-#define GUFO_MODELS_QWEN_HIP_DETAIL_DECODE_STEP_HPP_
+#ifndef BAINOVA_MODELS_QWEN_HIP_DETAIL_DECODE_STEP_HPP_
+#define BAINOVA_MODELS_QWEN_HIP_DETAIL_DECODE_STEP_HPP_
 
 #include <cstdint>
 
-#include "gufo/ext/families/qwen/text/tokenizer.hpp"
-#include "gufo/ext/families/qwen/vision/device_input.hpp"
+#include "bainova/ext/families/qwen/text/tokenizer.hpp"
+#include "bainova/ext/families/qwen/vision/device_input.hpp"
 #include "src/families/qwen/kernels/ops/ssm.hpp"
 
-namespace gufo::models {
+namespace bainova::models {
 struct QwenModelWeights;
 }
 
-namespace gufo::hip {
+namespace bainova::hip {
 
 class QwenGpuArena;
 struct DeviceLoraPlan;
@@ -41,6 +41,6 @@ void ExecuteAdaptedDecodeStep(QwenGpuArena& arena,
                               models::qwen::vision::DeviceInput* image_input,
                               const DeviceLoraPlan& lora);
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 
-#endif  // GUFO_MODELS_QWEN_HIP_DETAIL_DECODE_STEP_HPP_
+#endif  // BAINOVA_MODELS_QWEN_HIP_DETAIL_DECODE_STEP_HPP_

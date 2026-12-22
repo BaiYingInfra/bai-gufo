@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """EmbeddingGemma 2 image HTTP parity, mixed inputs and rejection checks.
 
-Needs a running gufo serve embedding and Pillow/numpy. Reference fixtures
-come from the official transformers processor/model, not from Gufo.
+Needs a running bainova serve embedding and Pillow/numpy. Reference fixtures
+come from the official transformers processor/model, not from Bainova.
 """
 import argparse
 import base64
@@ -25,7 +25,7 @@ from PIL import Image
 # must agree (batching, truncation, encodings). Backends with lower-precision
 # arithmetic (--npu) pass measured values on the command line.
 THRESHOLDS = {"reference": 0.9999, "consistency": 0.99999}
-# Gufo decodes JPEG with zune-jpeg, whose IDCT and chroma upsampling round
+# Bainova decodes JPEG with zune-jpeg, whose IDCT and chroma upsampling round
 # unlike Pillow's libjpeg-turbo. Against libjpeg-turbo's default IDCT, its
 # own fast IDCT measured 0.99974 on this fixture and 0.99915 on photos, and
 # zune-jpeg 0.99982 (0.99970 under --npu).

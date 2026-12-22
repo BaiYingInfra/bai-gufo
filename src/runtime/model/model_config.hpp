@@ -1,11 +1,11 @@
-#ifndef GUFO_CORE_MODEL_CONFIG_HPP_
-#define GUFO_CORE_MODEL_CONFIG_HPP_
+#ifndef BAINOVA_CORE_MODEL_CONFIG_HPP_
+#define BAINOVA_CORE_MODEL_CONFIG_HPP_
 
 #include <cstdint>
 #include <string>
 #include <string_view>
 
-namespace gufo::core {
+namespace bainova::core {
 
 /// Unified architectural configuration parsed dynamically from GGUF metadata or
 /// JSON.
@@ -79,6 +79,6 @@ struct ModelConfig {
   }
 };
 
-}  // namespace gufo::core
+}  // namespace bainova::core
 
-#endif  // GUFO_CORE_MODEL_CONFIG_HPP_
+#endif  // BAINOVA_CORE_MODEL_CONFIG_HPP_

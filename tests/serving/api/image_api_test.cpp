@@ -15,14 +15,14 @@
 #include <variant>
 #include <vector>
 
-#include "gufo/ext/registry.hpp"
+#include "bainova/ext/registry.hpp"
 #include "src/cli/provider_options.hpp"
 #include "src/formats/json/cpp/json.hpp"
 #include "src/platform/os/os_info.hpp"
 #include "src/serving/api/api_routes.hpp"
 
 namespace {
-using namespace gufo;
+using namespace bainova;
 
 void Require(bool condition, std::string_view message) {
   if (!condition)
@@ -173,7 +173,7 @@ void RegisterProviders(ext::Registry& registry) {
   });
 }
 
-// The options providers declare for `gufo serve image`, and their values
+// The options providers declare for `bainova serve image`, and their values
 // from the tokens the Rust command line (src/cli/dispatch/src/serve) hands
 // back: a bare boolean is `--name`, every other value `--name=value`.
 void TestCommandOptions(const ext::Registry& registry,
@@ -505,7 +505,7 @@ int main() {
   try {
     const auto directory =
         std::filesystem::temp_directory_path() /
-        ("gufo-image-api-test-" + std::to_string(platform::ProcessId()));
+        ("bainova-image-api-test-" + std::to_string(platform::ProcessId()));
     std::filesystem::create_directories(directory);
     const auto encoder = directory / "encoder.gguf";
     std::ofstream(encoder) << "GGUF";

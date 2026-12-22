@@ -2,7 +2,7 @@
 
 #include <string_view>
 
-namespace gufo::models::qwen4_35b_a3b {
+namespace bainova::models::qwen4_35b_a3b {
 namespace {
 
 // Flash-Next's table, which this engine has priced drafts with since it
@@ -155,4 +155,4 @@ const qwen4exp::ModelTraits& Traits() noexcept {
   return traits;
 }
 
-}  // namespace gufo::models::qwen4_35b_a3b
+}  // namespace bainova::models::qwen4_35b_a3b

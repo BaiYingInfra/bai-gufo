@@ -19,29 +19,29 @@
 #include <utility>
 #include <vector>
 
-#include "gufo/ext/adapter.hpp"
-#include "gufo/ext/cache.hpp"
-#include "gufo/ext/continuation.hpp"
-#include "gufo/ext/device_probe.hpp"
-#include "gufo/ext/gguf_reader.hpp"
-#include "gufo/ext/host_budget.hpp"
-#include "gufo/ext/ledger.hpp"
-#include "gufo/ext/options.hpp"
-#include "gufo/ext/reasoning.hpp"
-#include "gufo/ext/sampling.hpp"
-#include "gufo/ext/scheduling.hpp"
-#include "gufo/ext/text_contracts.hpp"
+#include "bainova/ext/adapter.hpp"
+#include "bainova/ext/cache.hpp"
+#include "bainova/ext/continuation.hpp"
+#include "bainova/ext/device_probe.hpp"
+#include "bainova/ext/gguf_reader.hpp"
+#include "bainova/ext/host_budget.hpp"
+#include "bainova/ext/ledger.hpp"
+#include "bainova/ext/options.hpp"
+#include "bainova/ext/reasoning.hpp"
+#include "bainova/ext/sampling.hpp"
+#include "bainova/ext/scheduling.hpp"
+#include "bainova/ext/text_contracts.hpp"
 #include "src/runtime/cache/component_resources.hpp"
 #include "src/runtime/sampling/text_sampling_defaults.hpp"
 
-namespace gufo::mem {
+namespace bainova::mem {
 class StateAccount;
-}  // namespace gufo::mem
-namespace gufo::expert_stream {
+}  // namespace bainova::mem
+namespace bainova::expert_stream {
 class Store;
-}  // namespace gufo::expert_stream
+}  // namespace bainova::expert_stream
 
-namespace gufo::ext {
+namespace bainova::ext {
 
 using ComponentCacheResources = cache::ComponentCacheResources;
 using TextSchedulingProfile = sched::TextSchedulingProfile;
@@ -1192,4 +1192,4 @@ const ToolDialect* FindToolDialect(std::string_view id);
 const ToolDialect* FindToolDialect(sampling::JsonConstraint::ToolFormat format);
 std::vector<const ToolDialect*> AllToolDialects();
 
-}  // namespace gufo::ext
+}  // namespace bainova::ext

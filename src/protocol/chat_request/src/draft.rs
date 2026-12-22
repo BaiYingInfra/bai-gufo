@@ -241,7 +241,7 @@ impl Draft {
         }
     }
 
-    pub fn read_lora(&mut self, value: &gufo_json::Value, count: usize) -> Outcome<()> {
+    pub fn read_lora(&mut self, value: &bainova_json::Value, count: usize) -> Outcome<()> {
         use crate::error::bad_request;
         let items =
             value.as_array().ok_or_else(|| bad_request("invalid_lora", "lora must be an array"))?;

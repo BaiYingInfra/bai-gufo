@@ -3,8 +3,8 @@
 #include <cassert>
 #include <string>
 
-using gufo::cache::Identity;
-using gufo::cache::WithDeviceArch;
+using bainova::cache::Identity;
+using bainova::cache::WithDeviceArch;
 
 namespace {
 std::string Text(const Identity& identity) {
@@ -36,8 +36,8 @@ int main() {
   // An empty adapter identity still gets the line.
   assert(Text(WithDeviceArch({}, "gfx1150")) == "device_arch=gfx1150\n");
   // The label the cache logs is the same string the identity carries.
-  assert(gufo::cache::DeviceArchLabel("gfx1150:xnack-") == "gfx1150");
-  assert(gufo::cache::DeviceArchLabel("gfx1151:xnack-") == "gfx1151");
-  assert(gufo::cache::DeviceArchLabel("") == "unknown");
+  assert(bainova::cache::DeviceArchLabel("gfx1150:xnack-") == "gfx1150");
+  assert(bainova::cache::DeviceArchLabel("gfx1151:xnack-") == "gfx1151");
+  assert(bainova::cache::DeviceArchLabel("") == "unknown");
   return 0;
 }

@@ -1,21 +1,21 @@
-#ifndef GUFO_CLI_PROMPT_HPP_
-#define GUFO_CLI_PROMPT_HPP_
+#ifndef BAINOVA_CLI_PROMPT_HPP_
+#define BAINOVA_CLI_PROMPT_HPP_
 
 #include <optional>
 #include <string>
 #include <vector>
 
-#include "gufo/ext/registry.hpp"
-#include "gufo/ext/text.hpp"
+#include "bainova/ext/registry.hpp"
+#include "bainova/ext/text.hpp"
 
-namespace gufo::cli {
+namespace bainova::cli {
 
 class ProviderOptions;
 
-/// Options for `gufo prompt` and `gufo chat` execution.
+/// Options for `bainova prompt` and `bainova chat` execution.
 using PromptOptions = ext::TextPromptOptions;
 
-/// `gufo prompt` or `gufo chat` after the Rust dispatcher read its command
+/// `bainova prompt` or `bainova chat` after the Rust dispatcher read its command
 /// line (src/cli/dispatch/src/prompt.rs): the options it set over the
 /// defaults, with `sampling_supplied` naming the sampling options given, and
 /// what only the checks below need.
@@ -51,6 +51,6 @@ struct TextCommandLine {
 [[nodiscard]] int RunChat(const ext::Registry& registry, TextCommandLine line,
                           bool* print_usage);
 
-}  // namespace gufo::cli
+}  // namespace bainova::cli
 
-#endif  // GUFO_CLI_PROMPT_HPP_
+#endif  // BAINOVA_CLI_PROMPT_HPP_

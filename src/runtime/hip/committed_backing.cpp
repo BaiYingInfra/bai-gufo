@@ -17,7 +17,7 @@
 #include "src/runtime/hip/host_allocations.hpp"
 #include "src/runtime/hip/state_memory.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 namespace detail {
 namespace {
 struct CommittedPages {
@@ -755,4 +755,4 @@ std::size_t CommittedBackingPool::SurrenderedBytes() const noexcept {
   return state_->surrendered_bytes.load(std::memory_order_relaxed);
 }
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip

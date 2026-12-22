@@ -3,7 +3,7 @@
 This covers `src/models/<m>/`, `src/families/`, `tests/models/`,
 `docs/models/`, `docs/internal/models/<m>/` and speculative decoding or
 drafters. Model PRs are usually paired with [kernel-perf](kernel-perf.md);
-read both. Gufo supports a limited set of models and quants. Adding a model
+read both. Bainova supports a limited set of models and quants. Adding a model
 or quant is a maintainer decision, so confirm the PR is wanted before a deep
 review (#1527).
 
@@ -26,7 +26,7 @@ review (#1527).
 - **Vendored code.** `vendored_paths` lists only files actually derived from
   llama.cpp or another project, so everything else stays under clang-format
   (#1640).
-- **Fixtures.** Tests reach goldens through `gufo::testing::SourcePath` or the
+- **Fixtures.** Tests reach goldens through `bainova::testing::SourcePath` or the
   bundled goldens directory, never an absolute build path. Devlab runs a
   relocated bundle (#1548, #1640).
 - **Bounded memory.** Per-request state has a cap. The reranker's K/V grew
@@ -52,7 +52,7 @@ review (#1527).
 - **Independent reference.** Compare against the reference implementation in
   FP32, for example sentence-transformers cosine for embeddings (#700) or
   transformers goldens for the reranker (#1548). Never compare only against
-  gufo itself.
+  bainova itself.
 - **Throughput.** Follow `.agents/skills/benchmark-model/SKILL.md`: measure
   over HTTP against the reference project, alternating order.
 - **Speculative modes.** Greedy MTP or draft output equals AR output at

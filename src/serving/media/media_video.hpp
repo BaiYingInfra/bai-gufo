@@ -1,5 +1,5 @@
-#ifndef GUFO_SERVING_MEDIA_MEDIA_VIDEO_HPP_
-#define GUFO_SERVING_MEDIA_MEDIA_VIDEO_HPP_
+#ifndef BAINOVA_SERVING_MEDIA_MEDIA_VIDEO_HPP_
+#define BAINOVA_SERVING_MEDIA_MEDIA_VIDEO_HPP_
 
 // Video containers for the media routes. Frames travel between the codec and
 // the runner as a file of packed RGBA8 frames ("raw" below), so a job holds
@@ -16,7 +16,7 @@
 
 #include "src/ext/image.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
 /// Upper bounds on what a media job decodes or writes.
 struct MediaVideoLimits {
@@ -99,6 +99,6 @@ private:
   std::size_t frames_{0};
 };
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 
-#endif  // GUFO_SERVING_MEDIA_MEDIA_VIDEO_HPP_
+#endif  // BAINOVA_SERVING_MEDIA_MEDIA_VIDEO_HPP_

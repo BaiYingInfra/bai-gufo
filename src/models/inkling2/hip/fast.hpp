@@ -11,7 +11,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace gufo::models::inkling2::fast {
+namespace bainova::models::inkling2::fast {
 
 /// Device table entry of one visit slot of a session (KV cache and conv
 /// history). The engine keeps one table on the device that is overwritten from
@@ -481,4 +481,4 @@ void SkinnyPrefill(hipStream_t s, const float* x, int ldx, const float* w,
 void Skinny16Prefill(hipStream_t s, const void* h16, const void* w, int half,
                      int rows, float* out, int ldo, int t);
 
-}  // namespace gufo::models::inkling2::fast
+}  // namespace bainova::models::inkling2::fast

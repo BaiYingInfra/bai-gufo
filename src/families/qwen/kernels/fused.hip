@@ -14,7 +14,7 @@
 #include "src/families/qwen/kernels/ops.hpp"
 #include "src/families/qwen/hip_common/quant_ops.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 namespace {
 
 __launch_bounds__(256, 4) __global__ void FusedQKNormRoPEKvWriteKernel(
@@ -185,5 +185,5 @@ void LaunchFusedQKNormRoPEKvWrite(
       rotary_dim, rope_theta, eps, rope);
 }
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 #endif  // defined(ENGINE_ENABLE_HIP)

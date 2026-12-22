@@ -50,11 +50,11 @@ struct ds41_session {
   ds41_session_write_fn before_write = nullptr;
   void* write_data = nullptr;
   ds41_dspark_state* dspark = nullptr;
-  gufo::models::deepseek_v41_flash::lookup::PromptLookup<int> lookup;
+  bainova::models::deepseek_v41_flash::lookup::PromptLookup<int> lookup;
   size_t think_close_pos = std::numeric_limits<size_t>::max();
   size_t think_scan_pos = 0;
   uint32_t think_scan_request_start =
-      gufo::models::deepseek_v41_flash::lookup::PromptLookup<int>::kNoState;
+      bainova::models::deepseek_v41_flash::lookup::PromptLookup<int>::kNoState;
   /* The last token a speculative step emitted, not evaluated yet: the next
    * step's anchor, or evaluated by ds41_session_flush before a plain step. */
   int next = -1;
@@ -125,14 +125,14 @@ uint32_t vocab(const ds41_session* s) {
 }
 
 void reset_think_close_cache(ds41_session* s) {
-  using Lookup = gufo::models::deepseek_v41_flash::lookup::PromptLookup<int>;
+  using Lookup = bainova::models::deepseek_v41_flash::lookup::PromptLookup<int>;
   s->think_scan_request_start = Lookup::kNoState;
   s->think_scan_pos = 0;
   s->think_close_pos = std::numeric_limits<size_t>::max();
 }
 
 size_t sampled_lookup_source_end(ds41_session* s) {
-  using Lookup = gufo::models::deepseek_v41_flash::lookup::PromptLookup<int>;
+  using Lookup = bainova::models::deepseek_v41_flash::lookup::PromptLookup<int>;
   const uint32_t request_start = s->lookup.Save().request_start;
   if (request_start == Lookup::kNoState || request_start > s->tokens.size()) {
     return s->tokens.size();
@@ -747,7 +747,7 @@ int prepare(Cycle& c, char* error, size_t capacity) {
    * in the current request (strictly before `</think>`), keeping the live
    * answer excluded. */
   if (s->lookup.Step(c.first)) {
-    using Lookup = gufo::models::deepseek_v41_flash::lookup::PromptLookup<int>;
+    using Lookup = bainova::models::deepseek_v41_flash::lookup::PromptLookup<int>;
     const bool sampled = sampler && !sampler->unmodified_argmax;
     if (sampled) {
       const size_t source_end = sampled_lookup_source_end(s);
@@ -946,7 +946,7 @@ int finish(Cycle& c, char* error, size_t capacity) {
   ds41_session* s = item.session;
   const ds41_dspark_sampler* sampler = item.sampler;
   const uint32_t n_vocab = vocab(s);
-  const bool trace = getenv("GUFO_DEEPSEEK41_DSPARK_TRACE") != nullptr;
+  const bool trace = getenv("BAINOVA_DEEPSEEK41_DSPARK_TRACE") != nullptr;
   int* out = item.emitted;
   const auto emit = [&](int token) { out[(*item.n_emitted)++] = token; };
   const auto ends = [&](int token) {
@@ -1314,13 +1314,13 @@ int ds41_session_load_snapshot(ds41_session* s,
   memcpy(header, snapshot->ptr, sizeof(header));
   const uint64_t fixed =
       sizeof(header) + header[1] * sizeof(int) + header[2] * sizeof(float);
-  const gufo::models::deepseek_v41_flash::lookup::PromptLookup<int>::State
+  const bainova::models::deepseek_v41_flash::lookup::PromptLookup<int>::State
       lookup{.resume = (uint32_t)(header[3] >> 32),
              .request_start = (uint32_t)header[3]};
   if (header[0] != kPayloadMagic || header[2] != vocab(s) || header[1] == 0 ||
       header[1] >= (uint64_t)s->context || header[4] > header[1] ||
       snapshot->len < fixed ||
-      !gufo::models::deepseek_v41_flash::lookup::PromptLookup<int>::Valid(
+      !bainova::models::deepseek_v41_flash::lookup::PromptLookup<int>::Valid(
           lookup, header[1])) {
     set_error(error, capacity, "snapshot does not match this session");
     return 1;
@@ -1455,17 +1455,17 @@ void ds41_session_lookup_state(const ds41_session* s, uint32_t* resume,
                                uint32_t* request_start) {
   const auto state =
       s ? s->lookup.Save()
-        : gufo::models::deepseek_v41_flash::lookup::PromptLookup<int>::State{};
+        : bainova::models::deepseek_v41_flash::lookup::PromptLookup<int>::State{};
   *resume = state.resume;
   *request_start = state.request_start;
 }
 
 int ds41_session_set_lookup_state(ds41_session* s, uint32_t resume,
                                   uint32_t request_start) {
-  const gufo::models::deepseek_v41_flash::lookup::PromptLookup<int>::State
+  const bainova::models::deepseek_v41_flash::lookup::PromptLookup<int>::State
       state{.resume = resume, .request_start = request_start};
   if (!s || !s->valid ||
-      !gufo::models::deepseek_v41_flash::lookup::PromptLookup<int>::Valid(
+      !bainova::models::deepseek_v41_flash::lookup::PromptLookup<int>::Valid(
           state, s->tokens.size()))
     return 1;
   s->lookup.Restore(state);

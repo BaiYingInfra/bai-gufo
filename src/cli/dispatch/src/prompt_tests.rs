@@ -131,7 +131,7 @@ fn help_lists_groups_in_registration_order() {
     let text = String::from_utf8(help(TextCommand::Prompt, &[])).unwrap();
     assert!(
         text.starts_with(
-            "Execute one prompt request and exit.\n\nUsage: gufo prompt [OPTIONS] [PROMPT]...\n\n\
+            "Execute one prompt request and exit.\n\nUsage: bainova prompt [OPTIONS] [PROMPT]...\n\n\
              Arguments:\n  [PROMPT]...  Prompt words, joined to --prompt with spaces\n\nModel:\n  \
              -m, --model <PATH>"
         ),
@@ -147,7 +147,7 @@ fn help_lists_groups_in_registration_order() {
     );
     let chat = String::from_utf8(help(TextCommand::Chat, &[])).unwrap();
     assert!(
-        chat.starts_with("Interactive conversation.\n\nUsage: gufo chat [OPTIONS]\n\n"),
+        chat.starts_with("Interactive conversation.\n\nUsage: bainova chat [OPTIONS]\n\n"),
         "{chat}"
     );
     assert!(!chat.contains("--raw") && !chat.contains("--prompt"));

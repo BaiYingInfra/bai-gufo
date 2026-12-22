@@ -15,13 +15,13 @@
 #include <string_view>
 #include <utility>
 
-#include "gufo/ext/embeddings.hpp"
-#include "gufo/ext/registry.hpp"
+#include "bainova/ext/embeddings.hpp"
+#include "bainova/ext/registry.hpp"
 #include "src/formats/json/cpp/json.hpp"
 #include "src/runtime/logging/logging.hpp"
 #include "src/serving/embed/embedding_metrics.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
 struct EmbeddingService::Impl {
   explicit Impl(EmbeddingServiceOptions supplied)
@@ -359,4 +359,4 @@ EmbeddingStatus EmbeddingService::EmbedAdmitted(
   return status;
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server

@@ -1,10 +1,10 @@
-//! `gufo transcribe`: the command line; src/cli/transcribe runs it.
+//! `bainova transcribe`: the command line; src/cli/transcribe runs it.
 
 use crate::dispatch::{Host, Registry, error, print, usage_error};
 use crate::parser::{Kind, Parser};
 use crate::provider::ProviderOptions;
 
-/// The parsed command line (`GufoCliTranscribeRequest`).
+/// The parsed command line (`BainovaCliTranscribeRequest`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Request {
     pub model: Vec<u8>,
@@ -30,7 +30,7 @@ struct Options {
 
 fn options(host: &impl Host, registry: &Registry) -> Options {
     let mut parser = Parser::new(
-        b"gufo transcribe [OPTIONS] [AUDIO]",
+        b"bainova transcribe [OPTIONS] [AUDIO]",
         b"Transcribe a recording with native HIP speech recognition.",
     );
     let indices = [
@@ -130,7 +130,7 @@ fn print_help(host: &impl Host) {
     host.close_registry(registry);
 }
 
-/// Runs `gufo transcribe` with the arguments after its name.
+/// Runs `bainova transcribe` with the arguments after its name.
 pub(crate) fn run(host: &impl Host, args: &[&[u8]]) -> i32 {
     let registry = host.open_registry();
     let Options { parser, provider, indices } = options(host, &registry);

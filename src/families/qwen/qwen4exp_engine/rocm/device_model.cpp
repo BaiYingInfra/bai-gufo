@@ -8,10 +8,10 @@
 #include <cassert>
 #include <cmath>
 #include <cstring>
-#include <gufo/ext/experimental/ggml_dequant.hpp>
-#include <gufo/ext/experimental/managed_alloc.hpp>
-#include <gufo/ext/experimental/weight_upload.hpp>
-#include <gufo/ext/platform/prefault.hpp>
+#include <bainova/ext/experimental/ggml_dequant.hpp>
+#include <bainova/ext/experimental/managed_alloc.hpp>
+#include <bainova/ext/experimental/weight_upload.hpp>
+#include <bainova/ext/platform/prefault.hpp>
 #include <initializer_list>
 #include <iomanip>
 #include <sstream>
@@ -24,7 +24,7 @@
 #include "src/families/qwen/qwen4exp_engine/weight_source.hpp"
 #include "src/families/qwen/qwen4exp_mmq/qwen4exp_mmq.h"
 
-namespace gufo::models::qwen4exp::rocm {
+namespace bainova::models::qwen4exp::rocm {
 
 namespace qx = ext::qwen::qwen4exp;
 
@@ -1204,8 +1204,8 @@ std::unique_ptr<DeviceModel> DeviceModel::UploadShards(
   m->has_mtp_ = mtp != nullptr;
   // Build a two-bit sketch of large Q8_0 output heads so 1..8-token decode and
   // verification read 2.25 bits/weight instead of 8.5, rescoring candidates
-  // with exact Q8_0 dot products. Set GUFO_DISABLE_OUTPUT_SKETCH=1 to bypass.
-  const char* disable_sketch = std::getenv("GUFO_DISABLE_OUTPUT_SKETCH");
+  // with exact Q8_0 dot products. Set BAINOVA_DISABLE_OUTPUT_SKETCH=1 to bypass.
+  const char* disable_sketch = std::getenv("BAINOVA_DISABLE_OUTPUT_SKETCH");
   const bool want_output_sketch =
       (disable_sketch == nullptr || std::string_view(disable_sketch) != "1") &&
       m->output_q6k_.empty() && m->output_.format_state == nullptr &&
@@ -1271,4 +1271,4 @@ std::unique_ptr<DeviceModel> DeviceModel::UploadShards(
   return m;
 }
 
-}  // namespace gufo::models::qwen4exp::rocm
+}  // namespace bainova::models::qwen4exp::rocm

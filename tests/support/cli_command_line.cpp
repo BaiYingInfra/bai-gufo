@@ -7,18 +7,18 @@
 #include <utility>
 #include <vector>
 
-#include "gufo/cli.h"
+#include "bainova/cli.h"
 #include "src/cli/cli_host.hpp"
 #include "src/cli/provider_options.hpp"
 
-namespace gufo::test {
+namespace bainova::test {
 namespace {
 
-GufoCliBytes Bytes(std::string_view text) {
+BainovaCliBytes Bytes(std::string_view text) {
   return {reinterpret_cast<const std::uint8_t*>(text.data()), text.size()};
 }
 
-// What gufo_cli_parse_command reported.
+// What bainova_cli_parse_command reported.
 struct Parsed {
   int status = -1;
   std::string text;
@@ -26,16 +26,16 @@ struct Parsed {
   std::optional<cli::BenchCommandLine> bench_line;
 };
 
-Parsed Parse(GufoCliRegistry* registry, std::string_view command,
+Parsed Parse(BainovaCliRegistry* registry, std::string_view command,
              std::span<const char* const> args) {
-  std::vector<GufoCliBytes> bytes;
+  std::vector<BainovaCliBytes> bytes;
   for (const char* arg : args)
     bytes.push_back(Bytes(arg));
   struct Context {
     std::string_view command;
     Parsed parsed;
   } context{command, {}};
-  const auto receive = [](void* raw, std::int32_t status, GufoCliBytes text,
+  const auto receive = [](void* raw, std::int32_t status, BainovaCliBytes text,
                           const void* request) {
     auto& context = *static_cast<Context*>(raw);
     context.parsed.status = status;
@@ -44,23 +44,23 @@ Parsed Parse(GufoCliRegistry* registry, std::string_view command,
       return;
     if (context.command == "bench") {
       context.parsed.bench_line = cli::BenchCommandLineOf(
-          *static_cast<const GufoCliBenchRequest*>(request));
+          *static_cast<const BainovaCliBenchRequest*>(request));
     } else {
       context.parsed.text_line = cli::TextCommandLineOf(
-          *static_cast<const GufoCliTextRequest*>(request));
+          *static_cast<const BainovaCliTextRequest*>(request));
     }
   };
-  if (!gufo_cli_parse_command(Bytes(command), bytes.data(), bytes.size(),
+  if (!bainova_cli_parse_command(Bytes(command), bytes.data(), bytes.size(),
                               registry, cli::ListProviderOptions,
                               cli::ParseFloat, &context, receive)) {
-    throw std::runtime_error("gufo_cli_parse_command rejected the input");
+    throw std::runtime_error("bainova_cli_parse_command rejected the input");
   }
   return std::move(context.parsed);
 }
 
 // The command's help, over a registry of its own as the binary builds it.
 std::string Help(std::string_view command) {
-  GufoCliRegistry registry;
+  BainovaCliRegistry registry;
   ext::RegisterBuiltExtensions(registry.registry);
   const std::array<const char*, 1> help = {"--help"};
   return Parse(&registry, command, help).text;
@@ -70,7 +70,7 @@ std::string Help(std::string_view command) {
 
 std::optional<cli::PromptOptions> ParsePromptOptions(
     std::span<const char* const> args, std::string* error) {
-  GufoCliRegistry registry;
+  BainovaCliRegistry registry;
   ext::RegisterBuiltExtensions(registry.registry);
   auto parsed = Parse(&registry, "prompt", args);
   std::string message;
@@ -89,7 +89,7 @@ std::optional<cli::PromptOptions> ParsePromptOptions(
 
 std::optional<cli::BenchOptions> ParseBenchOptions(
     std::span<const char* const> args, std::string* error) {
-  GufoCliRegistry registry;
+  BainovaCliRegistry registry;
   ext::RegisterBuiltExtensions(registry.registry);
   auto parsed = Parse(&registry, "bench", args);
   std::string message;
@@ -108,7 +108,7 @@ std::optional<cli::BenchOptions> ParseBenchOptions(
 
 int RunTextCommand(std::string_view command,
                    std::span<const char* const> args) {
-  GufoCliRegistry registry;
+  BainovaCliRegistry registry;
   ext::RegisterBuiltExtensions(registry.registry);
   auto parsed = Parse(&registry, command, args);
   if (parsed.status == 2) {
@@ -137,4 +137,4 @@ int RunTextCommand(std::string_view command,
   return code;
 }
 
-}  // namespace gufo::test
+}  // namespace bainova::test

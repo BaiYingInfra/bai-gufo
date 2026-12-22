@@ -1,12 +1,12 @@
-#ifndef GUFO_MODELS_DEEPSEEK_V41_FLASH_DSPARK_SAMPLER_HPP_
-#define GUFO_MODELS_DEEPSEEK_V41_FLASH_DSPARK_SAMPLER_HPP_
+#ifndef BAINOVA_MODELS_DEEPSEEK_V41_FLASH_DSPARK_SAMPLER_HPP_
+#define BAINOVA_MODELS_DEEPSEEK_V41_FLASH_DSPARK_SAMPLER_HPP_
 
 #include <array>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
-#include <gufo/ext/sampling.hpp>
+#include <bainova/ext/sampling.hpp>
 #include <memory>
 #include <optional>
 #include <span>
@@ -16,7 +16,7 @@
 
 #include "runtime/model.h"
 
-namespace gufo::models::deepseek_v41_flash {
+namespace bainova::models::deepseek_v41_flash {
 
 /// Lends a request sampler to DSpark cycles.
 ///
@@ -196,7 +196,7 @@ private:
                   std::span(proposal.ids).first(proposal.size),
                   std::span(proposal.probabilities).first(proposal.size),
                   self.working_.mutable_rng_state());
-    if (std::getenv("GUFO_DEEPSEEK41_DSPARK_TRACE"))
+    if (std::getenv("BAINOVA_DEEPSEEK41_DSPARK_TRACE"))
       std::fprintf(stderr,
                    "ds41: DSpark sample row=%u confidence=%.6f accepted=%d "
                    "p=%.6f q=%.6f\n",
@@ -286,6 +286,6 @@ private:
   ds41_dspark_sampler hook_;
 };
 
-}  // namespace gufo::models::deepseek_v41_flash
+}  // namespace bainova::models::deepseek_v41_flash
 
-#endif  // GUFO_MODELS_DEEPSEEK_V41_FLASH_DSPARK_SAMPLER_HPP_
+#endif  // BAINOVA_MODELS_DEEPSEEK_V41_FLASH_DSPARK_SAMPLER_HPP_

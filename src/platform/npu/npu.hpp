@@ -21,7 +21,7 @@
 #include <string_view>
 #include <vector>
 
-namespace gufo::npu {
+namespace bainova::npu {
 
 class Error : public std::runtime_error {
 public:
@@ -46,9 +46,9 @@ struct DeviceInfo {
 
 /// The directory of the in-tree NPU design `name` (q8gemm, bfpgemm, ...),
 /// holding `<name>.xclbin` (or `<name>_<variant>.xclbin` programs):
-/// `$GUFO_NPU_DESIGNS/<name>`, then
-/// `<prefix>/share/gufo/npu/<name>` beside the executable's `bin`, then the
-/// build tree that compiled Gufo. Throws Error when none has the design.
+/// `$BAINOVA_NPU_DESIGNS/<name>`, then
+/// `<prefix>/share/bainova/npu/<name>` beside the executable's `bin`, then the
+/// build tree that compiled Bainova. Throws Error when none has the design.
 [[nodiscard]] std::filesystem::path FindDesign(std::string_view name);
 
 /// Where a buffer lives. The NPU reads host memory either way.
@@ -275,4 +275,4 @@ private:
   std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace gufo::npu
+}  // namespace bainova::npu

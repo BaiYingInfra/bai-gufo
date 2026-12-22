@@ -7,8 +7,8 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
-#include <gufo/ext/experimental/ggml_dequant.hpp>
-#include <gufo/ext/experimental/ggml_gemm.hpp>
+#include <bainova/ext/experimental/ggml_dequant.hpp>
+#include <bainova/ext/experimental/ggml_gemm.hpp>
 #include <span>
 
 #include "src/families/qwen/hip_common/gemm_route.hpp"
@@ -21,7 +21,7 @@
 #include "src/models/qwen/modules/unembed.hpp"
 #include "src/models/qwen/oracles.hpp"
 
-namespace gufo::models {
+namespace bainova::models {
 namespace {
 
 const void* QuantizedRow(const QwenTensorRef& tensor, std::size_t row,
@@ -333,4 +333,4 @@ std::uint32_t GreedyArgmax(std::span<const float> logits) noexcept {
   return static_cast<std::uint32_t>(best_idx);
 }
 
-}  // namespace gufo::models
+}  // namespace bainova::models

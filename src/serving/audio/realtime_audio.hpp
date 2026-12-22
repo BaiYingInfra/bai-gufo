@@ -1,14 +1,14 @@
-#ifndef GUFO_SERVER_REALTIME_AUDIO_HPP_
-#define GUFO_SERVER_REALTIME_AUDIO_HPP_
+#ifndef BAINOVA_SERVER_REALTIME_AUDIO_HPP_
+#define BAINOVA_SERVER_REALTIME_AUDIO_HPP_
 
-#include "gufo/ext/asr.hpp"
+#include "bainova/ext/asr.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
 // Realtime streams are extension contracts; models implement them.
 using LiveTranscription = ext::LiveTranscription;
 using VoiceConversation = ext::VoiceConversation;
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 
-#endif  // GUFO_SERVER_REALTIME_AUDIO_HPP_
+#endif  // BAINOVA_SERVER_REALTIME_AUDIO_HPP_

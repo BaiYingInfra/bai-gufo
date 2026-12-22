@@ -1,30 +1,30 @@
-//! `gufo serve tts` and `gufo serve asr` (`SpeechServeConfig`).
+//! `bainova serve tts` and `bainova serve asr` (`SpeechServeConfig`).
 
 use super::{
-    Command, GufoCliServePair, Outcome, ServedNames, add_served_model_names, pairs, parse_modality,
+    Command, BainovaCliServePair, Outcome, ServedNames, add_served_model_names, pairs, parse_modality,
     split_name_value, texts,
 };
-use crate::abi::GufoCliBytes;
+use crate::abi::BainovaCliBytes;
 use crate::parser::{Kind, Parser};
 use crate::provider::Declared;
 
 #[repr(C)]
-pub struct GufoCliServeSpeech {
+pub struct BainovaCliServeSpeech {
     /// `tts`; otherwise `asr`.
     pub tts: bool,
-    pub model: GufoCliBytes,
-    pub mmproj: GufoCliBytes,
+    pub model: BainovaCliBytes,
+    pub mmproj: BainovaCliBytes,
     pub context: u64,
-    pub served_model_names: *const GufoCliBytes,
+    pub served_model_names: *const BainovaCliBytes,
     pub served_model_name_count: usize,
     /// `--voice NAME=PATH`, in command-line order.
-    pub voices: *const GufoCliServePair,
+    pub voices: *const BainovaCliServePair,
     pub voice_count: usize,
     /// `--voice-text NAME=TEXT|PATH`; names are unique.
-    pub voice_texts: *const GufoCliServePair,
+    pub voice_texts: *const BainovaCliServePair,
     pub voice_text_count: usize,
     /// `--voice-lang NAME=LANGUAGE`; names are unique.
-    pub voice_languages: *const GufoCliServePair,
+    pub voice_languages: *const BainovaCliServePair,
     pub voice_language_count: usize,
 }
 
@@ -40,27 +40,27 @@ pub(crate) struct Config {
     pub voice_languages: Vec<(Vec<u8>, Vec<u8>)>,
 }
 
-/// The arrays a `GufoCliServeSpeech` points into.
+/// The arrays a `BainovaCliServeSpeech` points into.
 pub(crate) struct Ffi {
-    names: Vec<GufoCliBytes>,
-    voices: Vec<GufoCliServePair>,
-    texts: Vec<GufoCliServePair>,
-    languages: Vec<GufoCliServePair>,
+    names: Vec<BainovaCliBytes>,
+    voices: Vec<BainovaCliServePair>,
+    texts: Vec<BainovaCliServePair>,
+    languages: Vec<BainovaCliServePair>,
 }
 
 impl Config {
     /// The C mirror, valid while `self` and the returned `Ffi` live.
-    pub(crate) fn ffi(&self) -> (GufoCliServeSpeech, Ffi) {
+    pub(crate) fn ffi(&self) -> (BainovaCliServeSpeech, Ffi) {
         let ffi = Ffi {
             names: texts(&self.served_model_names),
             voices: pairs(&self.voices),
             texts: pairs(&self.voice_texts),
             languages: pairs(&self.voice_languages),
         };
-        let config = GufoCliServeSpeech {
+        let config = BainovaCliServeSpeech {
             tts: self.tts,
-            model: GufoCliBytes::new(&self.model),
-            mmproj: GufoCliBytes::new(&self.mmproj),
+            model: BainovaCliBytes::new(&self.model),
+            mmproj: BainovaCliBytes::new(&self.mmproj),
             context: self.context,
             served_model_names: ffi.names.as_ptr(),
             served_model_name_count: ffi.names.len(),
@@ -91,7 +91,7 @@ impl Command for Options {
     fn new(modality: &[u8]) -> Self {
         let tts = modality == b"tts";
         let mut parser = Parser::new(
-            &[b"gufo serve ", modality].concat(),
+            &[b"bainova serve ", modality].concat(),
             if tts {
                 b"Serve Qwen3-TTS speech synthesis."
             } else {

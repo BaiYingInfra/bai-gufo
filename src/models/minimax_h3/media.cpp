@@ -2,11 +2,11 @@
 
 #include <charconv>
 #include <cmath>
-#include <gufo/ext/platform/process.hpp>
+#include <bainova/ext/platform/process.hpp>
 #include <string_view>
 #include <vector>
 
-namespace gufo::minimax_h3 {
+namespace bainova::minimax_h3 {
 namespace {
 
 bool IsCancelled(const CancellationToken* cancellation) {
@@ -128,12 +128,12 @@ bool WriteSynchronizedMp4(const std::filesystem::path& path,
 
   std::error_code filesystem_error;
   const std::filesystem::path partial_path =
-      gufo::platform::PartialMediaPath(path);
+      bainova::platform::PartialMediaPath(path);
   std::filesystem::remove(partial_path, filesystem_error);
 
-  gufo::platform::MuxProcessTelemetry mux_telemetry;
+  bainova::platform::MuxProcessTelemetry mux_telemetry;
   const auto is_cancelled = [&] { return IsCancelled(cancellation); };
-  const bool ok = gufo::platform::RunMediaMux(
+  const bool ok = bainova::platform::RunMediaMux(
       partial_path, rgb24, frame_count, video.input_width, video.input_height,
       video.output_width, video.output_height, video.fps, channel_major_pcm,
       samples, channels, sample_rate, is_cancelled, &mux_telemetry, error);
@@ -224,7 +224,7 @@ bool ProbeMediaFile(const std::filesystem::path& path, MediaProbe* probe,
       "default=noprint_wrappers=1",
       path_text,
   };
-  if (!gufo::platform::RunCapture(gufo::platform::FfprobeProgram(),
+  if (!bainova::platform::RunCapture(bainova::platform::FfprobeProgram(),
                                   video_arguments, &video_output, error)) {
     return false;
   }
@@ -259,7 +259,7 @@ bool ProbeMediaFile(const std::filesystem::path& path, MediaProbe* probe,
       "default=noprint_wrappers=1",
       path_text,
   };
-  if (!gufo::platform::RunCapture(gufo::platform::FfprobeProgram(),
+  if (!bainova::platform::RunCapture(bainova::platform::FfprobeProgram(),
                                   audio_arguments, &audio_output, error)) {
     return false;
   }
@@ -283,4 +283,4 @@ bool ProbeMediaFile(const std::filesystem::path& path, MediaProbe* probe,
   return true;
 }
 
-}  // namespace gufo::minimax_h3
+}  // namespace bainova::minimax_h3

@@ -4,7 +4,7 @@
 //   qwen3_reranker_engine_test --model DIR [--full] [--max-tokens N]
 //
 // CTest runs it as qwen3_reranker.engine with the model directory in
-// GUFO_QWEN3_RERANKER_MODEL, and skips it (77) without one.
+// BAINOVA_QWEN3_RERANKER_MODEL, and skips it (77) without one.
 //
 // The golden sets (tests/goldens/{g120,g40,long}) are compiled in. --full runs
 // every pair of every set, including the 8,192-token ones; the default keeps
@@ -17,7 +17,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
-#include <gufo/ext/json.hpp>
+#include <bainova/ext/json.hpp>
 #include <map>
 #include <numeric>
 #include <random>
@@ -26,7 +26,7 @@
 
 #include "tests/support/source_path.hpp"
 
-using namespace gufo::models::qwen3_reranker;
+using namespace bainova::models::qwen3_reranker;
 
 namespace {
 // QUALITY.md, "Tolerances" (derived from a bf16 emulation of this engine).
@@ -89,9 +89,9 @@ bool LoadSet(const std::string& dir, const std::string& name, bool full,
              std::size_t max_tokens, Set* s) {
   s->name = name;
   const std::string d = dir + "/" + name;
-  const auto ids = gufo::json::parse(Slurp(d + "/hf_ids.json"));
-  const auto ref = gufo::json::parse(Slurp(d + "/ref_fp32.json"));
-  const auto pairs = gufo::json::parse(Slurp(d + "/pairs.json"));
+  const auto ids = bainova::json::parse(Slurp(d + "/hf_ids.json"));
+  const auto ref = bainova::json::parse(Slurp(d + "/ref_fp32.json"));
+  const auto pairs = bainova::json::parse(Slurp(d + "/pairs.json"));
   std::map<std::string, std::string> qset;
   for (const auto& p : pairs.items())
     qset[p.find("id")->str()] = p.find("set")->str();
@@ -290,12 +290,12 @@ int main(int argc, char** argv) {
   }
   if (model.empty()) {
     // CTest (and Devlab's bundle) pass the model in the environment.
-    if (const char* env = std::getenv("GUFO_QWEN3_RERANKER_MODEL");
+    if (const char* env = std::getenv("BAINOVA_QWEN3_RERANKER_MODEL");
         env != nullptr && env[0] != '\0') {
       model = env;
     } else {
       std::printf(
-          "SKIP: pass --model DIR or set GUFO_QWEN3_RERANKER_MODEL to the "
+          "SKIP: pass --model DIR or set BAINOVA_QWEN3_RERANKER_MODEL to the "
           "Qwen3-Reranker-0.6B directory\n");
       return 77;
     }
@@ -303,7 +303,7 @@ int main(int argc, char** argv) {
   // A test bundle copied off the build host maps the compiled path to its
   // copy of the goldens (tools/ci/ctest_bundle.py).
   const std::string gold =
-      gufo::testing::SourcePath(QWEN3_RERANKER_GOLDENS_DIR);
+      bainova::testing::SourcePath(QWEN3_RERANKER_GOLDENS_DIR);
   std::string err;
   EngineOptions opts;
   auto eng = Engine::Create(model, opts, &err);

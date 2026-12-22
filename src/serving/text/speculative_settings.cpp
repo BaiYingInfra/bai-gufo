@@ -7,7 +7,7 @@
 
 #include "src/formats/gguf/cpp/gguf_reader.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 namespace {
 
 /// The host's settings for a backend no provider declares.
@@ -164,4 +164,4 @@ void ApplySpeculativeSettings(const SpeculativeSettings& settings,
   }
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server

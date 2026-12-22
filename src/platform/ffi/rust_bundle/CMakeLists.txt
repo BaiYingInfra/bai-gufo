@@ -14,12 +14,12 @@ else()
 endif()
 set(cargo_profile "$<IF:$<CONFIG:Debug>,dev,$<IF:$<CONFIG:RelWithDebInfo>,${cargo_optimized_profile},release>>")
 set(cargo_profile_dir "$<IF:$<CONFIG:Debug>,debug,$<IF:$<CONFIG:RelWithDebInfo>,${cargo_optimized_profile},release>>")
-set(rust_filename "${CMAKE_STATIC_LIBRARY_PREFIX}gufo_rust${CMAKE_STATIC_LIBRARY_SUFFIX}")
+set(rust_filename "${CMAKE_STATIC_LIBRARY_PREFIX}bainova_rust${CMAKE_STATIC_LIBRARY_SUFFIX}")
 set(rust_library "${cargo_target_dir}/${cargo_profile_dir}/${rust_filename}")
 
 # A custom target runs on every build, so Cargo, not CMake, decides what to
 # rebuild from sources, manifests and the toolchain. Unchanged builds stay cheap.
-add_custom_target(gufo_rust_cargo
+add_custom_target(bainova_rust_cargo
   COMMAND "${CMAKE_COMMAND}" -E env "CARGO_TARGET_DIR=${cargo_target_dir}"
     "RUSTC=${RUSTC_EXECUTABLE}"
     "${CARGO_EXECUTABLE}" build --profile "${cargo_profile}" --locked
@@ -28,18 +28,18 @@ add_custom_target(gufo_rust_cargo
   COMMENT "Building the Rust components (${cargo_profile})"
   VERBATIM)
 
-add_library(gufo_rust STATIC IMPORTED GLOBAL)
-set_target_properties(gufo_rust PROPERTIES
+add_library(bainova_rust STATIC IMPORTED GLOBAL)
+set_target_properties(bainova_rust PROPERTIES
   IMPORTED_LOCATION "${cargo_target_dir}/release/${rust_filename}"
   IMPORTED_LOCATION_DEBUG "${cargo_target_dir}/debug/${rust_filename}"
   IMPORTED_LOCATION_RELWITHDEBINFO "${cargo_target_dir}/${cargo_optimized_profile}/${rust_filename}"
   INTERFACE_INCLUDE_DIRECTORIES
     "${PROJECT_SOURCE_DIR}/src/formats/audio_decode/include;${PROJECT_SOURCE_DIR}/src/formats/base64/include;${PROJECT_SOURCE_DIR}/src/runtime/cache/cache_manifest/include;${PROJECT_SOURCE_DIR}/src/protocol/chat_request/include;${PROJECT_SOURCE_DIR}/src/protocol/chat_response/include;${PROJECT_SOURCE_DIR}/src/cli/dispatch/include;${PROJECT_SOURCE_DIR}/src/platform/crypto/include;${PROJECT_SOURCE_DIR}/src/protocol/embedding_request/include;${PROJECT_SOURCE_DIR}/src/ext/extension_manager/include;${PROJECT_SOURCE_DIR}/src/serving/text/generation_parse/include;${PROJECT_SOURCE_DIR}/src/formats/gguf/include;${PROJECT_SOURCE_DIR}/src/protocol/http/include;${PROJECT_SOURCE_DIR}/src/protocol/http_client/include;${PROJECT_SOURCE_DIR}/src/protocol/http_server/include;${PROJECT_SOURCE_DIR}/src/protocol/image_request/include;${PROJECT_SOURCE_DIR}/src/formats/jpeg_decode/include;${PROJECT_SOURCE_DIR}/src/formats/json/include;${PROJECT_SOURCE_DIR}/src/runtime/constraint/json_schema/include;${PROJECT_SOURCE_DIR}/src/runtime/sampling/logit_sampler/include;${PROJECT_SOURCE_DIR}/src/serving/metrics/include;${PROJECT_SOURCE_DIR}/src/formats/png/include;${PROJECT_SOURCE_DIR}/src/protocol/realtime_voice/include;${PROJECT_SOURCE_DIR}/src/formats/safetensors/include;${PROJECT_SOURCE_DIR}/src/protocol/speech_request/include;${PROJECT_SOURCE_DIR}/src/protocol/speech_stream/include;${PROJECT_SOURCE_DIR}/src/formats/tokenizer_json/include;${PROJECT_SOURCE_DIR}/src/serving/vision/video_jobs/include;${PROJECT_SOURCE_DIR}/src/protocol/video_request/include;${PROJECT_SOURCE_DIR}/src/protocol/websocket/include")
-add_dependencies(gufo_rust gufo_rust_cargo)
+add_dependencies(bainova_rust bainova_rust_cargo)
 # The audio decoder decodes Ogg Opus through libopus.
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(OPUS REQUIRED IMPORTED_TARGET GLOBAL opus)
-target_link_libraries(gufo_rust INTERFACE PkgConfig::OPUS)
+target_link_libraries(bainova_rust INTERFACE PkgConfig::OPUS)
 
 # A tiny std-using staticlib reports the same standard-library requirements as
 # the components. Probe from the source directory so rustup uses our toolchain
@@ -47,7 +47,7 @@ target_link_libraries(gufo_rust INTERFACE PkgConfig::OPUS)
 set(native_probe "${CMAKE_CURRENT_BINARY_DIR}/native-libs")
 file(WRITE "${native_probe}.rs" "pub fn probe() { let _ = std::env::args(); }\n")
 execute_process(
-  COMMAND "${RUSTC_EXECUTABLE}" --crate-name gufo_native_libs
+  COMMAND "${RUSTC_EXECUTABLE}" --crate-name bainova_native_libs
     --crate-type staticlib --print native-static-libs
     "${native_probe}.rs" -o "${native_probe}${CMAKE_STATIC_LIBRARY_SUFFIX}"
   WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
@@ -80,5 +80,5 @@ if(NOT rust_native_libs)
   message(FATAL_ERROR "rustc reported no native-static-libs")
 endif()
 # cmake/TargetGraph.cmake classifies these as system libraries.
-set(GUFO_RUST_LIBS ${rust_native_libs} PARENT_SCOPE)
-target_link_libraries(gufo_rust INTERFACE ${rust_native_libs})
+set(BAINOVA_RUST_LIBS ${rust_native_libs} PARENT_SCOPE)
+target_link_libraries(bainova_rust INTERFACE ${rust_native_libs})

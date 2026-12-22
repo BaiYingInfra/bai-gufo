@@ -22,7 +22,7 @@ import sys
 from pathlib import Path
 
 MODEL = "claude-sonnet-5-5"
-REPO_DEFAULT = "gufo-org/gufo"
+REPO_DEFAULT = "bainova-org/bainova"
 START = "<!-- ai-summary:start -->"
 END = "<!-- ai-summary:end -->"
 MAX_PRS = 80
@@ -37,7 +37,7 @@ SECTION_KEYS = {
 }
 
 SYSTEM = """\
-You write the summary paragraph shown at the top of a release of Gufo, an LLM
+You write the summary paragraph shown at the top of a release of Bainova, an LLM
 inference engine. Readers are users deciding whether to upgrade.
 
 Rules:

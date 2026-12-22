@@ -2,9 +2,9 @@
 //! user, prompt name, video options, truncation and processor options.
 
 use crate::error::{Outcome, bad_request};
-use crate::{GufoEmbeddingOptions, Host};
-use gufo_json::Value;
-use gufo_json::access::{as_double, as_size, non_null};
+use crate::{BainovaEmbeddingOptions, Host};
+use bainova_json::Value;
+use bainova_json::access::{as_double, as_size, non_null};
 
 const DIMENSIONS: [usize; 4] = [128, 256, 512, 768];
 /// The image budgets a frame or image accepts.
@@ -15,7 +15,7 @@ fn invalid<T>(message: &str) -> Outcome<T> {
 }
 
 /// `encoding_format`, `embd_normalize`, `dimensions` and `user`.
-pub fn output(root: &Value, options: &mut GufoEmbeddingOptions) -> Outcome<()> {
+pub fn output(root: &Value, options: &mut BainovaEmbeddingOptions) -> Outcome<()> {
     if let Some(format) = non_null(root, "encoding_format") {
         let format = match format {
             Value::String(format) if format == "float" || format == "base64" => format,
@@ -81,7 +81,7 @@ pub fn prompt(
 }
 
 /// `video_options`, `truncate` and `mm_processor_kwargs`.
-pub fn encoding(root: &Value, options: &mut GufoEmbeddingOptions) -> Outcome<()> {
+pub fn encoding(root: &Value, options: &mut BainovaEmbeddingOptions) -> Outcome<()> {
     if let Some(video) = non_null(root, "video_options") {
         let Value::Object(video) = video else {
             return invalid("video_options must be an object");

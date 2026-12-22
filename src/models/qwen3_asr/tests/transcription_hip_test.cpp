@@ -19,8 +19,8 @@
 
 namespace {
 
-namespace qwen3_asr = gufo::models::qwen3_asr;
-namespace qwen3_asr_hip = gufo::models::qwen3_asr::hip;
+namespace qwen3_asr = bainova::models::qwen3_asr;
+namespace qwen3_asr_hip = bainova::models::qwen3_asr::hip;
 
 [[noreturn]] void Fail(const std::string& message) {
   std::cerr << "FAIL qwen3_asr_transcription_hip_test: " << message << '\n';
@@ -169,13 +169,13 @@ int main() {
     return output;
   };
   auto first = std::async(std::launch::async, concurrent, "");
-  auto second = std::async(std::launch::async, concurrent, "Names: Gufo.");
+  auto second = std::async(std::launch::async, concurrent, "Names: Bainova.");
   const auto first_output = first.get();
   const auto second_output = second.get();
   Check(
       first_output.generated_ids == result.generated_ids &&
           second_output.generated_ids ==
-              concurrent("Names: Gufo.").generated_ids,
+              concurrent("Names: Bainova.").generated_ids,
       "concurrent frontend/chunk scheduling preserves independent transcripts");
   // Each call reports its gate waits, within its wall time; the two contend
   // for the one GPU turn, so one of them waits longer than a lone call.
@@ -198,9 +198,9 @@ int main() {
   batch_futures.reserve(8U);
   for (int i = 0; i < 8; ++i) {
     batch_futures.push_back(std::async(std::launch::async, concurrent,
-                                       i % 2 == 0 ? "" : "Names: Gufo."));
+                                       i % 2 == 0 ? "" : "Names: Bainova."));
   }
-  const auto expected_ctx_ids = concurrent("Names: Gufo.").generated_ids;
+  const auto expected_ctx_ids = concurrent("Names: Bainova.").generated_ids;
   for (int i = 0; i < 8; ++i) {
     const auto out = batch_futures[i].get();
     Check(out.generated_ids ==
@@ -333,7 +333,7 @@ int main() {
   // Close the stream from the parity check first so the cap starts empty.
   live.reset();
   {
-    std::vector<std::unique_ptr<gufo::ext::LiveTranscription>> sessions;
+    std::vector<std::unique_ptr<bainova::ext::LiveTranscription>> sessions;
     sessions.reserve(qwen3_asr_hip::TranscriptionHipRuntime::kMaxLiveSessions);
     for (std::size_t i = 0U;
          i < qwen3_asr_hip::TranscriptionHipRuntime::kMaxLiveSessions; ++i) {

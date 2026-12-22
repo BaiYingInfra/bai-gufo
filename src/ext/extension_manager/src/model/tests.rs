@@ -1,4 +1,4 @@
-//! `gufo model` against a scripted host over temporary stores.
+//! `bainova model` against a scripted host over temporary stores.
 
 use super::catalog::{self, Catalog, safe_relative_path};
 use super::store::{self, Installed};
@@ -53,8 +53,8 @@ impl Fixture {
     fn new(name: &str) -> Self {
         let lock = env::lock();
         let root = fs::scratch(name);
-        env::set("GUFO_MODELS_DIR", Some(&root.join("models")));
-        env::set("GUFO_EXTENSIONS_DIR", Some(&root.join("extensions")));
+        env::set("BAINOVA_MODELS_DIR", Some(&root.join("models")));
+        env::set("BAINOVA_EXTENSIONS_DIR", Some(&root.join("extensions")));
         Fixture { root, _env: lock }
     }
 
@@ -65,8 +65,8 @@ impl Fixture {
 
 impl Drop for Fixture {
     fn drop(&mut self) {
-        env::set("GUFO_MODELS_DIR", None);
-        env::set("GUFO_EXTENSIONS_DIR", None);
+        env::set("BAINOVA_MODELS_DIR", None);
+        env::set("BAINOVA_EXTENSIONS_DIR", None);
         let _ = std::fs::remove_dir_all(&self.root);
     }
 }
@@ -226,7 +226,7 @@ fn registry_models_dedupe_recognition_ids() {
         r#"{{"schema":1,"extensions":{{"r":{{"description":"R","releases":[{release}]}},"bad":{{"releases":[{release}]}}}}}}"#
     );
     std::fs::write(&index, text).unwrap();
-    env::set("GUFO_EXTENSION_REGISTRY", Some(&index));
+    env::set("BAINOVA_EXTENSION_REGISTRY", Some(&index));
     let mut host = Script::default();
     let manifest = br#"{"providers":[{"id":"p","model_ids":["Own","own","Other"]},{"id":"q"}]}"#;
     host.metadata.insert("r".into(), Ok((manifest.to_vec(), b"{}".to_vec())));
@@ -234,7 +234,7 @@ fn registry_models_dedupe_recognition_ids() {
     let mut config = config(&builtins);
     config.api_version = "0.0.0".into();
     let catalog = catalog::load(&mut host, &config, true).unwrap();
-    env::set("GUFO_EXTENSION_REGISTRY", None);
+    env::set("BAINOVA_EXTENSION_REGISTRY", None);
     let ids: Vec<(&str, &str)> =
         catalog.models.iter().map(|m| (m.id.as_str(), m.description.as_str())).collect();
     assert_eq!(ids, [("Other", "R"), ("own", "d")]);
@@ -457,7 +457,7 @@ fn install_update_remove_verify() {
     assert_eq!(run_with(&mut host, &with, &["verify", "m"]), 1);
     assert_eq!(
         host.out_text(),
-        "m: a.bin: wrong size\nRun gufo model install <ID> again to repair a model.\n"
+        "m: a.bin: wrong size\nRun bainova model install <ID> again to repair a model.\n"
     );
     assert!(!store::blob_path(&store, &sha(1)).exists(), "the damaged blob goes");
     std::fs::remove_file(store.join("m/a.bin")).unwrap();
@@ -474,7 +474,7 @@ fn install_update_remove_verify() {
     std::fs::write(store.join("downloads").join(sha(9) + ".part"), b"x").unwrap();
     let mut host = Script::default();
     assert_eq!(run_with(&mut host, &with, &["remove", "m"]), 0);
-    assert!(host.out_text().starts_with("Removed m. Running gufo processes"));
+    assert!(host.out_text().starts_with("Removed m. Running bainova processes"));
     assert!(!store.join("downloads").join(sha(9) + ".part").exists());
     std::fs::write(store.join("downloads").join(sha(9) + ".progress"), b"x").unwrap();
     let mut host = Script::default();
@@ -546,7 +546,7 @@ fn clean_lists_then_deletes() {
     let out = host.out_text();
     assert!(
         out.ends_with(
-            "Deleted 4 entries, 0 MB. Running gufo processes keep open files until they exit.\n\
+            "Deleted 4 entries, 0 MB. Running bainova processes keep open files until they exit.\n\
              Left 2 other entries; delete them yourself.\n"
         ),
         "{out}"
@@ -616,7 +616,7 @@ fn clean_reports_what_it_cannot_delete() {
     assert!(host.err_text().starts_with("Error: cannot remove "), "{}", host.err_text());
     assert_eq!(
         host.out_text(),
-        "Deleted 0 entries, 0 MB. Running gufo processes keep open files until they exit.\n"
+        "Deleted 0 entries, 0 MB. Running bainova processes keep open files until they exit.\n"
     );
 }
 
@@ -676,7 +676,7 @@ fn list_widths_and_json() {
     assert_eq!(run_with(&mut host, &config(&builtins), &["list"]), 0);
     let store = fixture.store();
     let expected = format!(
-        "Models (installed in {}):\n  ID               EXTENSION       SIZE      STATUS     DESCRIPTION\n  a-long-model-id  extension-name  2.5 GB    available  d\n\nAny loom model installs by its repository: gufo model install o/<NAME>\n(https://huggingface.co/o)\n\nAny zz model installs by its repository: gufo model install z/<NAME>\n(https://huggingface.co/z)\n",
+        "Models (installed in {}):\n  ID               EXTENSION       SIZE      STATUS     DESCRIPTION\n  a-long-model-id  extension-name  2.5 GB    available  d\n\nAny loom model installs by its repository: bainova model install o/<NAME>\n(https://huggingface.co/o)\n\nAny zz model installs by its repository: bainova model install z/<NAME>\n(https://huggingface.co/z)\n",
         store.display()
     );
     assert_eq!(host.out_text(), expected);

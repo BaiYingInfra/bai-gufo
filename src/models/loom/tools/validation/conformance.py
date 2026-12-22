@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Gufo feature conformance for one served model (gufo serve llm --model <loom package>).
+"""Bainova feature conformance for one served model (bainova serve llm --model <loom package>).
 
 Usage: conformance.py BASE_URL OUT.json [--logits]
-Each check records pass/fail/gap and evidence. "gap" marks a Gufo feature the
+Each check records pass/fail/gap and evidence. "gap" marks a Bainova feature the
 Loom path cannot honor without the package's logits (the package was not built
 with llm.logits); the checks then only
 look for graceful behavior. With --logits (the server runs a logits-capable
@@ -390,7 +390,7 @@ def _():
 @guarded("shared prefix across sessions")
 def _():
     sys_prompt = {"role": "system", "content": "You are a geography expert. " + "Answer briefly and precisely. " * 200}
-    # Gufo learns the shared boundary when two prompts diverge there; the
+    # Bainova learns the shared boundary when two prompts diverge there; the
     # third conversation reuses it.
     ask = lambda c: user(f"I am planning a long trip to {c} next spring with my family of four, including two "
                          "teenagers who love hiking, food markets, museums and beaches. We have three weeks and a "

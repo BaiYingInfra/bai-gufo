@@ -1,4 +1,4 @@
-#include <gufo/websocket.h>
+#include <bainova/websocket.h>
 #include <openssl/evp.h>
 
 #include <algorithm>
@@ -80,34 +80,34 @@ std::vector<std::string> NewActions(std::string_view stream,
     (void)send(8, std::string_view(payload.data(), payload.size()));
   };
   Source source{stream, 0, &closed};
-  const std::unique_ptr<GufoWsReader, decltype(&gufo_ws_reader_free)> reader(
-      gufo_ws_reader_new(max_message), gufo_ws_reader_free);
+  const std::unique_ptr<BainovaWsReader, decltype(&bainova_ws_reader_free)> reader(
+      bainova_ws_reader_new(max_message), bainova_ws_reader_free);
   if (!reader)
-    throw std::runtime_error("gufo_ws_reader_new failed");
+    throw std::runtime_error("bainova_ws_reader_new failed");
   std::size_t queued = 0;
   std::size_t queued_bytes = 0;
   while (!closed) {
-    GufoWsEvent event{};
-    gufo_ws_reader_next(reader.get(), Read, &source, &event);
+    BainovaWsEvent event{};
+    bainova_ws_reader_next(reader.get(), Read, &source, &event);
     const std::string_view payload(reinterpret_cast<const char*>(event.data),
                                    event.len);
-    if (event.kind == GUFO_WS_END)
+    if (event.kind == BAINOVA_WS_END)
       break;
-    if (event.kind == GUFO_WS_ERROR) {
+    if (event.kind == BAINOVA_WS_ERROR) {
       close(event.code);
       return actions;
     }
-    if (event.kind == GUFO_WS_CLOSE) {
+    if (event.kind == BAINOVA_WS_CLOSE) {
       if (mark_closed())
         (void)send(8, payload);
       break;
     }
-    if (event.kind == GUFO_WS_PING) {
+    if (event.kind == BAINOVA_WS_PING) {
       if (!send(10, payload))
         break;
       continue;
     }
-    if (event.kind != GUFO_WS_MESSAGE)
+    if (event.kind != BAINOVA_WS_MESSAGE)
       throw std::runtime_error("internal reader event");
     if (queued >= 128 || payload.size() > kMaximumQueue - queued_bytes) {
       close(1009);
@@ -176,7 +176,7 @@ void Check(const std::string& stream, std::vector<std::string> expected,
 }
 
 // A frozen copy of the Sec-WebSocket-Accept derivation in
-// src/serving/api/websocket.cpp as of v0.37.0, which gufo_ws_accept_key
+// src/serving/api/websocket.cpp as of v0.37.0, which bainova_ws_accept_key
 // replaced, for the differential test.
 std::string ReferenceAcceptKey(const std::string& key) {
   const auto input = key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
@@ -185,16 +185,16 @@ std::string ReferenceAcceptKey(const std::string& key) {
   if (EVP_Digest(input.data(), input.size(), digest.data(), &size, EVP_sha1(),
                  nullptr) != 1)
     throw std::runtime_error("WebSocket handshake digest failed");
-  return gufo::server::EncodeAudioBase64(
+  return bainova::server::EncodeAudioBase64(
       std::string_view(reinterpret_cast<const char*>(digest.data()), size));
 }
 
 std::string AcceptKey(const std::string& key) {
-  std::string accept(GUFO_WS_ACCEPT_LEN, '\0');
-  if (gufo_ws_accept_key(reinterpret_cast<const std::uint8_t*>(key.data()),
+  std::string accept(BAINOVA_WS_ACCEPT_LEN, '\0');
+  if (bainova_ws_accept_key(reinterpret_cast<const std::uint8_t*>(key.data()),
                          key.size(),
                          reinterpret_cast<std::uint8_t*>(accept.data()),
-                         accept.size()) != GUFO_WS_ACCEPT_OK)
+                         accept.size()) != BAINOVA_WS_ACCEPT_OK)
     throw std::runtime_error("WebSocket accept key failed");
   return accept;
 }
@@ -203,10 +203,10 @@ void CheckAcceptKey() {
   const std::string rfc_key = "dGhlIHNhbXBsZSBub25jZQ==";
   if (AcceptKey(rfc_key) != "s3pPLMBiTxaQ9kYGzzhZRbK+xOo=")
     throw std::runtime_error("WebSocket accept key differs from RFC 6455");
-  std::array<std::uint8_t, GUFO_WS_ACCEPT_LEN + 1> out{};
-  if (gufo_ws_accept_key(reinterpret_cast<const std::uint8_t*>(rfc_key.data()),
+  std::array<std::uint8_t, BAINOVA_WS_ACCEPT_LEN + 1> out{};
+  if (bainova_ws_accept_key(reinterpret_cast<const std::uint8_t*>(rfc_key.data()),
                          rfc_key.size(), out.data(),
-                         out.size()) != GUFO_WS_ACCEPT_INTERNAL)
+                         out.size()) != BAINOVA_WS_ACCEPT_INTERNAL)
     throw std::runtime_error("WebSocket accept key accepted a wrong length");
   std::mt19937 random(1505);
   const auto check = [](const std::string& key) {
@@ -217,7 +217,7 @@ void CheckAcceptKey() {
     std::string bytes(16, '\0');
     for (auto& byte : bytes)
       byte = static_cast<char>(random() & 255);
-    check(gufo::server::EncodeAudioBase64(bytes));
+    check(bainova::server::EncodeAudioBase64(bytes));
   }
   for (std::size_t length = 0; length <= 200; ++length) {
     std::string bytes(length, '\0');

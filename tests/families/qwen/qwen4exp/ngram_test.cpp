@@ -23,17 +23,17 @@
 #include "src/platform/os/fs.hpp"
 #include "tests/support/temporary_directory.hpp"
 
-namespace q = gufo::models::qwen4exp;
+namespace q = bainova::models::qwen4exp;
 
 namespace {
 std::unique_ptr<q::NgramTable> OpenTable(const std::filesystem::path& path,
                                          std::uint64_t offset,
                                          std::uint64_t rows, std::uint32_t dim,
-                                         gufo::core::GgmlType type,
+                                         bainova::core::GgmlType type,
                                          std::string* error) {
-  const auto file = gufo::platform::OpenReadFile(path);
+  const auto file = bainova::platform::OpenReadFile(path);
   auto table = q::NgramTable::Open(file, offset, rows, dim, type, error);
-  gufo::platform::CloseFile(file);
+  bainova::platform::CloseFile(file);
   return table;
 }
 
@@ -185,7 +185,7 @@ void TestBf16Bits() {
   }
   std::string error;
   auto table =
-      OpenTable(path, 1, count, dim, gufo::core::GgmlType::kBF16, &error);
+      OpenTable(path, 1, count, dim, bainova::core::GgmlType::kBF16, &error);
   Check(table != nullptr, error.c_str());
   if (!table)
     return;
@@ -226,10 +226,10 @@ void TestTable() {
     }
   }
   std::string error;
-  auto mapped = gufo::platform::ReadOnlyMappedFile::Open(path, &error);
+  auto mapped = bainova::platform::ReadOnlyMappedFile::Open(path, &error);
   Check(mapped.valid(), "table file remains mapped during row reads");
   auto table = q::NgramTable::Open(mapped.PlatformHandle(), offset, rows, dim,
-                                   gufo::core::GgmlType::kBF16, &error);
+                                   bainova::core::GgmlType::kBF16, &error);
   Check(table != nullptr, error.c_str());
   if (table) {
     table->ReserveGather(32769);
@@ -329,7 +329,7 @@ void TestTable() {
     // Valid row metadata with a truncated backing file must fail at the
     // read boundary, then allow another gather to use the same readers.
     auto truncated = OpenTable(path, offset, rows + 1, dim,
-                               gufo::core::GgmlType::kBF16, &error);
+                               bainova::core::GgmlType::kBF16, &error);
     Check(truncated != nullptr, error.c_str());
     if (truncated) {
       Check(truncated->StartRead(bad, out), "missing row gather starts");
@@ -377,7 +377,7 @@ void TestQuantizedRows() {
   }
   std::string error;
   auto table =
-      OpenTable(path, offset, rows, dim, gufo::core::GgmlType::kIQ4_NL, &error);
+      OpenTable(path, offset, rows, dim, bainova::core::GgmlType::kIQ4_NL, &error);
   Check(table != nullptr, error.c_str());
   if (table) {
     const auto gather = [&](std::span<const std::uint32_t> ids) {
@@ -439,7 +439,7 @@ void TestQ8Rows() {
   }
   std::string error;
   auto table =
-      OpenTable(path, offset, rows, dim, gufo::core::GgmlType::kQ8_0, &error);
+      OpenTable(path, offset, rows, dim, bainova::core::GgmlType::kQ8_0, &error);
   Check(table != nullptr, error.c_str());
   if (table) {
     const auto gather = [&](std::span<const std::uint32_t> ids) {
@@ -491,7 +491,7 @@ void TestDistantRows() {
   }
   std::string error;
   auto table = OpenTable(path, offset, last + 2, dim,
-                         gufo::core::GgmlType::kBF16, &error);
+                         bainova::core::GgmlType::kBF16, &error);
   Check(table != nullptr, error.c_str());
   if (table) {
     std::vector<std::uint32_t> ids(80);
@@ -531,9 +531,9 @@ void TestReplacedPath() {
     initial.write(reinterpret_cast<const char*>(&value), sizeof(value));
     Check(initial.good(), "write bound row");
   }
-  const auto file = gufo::platform::OpenReadFile(bound);
-  Check(gufo::platform::FileValid(file), "open bound table");
-  if (!gufo::platform::FileValid(file))
+  const auto file = bainova::platform::OpenReadFile(bound);
+  Check(bainova::platform::FileValid(file), "open bound table");
+  if (!bainova::platform::FileValid(file))
     return;
   {
     std::ofstream replacement(next, std::ios::binary);
@@ -541,15 +541,15 @@ void TestReplacedPath() {
     replacement.write(reinterpret_cast<const char*>(&other), sizeof(other));
   }
   std::error_code ec;
-  gufo::platform::Directory dir;
+  bainova::platform::Directory dir;
   Check(dir.Open(temp.path(), ec) &&
-            gufo::platform::Rename(dir, "bound", dir, "retired", ec) &&
-            gufo::platform::Rename(dir, "next", dir, "bound", ec),
+            bainova::platform::Rename(dir, "bound", dir, "retired", ec) &&
+            bainova::platform::Rename(dir, "next", dir, "bound", ec),
         "replace bound path while descriptor stays open");
   std::string error;
   auto table =
-      q::NgramTable::Open(file, 0, 1, 1, gufo::core::GgmlType::kBF16, &error);
-  gufo::platform::CloseFile(file);
+      q::NgramTable::Open(file, 0, 1, 1, bainova::core::GgmlType::kBF16, &error);
+  bainova::platform::CloseFile(file);
   Check(table != nullptr, "open original descriptor after path replacement");
   std::array<std::uint32_t, 1> ids{0};
   std::array<float, 1> output{};
@@ -572,7 +572,7 @@ void TestCounters() {
   }
   std::string error;
   auto table =
-      OpenTable(path, 0, rows, dim, gufo::core::GgmlType::kBF16, &error);
+      OpenTable(path, 0, rows, dim, bainova::core::GgmlType::kBF16, &error);
   Check(table != nullptr, error.c_str());
   if (table) {
     const auto balanced = [](const q::NgramTotals& t) {
@@ -657,20 +657,20 @@ void TestReaderRows() {
     Check(file.good(), "custom split fixture written");
   }
 
-  const auto file = gufo::platform::OpenReadFile(path);
-  Check(gufo::platform::FileValid(file), "open custom split file");
-  if (!gufo::platform::FileValid(file))
+  const auto file = bainova::platform::OpenReadFile(path);
+  Check(bainova::platform::FileValid(file), "open custom split file");
+  if (!bainova::platform::FileValid(file))
     return;
 
   std::atomic<std::uint32_t> read_calls{0};
   std::atomic<bool> fail_reads{false};
-  auto read_exact = [](gufo::platform::PlatformFile f, std::uint64_t off,
+  auto read_exact = [](bainova::platform::PlatformFile f, std::uint64_t off,
                        std::uint8_t* dst, std::size_t n) -> bool {
     std::size_t done = 0;
     std::error_code ec;
     while (done < n) {
       const std::size_t got =
-          gufo::platform::ReadAt(f, off + done, dst + done, n - done, ec);
+          bainova::platform::ReadAt(f, off + done, dst + done, n - done, ec);
       if (got == 0 && ec == std::errc::interrupted)
         continue;
       if (got == 0)
@@ -679,7 +679,7 @@ void TestReaderRows() {
     }
     return true;
   };
-  auto reader = [&](gufo::platform::PlatformFile f, std::uint32_t row,
+  auto reader = [&](bainova::platform::PlatformFile f, std::uint32_t row,
                     std::uint8_t* dst, std::size_t rb) -> bool {
     read_calls.fetch_add(1, std::memory_order_relaxed);
     if (fail_reads.load(std::memory_order_relaxed) || rb < row_bytes)
@@ -710,7 +710,7 @@ void TestReaderRows() {
 
   auto table = q::NgramTable::OpenEncoded(file, scale_off, rows, dim, row_bytes,
                                           decoder, &error, reader);
-  gufo::platform::CloseFile(file);
+  bainova::platform::CloseFile(file);
   Check(table != nullptr, error.c_str());
   if (table) {
     const auto verify_ids = [&](std::span<const std::uint32_t> ids) {

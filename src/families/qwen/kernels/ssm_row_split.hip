@@ -17,7 +17,7 @@
 #include "src/families/qwen/kernels/ops/gemm.hpp"
 #include "src/families/qwen/kernels/ops/ssm.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 
 // Defined in ssm_recurrence.hip; the row-split route shares the convolution
 // and post-normalization kernels.
@@ -480,5 +480,5 @@ void LaunchBatchedSSMConvRecurrenceRowSplit(
   }
 }
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 #endif  // defined(ENGINE_ENABLE_HIP)

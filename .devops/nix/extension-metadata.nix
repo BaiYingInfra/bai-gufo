@@ -48,13 +48,13 @@ let
 in
 assert lib.assertMsg (
   builtins.length names == builtins.length (lib.unique names)
-) "gufo: duplicate extension names in serving metadata";
+) "bainova: duplicate extension names in serving metadata";
 assert lib.assertMsg (
   !extensionsFromLock || lib.all (name: builtins.elem name names) locked
-) "gufo: locked extension missing from serving metadata";
+) "bainova: locked extension missing from serving metadata";
 assert lib.assertMsg (
   builtins.length providerIds == builtins.length (lib.unique providerIds)
-) "gufo: duplicate provider IDs in serving metadata";
+) "bainova: duplicate provider IDs in serving metadata";
 {
   inherit providers;
   models = lib.concatMap (

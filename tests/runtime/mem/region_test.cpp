@@ -27,11 +27,11 @@
 
 namespace {
 
-using gufo::mem::kPageBytes;
-using gufo::mem::PagePool;
-using gufo::mem::Region;
-using gufo::mem::RemapBarrier;
-using gufo::mem::StateLedger;
+using bainova::mem::kPageBytes;
+using bainova::mem::PagePool;
+using bainova::mem::Region;
+using bainova::mem::RemapBarrier;
+using bainova::mem::StateLedger;
 
 void Check(hipError_t status, const char* what) {
   if (status != hipSuccess) {
@@ -156,7 +156,7 @@ void Segments(bool demand) {
   // Rows past the shape clamp instead of failing.
   assert(region->Ensure(rows * 4, &error));
   if (demand)
-    assert(region->mapped_bytes() <= gufo::mem::RoundUpToPage(region->bytes()));
+    assert(region->mapped_bytes() <= bainova::mem::RoundUpToPage(region->bytes()));
 }
 
 // The ledger promises the whole region at creation and moves bytes from
@@ -176,7 +176,7 @@ void Accounting() {
     assert(mapped.mapped_bytes == before.mapped_bytes + kPageBytes);
     // MemGetInfo subtracts what is promised but neither mapped nor pooled.
     std::size_t free_less = 0, total = 0, free_raw = 0;
-    Check(gufo::mem::MemGetInfo(&free_less, &total), "info");
+    Check(bainova::mem::MemGetInfo(&free_less, &total), "info");
     Check(hipMemGetInfo(&free_raw, &total), "raw info");
     assert(free_less + mapped.outstanding_bytes >= free_raw - (64u << 20));
   }
@@ -189,7 +189,7 @@ void Accounting() {
 // writes past it fail, map-ahead stops at the need, trimming unmaps the
 // pages rows no longer use and keeps the rows that remain readable.
 void SharedAccount() {
-  using gufo::mem::StateAccount;
+  using bainova::mem::StateAccount;
   auto& ledger = StateLedger::Process();
   const auto charged_before = ledger.ChargedBytes();
   std::string error;
@@ -271,7 +271,7 @@ void FailedBarrier() {
   assert(RemapBarrier::Stats().unflushed >= before.unflushed + 2);
   // With the flush back, both work; the new rows are zero, the kept ones the
   // region's own.
-  gufo::mem::InstallRemapBarrierDevice();
+  bainova::mem::InstallRemapBarrierDevice();
   assert(region->Ensure(rows, &error));
   assert(WordsAre(
       static_cast<std::uint8_t*>(region->data()) + rows / 2 * row_bytes,
@@ -287,14 +287,14 @@ void FailedBarrier() {
 // copy of the page whose first 100 rows b keeps.
 struct RewoundPair {
   std::shared_ptr<Region> a, b;
-  std::vector<std::shared_ptr<gufo::mem::ParkedPage>> parked;
+  std::vector<std::shared_ptr<bainova::mem::ParkedPage>> parked;
   static constexpr std::size_t kRowBytes = 1024;
   static constexpr std::size_t kRowsPerPage = kPageBytes / kRowBytes;
   static constexpr std::size_t kRows = 3 * kRowsPerPage;
 };
 
 // The pair before b's rewind.
-RewoundPair Restored(gufo::mem::PagePark& park, std::uint32_t salt) {
+RewoundPair Restored(bainova::mem::PagePark& park, std::uint32_t salt) {
   RewoundPair pair;
   constexpr auto row_bytes = RewoundPair::kRowBytes;
   constexpr auto rows = RewoundPair::kRows;
@@ -305,7 +305,7 @@ RewoundPair Restored(gufo::mem::PagePark& park, std::uint32_t salt) {
   FillRows<<<dim3(64, 1), 256>>>(static_cast<std::uint32_t*>(pair.a->data()), 0,
                                  row_bytes / 4, rows, salt);
   Check(hipDeviceSynchronize(), "fill a");
-  std::vector<std::shared_ptr<gufo::mem::SharedPage>> plan(3);
+  std::vector<std::shared_ptr<bainova::mem::SharedPage>> plan(3);
   for (std::size_t p = 0; p < 3; ++p) {
     pair.parked.push_back(park.Park(pair.a->Share(p, (p + 1) * kPageBytes)));
     plan[p] = pair.parked.back()->page();
@@ -322,7 +322,7 @@ bool Rewind(const RewoundPair& pair, std::string* error) {
                               error);
 }
 
-RewoundPair Rewound(gufo::mem::PagePark& park, std::uint32_t salt) {
+RewoundPair Rewound(bainova::mem::PagePark& park, std::uint32_t salt) {
   auto pair = Restored(park, salt);
   std::string error;
   assert(Rewind(pair, &error));
@@ -340,7 +340,7 @@ bool KeptRowsMatch(const RewoundPair& pair, std::uint32_t salt) {
 // region's SettleRemaps(): the pool serves every region of the device, and
 // the next barrier that succeeds runs them.
 void SharedCopiesSurviveFailedBarrier() {
-  auto park = gufo::mem::PagePark::ForDevice(0);
+  auto park = bainova::mem::PagePark::ForDevice(0);
   if (!park)
     return;
   std::string error;
@@ -348,7 +348,7 @@ void SharedCopiesSurviveFailedBarrier() {
   // a's call meets a failing flush and runs nothing.
   RemapBarrier::SetTranslationFlush(+[]() noexcept { return false; });
   assert(!pair.a->SettleRemaps(&error));
-  gufo::mem::InstallRemapBarrierDevice();
+  bainova::mem::InstallRemapBarrierDevice();
   // b's own call still finds its copy.
   assert(pair.b->SettleRemaps(&error));
   assert(KeptRowsMatch(pair, 0xbbu));
@@ -374,7 +374,7 @@ bool FlushAfterTrim() noexcept {
     WaitFor(trim_done, std::chrono::seconds(2));
     trim_seen.store(trim_done.load());
   }
-  return flush_works.load() && gufo::mem::FlushTranslations();
+  return flush_works.load() && bainova::mem::FlushTranslations();
 }
 
 // a's SettleRemaps() takes b's copy into its page 1, and while its barrier
@@ -396,7 +396,7 @@ bool TrimDuringSettle(const RewoundPair& pair, std::size_t rows, bool flush) {
   });
   assert(pair.a->SettleRemaps(&error) == flush);
   trimmer.join();
-  gufo::mem::InstallRemapBarrierDevice();
+  bainova::mem::InstallRemapBarrierDevice();
   assert(flush_entered.load() && pair.b->backed_rows() == rows);
   return trim_seen.load();
 }
@@ -407,7 +407,7 @@ bool TrimDuringSettle(const RewoundPair& pair, std::size_t rows, bool flush) {
 // it into no address that lost its page. A copy into a page the trim keeps
 // runs at the next barrier.
 void UnmapCancelsSettlingCopies() {
-  auto park = gufo::mem::PagePark::ForDevice(0);
+  auto park = bainova::mem::PagePark::ForDevice(0);
   if (!park)
     return;
   const auto pool = PagePool::ForDevice(0);
@@ -439,7 +439,7 @@ void UnmapCancelsSettlingCopies() {
 // does, answers the remaps but unmaps no alias: the next SettleRemaps()
 // still does and lets the page go. A copy after it runs as before.
 void DroppedCopyAfterDirectBarrier() {
-  auto park = gufo::mem::PagePark::ForDevice(0);
+  auto park = bainova::mem::PagePark::ForDevice(0);
   if (!park)
     return;
   const auto pool = PagePool::ForDevice(0);
@@ -488,7 +488,7 @@ void DroppedCopyAfterDirectBarrier() {
     failing.b->TrimTo(RewoundPair::kRowsPerPage);
     RemapBarrier::SetTranslationFlush(+[]() noexcept { return false; });
     const bool settled = failing.b->SettleRemaps(&error);
-    gufo::mem::InstallRemapBarrierDevice();
+    bainova::mem::InstallRemapBarrierDevice();
     assert(!settled && pool->Stats().aliases == 0 &&
            pool->Stats().held_sources == 0);
     assert(failing.b->SettleRemaps(&error));
@@ -500,7 +500,7 @@ void DroppedCopyAfterDirectBarrier() {
 // reads it later. The alias of a copy that ran goes meanwhile, and the held
 // one once it came back.
 void UnqueuedAliasStaysMapped() {
-  auto park = gufo::mem::PagePark::ForDevice(0);
+  auto park = bainova::mem::PagePark::ForDevice(0);
   if (!park)
     return;
   const auto pool = PagePool::ForDevice(0);
@@ -526,7 +526,7 @@ void UnqueuedAliasStaysMapped() {
 // thread gives one back meanwhile. With all of them held for longer, it
 // fails after PagePool::kAliasWait, and takes none for good.
 void FullScratch() {
-  auto park = gufo::mem::PagePark::ForDevice(0);
+  auto park = bainova::mem::PagePark::ForDevice(0);
   if (!park)
     return;
   const auto pool = PagePool::ForDevice(0);
@@ -577,7 +577,7 @@ void SettleEndsHolds() {
   RemapBarrier::Hold();
   assert(pool->SettleRemaps() && RemapBarrier::Stats().settles == settles);
   const auto start = std::chrono::steady_clock::now();
-  std::thread([] { const gufo::mem::DeviceWorkScope work; }).join();
+  std::thread([] { const bainova::mem::DeviceWorkScope work; }).join();
   assert(std::chrono::steady_clock::now() - start <
          RemapBarrier::kHoldLimit / 2);
 }
@@ -668,15 +668,15 @@ void Lending() {
   // Lenders get pages from free 2 MiB blocks above the free floor, else by
   // reclaim above the background floor of MemAvailable: a host below both
   // lends nothing, by design.
-  if (!gufo::mem::CanCreatePagesWithoutReclaim(kPages * kPageBytes) &&
-      gufo::mem::HostAvailableBytes() <
-          gufo::mem::HostFloorBytes() + kPages * kPageBytes) {
+  if (!bainova::mem::CanCreatePagesWithoutReclaim(kPages * kPageBytes) &&
+      bainova::mem::HostAvailableBytes() <
+          bainova::mem::HostFloorBytes() + kPages * kPageBytes) {
     std::puts("mem_region_test: host below its floors; lending skipped");
     return;
   }
   auto& ledger = StateLedger::Process();
   const auto before = ledger.Totals();
-  auto range = gufo::mem::CreateLendableRange(kPages * kPageBytes - 1);
+  auto range = bainova::mem::CreateLendableRange(kPages * kPageBytes - 1);
   assert(range && range->bytes() == kPages * kPageBytes);
   assert(range->page_bytes() == kPageBytes);
   assert(range->Commit(0, kPages, true));
@@ -748,7 +748,7 @@ void Lending() {
 // the writer copies a page only when it rewrites shared rows, and the ledger
 // counts every page once.
 void SharedPages() {
-  auto park = gufo::mem::PagePark::ForDevice(0);
+  auto park = bainova::mem::PagePark::ForDevice(0);
   if (!park) {
     std::puts("mem_region_test: pages cannot be shared; sharing skipped");
     return;
@@ -776,7 +776,7 @@ void SharedPages() {
   Check(hipDeviceSynchronize(), "fill a");
   const auto mapped = ledger.Totals().mapped_bytes;
   // A checkpoint shares the rows written so far: no copy, no new page.
-  std::vector<std::shared_ptr<gufo::mem::ParkedPage>> parked;
+  std::vector<std::shared_ptr<bainova::mem::ParkedPage>> parked;
   for (std::size_t p = 0; p < 5; ++p) {
     const auto end = std::min((p + 1) * kPageBytes, frontier * row_bytes);
     auto page = a->Share(p, end);
@@ -799,7 +799,7 @@ void SharedPages() {
   assert(a->shared_pages() == 5);
   // A second session restores the four whole pages by mapping them and
   // leaves the fifth, which the checkpoint only half fills, to a load.
-  std::vector<std::shared_ptr<gufo::mem::SharedPage>> plan(pages);
+  std::vector<std::shared_ptr<bainova::mem::SharedPage>> plan(pages);
   for (std::size_t p = 0; p < 4; ++p)
     plan[p] = parked[p]->page();
   auto adopted = b->Restore(plan, frontier);
@@ -895,7 +895,7 @@ void SharedPages() {
 // page: every segment's rows are shared, restored and rewritten as one
 // segment's are.
 void SharedSegments() {
-  auto park = gufo::mem::PagePark::ForDevice(0);
+  auto park = bainova::mem::PagePark::ForDevice(0);
   if (!park)
     return;
   auto pool = PagePool::ForDevice(0);
@@ -906,7 +906,7 @@ void SharedSegments() {
   const std::size_t segments = 3, segment_pages = 4;
   const std::size_t rows = segment_pages * rows_per_page;
   std::string error;
-  const gufo::mem::RegionShape shape{
+  const bainova::mem::RegionShape shape{
       .row_bytes = row_bytes, .rows = rows, .segments = segments};
   auto a = Region::Create(shape, &error);
   auto b = Region::Create(shape, &error);
@@ -920,8 +920,8 @@ void SharedSegments() {
   Check(hipDeviceSynchronize(), "fill segments");
   assert(RowsMatch(*a, frontier, 0xaau));
   const auto mapped = ledger.Totals().mapped_bytes;
-  std::vector<std::shared_ptr<gufo::mem::ParkedPage>> parked;
-  std::vector<std::shared_ptr<gufo::mem::SharedPage>> plan(segments *
+  std::vector<std::shared_ptr<bainova::mem::ParkedPage>> parked;
+  std::vector<std::shared_ptr<bainova::mem::SharedPage>> plan(segments *
                                                            segment_pages);
   for (std::size_t s = 0; s < segments; ++s)
     for (std::size_t p = 0; p < 3; ++p) {

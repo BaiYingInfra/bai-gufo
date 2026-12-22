@@ -1,12 +1,12 @@
 //! How a command ends early. `Message` is what C++ printed as
 //! `Error: <what()>`; the others become the statuses of the C interface.
 
-use gufo_json::ValueError;
+use bainova_json::ValueError;
 use std::collections::TryReserveError;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Error {
-    /// A refused command or a failed step, with the text gufo prints. A host
+    /// A refused command or a failed step, with the text bainova prints. A host
     /// `std::exception` arrives as its `what()`.
     Message(Vec<u8>),
     /// A callback recorded a C++ exception the caller rethrows.
@@ -39,11 +39,11 @@ pub fn json(error: ValueError) -> Error {
 }
 
 /// Parses JSON text as `json::parse` does.
-pub fn parse(text: &[u8]) -> Result<gufo_json::Value> {
-    gufo_json::parse_value(text, gufo_json::Limits::NONE).map_err(json)
+pub fn parse(text: &[u8]) -> Result<bainova_json::Value> {
+    bainova_json::parse_value(text, bainova_json::Limits::NONE).map_err(json)
 }
 
 /// Writes `value` as `json::Value::dump` does.
-pub fn dump(value: &gufo_json::Value) -> Result<String> {
-    Ok(gufo_json::dump(value, gufo_json::Numbers::Canonical)?)
+pub fn dump(value: &bainova_json::Value) -> Result<String> {
+    Ok(bainova_json::dump(value, bainova_json::Numbers::Canonical)?)
 }

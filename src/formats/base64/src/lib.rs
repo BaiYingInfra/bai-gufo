@@ -5,12 +5,12 @@ mod codec;
 
 pub use codec::{Error, decode, decoded_capacity, encode, encoded_len};
 
-use gufo_ffi::guard_or;
+use bainova_ffi::guard_or;
 use std::mem::MaybeUninit;
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
-pub enum GufoBase64Status {
+pub enum BainovaBase64Status {
     Ok = 0,
     Length = 1,
     Padding = 2,
@@ -21,14 +21,14 @@ pub enum GufoBase64Status {
     Internal = 7,
 }
 
-fn status(error: Error) -> GufoBase64Status {
+fn status(error: Error) -> BainovaBase64Status {
     match error {
-        Error::Length => GufoBase64Status::Length,
-        Error::Padding => GufoBase64Status::Padding,
-        Error::AfterPadding => GufoBase64Status::AfterPadding,
-        Error::Character => GufoBase64Status::Character,
-        Error::NonCanonical => GufoBase64Status::NonCanonical,
-        Error::TooLong => GufoBase64Status::TooLong,
+        Error::Length => BainovaBase64Status::Length,
+        Error::Padding => BainovaBase64Status::Padding,
+        Error::AfterPadding => BainovaBase64Status::AfterPadding,
+        Error::Character => BainovaBase64Status::Character,
+        Error::NonCanonical => BainovaBase64Status::NonCanonical,
+        Error::TooLong => BainovaBase64Status::TooLong,
     }
 }
 
@@ -41,23 +41,23 @@ fn status(error: Error) -> GufoBase64Status {
 /// The output can be uninitialized. On success, every output byte is written.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_base64_encode(
+pub unsafe extern "C" fn bainova_base64_encode(
     bytes: *const u8,
     len: usize,
     out: *mut u8,
     out_len: usize,
-) -> GufoBase64Status {
-    guard_or(GufoBase64Status::Internal, || {
+) -> BainovaBase64Status {
+    guard_or(BainovaBase64Status::Internal, || {
         if codec::encoded_len(len) != Some(out_len) {
             return None;
         }
         // SAFETY: the caller guarantees `len` readable bytes.
-        let bytes = unsafe { gufo_ffi::input(bytes, len) }?;
+        let bytes = unsafe { bainova_ffi::input(bytes, len) }?;
         // SAFETY: the caller guarantees writable bytes apart from `bytes`.
         // MaybeUninit<u8> has the same layout and accepts uninitialized bytes.
-        let out = unsafe { gufo_ffi::output(out.cast::<MaybeUninit<u8>>(), out_len) }?;
+        let out = unsafe { bainova_ffi::output(out.cast::<MaybeUninit<u8>>(), out_len) }?;
         codec::encode_uninit(bytes, out);
-        Some(GufoBase64Status::Ok)
+        Some(BainovaBase64Status::Ok)
     })
 }
 
@@ -72,7 +72,7 @@ pub unsafe extern "C" fn gufo_base64_encode(
 /// are initialized.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_base64_decode(
+pub unsafe extern "C" fn bainova_base64_decode(
     text: *const u8,
     len: usize,
     canonical: bool,
@@ -80,8 +80,8 @@ pub unsafe extern "C" fn gufo_base64_decode(
     out: *mut u8,
     out_len: usize,
     written: *mut usize,
-) -> GufoBase64Status {
-    guard_or(GufoBase64Status::Internal, || {
+) -> BainovaBase64Status {
+    guard_or(BainovaBase64Status::Internal, || {
         // SAFETY: the caller upholds the contract above; `as_mut` rejects null.
         let written = unsafe { written.as_mut() }?;
         *written = 0;
@@ -89,14 +89,14 @@ pub unsafe extern "C" fn gufo_base64_decode(
             return None;
         }
         // SAFETY: the caller guarantees `len` readable bytes.
-        let text = unsafe { gufo_ffi::input(text, len) }?;
+        let text = unsafe { bainova_ffi::input(text, len) }?;
         // SAFETY: the caller guarantees writable bytes apart from `text`.
         // MaybeUninit<u8> has the same layout and accepts uninitialized bytes.
-        let out = unsafe { gufo_ffi::output(out.cast::<MaybeUninit<u8>>(), out_len) }?;
+        let out = unsafe { bainova_ffi::output(out.cast::<MaybeUninit<u8>>(), out_len) }?;
         Some(match codec::decode_uninit(text, canonical, max_decoded, out) {
             Ok(len) => {
                 *written = len;
-                GufoBase64Status::Ok
+                BainovaBase64Status::Ok
             }
             Err(error) => status(error),
         })

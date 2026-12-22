@@ -1,5 +1,5 @@
 #include <arpa/inet.h>
-#include <gufo/speech_stream.h>
+#include <bainova/speech_stream.h>
 #include <netinet/in.h>
 #include <netinet/tcp.h>
 #include <poll.h>
@@ -40,9 +40,9 @@
 #include "src/serving/audio/voice_activity.hpp"
 
 namespace {
-namespace net = gufo::net;
-using namespace gufo::server;
-namespace json = gufo::json;
+namespace net = bainova::net;
+using namespace bainova::server;
+namespace json = bainova::json;
 
 class Client {
 public:
@@ -428,7 +428,7 @@ void RealtimeStreams() {
       .model_id = "voice",
       .runner = [](const auto&, const auto&, auto*, auto*) { return false; },
       .live =
-          [](const gufo::ext::LiveTranscriptionOptions& options, std::string*) {
+          [](const bainova::ext::LiveTranscriptionOptions& options, std::string*) {
             assert(options.rate == 24000);
             return std::unique_ptr<LiveTranscription>(new FakeLive);
           },
@@ -802,7 +802,7 @@ constexpr std::string_view kReferenceWav =
 // the server, so the oracle is what the server sends: every frame in and out,
 // the close, the asr/tts log lines and what the fakes were asked, recorded in
 // tests/serving/audio/audio_websocket_golden.jsonl from main before the
-// protocols move to Rust. GUFO_AUDIO_WEBSOCKET_GOLDEN_WRITE=1 rewrites the
+// protocols move to Rust. BAINOVA_AUDIO_WEBSOCKET_GOLDEN_WRITE=1 rewrites the
 // file; regenerate it only for an intended behavior change and list each
 // difference.
 namespace golden {
@@ -908,8 +908,8 @@ private:
 };
 
 AsrServiceOptions::Runner ScriptedTranscriber() {
-  return [](const gufo::ext::TranscriptionRequest& request, const auto&,
-            gufo::ext::TranscriptionResult* result, std::string* error) {
+  return [](const bainova::ext::TranscriptionRequest& request, const auto&,
+            bainova::ext::TranscriptionResult* result, std::string* error) {
     auto call = CallRecord("asr.transcribe");
     call["pcm16k_samples"] = static_cast<std::int64_t>(request.pcm16k.size());
     call["language"] =
@@ -936,8 +936,8 @@ AsrServiceOptions::Runner ScriptedTranscriber() {
 }
 
 TtsServiceOptions::Runner ScriptedSynthesizer() {
-  return [](const gufo::ext::SynthesisRequest& request, const auto&,
-            gufo::ext::SynthesisResult* result, std::string* error) {
+  return [](const bainova::ext::SynthesisRequest& request, const auto&,
+            bainova::ext::SynthesisResult* result, std::string* error) {
     auto call = CallRecord("tts.synthesize");
     call["text"] = Short(request.text);
     call["speaker"] = request.speaker;
@@ -983,7 +983,7 @@ public:
     std::fflush(stderr);
     std::clog.flush();
     std::string pattern =
-        (std::filesystem::temp_directory_path() / "gufo-golden-XXXXXX")
+        (std::filesystem::temp_directory_path() / "bainova-golden-XXXXXX")
             .string();
     capture_ = ::mkstemp(pattern.data());
     assert(capture_ >= 0);
@@ -1214,7 +1214,7 @@ void GoldenSequences() {
   auto live_asr = std::make_shared<AsrService>(AsrServiceOptions{
       .validate_model = false,
       .runner = golden::ScriptedTranscriber(),
-      .live = [](const gufo::ext::LiveTranscriptionOptions& options,
+      .live = [](const bainova::ext::LiveTranscriptionOptions& options,
                  std::string* error) -> std::unique_ptr<LiveTranscription> {
         auto call = golden::CallRecord("live.open");
         call["rate"] = static_cast<std::int64_t>(options.rate);
@@ -1231,13 +1231,13 @@ void GoldenSequences() {
   auto tts = std::make_shared<TtsService>(TtsServiceOptions{
       .validate_model = false,
       .conditioning =
-          gufo::ext::TtsConditioningCapabilities{
+          bainova::ext::TtsConditioningCapabilities{
               .unconditioned = true,
               .require_voice = false,
               .default_voice = "vivian",
-              .reference_audio = gufo::ext::TtsConditioningMode::kOptional,
+              .reference_audio = bainova::ext::TtsConditioningMode::kOptional,
               .reference_presets = false,
-              .instructions = gufo::ext::TtsConditioningMode::kOptional,
+              .instructions = bainova::ext::TtsConditioningMode::kOptional,
           },
       .voices = {"vivian", "clone"},
       .runner = golden::ScriptedSynthesizer()});
@@ -1322,7 +1322,7 @@ void GoldenSequences() {
     auto s = asr_session("asr.update");
     s->Exchange(
         update(
-            R"({"type":"transcription","include":[],"audio":{"input":{"format":{"type":"audio/pcm","rate":24000},"transcription":{"model":"qwen3-asr","language":"en","prompt":"Names: Gufo."},"turn_detection":{"type":"server_vad","threshold":0.25,"prefix_padding_ms":200,"silence_duration_ms":400,"create_response":false,"interrupt_response":false,"idle_timeout_ms":null},"noise_reduction":null}}})"),
+            R"({"type":"transcription","include":[],"audio":{"input":{"format":{"type":"audio/pcm","rate":24000},"transcription":{"model":"qwen3-asr","language":"en","prompt":"Names: Bainova."},"turn_detection":{"type":"server_vad","threshold":0.25,"prefix_padding_ms":200,"silence_duration_ms":400,"create_response":false,"interrupt_response":false,"idle_timeout_ms":null},"noise_reduction":null}}})"),
         1);
     for (
         const auto& message : {
@@ -1654,8 +1654,8 @@ void GoldenSequences() {
   worker.join();
   live_worker.join();
 
-  const std::string path = GUFO_AUDIO_WEBSOCKET_GOLDEN;
-  if (const char* write = std::getenv("GUFO_AUDIO_WEBSOCKET_GOLDEN_WRITE");
+  const std::string path = BAINOVA_AUDIO_WEBSOCKET_GOLDEN;
+  if (const char* write = std::getenv("BAINOVA_AUDIO_WEBSOCKET_GOLDEN_WRITE");
       write && std::string_view(write) == "1") {
     std::FILE* file = std::fopen(path.c_str(), "w");
     assert(file);
@@ -1688,7 +1688,7 @@ void GoldenSequences() {
       std::fprintf(stderr,
                    "%s:%zu differs from the server\n  expected: %s\n  "
                    "actual:   %s\nRegenerate with "
-                   "GUFO_AUDIO_WEBSOCKET_GOLDEN_WRITE=1 only for an intended "
+                   "BAINOVA_AUDIO_WEBSOCKET_GOLDEN_WRITE=1 only for an intended "
                    "change, and list each difference.\n",
                    path.c_str(), i + 1, want ? want->c_str() : "<end>",
                    got ? got->c_str() : "<end>");
@@ -1756,7 +1756,7 @@ void SegmenterMatchesFrozenCopy() {
   using Starts = std::vector<std::pair<std::int64_t, std::string>>;
   const auto started = std::chrono::steady_clock::now();
   Starts actual;
-  const GufoSpeechStreamHost host{
+  const BainovaSpeechStreamHost host{
       .context = &actual,
       .send_text =
           [](void* c, const std::uint8_t* data, std::size_t len) noexcept {
@@ -1773,13 +1773,13 @@ void SegmenterMatchesFrozenCopy() {
                         std::size_t) noexcept { return true; },
       .cancelled = [](void*) noexcept { return false; },
       .log_info = [](void*, const std::uint8_t*, std::size_t) noexcept {},
-      .validate = [](void*, const std::uint8_t*, std::size_t, GufoSpeechBytesFn,
-                     void*) noexcept { return GUFO_SPEECH_CALL_OK; },
+      .validate = [](void*, const std::uint8_t*, std::size_t, BainovaSpeechBytesFn,
+                     void*) noexcept { return BAINOVA_SPEECH_CALL_OK; },
       .synthesize = [](void*, const std::uint8_t*, std::size_t,
-                       GufoSpeechSinkFn, void*, bool*, GufoSpeechBytesFn,
-                       void*) noexcept { return GUFO_SPEECH_CALL_OK; },
+                       BainovaSpeechSinkFn, void*, bool*, BainovaSpeechBytesFn,
+                       void*) noexcept { return BAINOVA_SPEECH_CALL_OK; },
   };
-  const GufoSpeechStreamService service{.model_id = nullptr,
+  const BainovaSpeechStreamService service{.model_id = nullptr,
                                         .model_id_len = 0,
                                         .sample_rate = 24000,
                                         .task_base = false,
@@ -1791,11 +1791,11 @@ void SegmenterMatchesFrozenCopy() {
   std::mt19937 random(1507);
   std::size_t texts = 0, segments = 0;
   for (const std::string granularity : {"none", "sentence", "clause"}) {
-    const std::unique_ptr<GufoSpeechStream, decltype(&gufo_speech_stream_free)>
-        stream(gufo_speech_stream_new(&service, &host),
-               &gufo_speech_stream_free);
+    const std::unique_ptr<BainovaSpeechStream, decltype(&bainova_speech_stream_free)>
+        stream(bainova_speech_stream_new(&service, &host),
+               &bainova_speech_stream_free);
     const auto handle = [&](const std::string& message) {
-      if (gufo_speech_stream_handle(
+      if (bainova_speech_stream_handle(
               stream.get(),
               reinterpret_cast<const std::uint8_t*>(message.data()),
               message.size()) != 0) {
@@ -2074,18 +2074,18 @@ int main() {
     worker_44k.join();
   }
   {
-    gufo::ext::SynthesisRequest last_request;
+    bainova::ext::SynthesisRequest last_request;
     auto hybrid_tts = std::make_shared<TtsService>(TtsServiceOptions{
         .validate_model = false,
-        .variant = gufo::ext::TtsVariant::kBase,
+        .variant = bainova::ext::TtsVariant::kBase,
         .conditioning =
-            gufo::ext::TtsConditioningCapabilities{
+            bainova::ext::TtsConditioningCapabilities{
                 .unconditioned = true,
                 .require_voice = false,
                 .default_voice = "default",
-                .reference_audio = gufo::ext::TtsConditioningMode::kOptional,
+                .reference_audio = bainova::ext::TtsConditioningMode::kOptional,
                 .reference_presets = true,
-                .instructions = gufo::ext::TtsConditioningMode::kOptional,
+                .instructions = bainova::ext::TtsConditioningMode::kOptional,
             },
         .model_id = "fish-drama-3",
         .voices = {"default", "voice-clone"},

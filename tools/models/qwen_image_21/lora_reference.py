@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""FP64 reference merge of a Qwen-Image-2.1 LoRA file, compared with a Gufo dump.
+"""FP64 reference merge of a Qwen-Image-2.1 LoRA file, compared with a Bainova dump.
 
 numpy only, offline. Reads the adapter and the base transformer safetensors
 itself and applies the ComfyUI LoRA conventions (master
 54a4e56ad1cabd17871068f160d0e75a1557db34, cited by path and line; no ComfyUI
-code is copied) in float64, independently of Gufo's loader. DIR is the output
+code is copied) in float64, independently of Bainova's loader. DIR is the output
 of `qwen_image_21_lora_dump MODEL_DIR DIR --lora NAME=FILE --scale S`. Prints
 a JSON report and exits 1 when a gate fails:
   patched tensors:   max_ulp <= 1 vs bf16(R) except cancellation elements
@@ -81,7 +81,7 @@ class SafeTensors:
 
 
 class Base:
-    """Base transformer tensors by Gufo name ("transformer." + checkpoint key)."""
+    """Base transformer tensors by Bainova name ("transformer." + checkpoint key)."""
 
     def __init__(self, model):
         root = Path(model) / "transformer"

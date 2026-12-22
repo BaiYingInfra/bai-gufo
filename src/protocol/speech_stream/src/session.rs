@@ -3,7 +3,7 @@
 
 use std::cell::Cell;
 
-use gufo_json::{Limits, Numbers, Object, Value, ValueError, dump, parse_value};
+use bainova_json::{Limits, Numbers, Object, Value, ValueError, dump, parse_value};
 
 use crate::config::{self, Config, Service, member_str, set_member};
 use crate::segments::Segmenter;
@@ -87,7 +87,7 @@ impl Session {
             Err(ValueError::Rejected(reason)) => {
                 return Err(Stop::Error(format!("JSON parse error: {reason}")));
             }
-            // As `gufo::json::parse` throws; `Limits::NONE` never gives
+            // As `bainova::json::parse` throws; `Limits::NONE` never gives
             // `TooLarge`, and `Internal` is a parser bug.
             Err(_) => return Err("std::bad_alloc".into()),
         };

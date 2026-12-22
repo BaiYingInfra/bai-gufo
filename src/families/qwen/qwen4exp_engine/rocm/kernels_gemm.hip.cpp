@@ -7,7 +7,7 @@
 // and their tile plans. They follow the layouts and operator formulas in
 // reference.cpp.
 
-namespace gufo::models::qwen4exp::rocm {
+namespace bainova::models::qwen4exp::rocm {
 
 namespace {
 
@@ -1269,7 +1269,7 @@ __launch_bounds__(256) __global__
   constexpr bool kQ5K = kType == WeightType::kQ5_K;
   constexpr bool kIq = kType == WeightType::kIQ4_XS;
   constexpr std::size_t kBlockBytes =
-      kIq ? sizeof(gufo::hip::IQ4XSBlock)
+      kIq ? sizeof(bainova::hip::IQ4XSBlock)
           : (kQ5K ? kQ5KBlockBytes : sizeof(Q4KBlock));
   constexpr int kActStride = BN + 1;
   constexpr int kActBytes = BK * 4 * kActStride * 16;
@@ -2970,4 +2970,4 @@ bool DenseF16SsmGemm(DenseWeights weights_format, const void* w,
                    channels, kernel, stream, checkpoints, z_stream, z_start);
 }
 
-}  // namespace gufo::models::qwen4exp::rocm
+}  // namespace bainova::models::qwen4exp::rocm

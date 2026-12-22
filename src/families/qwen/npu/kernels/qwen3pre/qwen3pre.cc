@@ -166,7 +166,7 @@ void matmul_vectorized_different_datatypes(bfloat16 *__restrict pA_in,
 }
 }
 
-// ---- LFM3 prefill epilogues (Gufo).
+// ---- LFM3 prefill epilogues (Bainova).
 
 namespace {
 }  // namespace

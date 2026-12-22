@@ -1,10 +1,10 @@
-#ifndef GUFO_CORE_PLATFORM_CPU_TOPOLOGY_HPP_
-#define GUFO_CORE_PLATFORM_CPU_TOPOLOGY_HPP_
+#ifndef BAINOVA_CORE_PLATFORM_CPU_TOPOLOGY_HPP_
+#define BAINOVA_CORE_PLATFORM_CPU_TOPOLOGY_HPP_
 
 #include <string>
 #include <vector>
 
-namespace gufo::platform {
+namespace bainova::platform {
 
 /// The CPUs this process may run on, in ascending order; empty when the OS
 /// does not say.
@@ -24,6 +24,6 @@ std::vector<std::vector<int>> LastLevelCacheGroups(
 /// unsupported or fails; the thread then keeps its affinity.
 bool PinCurrentThread(const std::vector<int>& cpus) noexcept;
 
-}  // namespace gufo::platform
+}  // namespace bainova::platform
 
-#endif  // GUFO_CORE_PLATFORM_CPU_TOPOLOGY_HPP_
+#endif  // BAINOVA_CORE_PLATFORM_CPU_TOPOLOGY_HPP_

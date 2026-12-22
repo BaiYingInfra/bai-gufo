@@ -1,6 +1,6 @@
 Serve image generation and editing (Qwen-Image-2.1 or an image extension provider).
 
-Usage: gufo serve image [OPTIONS]
+Usage: bainova serve image [OPTIONS]
 
 Options:
   -h, --help  Print help

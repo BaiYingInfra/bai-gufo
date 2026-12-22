@@ -3,12 +3,12 @@
 
 `targets` and `collect` run in the checked package build (.devops/nix/package.nix):
 they select the tests of the requested labels whose command is an executable
-built in the tree, copy those executables to libexec/gufo-tests and write
-share/gufo/ctest/manifest.json with each test's arguments and CTest properties.
+built in the tree, copy those executables to libexec/bainova-tests and write
+share/bainova/ctest/manifest.json with each test's arguments and CTest properties.
 Fixture files that the tests' compile definitions name under the source tree
-are copied to share/gufo/ctest/source; tests open them through
+are copied to share/bainova/ctest/source; tests open them through
 tests/support/source_path.hpp, which maps the compiled source root to
-GUFO_TEST_SOURCE_DIR. Tests whose command is an interpreter (repository checks)
+BAINOVA_TEST_SOURCE_DIR. Tests whose command is an interpreter (repository checks)
 stay with the CPU checks. `run` executes a bundled label like `ctest -L`, from
 the portable bundle that tools/ci/linux_artifact.py packs.
 """
@@ -24,9 +24,9 @@ import sys
 import tempfile
 import time
 
-MANIFEST = Path('share/gufo/ctest/manifest.json')
-EXECUTABLES = Path('libexec/gufo-tests')
-SOURCE = Path('share/gufo/ctest/source')
+MANIFEST = Path('share/bainova/ctest/manifest.json')
+EXECUTABLES = Path('libexec/bainova-tests')
+SOURCE = Path('share/bainova/ctest/source')
 # CTest properties the runner reproduces. Any other property would change a
 # test's verdict or setup, so collection refuses it instead of ignoring it.
 SUPPORTED = {'LABELS', 'RESOURCE_LOCK', 'RUN_SERIAL', 'SKIP_RETURN_CODE', 'TIMEOUT',
@@ -164,7 +164,7 @@ def run(bundle, labels, environment, output, launchers='tests'):
         log = output / (re.sub(r'[^A-Za-z0-9_.-]', '_', name) + '.log')
         launcher = bundle / launchers / Path(test['executable']).name
         env = {**os.environ, **test['environment'], **environment,
-               'GUFO_TEST_SOURCE_DIR': str(bundle / SOURCE)}
+               'BAINOVA_TEST_SOURCE_DIR': str(bundle / SOURCE)}
         started = time.monotonic()
         row = {'name': name, 'command': [str(launcher), *test['args']]}
         print(f'[{name}] start', flush=True)

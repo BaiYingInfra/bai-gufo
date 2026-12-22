@@ -11,12 +11,12 @@
 
 namespace {
 
-using gufo::server::TextGenerationBackend;
+using bainova::server::TextGenerationBackend;
 using Result = TextGenerationBackend::Result;
 
 void SeedSchedulerCounters(std::uint64_t device_lost, std::int64_t processing,
                            std::int64_t deferred) {
-  auto& metrics = gufo::server::Metrics();
+  auto& metrics = bainova::server::Metrics();
   metrics.device_lost.Set(device_lost);
   metrics.requests_processing.Set(processing);
   metrics.requests_deferred.Set(deferred);
@@ -58,7 +58,7 @@ int main() {
 
   scrape("fresh process, nothing recorded");
 
-  gufo::server::RecordServerMetrics(
+  bainova::server::RecordServerMetrics(
       Finished(1000, 400, 600, 100.0, 50, 2000.0));
   scrape("one request, 0.1 s of prefill");
 
@@ -68,32 +68,32 @@ int main() {
   drafted.draft_accepted_tokens = 9;
   drafted.lookup_tokens = 5;
   drafted.lookup_accepted_tokens = 2;
-  gufo::server::RecordServerMetrics(drafted);
+  bainova::server::RecordServerMetrics(drafted);
   scrape("speculative and lookup counters");
 
-  gufo::server::RecordServerMetrics(Finished(1, 0, 1, 1e12, 1, 1e12));
+  bainova::server::RecordServerMetrics(Finished(1, 0, 1, 1e12, 1, 1e12));
   scrape("speeds of 1e-9 tokens per second");
 
-  gufo::server::RecordServerMetrics(
+  bainova::server::RecordServerMetrics(
       Finished(12345678, 0, 12345678, 1e7, 12345678, 1e7));
   scrape("speeds of 1234.5678 tokens per second");
 
-  gufo::server::RecordServerMetrics(Finished(1, 0, 1, 1e4, 1, 1e4));
+  bainova::server::RecordServerMetrics(Finished(1, 0, 1, 1e4, 1, 1e4));
   scrape("speeds of 0.1 tokens per second");
 
-  gufo::server::RecordServerMetrics(
+  bainova::server::RecordServerMetrics(
       Finished(123456789012, 0, 123456789012, 1.0, 123456789012, 1.0));
   scrape("speeds of 1.23456789012e14 tokens per second");
 
-  gufo::server::RecordServerMetrics(
+  bainova::server::RecordServerMetrics(
       Finished(100000000000000, 0, 100000000000000, 1.0, 100000000000000, 1.0));
   scrape("speeds of 1e17 tokens per second");
 
-  gufo::server::RecordServerMetrics(Finished(
+  bainova::server::RecordServerMetrics(Finished(
       100000000000000000, 0, 100000000000000000, 1.0, 100000000000000000, 1.0));
   scrape("speeds of 1e20 tokens per second");
 
-  gufo::server::RecordServerMetrics(Finished(0, 0, 0, 0.0, 0, 0.0));
+  bainova::server::RecordServerMetrics(Finished(0, 0, 0, 0.0, 0, 0.0));
   scrape("an empty request keeps the last speeds");
 
   SeedSchedulerCounters(7, 3, 2);
@@ -137,8 +137,8 @@ int main() {
   scrape("both absent again");
 
   const std::string path =
-      std::string(GUFO_METRICS_FIXTURES) + "/text_server.golden";
-  if (std::getenv("GUFO_METRICS_GOLDEN_WRITE") != nullptr) {
+      std::string(BAINOVA_METRICS_FIXTURES) + "/text_server.golden";
+  if (std::getenv("BAINOVA_METRICS_GOLDEN_WRITE") != nullptr) {
     std::ofstream(path, std::ios::binary) << actual;
     std::cout << "Wrote " << path << '\n';
     return 0;

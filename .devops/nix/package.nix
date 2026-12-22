@@ -27,7 +27,7 @@
   # only for revisions that predate it (the CI timing baseline).
   xrt ? null,
   # The IRON toolchain (.devops/nix/iron): compiles the in-tree NPU designs
-  # (src/platform/npu/kernels, src/families/qwen/npu/kernels) into share/gufo/npu.
+  # (src/platform/npu/kernels, src/families/qwen/npu/kernels) into share/bainova/npu.
   # Null builds without them.
   iron ? null,
   # The Loom runtime (.devops/nix/hrx/loom-runtime.nix) of the loom extension,
@@ -105,7 +105,7 @@ let
   # fixture under the DeepSeek tests and report no extension selection.
   hasExtensions = builtins.pathExists (sourceRoot + "/extensions.lock");
   # Revisions before extension modules have no SDK to install.
-  hasExtensionSdk = builtins.pathExists (sourceRoot + "/cmake/GufoExtensionSdk.cmake");
+  hasExtensionSdk = builtins.pathExists (sourceRoot + "/cmake/BainovaExtensionSdk.cmake");
   # The NPU designs build as a derivation of their own from this sourceRoot
   # (the CI timing baseline overrides it), so the package build does not
   # recompile them for every source change. Older revisions compile them in
@@ -155,7 +155,7 @@ let
           || lib.hasSuffix "/fixtures" relativePath
         )
       )
-      # `gufo eval` reads its default dataset at run time and that dataset is
+      # `bainova eval` reads its default dataset at run time and that dataset is
       # core-owned, so exactly one test-tree file is admitted: the core eval
       # fixture. No model test file enters the production derivation.
       || relativePath == evalFixture
@@ -165,7 +165,7 @@ in
 assert lib.versions.majorMinor rocmPackages.clr.version == "10.1";
 assert ctestLabels == [ ] || checked;
 stdenv.mkDerivation ({
-  pname = if checked then "gufo-checked" else "gufo";
+  pname = if checked then "bainova-checked" else "bainova";
   version = packageVersion;
   # Test builds configure the test tree, so they need the full source. Named
   # like the production source: a store path unpacks to /build/<hash>-source,
@@ -199,7 +199,7 @@ stdenv.mkDerivation ({
     rocmPackages.rocwmma
     rocmPackages.rocblas
   ]
-  # Only tests link OpenSSL: they diff Gufo's hashes against it.
+  # Only tests link OpenSSL: they diff Bainova's hashes against it.
   ++ lib.optional checked openssl
   ++ lib.optional ((checked && hasJpegReference) || !hasRustJpeg) libjpeg
   ++ lib.optional (!hasRustPng) libpng
@@ -215,29 +215,29 @@ stdenv.mkDerivation ({
   cmakeFlags = [
     "-DCMAKE_BUILD_TYPE=RelWithDebInfo"
     "-DBUILD_TESTING=${if checked then "ON" else "OFF"}"
-    "-DGUFO_EXTENSIONS_FROM_LOCK=${if extensionsFromLock then "ON" else "OFF"}"
-    "-DGUFO_RELEASE_VERSION=${versionLabel}"
-    "-DGUFO_REVISION=${revision}"
-    "-DGUFO_FFMPEG_EXECUTABLE=${ffmpeg-headless}/bin/ffmpeg"
-    "-DGUFO_FFPROBE_EXECUTABLE=${ffmpeg-headless}/bin/ffprobe"
+    "-DBAINOVA_EXTENSIONS_FROM_LOCK=${if extensionsFromLock then "ON" else "OFF"}"
+    "-DBAINOVA_RELEASE_VERSION=${versionLabel}"
+    "-DBAINOVA_REVISION=${revision}"
+    "-DBAINOVA_FFMPEG_EXECUTABLE=${ffmpeg-headless}/bin/ffmpeg"
+    "-DBAINOVA_FFPROBE_EXECUTABLE=${ffmpeg-headless}/bin/ffprobe"
     "-DCMAKE_HIP_COMPILER=${rocmPackages.llvm.clang}/bin/clang"
     "-DCMAKE_HIP_ARCHITECTURES=${lib.concatStringsSep ";" gpuTargets}"
   ] ++ lib.optional (xrt != null) "-DXRT_DIR=${xrt}/opt/xilinx/xrt/share/cmake/XRT"
-  ++ lib.optional (npuDesigns != null) "-DGUFO_NPU_PREBUILT_DESIGNS=${npuDesigns}/share/gufo/npu"
-  ++ lib.optional (iron != null && npuDesigns == null) "-DGUFO_IRON_PYTHON=${iron}/bin/python3"
-  ++ lib.optional hasExtensionSdk "-DGUFO_SDK_INSTALL_DIR=${placeholder "sdk"}/lib/gufo/sdk"
+  ++ lib.optional (npuDesigns != null) "-DBAINOVA_NPU_PREBUILT_DESIGNS=${npuDesigns}/share/bainova/npu"
+  ++ lib.optional (iron != null && npuDesigns == null) "-DBAINOVA_IRON_PYTHON=${iron}/bin/python3"
+  ++ lib.optional hasExtensionSdk "-DBAINOVA_SDK_INSTALL_DIR=${placeholder "sdk"}/lib/bainova/sdk"
   # Its own build phase keeps Ninja, which nixpkgs selects only for the
   # default one.
   ++ lib.optionals checked [ "-GNinja" "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON" ]
   ++ lib.optionals (extensions != [ ]) [
-    "-DGUFO_EXTENSION_DIRS=${lib.concatMapStringsSep ";" (ext: "${ext}") extensions}"
-    "-DGUFO_EXTENSION_DIR_REVISIONS=${lib.concatMapStringsSep ";" extensionRevision extensions}"
+    "-DBAINOVA_EXTENSION_DIRS=${lib.concatMapStringsSep ";" (ext: "${ext}") extensions}"
+    "-DBAINOVA_EXTENSION_DIR_REVISIONS=${lib.concatMapStringsSep ";" extensionRevision extensions}"
   ];
 
-  # CI exposes a persistent /tmp/gufo-ccache through extra-sandbox-paths.
+  # CI exposes a persistent /tmp/bainova-ccache through extra-sandbox-paths.
   # ccache alone sees only the host pass of a HIP compile, so a change to a
   # header that only the device pass includes would reuse a stale HIP object,
-  # including one from the timing baseline. GUFO_CCACHE_HIP compiles HIP
+  # including one from the timing baseline. BAINOVA_CCACHE_HIP compiles HIP
   # through cmake/hip_ccache_device.py, which keys each object on its
   # preprocessed host and device passes. A revision without that launcher
   # (an older timing baseline) ignores the option and compiles HIP uncached.
@@ -248,7 +248,7 @@ stdenv.mkDerivation ({
     # compiler's C driver, which adds no C++ runtime. Production links none.
     cmakeFlagsArray+=("-DCMAKE_HIP_STANDARD_LIBRARIES=-lstdc++ -lm")
   '' + ''
-    ccache_dir=/tmp/gufo-ccache
+    ccache_dir=/tmp/bainova-ccache
     if [[ -d "$ccache_dir" && -w "$ccache_dir" ]]; then
       export CCACHE_DIR="$ccache_dir"
       export CCACHE_COMPILERCHECK=content
@@ -256,8 +256,8 @@ stdenv.mkDerivation ({
       export CCACHE_NOHASHDIR=true
       export CCACHE_UMASK=000
       cmakeFlagsArray+=(
-        "-DGUFO_CCACHE_PROGRAM=${ccache}/bin/ccache"
-        "-DGUFO_CCACHE_HIP=ON"
+        "-DBAINOVA_CCACHE_PROGRAM=${ccache}/bin/ccache"
+        "-DBAINOVA_CCACHE_HIP=ON"
       )
       ${ccache}/bin/ccache --zero-stats
     fi
@@ -273,49 +273,49 @@ stdenv.mkDerivation ({
     # HIP loads ROCr transitively. Select the patched ABI-compatible runtime
     # without rebuilding the unchanged HIP/BLAS compiler and kernel libraries.
     # XRT locates its amdxdna plugin beside libxrt_coreutil, which the NPU
-    # module's (lib/gufo/libgufo_npu_xrt.so) RUNPATH finds in the merged XRT
+    # module's (lib/bainova/libbainova_npu_xrt.so) RUNPATH finds in the merged XRT
     # package.
-    wrapProgram "$out/bin/gufo" \
+    wrapProgram "$out/bin/bainova" \
       --prefix LD_LIBRARY_PATH : "${rocmRuntime}/lib"
   '';
   installCheckPhase = ''
     runHook preInstallCheck
 
-    test "$($out/bin/gufo --version | head -n 1)" = "gufo version ${versionLabel} (${revision})"
+    test "$($out/bin/bainova --version | head -n 1)" = "bainova version ${versionLabel} (${revision})"
   '' + lib.optionalString hasExtensions ''
-    $out/bin/gufo --version | grep -Fx "Extension selection: ${if extensionsFromLock then "lock" else "discovery"}"
-    $out/bin/gufo diagnose --section extensions --json > extensions.json
+    $out/bin/bainova --version | grep -Fx "Extension selection: ${if extensionsFromLock then "lock" else "discovery"}"
+    $out/bin/bainova diagnose --section extensions --json > extensions.json
   '' + ''
-    $out/bin/gufo --help >/dev/null
-    test "$($out/bin/gufo-server --version | head -n 1)" = "gufo version ${versionLabel} (${revision})"
-    $out/bin/gufo-server --help >/dev/null
-    test ! -e $out/bin/gufo-kernel-bench
-    test -f $out/share/licenses/gufo/LICENSE
-    test -f $out/share/licenses/gufo/third-party/LICENSE.ds4
+    $out/bin/bainova --help >/dev/null
+    test "$($out/bin/bainova-server --version | head -n 1)" = "bainova version ${versionLabel} (${revision})"
+    $out/bin/bainova-server --help >/dev/null
+    test ! -e $out/bin/bainova-kernel-bench
+    test -f $out/share/licenses/bainova/LICENSE
+    test -f $out/share/licenses/bainova/third-party/LICENSE.ds4
   '' + lib.optionalString (npuDesigns != null) ''
     # Timing baselines may predate the generated manifest.
     if test -f npu-artifacts.txt; then
       while IFS= read -r artifact; do
-        test -s "$out/share/gufo/npu/$artifact"
+        test -s "$out/share/bainova/npu/$artifact"
       done < npu-artifacts.txt
-      cmp npu-artifacts.txt "$out/share/gufo/npu/npu-artifacts.txt"
+      cmp npu-artifacts.txt "$out/share/bainova/npu/npu-artifacts.txt"
     else
       # Every program a runtime opens; a missing one silently drops to a slower path.
       for f in q8gemm/q8gemm qwen3dec/qwen3dec qwen3dec/qwen3dec_p bfpgemm/bfpgemm bfpgemm/bfpgemm_s; do
-        test -f $out/share/gufo/npu/$f.xclbin
-        test -f $out/share/gufo/npu/''${f}_dispatch.so
+        test -f $out/share/bainova/npu/$f.xclbin
+        test -f $out/share/bainova/npu/''${f}_dispatch.so
       done
       for m in 256 512 1024; do
-        test -f $out/share/gufo/npu/qwen3pre/qwen3pre_$m.xclbin
-        test -f $out/share/gufo/npu/qwen3pre/qwen3pre_$m.bin
-        test -f $out/share/gufo/npu/qwen3pre/qwen3pre_''${m}_plan.txt
+        test -f $out/share/bainova/npu/qwen3pre/qwen3pre_$m.xclbin
+        test -f $out/share/bainova/npu/qwen3pre/qwen3pre_$m.bin
+        test -f $out/share/bainova/npu/qwen3pre/qwen3pre_''${m}_plan.txt
       done
     fi
   '' + lib.optionalString hasExtensionSdk ''
-    test ! -e $out/lib/gufo/sdk
-    test -f $sdk/lib/gufo/sdk/profile.cmake
-    GUFO_SDK_DIR=$sdk/lib/gufo/sdk GUFO_EXTENSIONS_DIR=$TMPDIR/extensions \
-      $out/bin/gufo extension list --json > extension-list.json
+    test ! -e $out/lib/bainova/sdk
+    test -f $sdk/lib/bainova/sdk/profile.cmake
+    BAINOVA_SDK_DIR=$sdk/lib/bainova/sdk BAINOVA_EXTENSIONS_DIR=$TMPDIR/extensions \
+      $out/bin/bainova extension list --json > extension-list.json
   '' + ''
 
     runHook postInstallCheck
@@ -336,20 +336,20 @@ stdenv.mkDerivation ({
   };
 
   meta = with lib; {
-    description = "Gufo Engine — local inference runtime for AMD RDNA 3.5 APUs (gfx1151 Strix Halo, gfx1150 Strix Point)";
-    homepage = "https://github.com/gufo-org/gufo";
+    description = "Bainova Engine — local inference runtime for AMD RDNA 3.5 APUs (gfx1151 Strix Halo, gfx1150 Strix Point)";
+    homepage = "https://github.com/bainova-org/bainova";
     license = licenses.mit;
     platforms = [ "x86_64-linux" ];
-    mainProgram = "gufo";
+    mainProgram = "bainova";
   };
 } // lib.optionalAttrs checked {
   # BUILD_TESTING=ON adds every test target to `all`; build only what the
   # package installs, and install without building `all`.
   buildPhase = ''
     runHook preBuild
-    targets=(gufo)
-    if ninja -t targets all | grep -q '^gufo_npu_xrt:'; then
-      targets+=(gufo_npu_xrt)
+    targets=(bainova)
+    if ninja -t targets all | grep -q '^bainova_npu_xrt:'; then
+      targets+=(bainova_npu_xrt)
     fi
   '' + lib.optionalString (ctestLabels != [ ]) ''
     tests=$(python3 ../tools/ci/ctest_bundle.py targets --build . \

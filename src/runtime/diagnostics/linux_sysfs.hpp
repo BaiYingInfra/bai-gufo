@@ -1,5 +1,5 @@
-#ifndef GUFO_CORE_DIAGNOSTICS_LINUX_SYSFS_HPP_
-#define GUFO_CORE_DIAGNOSTICS_LINUX_SYSFS_HPP_
+#ifndef BAINOVA_CORE_DIAGNOSTICS_LINUX_SYSFS_HPP_
+#define BAINOVA_CORE_DIAGNOSTICS_LINUX_SYSFS_HPP_
 
 #include <cstdint>
 #include <filesystem>
@@ -9,7 +9,7 @@
 #include <string_view>
 #include <vector>
 
-namespace gufo::diagnostics {
+namespace bainova::diagnostics {
 
 struct HostUnameInfo {
   std::string sysname;
@@ -104,6 +104,6 @@ private:
   std::filesystem::path proc_root_;
 };
 
-}  // namespace gufo::diagnostics
+}  // namespace bainova::diagnostics
 
-#endif  // GUFO_CORE_DIAGNOSTICS_LINUX_SYSFS_HPP_
+#endif  // BAINOVA_CORE_DIAGNOSTICS_LINUX_SYSFS_HPP_

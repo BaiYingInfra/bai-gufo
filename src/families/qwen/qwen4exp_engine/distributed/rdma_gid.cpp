@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <vector>
 
-namespace gufo::models::qwen4exp::distributed {
+namespace bainova::models::qwen4exp::distributed {
 namespace {
 
 bool Unset(const std::array<std::uint8_t, 16>& gid) {
@@ -57,4 +57,4 @@ std::optional<std::uint32_t> SelectRoceV2Gid(
   return std::nullopt;
 }
 
-}  // namespace gufo::models::qwen4exp::distributed
+}  // namespace bainova::models::qwen4exp::distributed

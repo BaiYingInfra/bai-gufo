@@ -1,5 +1,5 @@
 [package]
-name = "gufo-sha1"
+name = "bainova-sha1"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

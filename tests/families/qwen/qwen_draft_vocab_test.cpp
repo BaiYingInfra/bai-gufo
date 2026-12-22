@@ -5,7 +5,7 @@
 
 #include "src/families/qwen/draft_vocab/draft_vocab.hpp"
 
-namespace qdv = gufo::speculative;
+namespace qdv = bainova::speculative;
 
 void Require(bool condition, const char* message) {
   if (!condition)

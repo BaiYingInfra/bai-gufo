@@ -21,8 +21,8 @@
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
-#include <gufo/ext/gguf_reader.hpp>
-#include <gufo/ext/transfer_pool.hpp>
+#include <bainova/ext/gguf_reader.hpp>
+#include <bainova/ext/transfer_pool.hpp>
 #include <memory>
 #include <sstream>
 #include <string>
@@ -32,10 +32,10 @@
 #include "src/models/inkling2/cache_adapter.hpp"
 #include "src/models/inkling2/engine.hpp"
 
-// An external extension target may not link gufo_cache (the `gufo` binary has
+// An external extension target may not link bainova_cache (the `bainova` binary has
 // it), so this tool carries its own copy of the 40 lines of
-// cache/completion.cpp (gufo v0.35.0, same behaviour).
-namespace gufo::cache {
+// cache/completion.cpp (bainova v0.35.0, same behaviour).
+namespace bainova::cache {
 Completion::Completion(std::unique_ptr<CompletionSignal> signal)
     : signal_(std::move(signal)) {}
 Completion::~Completion() {
@@ -60,10 +60,10 @@ TransferResult Completion::Wait() noexcept {
     result_ = signal_ ? signal_->Wait() : TransferResult::kFailed;
   return *result_;
 }
-}  // namespace gufo::cache
+}  // namespace bainova::cache
 
-namespace i2 = gufo::models::inkling2;
-namespace gc = gufo::cache;
+namespace i2 = bainova::models::inkling2;
+namespace gc = bainova::cache;
 
 namespace {
 class NullStream final : public gc::Stream {
@@ -122,8 +122,8 @@ struct Checkpoint {
 // cache's, else a stream the adapter does not know.
 struct CallStream {
   NullStream null;
-  std::unique_ptr<gufo::hip::TransferStream> lease;
-  explicit CallStream(gufo::hip::TransferPool* pool) {
+  std::unique_ptr<bainova::hip::TransferStream> lease;
+  explicit CallStream(bainova::hip::TransferPool* pool) {
     if (pool != nullptr)
       lease = pool->TryAcquire();
   }
@@ -131,7 +131,7 @@ struct CallStream {
 };
 
 Checkpoint Capture(i2::Inkling2CacheAdapter& a, gc::Slot& slot,
-                   gufo::hip::TransferPool* pool = nullptr) {
+                   bainova::hip::TransferPool* pool = nullptr) {
   Checkpoint cp;
   cp.positions = a.Positions(slot);
   const auto comps = a.Components();
@@ -173,7 +173,7 @@ Checkpoint Capture(i2::Inkling2CacheAdapter& a, gc::Slot& slot,
 }
 
 void Restore(i2::Inkling2CacheAdapter& a, gc::Slot& slot, const Checkpoint& cp,
-             gufo::hip::TransferPool* pool = nullptr) {
+             bainova::hip::TransferPool* pool = nullptr) {
   a.BeginRestore(slot, cp.positions);
   const auto comps = a.Components();
   for (std::size_t i = 0; i < comps.size(); ++i) {
@@ -290,10 +290,10 @@ int main(int argc, char** argv) {
   }
 
   std::string err;
-  gufo::core::GgufOpenOptions open;
+  bainova::core::GgufOpenOptions open;
   open.allow_unsized_tensors = true;
-  std::shared_ptr<const gufo::core::GgufReader> reader =
-      gufo::core::GgufReader::OpenFile(model, &err, open);
+  std::shared_ptr<const bainova::core::GgufReader> reader =
+      bainova::core::GgufReader::OpenFile(model, &err, open);
   if (!reader) {
     std::fprintf(stderr, "open: %s\n", err.c_str());
     return 1;
@@ -311,7 +311,7 @@ int main(int argc, char** argv) {
   }
 
   CountingGuard guard;
-  gufo::models::inkling2::Inkling2CacheAdapter adapter(
+  bainova::models::inkling2::Inkling2CacheAdapter adapter(
       std::shared_ptr<i2::Engine>(std::move(engine)),
       gc::Identity{'t', 'e', 's', 't'}, false, i2::Engine::kUbatch);
   auto& eng = *adapter.engine_for_test();
@@ -486,7 +486,7 @@ int main(int argc, char** argv) {
     // Through the serving cache's transfer leases (their streams; restores
     // beside decode use the copy engine through the same overload): the same
     // bytes come back and the continuation is unchanged.
-    gufo::hip::TransferPool pool(2);
+    bainova::hip::TransferPool pool(2);
     auto slot_t = adapter.CreateSlot(guard);
     Restore(adapter, *slot_t, cp, &pool);
     auto& st = adapter.GetSession(*slot_t);

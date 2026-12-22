@@ -1,5 +1,5 @@
-#ifndef GUFO_CORE_HIP_HIP_UTILS_HPP_
-#define GUFO_CORE_HIP_HIP_UTILS_HPP_
+#ifndef BAINOVA_CORE_HIP_HIP_UTILS_HPP_
+#define BAINOVA_CORE_HIP_HIP_UTILS_HPP_
 
 #if defined(ENGINE_ENABLE_HIP)
 #include <hip/hip_runtime.h>
@@ -11,7 +11,7 @@
 
 #include "src/runtime/hip/device_error.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 // Cleanup must not throw while another GPU failure is unwinding the request.
 inline void LogCleanupError(hipError_t error) noexcept {
   if (error != hipSuccess)
@@ -35,7 +35,7 @@ inline hipError_t InstantiateGraph(hipGraphExec_t* exec,
   (void)hipStreamQuery(nullptr);
   return status;
 }
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 
 #define HIP_CHECK(call)                                                    \
   do {                                                                     \
@@ -44,7 +44,7 @@ inline hipError_t InstantiateGraph(hipGraphExec_t* exec,
       std::string msg = std::string("HIP error in ") + __FILE__ + ":" +    \
                         std::to_string(__LINE__) +                         \
                         " (" #call "): " + hipGetErrorString(err);         \
-      throw ::gufo::hip::DeviceError(msg, ::gufo::hip::IsDeviceLoss(err)); \
+      throw ::bainova::hip::DeviceError(msg, ::bainova::hip::IsDeviceLoss(err)); \
     }                                                                      \
   } while (0)
 
@@ -55,10 +55,10 @@ inline hipError_t InstantiateGraph(hipGraphExec_t* exec,
       std::string msg = std::string("hipBLAS error in ") + __FILE__ + ":" + \
                         std::to_string(__LINE__) +                          \
                         " (" #call "): " + std::to_string(status);          \
-      throw ::gufo::hip::DeviceError(msg, false);                           \
+      throw ::bainova::hip::DeviceError(msg, false);                           \
     }                                                                       \
   } while (0)
 
 #endif  // defined(ENGINE_ENABLE_HIP)
 
-#endif  // GUFO_CORE_HIP_HIP_UTILS_HPP_
+#endif  // BAINOVA_CORE_HIP_HIP_UTILS_HPP_

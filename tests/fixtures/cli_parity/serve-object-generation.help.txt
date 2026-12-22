@@ -1,6 +1,6 @@
 Serve a 3D object generation model (experimental: /v1/3d/generations).
 
-Usage: gufo serve object-generation [OPTIONS]
+Usage: bainova serve object-generation [OPTIONS]
 
 Options:
   -h, --help  Print help

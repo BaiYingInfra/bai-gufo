@@ -1,5 +1,5 @@
-#ifndef GUFO_CORE_HIP_TRANSFER_POOL_HPP_
-#define GUFO_CORE_HIP_TRANSFER_POOL_HPP_
+#ifndef BAINOVA_CORE_HIP_TRANSFER_POOL_HPP_
+#define BAINOVA_CORE_HIP_TRANSFER_POOL_HPP_
 
 #include <hip/hip_runtime.h>
 
@@ -8,7 +8,7 @@
 
 #include "src/runtime/cache/stream.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 class CopyEngine;
 namespace detail {
 struct TransferPoolState;
@@ -88,5 +88,5 @@ private:
   std::shared_ptr<detail::TransferPoolState> state_;
 };
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 #endif

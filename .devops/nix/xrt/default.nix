@@ -1,8 +1,8 @@
 # XRT and its amdxdna plugin as a matched pair: xdna-driver main and the XRT
 # commit it pins as a submodule. The derivations started from robcohen/nixpkgs
-# (`vitis-ai` branch, MIT); the pins and the plugin patch are Gufo's.
+# (`vitis-ai` branch, MIT); the pins and the plugin patch are Bainova's.
 #
-# Gufo links `combined` on Linux (docs/extension-api.md#npu-programs).
+# Bainova links `combined` on Linux (docs/extension-api.md#npu-programs).
 {
   lib,
   callPackage,

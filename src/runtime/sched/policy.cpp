@@ -5,7 +5,7 @@
 #include <stdexcept>
 #include <tuple>
 
-namespace gufo::sched {
+namespace bainova::sched {
 
 Policy::Policy(PolicyOptions options) : options_(options) {
   if (options_.unit_tokens == 0)
@@ -136,4 +136,4 @@ Work Policy::Next(const WorkQueues& queues, const PrefillRate& rate) const {
       .request = next, .peer_waiting = peer_waiting, .max_tokens = max_tokens};
 }
 
-}  // namespace gufo::sched
+}  // namespace bainova::sched

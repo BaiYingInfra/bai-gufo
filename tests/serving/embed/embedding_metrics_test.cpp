@@ -16,15 +16,15 @@
 
 namespace {
 
-using gufo::server::EmbeddingBatch;
-using gufo::server::EmbeddingInput;
-using gufo::server::EmbeddingPart;
-using gufo::server::EmbeddingRequestOptions;
-using gufo::server::EmbeddingService;
-using gufo::server::EmbeddingServiceOptions;
-using gufo::server::EmbeddingStatus;
-using gufo::server::testing::Expect;
-using gufo::server::testing::Sample;
+using bainova::server::EmbeddingBatch;
+using bainova::server::EmbeddingInput;
+using bainova::server::EmbeddingPart;
+using bainova::server::EmbeddingRequestOptions;
+using bainova::server::EmbeddingService;
+using bainova::server::EmbeddingServiceOptions;
+using bainova::server::EmbeddingStatus;
+using bainova::server::testing::Expect;
+using bainova::server::testing::Sample;
 using Type = EmbeddingPart::Type;
 
 EmbeddingInput Input(std::vector<EmbeddingPart> parts) {
@@ -92,7 +92,7 @@ public:
   }
 
   std::string Scrape(std::string_view path = "/metrics") {
-    return gufo::server::testing::Scrape(server, path);
+    return bainova::server::testing::Scrape(server, path);
   }
 
   std::atomic<EmbeddingStatus> status{EmbeddingStatus::kOk};
@@ -109,7 +109,7 @@ public:
 
 std::uint64_t Bucket(const std::string& body, std::string_view bound) {
   return std::stoull(
-      Sample(body, "gufo_embedding_request_seconds_bucket{le=\"" +
+      Sample(body, "bainova_embedding_request_seconds_bucket{le=\"" +
                        std::string(bound) + "\"}"));
 }
 
@@ -119,11 +119,11 @@ int main() {
   EmbeddingServer server;
 
   const auto fresh = server.Scrape();
-  Expect(fresh, "gufo_embedding_requests_total{status=\"ok\"}", "0");
-  Expect(fresh, "gufo_embedding_requests_in_flight", "0");
-  Expect(fresh, "gufo_embedding_request_seconds_count", "0");
-  Expect(fresh, "gufo_embedding_queue_seconds_count", "0");
-  Expect(fresh, "gufo_device_lost_total", "0");
+  Expect(fresh, "bainova_embedding_requests_total{status=\"ok\"}", "0");
+  Expect(fresh, "bainova_embedding_requests_in_flight", "0");
+  Expect(fresh, "bainova_embedding_request_seconds_count", "0");
+  Expect(fresh, "bainova_embedding_queue_seconds_count", "0");
+  Expect(fresh, "bainova_device_lost_total", "0");
   assert(fresh.find("llamacpp:") == std::string::npos);
   assert(server.Scrape("/v1/metrics") == fresh);
 
@@ -132,14 +132,14 @@ int main() {
   assert(server.Embed({Input({{Type::kText, "caption"},
                               {Type::kImage, "x"}})}) == EmbeddingStatus::kOk);
   auto body = server.Scrape();
-  Expect(body, "gufo_embedding_requests_total{status=\"ok\"}", "2");
-  Expect(body, "gufo_embedding_inputs_total{modality=\"text\"}", "3");
-  Expect(body, "gufo_embedding_inputs_total{modality=\"image\"}", "1");
-  Expect(body, "gufo_embedding_inputs_total{modality=\"audio\"}", "0");
-  Expect(body, "gufo_embedding_inputs_total{modality=\"video\"}", "0");
-  Expect(body, "gufo_embedding_input_tokens_total", "31");
-  Expect(body, "gufo_embedding_request_seconds_count", "2");
-  Expect(body, "gufo_embedding_requests_in_flight", "0");
+  Expect(body, "bainova_embedding_requests_total{status=\"ok\"}", "2");
+  Expect(body, "bainova_embedding_inputs_total{modality=\"text\"}", "3");
+  Expect(body, "bainova_embedding_inputs_total{modality=\"image\"}", "1");
+  Expect(body, "bainova_embedding_inputs_total{modality=\"audio\"}", "0");
+  Expect(body, "bainova_embedding_inputs_total{modality=\"video\"}", "0");
+  Expect(body, "bainova_embedding_input_tokens_total", "31");
+  Expect(body, "bainova_embedding_request_seconds_count", "2");
+  Expect(body, "bainova_embedding_requests_in_flight", "0");
 
   assert(server.Embed({Input({{Type::kText, "a"}})}, true) ==
          EmbeddingStatus::kCancelled);
@@ -147,11 +147,11 @@ int main() {
   assert(server.Embed({Input({{Type::kText, "a"}})}) ==
          EmbeddingStatus::kFailed);
   body = server.Scrape();
-  Expect(body, "gufo_embedding_requests_total{status=\"cancelled\"}", "1");
-  Expect(body, "gufo_embedding_requests_total{status=\"error\"}", "1");
-  Expect(body, "gufo_embedding_requests_total{status=\"ok\"}", "2");
-  Expect(body, "gufo_embedding_input_tokens_total", "31");
-  Expect(body, "gufo_embedding_request_seconds_count", "4");
+  Expect(body, "bainova_embedding_requests_total{status=\"cancelled\"}", "1");
+  Expect(body, "bainova_embedding_requests_total{status=\"error\"}", "1");
+  Expect(body, "bainova_embedding_requests_total{status=\"ok\"}", "2");
+  Expect(body, "bainova_embedding_input_tokens_total", "31");
+  Expect(body, "bainova_embedding_request_seconds_count", "4");
 
   for (const auto status :
        {EmbeddingStatus::kInputTooLong, EmbeddingStatus::kInvalidInput,
@@ -162,9 +162,9 @@ int main() {
   }
   server.status = EmbeddingStatus::kOk;
   body = server.Scrape();
-  Expect(body, "gufo_embedding_requests_total{status=\"invalid\"}", "4");
-  Expect(body, "gufo_embedding_requests_total{status=\"error\"}", "1");
-  Expect(body, "gufo_embedding_input_tokens_total", "31");
+  Expect(body, "bainova_embedding_requests_total{status=\"invalid\"}", "4");
+  Expect(body, "bainova_embedding_requests_total{status=\"error\"}", "1");
+  Expect(body, "bainova_embedding_input_tokens_total", "31");
 
   for (const auto shape :
        {Shape::kEmptyVector, Shape::kNonFinite, Shape::kMissingVector}) {
@@ -175,9 +175,9 @@ int main() {
   }
   server.shape = Shape::kGood;
   body = server.Scrape();
-  Expect(body, "gufo_embedding_requests_total{status=\"error\"}", "4");
-  Expect(body, "gufo_embedding_requests_total{status=\"ok\"}", "2");
-  Expect(body, "gufo_embedding_input_tokens_total", "31");
+  Expect(body, "bainova_embedding_requests_total{status=\"error\"}", "4");
+  Expect(body, "bainova_embedding_requests_total{status=\"ok\"}", "2");
+  Expect(body, "bainova_embedding_input_tokens_total", "31");
 
   server.cancel_after_run = true;
   assert(server.Embed({Input({{Type::kText, "a"}})}) ==
@@ -185,9 +185,9 @@ int main() {
   server.cancel_after_run = false;
   server.late_cancel = false;
   body = server.Scrape();
-  Expect(body, "gufo_embedding_requests_total{status=\"cancelled\"}", "2");
-  Expect(body, "gufo_embedding_requests_total{status=\"ok\"}", "2");
-  Expect(body, "gufo_embedding_input_tokens_total", "31");
+  Expect(body, "bainova_embedding_requests_total{status=\"cancelled\"}", "2");
+  Expect(body, "bainova_embedding_requests_total{status=\"ok\"}", "2");
+  Expect(body, "bainova_embedding_input_tokens_total", "31");
 
   server.throws = true;
   bool threw = false;
@@ -199,10 +199,10 @@ int main() {
   server.throws = false;
   assert(threw);
   body = server.Scrape();
-  Expect(body, "gufo_embedding_requests_total{status=\"error\"}", "5");
-  Expect(body, "gufo_embedding_requests_in_flight", "0");
+  Expect(body, "bainova_embedding_requests_total{status=\"error\"}", "5");
+  Expect(body, "bainova_embedding_requests_in_flight", "0");
   // A runner that reports no wait adds no observations.
-  Expect(body, "gufo_embedding_queue_seconds_count", "0");
+  Expect(body, "bainova_embedding_queue_seconds_count", "0");
 
   // A reported wait is observed whatever the status.
   server.queue_ms = 300.0;
@@ -213,9 +213,9 @@ int main() {
   server.status = EmbeddingStatus::kOk;
   server.queue_ms = -1.0;
   body = server.Scrape();
-  Expect(body, "gufo_embedding_queue_seconds_count", "2");
-  Expect(body, "gufo_embedding_queue_seconds_bucket{le=\"0.25\"}", "0");
-  Expect(body, "gufo_embedding_queue_seconds_bucket{le=\"0.5\"}", "2");
+  Expect(body, "bainova_embedding_queue_seconds_count", "2");
+  Expect(body, "bainova_embedding_queue_seconds_bucket{le=\"0.25\"}", "0");
+  Expect(body, "bainova_embedding_queue_seconds_bucket{le=\"0.5\"}", "2");
 
   const auto fast_before = Bucket(body, "0.01");
   const auto all_before = Bucket(body, "+Inf");
@@ -233,8 +233,8 @@ int main() {
   assert(server.Embed({Input({{Type::kText, "a"}})}) ==
          EmbeddingStatus::kDeviceLost);
   body = server.Scrape();
-  Expect(body, "gufo_embedding_requests_total{status=\"device_lost\"}", "2");
-  Expect(body, "gufo_device_lost_total", "1");
-  Expect(body, "gufo_embedding_requests_in_flight", "0");
+  Expect(body, "bainova_embedding_requests_total{status=\"device_lost\"}", "2");
+  Expect(body, "bainova_device_lost_total", "1");
+  Expect(body, "bainova_embedding_requests_in_flight", "0");
   assert(body.find("llamacpp:") == std::string::npos);
 }

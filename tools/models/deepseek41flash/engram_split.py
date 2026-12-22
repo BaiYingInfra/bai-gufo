@@ -4,7 +4,7 @@
 A build's Engram table is the last shard of its split, and the file records
 which shard of how many it is. Downloaded as published, every build matches.
 To link one table into a build with a different shard count, for example
-ISTA's 6-of-6 table into a five-shard Unsloth build, Gufo loads it with a
+ISTA's 6-of-6 table into a five-shard Unsloth build, Bainova loads it with a
 warning; this script makes the numbers match:
 
   # A copy (free on Btrfs and XFS, a full copy elsewhere):
@@ -22,7 +22,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from gufo.gguf import Reader  # noqa: E402
+from bainova.gguf import Reader  # noqa: E402
 
 UINT16 = 2
 

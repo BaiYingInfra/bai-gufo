@@ -1,8 +1,8 @@
-#ifndef GUFO_MODELS_EMBEDDING_GEMMA2_NPU_VISION_NPU_HPP_
-#define GUFO_MODELS_EMBEDDING_GEMMA2_NPU_VISION_NPU_HPP_
+#ifndef BAINOVA_MODELS_EMBEDDING_GEMMA2_NPU_VISION_NPU_HPP_
+#define BAINOVA_MODELS_EMBEDDING_GEMMA2_NPU_VISION_NPU_HPP_
 
 // The EmbeddingGemma 2 vision tower on the XDNA NPU (images and video
-// frames): matrix products and attention scores on gufo::npu::BfpGemm, norms,
+// frames): matrix products and attention scores on bainova::npu::BfpGemm, norms,
 // rotary embeddings, softmax and pooling on the CPU. Arithmetic follows
 // hip/vision_ops.hip and EncoderRuntime::RunVision.
 
@@ -11,16 +11,16 @@
 #include <string>
 #include <vector>
 
-#include "gufo/ext/experimental/npu.hpp"
+#include "bainova/ext/experimental/npu.hpp"
 #include "src/models/embedding_gemma2/image_processor.hpp"
 
-namespace gufo::models::embedding_gemma2::npu {
+namespace bainova::models::embedding_gemma2::npu {
 
 class VisionTower {
 public:
   /// Uploads the tower's weights from `model_dir` into `gemm`'s arena and
   /// reserves its attention scratch. Throws on missing weights or arena.
-  VisionTower(gufo::npu::BfpGemm& gemm, const std::string& model_dir);
+  VisionTower(bainova::npu::BfpGemm& gemm, const std::string& model_dir);
   ~VisionTower();
   VisionTower(const VisionTower&) = delete;
   VisionTower& operator=(const VisionTower&) = delete;
@@ -36,6 +36,6 @@ private:
   std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace gufo::models::embedding_gemma2::npu
+}  // namespace bainova::models::embedding_gemma2::npu
 
-#endif  // GUFO_MODELS_EMBEDDING_GEMMA2_NPU_VISION_NPU_HPP_
+#endif  // BAINOVA_MODELS_EMBEDDING_GEMMA2_NPU_VISION_NPU_HPP_

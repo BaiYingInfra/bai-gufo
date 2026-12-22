@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Give DLLs that Gufo builds a version resource (publisher, product, version).
+"""Give DLLs that Bainova builds a version resource (publisher, product, version).
 
 IRON links the NPU dispatch libraries without one, and antivirus heuristics
 treat an anonymous unsigned DLL as suspect. Run on the packaged files, so a
@@ -14,9 +14,9 @@ import struct
 from ctypes import wintypes
 from pathlib import Path
 
-COMPANY = "gufo contributors"
-PRODUCT = "Gufo"
-COPYRIGHT = "Copyright (c) 2026 gufo contributors. MIT License."
+COMPANY = "bainova contributors"
+PRODUCT = "Bainova"
+COPYRIGHT = "Copyright (c) 2026 bainova contributors. MIT License."
 
 RT_VERSION = 16
 LANGUAGE = 0x0409  # en-US

@@ -2,9 +2,9 @@
 
 #include <algorithm>
 #include <cstring>
-#include <gufo/ext/experimental/weight_upload.hpp>
-#include <gufo/ext/gguf_reader.hpp>
-#include <gufo/ext/platform/prefault.hpp>
+#include <bainova/ext/experimental/weight_upload.hpp>
+#include <bainova/ext/gguf_reader.hpp>
+#include <bainova/ext/platform/prefault.hpp>
 #include <initializer_list>
 #include <stdexcept>
 #include <string_view>
@@ -15,7 +15,7 @@
 #include "src/models/inkling2/hip/kernels.hpp"
 #include "src/models/inkling2/hip/q8_ops.hpp"
 
-namespace gufo::models::inkling2 {
+namespace bainova::models::inkling2 {
 namespace {
 
 void Check(hipError_t e, const char* what) {
@@ -60,7 +60,7 @@ struct Loader {
     void* p = Alloc<char>(t.size_bytes);
     std::string error;
     if (!d.upload)
-      d.upload = ::gufo::hip::WeightUpload::Create(d.reader->GetMappedRegions(),
+      d.upload = ::bainova::hip::WeightUpload::Create(d.reader->GetMappedRegions(),
                                                    &error);
     if (!d.upload || !d.upload->CopyMapped(t.data, t.size_bytes, p, &error))
       throw std::runtime_error("weight upload: " + error);
@@ -323,7 +323,7 @@ bool Drafter::OpenDflash2(const std::string& path, const Target& target,
           "mask");
     Check(hipDeviceSynchronize(), "mask");
     for (const auto& region : D.reader->GetMappedRegions())
-      ::gufo::platform::ReleaseMappedPages(region.data, region.size);
+      ::bainova::platform::ReleaseMappedPages(region.data, region.size);
     d2_ = std::move(dp);
   } catch (const std::exception& e) {
     if (error)
@@ -731,4 +731,4 @@ void Drafter::ProposeBatch(hipStream_t s, std::span<Request> req) {
   D2ProposeBatch(s, req);
 }
 
-}  // namespace gufo::models::inkling2
+}  // namespace bainova::models::inkling2

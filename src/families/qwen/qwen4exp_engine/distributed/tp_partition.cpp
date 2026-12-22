@@ -1,10 +1,10 @@
 #include "src/families/qwen/qwen4exp_engine/distributed/tp_partition.hpp"
 
-#include <gufo/ext/gguf_reader.hpp>
+#include <bainova/ext/gguf_reader.hpp>
 #include <limits>
 #include <utility>
 
-namespace gufo::models::qwen4exp::distributed {
+namespace bainova::models::qwen4exp::distributed {
 namespace {
 
 void SetError(std::string* error_msg, std::string message) {
@@ -144,4 +144,4 @@ std::optional<TpPartition> TpPartition::Create(std::uint32_t expert_ff,
   return result;
 }
 
-}  // namespace gufo::models::qwen4exp::distributed
+}  // namespace bainova::models::qwen4exp::distributed

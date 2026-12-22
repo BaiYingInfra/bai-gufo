@@ -11,9 +11,9 @@
 #include <utility>
 #include <vector>
 
-#include "gufo/ext/model_source.hpp"
-#include "gufo/ext/registry.hpp"
-#include "gufo/ext/version.hpp"
+#include "bainova/ext/model_source.hpp"
+#include "bainova/ext/registry.hpp"
+#include "bainova/ext/version.hpp"
 #include "src/ext/extension_host/extension_modules.hpp"
 #include "src/formats/json/cpp/json.hpp"
 #include "src/platform/os/env.hpp"
@@ -23,12 +23,12 @@
 #include "src/platform/os/process.hpp"
 #include "src/platform/os/publish.hpp"
 
-namespace gufo::cli {
+namespace bainova::cli {
 std::string_view
 BuiltinModelCatalog();  // generated with the extension registry
 }
 
-namespace gufo::ext::extension_host {
+namespace bainova::ext::extension_host {
 namespace {
 namespace fs = std::filesystem;
 
@@ -60,7 +60,7 @@ void CopySource(const fs::path& from, const fs::path& to) {
   }
 }
 
-void Send(GufoExtensionSink sink, void* context, std::string_view text) {
+void Send(BainovaExtensionSink sink, void* context, std::string_view text) {
   sink(context, reinterpret_cast<const std::uint8_t*>(text.data()),
        text.size());
 }
@@ -88,20 +88,20 @@ void Collect(std::string& out, bool& failed, const std::uint8_t* data,
   }
 }
 
-const GufoExtensionSink kText = [](void* context, const std::uint8_t* data,
+const BainovaExtensionSink kText = [](void* context, const std::uint8_t* data,
                                    std::size_t len) noexcept {
   auto& answer = *static_cast<Answer*>(context);
   Collect(answer.text, answer.failed, data, len);
 };
 
-const GufoExtensionSink kMessage = [](void* context, const std::uint8_t* data,
+const BainovaExtensionSink kMessage = [](void* context, const std::uint8_t* data,
                                       std::size_t len) noexcept {
   auto& answer = *static_cast<Answer*>(context);
   Collect(answer.message, answer.failed, data, len);
 };
 
 // The text of an answered export, or its error thrown.
-std::string Answered(GufoExtensionStatus status, Answer& answer) {
+std::string Answered(BainovaExtensionStatus status, Answer& answer) {
   if (answer.failed)
     throw std::bad_alloc();
   Check(status, answer.message);
@@ -109,29 +109,29 @@ std::string Answered(GufoExtensionStatus status, Answer& answer) {
 }
 
 // download::Get of the Hub: the body of `url`, at most 64 MiB.
-std::string HubGet(const GufoExtensionConfig* config, const std::string& url) {
+std::string HubGet(const BainovaExtensionConfig* config, const std::string& url) {
   Answer answer;
-  const auto status = gufo_model_hub_get(config, Bytes(url), 64ULL << 20U,
+  const auto status = bainova_model_hub_get(config, Bytes(url), 64ULL << 20U,
                                          kText, kMessage, &answer);
   return Answered(status, answer);
 }
 
 std::string HubEndpoint() {
   Answer answer;
-  return Answered(gufo_model_hub_endpoint(kText, &answer), answer);
+  return Answered(bainova_model_hub_endpoint(kText, &answer), answer);
 }
 
 std::string HubEscape(std::string_view path) {
   Answer answer;
-  return Answered(gufo_model_hub_escape(Bytes(path), kText, &answer), answer);
+  return Answered(bainova_model_hub_escape(Bytes(path), kText, &answer), answer);
 }
 }  // namespace
 
-GufoExtensionBytes Bytes(std::string_view text) {
+BainovaExtensionBytes Bytes(std::string_view text) {
   return {reinterpret_cast<const std::uint8_t*>(text.data()), text.size()};
 }
 
-std::string_view Text(GufoExtensionBytes bytes) {
+std::string_view Text(BainovaExtensionBytes bytes) {
   return bytes.len == 0
              ? std::string_view()
              : std::string_view(reinterpret_cast<const char*>(bytes.data),
@@ -148,19 +148,19 @@ std::string PathBytes(const fs::path& path) {
   return {reinterpret_cast<const char*>(text.data()), text.size()};
 }
 
-void Check(GufoExtensionStatus status, const std::string& message) {
+void Check(BainovaExtensionStatus status, const std::string& message) {
   switch (status) {
-    case GUFO_EXTENSION_OK:
+    case BAINOVA_EXTENSION_OK:
       return;
-    case GUFO_EXTENSION_REJECTED:
+    case BAINOVA_EXTENSION_REJECTED:
       throw std::runtime_error(message);
-    case GUFO_EXTENSION_NO_MEMORY:
+    case BAINOVA_EXTENSION_NO_MEMORY:
       throw std::bad_alloc();
-    case GUFO_EXTENSION_STOPPED:
-    case GUFO_EXTENSION_INTERNAL:
+    case BAINOVA_EXTENSION_STOPPED:
+    case BAINOVA_EXTENSION_INTERNAL:
       break;
   }
-  throw std::runtime_error("internal error in gufo extension");
+  throw std::runtime_error("internal error in bainova extension");
 }
 
 Config::Config()
@@ -180,11 +180,11 @@ void DisableModules() {
 }
 
 struct Host::State {
-  const GufoExtensionConfig* config = nullptr;
+  const BainovaExtensionConfig* config = nullptr;
   std::string message;
   std::vector<platform::FileLock> locks;
   std::unique_ptr<ext::Registry> builtins;
-  GufoExtensionHost table{};
+  BainovaExtensionHost table{};
 
   // A std::exception becomes HOST_FAILED with its text; any other escapes
   // the noexcept callback and ends the process.
@@ -192,10 +192,10 @@ struct Host::State {
   int Call(F&& call) {
     try {
       call();
-      return GUFO_EXTENSION_HOST_OK;
+      return BAINOVA_EXTENSION_HOST_OK;
     } catch (const std::exception& error) {
       message = error.what();
-      return GUFO_EXTENSION_HOST_FAILED;
+      return BAINOVA_EXTENSION_HOST_FAILED;
     }
   }
 
@@ -215,7 +215,7 @@ State& Of(void* context) {
   return *static_cast<State*>(context);
 }
 
-std::vector<std::string> Strings(const GufoExtensionBytes* items,
+std::vector<std::string> Strings(const BainovaExtensionBytes* items,
                                  std::size_t count) {
   std::vector<std::string> strings;
   for (const auto& item : std::span(items, count))
@@ -223,28 +223,28 @@ std::vector<std::string> Strings(const GufoExtensionBytes* items,
   return strings;
 }
 
-json::Value Parse(GufoExtensionBytes text) {
+json::Value Parse(BainovaExtensionBytes text) {
   return json::parse(Text(text));
 }
 
-constexpr GufoExtensionHost kTable{
+constexpr BainovaExtensionHost kTable{
     .context = nullptr,
     .message =
-        [](void* context, GufoExtensionSink sink, void* sink_context) noexcept {
+        [](void* context, BainovaExtensionSink sink, void* sink_context) noexcept {
           Send(sink, sink_context, Of(context).message);
         },
     .write = [](void* context, int stream,
-                GufoExtensionBytes text) noexcept -> int {
+                BainovaExtensionBytes text) noexcept -> int {
       return Of(context).Call([&] {
         const auto view = Text(text);
         (stream == 1 ? std::cout : std::cerr)
             .write(view.data(), static_cast<std::streamsize>(view.size()));
       });
     },
-    .ask = [](void* context, GufoExtensionBytes prompt, GufoExtensionSink sink,
+    .ask = [](void* context, BainovaExtensionBytes prompt, BainovaExtensionSink sink,
               void* sink_context) noexcept -> int {
       if (!platform::StdinIsTerminal())
-        return GUFO_EXTENSION_HOST_NO_TERMINAL;
+        return BAINOVA_EXTENSION_HOST_NO_TERMINAL;
       return Of(context).Call([&] {
         std::cerr << Text(prompt) << std::flush;
         std::string answer;
@@ -252,28 +252,28 @@ constexpr GufoExtensionHost kTable{
         Send(sink, sink_context, answer);
       });
     },
-    .set_env = [](void* context, GufoExtensionBytes name,
-                  GufoExtensionBytes value) noexcept -> int {
+    .set_env = [](void* context, BainovaExtensionBytes name,
+                  BainovaExtensionBytes value) noexcept -> int {
       return Of(context).Call([&] {
         const std::string key(Text(name));
         if (std::getenv(key.c_str()) == nullptr)
           (void)platform::SetEnv(key, Text(value));
       });
     },
-    .canonical = [](void* context, GufoExtensionBytes path,
-                    GufoExtensionSink sink,
+    .canonical = [](void* context, BainovaExtensionBytes path,
+                    BainovaExtensionSink sink,
                     void* sink_context) noexcept -> int {
       return Of(context).Call([&] {
         Send(sink, sink_context, PathBytes(fs::canonical(PathOf(Text(path)))));
       });
     },
-    .copy_source = [](void* context, GufoExtensionBytes from,
-                      GufoExtensionBytes to) noexcept -> int {
+    .copy_source = [](void* context, BainovaExtensionBytes from,
+                      BainovaExtensionBytes to) noexcept -> int {
       return Of(context).Call(
           [&] { CopySource(PathOf(Text(from)), PathOf(Text(to))); });
     },
     .lock_store = [](void* context,
-                     GufoExtensionBytes directory) noexcept -> int {
+                     BainovaExtensionBytes directory) noexcept -> int {
       auto& state = Of(context);
       return state.Call([&] {
         const auto path = PathOf(Text(directory));
@@ -282,8 +282,8 @@ constexpr GufoExtensionHost kTable{
             platform::FileLock::Acquire((path / ".lock").string()));
       });
     },
-    .find_executable = [](void* context, GufoExtensionBytes name,
-                          GufoExtensionSink sink,
+    .find_executable = [](void* context, BainovaExtensionBytes name,
+                          BainovaExtensionSink sink,
                           void* sink_context) noexcept -> int {
       return Of(context).Call([&] {
         const auto found = platform::FindExecutable(Text(name));
@@ -291,9 +291,9 @@ constexpr GufoExtensionHost kTable{
           Send(sink, sink_context, PathBytes(found));
       });
     },
-    .run = [](void* context, GufoExtensionBytes program,
-              const GufoExtensionBytes* args, std::size_t count,
-              std::int32_t* status, GufoExtensionSink sink,
+    .run = [](void* context, BainovaExtensionBytes program,
+              const BainovaExtensionBytes* args, std::size_t count,
+              std::int32_t* status, BainovaExtensionSink sink,
               void* sink_context) noexcept -> int {
       return Of(context).Call([&] {
         const std::string name(Text(program));
@@ -304,8 +304,8 @@ constexpr GufoExtensionHost kTable{
           Send(sink, sink_context, error);
       });
     },
-    .module_build_id = [](void* context, GufoExtensionBytes manifest,
-                          GufoExtensionSink sink,
+    .module_build_id = [](void* context, BainovaExtensionBytes manifest,
+                          BainovaExtensionSink sink,
                           void* sink_context) noexcept -> int {
       return Of(context).Call([&] {
         Send(sink, sink_context,
@@ -314,7 +314,7 @@ constexpr GufoExtensionHost kTable{
     },
     .builtin_extensions =
         [](void* context,
-           int (*each)(void*, GufoExtensionBytes, GufoExtensionBytes),
+           int (*each)(void*, BainovaExtensionBytes, BainovaExtensionBytes),
            void* each_context) noexcept -> int {
       auto& state = Of(context);
       return state.Call([&] {
@@ -325,24 +325,24 @@ constexpr GufoExtensionHost kTable{
         }
       });
     },
-    .check_conflicts_builtin = [](void* context, GufoExtensionBytes manifest,
-                                  GufoExtensionBytes ignore) noexcept -> int {
+    .check_conflicts_builtin = [](void* context, BainovaExtensionBytes manifest,
+                                  BainovaExtensionBytes ignore) noexcept -> int {
       auto& state = Of(context);
       return state.Call([&] {
         extension_modules::CheckConflicts(state.Builtins(), Parse(manifest),
                                           Text(ignore));
       });
     },
-    .check_conflicts_installed = [](void* context, GufoExtensionBytes manifest,
-                                    GufoExtensionBytes other) noexcept -> int {
+    .check_conflicts_installed = [](void* context, BainovaExtensionBytes manifest,
+                                    BainovaExtensionBytes other) noexcept -> int {
       return Of(context).Call([&] {
         const auto parsed = Parse(manifest);
         extension_modules::CheckConflicts(parsed, Parse(other));
       });
     },
-    .check_dependencies = [](void* context, GufoExtensionBytes manifest,
-                             const GufoExtensionBytes* names, std::size_t count,
-                             GufoExtensionBytes unavailable) noexcept -> int {
+    .check_dependencies = [](void* context, BainovaExtensionBytes manifest,
+                             const BainovaExtensionBytes* names, std::size_t count,
+                             BainovaExtensionBytes unavailable) noexcept -> int {
       return Of(context).Call([&] {
         const auto parsed = Parse(manifest);
         extension_modules::CheckDependencies(parsed, Strings(names, count),
@@ -350,12 +350,12 @@ constexpr GufoExtensionHost kTable{
       });
     },
     .verify_module = [](void* context,
-                        GufoExtensionBytes path) noexcept -> int {
+                        BainovaExtensionBytes path) noexcept -> int {
       return Of(context).Call(
           [&] { extension_modules::Verify(PathOf(Text(path))); });
     },
-    .clone_file = [](void* context, GufoExtensionBytes from,
-                     GufoExtensionBytes to,
+    .clone_file = [](void* context, BainovaExtensionBytes from,
+                     BainovaExtensionBytes to,
                      std::uint8_t* cloned) noexcept -> int {
       return Of(context).Call([&] {
         std::error_code ec;
@@ -366,7 +366,7 @@ constexpr GufoExtensionHost kTable{
     },
     .model_sources =
         [](void* context,
-           int (*each)(void*, GufoExtensionBytes, GufoExtensionBytes),
+           int (*each)(void*, BainovaExtensionBytes, BainovaExtensionBytes),
            void* each_context) noexcept -> int {
       auto& state = Of(context);
       return state.Call([&] {
@@ -382,8 +382,8 @@ constexpr GufoExtensionHost kTable{
         }
       });
     },
-    .resolve_model_source = [](void* context, GufoExtensionBytes reference,
-                               GufoExtensionSink sink,
+    .resolve_model_source = [](void* context, BainovaExtensionBytes reference,
+                               BainovaExtensionSink sink,
                                void* sink_context) noexcept -> int {
       auto& state = Of(context);
       return state.Call([&] {
@@ -444,7 +444,7 @@ constexpr GufoExtensionHost kTable{
         Send(sink, sink_context, model.dump());
       });
     },
-    .available_space = [](void* context, GufoExtensionBytes path,
+    .available_space = [](void* context, BainovaExtensionBytes path,
                           std::uint64_t* bytes) noexcept -> int {
       return Of(context).Call(
           [&] { *bytes = fs::space(PathOf(Text(path))).available; });
@@ -460,7 +460,7 @@ Host::Host(const Config& config) : state_(std::make_unique<State>()) {
 
 Host::~Host() = default;
 
-const GufoExtensionHost* Host::get() const {
+const BainovaExtensionHost* Host::get() const {
   return &state_->table;
 }
-}  // namespace gufo::ext::extension_host
+}  // namespace bainova::ext::extension_host

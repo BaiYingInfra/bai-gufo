@@ -1,20 +1,20 @@
-//! `gufo serve video` (`VideoServeConfig`); it takes no provider options.
+//! `bainova serve video` (`VideoServeConfig`); it takes no provider options.
 
 use super::{
-    Command, GufoCliString, GufoCliUnsigned, ServedNames, Server, add_served_model_names,
+    Command, BainovaCliString, BainovaCliUnsigned, ServedNames, Server, add_served_model_names,
     parse_modality, string, texts, unsigned,
 };
-use crate::abi::GufoCliBytes;
+use crate::abi::BainovaCliBytes;
 use crate::parser::{Kind, Parser};
 
 #[repr(C)]
-pub struct GufoCliServeVideo {
-    pub model: GufoCliBytes,
-    pub root: GufoCliString,
+pub struct BainovaCliServeVideo {
+    pub model: BainovaCliBytes,
+    pub root: BainovaCliString,
     /// Without it, the pinned source manifest.
-    pub manifest: GufoCliString,
-    pub ttl_seconds: GufoCliUnsigned,
-    pub served_model_names: *const GufoCliBytes,
+    pub manifest: BainovaCliString,
+    pub ttl_seconds: BainovaCliUnsigned,
+    pub served_model_names: *const BainovaCliBytes,
     pub served_model_name_count: usize,
 }
 
@@ -27,17 +27,17 @@ pub(crate) struct Config {
     pub served_model_names: Vec<Vec<u8>>,
 }
 
-/// The arrays a `GufoCliServeVideo` points into.
+/// The arrays a `BainovaCliServeVideo` points into.
 pub(crate) struct Ffi {
-    _names: Vec<GufoCliBytes>,
+    _names: Vec<BainovaCliBytes>,
 }
 
 impl Config {
     /// The C mirror, valid while `self` and the returned `Ffi` live.
-    pub(crate) fn ffi(&self) -> (GufoCliServeVideo, Ffi) {
+    pub(crate) fn ffi(&self) -> (BainovaCliServeVideo, Ffi) {
         let names = texts(&self.served_model_names);
-        let config = GufoCliServeVideo {
-            model: GufoCliBytes::new(&self.model),
+        let config = BainovaCliServeVideo {
+            model: BainovaCliBytes::new(&self.model),
             root: string(&self.root),
             manifest: string(&self.manifest),
             ttl_seconds: unsigned(self.ttl_seconds),
@@ -60,7 +60,7 @@ pub(crate) struct Options {
 impl Command for Options {
     fn new(_: &[u8]) -> Self {
         let mut parser = Parser::new(
-            b"gufo serve video",
+            b"bainova serve video",
             b"Start the MiniMax H3 text-to-video HTTP generation server.",
         );
         let model = parser.add(

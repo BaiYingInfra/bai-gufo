@@ -3,12 +3,12 @@
 
 #include <algorithm>
 #include <cmath>
-#include <gufo/ext/experimental/dispatch_telemetry.hpp>
-#include <gufo/ext/experimental/hip_utils.hpp>
+#include <bainova/ext/experimental/dispatch_telemetry.hpp>
+#include <bainova/ext/experimental/hip_utils.hpp>
 #include <stdexcept>
 #include <utility>
 
-namespace gufo::hip {
+namespace bainova::hip {
 namespace {
 
 const QwenGpuModel& RequireModel(
@@ -565,5 +565,5 @@ std::vector<tokenization::TokenId> QwenGpuExecutor::GenerateFromPrefix(
   return output_tokens;
 }
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 #endif  // defined(ENGINE_ENABLE_HIP)

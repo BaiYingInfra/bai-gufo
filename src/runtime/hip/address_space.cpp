@@ -6,7 +6,7 @@
 
 #include "src/runtime/mem/ledger.hpp"
 
-namespace gufo::mem {
+namespace bainova::mem {
 namespace {
 
 // The highest stamp a range was given back with. Only ever raised: ranges
@@ -40,4 +40,4 @@ void FreeAddresses(void* base, std::size_t bytes,
   (void)hipGetLastError();
 }
 
-}  // namespace gufo::mem
+}  // namespace bainova::mem

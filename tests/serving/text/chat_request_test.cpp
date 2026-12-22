@@ -33,13 +33,13 @@
 
 namespace {
 
-using gufo::json::Value;
-using gufo::server::ChatApi;
-using gufo::server::ChatDecodeEnvironment;
-using gufo::server::ChatRequest;
-using gufo::server::DecodedChatRequest;
-using gufo::server::HttpResponse;
-namespace tokenization = gufo::tokenization;
+using bainova::json::Value;
+using bainova::server::ChatApi;
+using bainova::server::ChatDecodeEnvironment;
+using bainova::server::ChatRequest;
+using bainova::server::DecodedChatRequest;
+using bainova::server::HttpResponse;
+namespace tokenization = bainova::tokenization;
 
 int failures = 0;
 // Set CHAT_REQUEST_PRINT to print every case's result.
@@ -76,7 +76,7 @@ void Check(std::string_view name, const std::string& actual,
 // The server settings a decode runs under.
 struct Setting {
   bool images = true;
-  gufo::ReasoningOptions defaults;
+  bainova::ReasoningOptions defaults;
   // Provider sampling defaults, one temperature per thinking mode.
   bool provider = false;
 };
@@ -92,7 +92,7 @@ struct Fixture {
     environment.reasoning_defaults = setting.defaults;
     environment.sampling_defaults.max_tokens = 77;
     if (setting.provider) {
-      gufo::sampling::TextSamplingDefaults values;
+      bainova::sampling::TextSamplingDefaults values;
       values.thinking_unspecified.temperature = 0.25F;
       values.thinking_enabled.temperature = 0.5F;
       values.thinking_disabled.temperature = 0.75F;
@@ -107,7 +107,7 @@ struct Fixture {
       return name == "m" || name == "alias";
     };
     environment.read_image = [this](std::string_view url,
-                                    gufo::core::ImageReadBudget& budget) {
+                                    bainova::core::ImageReadBudget& budget) {
       log.push_back("image:" + std::string(url));
       if (!budget.accepts_images)
         throw std::invalid_argument("model does not support image input");
@@ -129,13 +129,13 @@ struct Fixture {
     environment.compatibility = [this](ChatApi api, const Value& body,
                                        std::optional<bool> thinking,
                                        std::size_t* max_tokens,
-                                       gufo::sampling::SamplingConfig* sampling)
+                                       bainova::sampling::SamplingConfig* sampling)
         -> std::optional<HttpResponse> {
       log.push_back(std::string("compatibility:") +
                     (api == ChatApi::kResponses ? "responses" : "messages") +
                     ":" + (thinking ? (*thinking ? "1" : "0") : "-"));
       if (body.find("reject_compatibility") != nullptr)
-        return gufo::server::ChatRejection(400, "compatibility rejected",
+        return bainova::server::ChatRejection(400, "compatibility rejected",
                                            "invalid_request");
       *max_tokens = 33;
       *sampling = environment.sampling_defaults.Resolve(thinking);
@@ -238,8 +238,8 @@ std::string Describe(const ChatRequest& chat) {
 }
 
 // Sampling fields that differ from a default SamplingConfig.
-std::string Describe(const gufo::sampling::SamplingConfig& s) {
-  const gufo::sampling::SamplingConfig d;
+std::string Describe(const bainova::sampling::SamplingConfig& s) {
+  const bainova::sampling::SamplingConfig d;
   std::ostringstream out;
   if (s.logprobs)
     out << " logprobs=" << *s.logprobs;
@@ -286,7 +286,7 @@ std::string Decode(ChatApi api, std::string_view body, const Setting& setting) {
   DecodedChatRequest decoded;
   std::string result;
   try {
-    const auto rejection = gufo::server::DecodeChatRequest(
+    const auto rejection = bainova::server::DecodeChatRequest(
         api, body, fixture.environment, &decoded);
     result = rejection ? Describe(*rejection) : Describe(decoded);
   } catch (const std::exception& exception) {
@@ -310,7 +310,7 @@ Setting ThinkingServer() {
   Setting setting;
   setting.images = false;
   setting.defaults.enabled = true;
-  setting.defaults.effort = gufo::ReasoningEffort::kHigh;
+  setting.defaults.effort = bainova::ReasoningEffort::kHigh;
   setting.defaults.preserve_thinking = false;
   setting.defaults.budget_tokens = 100;
   setting.provider = true;
@@ -942,16 +942,16 @@ ChatRequest Seed() {
   chat.tool_choice = ChatRequest::ToolChoice::kRequired;
   chat.forced_tool_name = "f";
   chat.reasoning.enabled = true;
-  chat.reasoning.effort = gufo::ReasoningEffort::kLow;
+  chat.reasoning.effort = bainova::ReasoningEffort::kLow;
   return chat;
 }
 
 std::string Fragment(bool anthropic, std::string_view text) {
   ChatRequest chat = Seed();
-  const Value body = gufo::json::parse(text);
+  const Value body = bainova::json::parse(text);
   const auto rejection =
-      anthropic ? gufo::server::ParseAnthropicToolControls(body, &chat)
-                : gufo::server::ParseOpenAiResponseControls(body, &chat);
+      anthropic ? bainova::server::ParseAnthropicToolControls(body, &chat)
+                : bainova::server::ParseOpenAiResponseControls(body, &chat);
   return (rejection ? Describe(*rejection) + "\n" : std::string("accepted\n")) +
          Describe(chat);
 }
@@ -959,10 +959,10 @@ std::string Fragment(bool anthropic, std::string_view text) {
 std::string Item(std::string_view text) {
   tokenization::ChatMessage message;
   message.content = "unchanged";
-  gufo::core::ImageReadBudget budget;
+  bainova::core::ImageReadBudget budget;
   std::string error;
-  const bool accepted = gufo::server::ParseOpenAiResponseMessage(
-      gufo::json::parse(text), &message, budget, &error);
+  const bool accepted = bainova::server::ParseOpenAiResponseMessage(
+      bainova::json::parse(text), &message, budget, &error);
   return (accepted ? "accepted" : "rejected " + error) + "\n" +
          Describe(message);
 }

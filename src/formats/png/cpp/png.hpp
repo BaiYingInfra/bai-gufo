@@ -1,12 +1,12 @@
-#ifndef GUFO_CORE_PNG_HPP_
-#define GUFO_CORE_PNG_HPP_
+#ifndef BAINOVA_CORE_PNG_HPP_
+#define BAINOVA_CORE_PNG_HPP_
 
 #include <cstdint>
 #include <span>
 
 #include "src/formats/image/image.hpp"
 
-namespace gufo::core {
+namespace bainova::core {
 
 [[nodiscard]] bool IsPng(std::span<const std::uint8_t> bytes) noexcept;
 
@@ -14,6 +14,6 @@ namespace gufo::core {
 /// dimensions against kMaxImagePixels before allocating pixels.
 [[nodiscard]] Image DecodePngRgb(std::span<const std::uint8_t> bytes);
 
-}  // namespace gufo::core
+}  // namespace bainova::core
 
 #endif

@@ -8,7 +8,7 @@ import tempfile
 
 binary = sys.argv[1]
 version = subprocess.check_output([binary, "--version"], text=True)
-assert version.splitlines()[0].startswith("gufo version "), version
+assert version.splitlines()[0].startswith("bainova version "), version
 report = json.loads(subprocess.check_output([binary, "diagnose", "--section", "extensions", "--json"], text=True))
 assert f'Extension API: {report["extensionApiVersion"]}' in version
 assert f'Extension selection: {report["selectionMode"]}' in version
@@ -31,4 +31,4 @@ with tempfile.TemporaryDirectory() as temp:
 platform = subprocess.run([binary, "diagnose", "--section", "platform", "--json"], text=True, capture_output=True)
 assert platform.returncode in (0, 1), platform.stderr
 assert "builtExtensions" not in json.loads(platform.stdout)
-print(f'PASS: actual gufo CLI provenance ({report["selectionMode"]})')
+print(f'PASS: actual bainova CLI provenance ({report["selectionMode"]})')

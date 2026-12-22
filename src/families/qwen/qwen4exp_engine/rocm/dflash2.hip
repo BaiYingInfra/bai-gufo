@@ -13,7 +13,7 @@
 #include "src/families/qwen/hip_common/rope.hpp"
 #include "src/families/qwen/qwen4exp_engine/rocm/dflash2_kernels.hpp"
 
-namespace gufo::models::qwen4exp::d2 {
+namespace bainova::models::qwen4exp::d2 {
 namespace {
 
 void Chk(const char* what) {
@@ -1856,9 +1856,9 @@ void ToFloat(hipStream_t s, const _Float16* src, std::size_t n, float* dst) {
   Chk("to float");
 }
 
-}  // namespace gufo::models::qwen4exp::d2
+}  // namespace bainova::models::qwen4exp::d2
 
-namespace gufo::models::qwen4exp::d2 {
+namespace bainova::models::qwen4exp::d2 {
 namespace {
 // f.template operator()<NW, NTILES, MAX_I>() for `nrows` activation rows.
 // k_gemv_q4k with MT 16-row weight tiles per block (each activation
@@ -2128,12 +2128,12 @@ void GemvK(hipStream_t s, int type, int n, const void* const* w, const int* m,
     });
   Chk("q4k gemv");
 }
-}  // namespace gufo::models::qwen4exp::d2
+}  // namespace bainova::models::qwen4exp::d2
 
-namespace gufo::models::qwen4exp::d2 {
-}  // namespace gufo::models::qwen4exp::d2
+namespace bainova::models::qwen4exp::d2 {
+}  // namespace bainova::models::qwen4exp::d2
 
-namespace gufo::models::qwen4exp::d2 {
+namespace bainova::models::qwen4exp::d2 {
 void Q8ToQ2K(hipStream_t s, const void* src, int rows, int k, void* dst) {
   if (k % 256 != 0 || rows < 1 || rows % 16 != 0)
     throw std::runtime_error("dflash2: q2k requant shape");
@@ -2181,4 +2181,4 @@ void Top16OfListTable(hipStream_t s, const float* v, const int* id,
   k_top16_of_list<<<rows, 32, 0, s>>>(v, id, tab, b, vals, ids);
   Chk("top16 of list");
 }
-}  // namespace gufo::models::qwen4exp::d2
+}  // namespace bainova::models::qwen4exp::d2

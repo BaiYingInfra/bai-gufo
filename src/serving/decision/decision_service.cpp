@@ -3,7 +3,7 @@
 #include <mutex>
 #include <utility>
 
-namespace gufo::server {
+namespace bainova::server {
 
 std::shared_ptr<DecisionService> CreateDecisionService(
     const ext::DecisionRunnerOptions& options, std::string served_model_name,
@@ -37,4 +37,4 @@ std::shared_ptr<DecisionService> CreateDecisionService(
   return service;
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server

@@ -11,7 +11,7 @@
 #include <sstream>
 #include <utility>
 
-namespace gufo::models::qwen4exp {
+namespace bainova::models::qwen4exp {
 
 bool ValidateRopeScaling(const RopeScaling& scaling,
                          std::uint32_t native_context, std::string* error) {
@@ -164,4 +164,4 @@ std::string RopePositionPolicy(const RopeScaling& scaling) {
   return out;
 }
 
-}  // namespace gufo::models::qwen4exp
+}  // namespace bainova::models::qwen4exp

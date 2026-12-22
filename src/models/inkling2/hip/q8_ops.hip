@@ -9,7 +9,7 @@
 
 #include "src/models/inkling2/hip/q8_ops.hpp"
 
-namespace gufo::models::inkling2::q8 {
+namespace bainova::models::inkling2::q8 {
 namespace {
 
 void Chk(const char* what) {
@@ -307,4 +307,4 @@ void ToHalf(hipStream_t s, const float* src, std::size_t n, _Float16* dst) {
   Chk("to half");
 }
 
-}  // namespace gufo::models::inkling2::q8
+}  // namespace bainova::models::inkling2::q8

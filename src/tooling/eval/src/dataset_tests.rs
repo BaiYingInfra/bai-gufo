@@ -13,7 +13,7 @@ fn pinned() -> EvalSuite {
 /// A one-case suite built from `case`, as JSON text.
 fn suite_text(case: &str) -> String {
     format!(
-        r#"{{"schema":"gufo.eval-cases.v2","benchmark":"b","source_repository":"r",
+        r#"{{"schema":"bainova.eval-cases.v2","benchmark":"b","source_repository":"r",
         "source_revision":"v","source_path":"p","source_blob":"o","system_prompt":"s",
         "cases":[{case}]}}"#
     )
@@ -80,7 +80,7 @@ fn reports_the_first_problem() {
         ("[]", "invalid evaluation data: unsupported evaluation schema"),
         (r#"{"schema":1}"#, "invalid evaluation data: missing or invalid 'schema'"),
         (
-            r#"{"schema":"gufo.eval-cases.v1"}"#,
+            r#"{"schema":"bainova.eval-cases.v1"}"#,
             "invalid evaluation data: unsupported evaluation schema",
         ),
     ];

@@ -1,12 +1,12 @@
-#ifndef GUFO_CORE_HIP_STATE_LENDABLE_RANGE_HPP_
-#define GUFO_CORE_HIP_STATE_LENDABLE_RANGE_HPP_
+#ifndef BAINOVA_CORE_HIP_STATE_LENDABLE_RANGE_HPP_
+#define BAINOVA_CORE_HIP_STATE_LENDABLE_RANGE_HPP_
 
 #include <cstddef>
 #include <memory>
 
 #include "src/runtime/mem/lendable.hpp"
 
-namespace gufo::mem {
+namespace bainova::mem {
 
 /// The VMM backend of LendableRange (see src/runtime/mem/lendable.hpp): a
 /// reserved device address range whose pages come from the state pool. Each
@@ -20,6 +20,6 @@ namespace gufo::mem {
 [[nodiscard]] std::shared_ptr<LendableRange> CreateVmmLendableRange(
     std::size_t bytes);
 
-}  // namespace gufo::mem
+}  // namespace bainova::mem
 
-#endif  // GUFO_CORE_HIP_STATE_LENDABLE_RANGE_HPP_
+#endif  // BAINOVA_CORE_HIP_STATE_LENDABLE_RANGE_HPP_

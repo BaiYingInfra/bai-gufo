@@ -8,13 +8,13 @@
 #include <utility>
 #include <vector>
 
-#include "gufo/extension_manager.h"
+#include "bainova/extension_manager.h"
 #include "src/ext/extension_host/extension_host.hpp"
 #include "src/ext/extension_host/extension_modules.hpp"
 #include "src/platform/ffi/cpp/rust_callback.hpp"
 #include "src/platform/os/module.hpp"
 
-namespace gufo::ext::extension_store {
+namespace bainova::ext::extension_store {
 namespace {
 std::string ReadText(const std::filesystem::path& path) {
   std::ifstream input(path, std::ios::binary);
@@ -38,15 +38,15 @@ std::vector<Installed> ReadStore(std::filesystem::path& directory) {
   using extension_host::Text;
   const extension_host::Config config;
   Reader reader{&directory, {}, {}, {}};
-  const auto status = gufo_extension_store_read(
+  const auto status = bainova_extension_store_read(
       config.get(),
-      [](void* context, GufoExtensionBytes path) noexcept -> int {
+      [](void* context, BainovaExtensionBytes path) noexcept -> int {
         return core::ffi::Call<Reader>(context, 1, [&](Reader& reader) {
           *reader.directory = extension_host::PathOf(Text(path));
           return 0;
         });
       },
-      [](void* context, const GufoExtensionInstalled* entry) noexcept -> int {
+      [](void* context, const BainovaExtensionInstalled* entry) noexcept -> int {
         return core::ffi::Call<Reader>(context, 1, [&](Reader& reader) {
           reader.installed.push_back({std::string(Text(entry->name)),
                                       std::string(Text(entry->version)),
@@ -85,4 +85,4 @@ std::filesystem::path InstalledModulePath(const std::filesystem::path& store,
               Manifest(SourceDirectory(store, name))) +
           std::string(platform::ModuleFileSuffix()));
 }
-}  // namespace gufo::ext::extension_store
+}  // namespace bainova::ext::extension_store

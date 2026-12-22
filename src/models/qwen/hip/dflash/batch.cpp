@@ -5,7 +5,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <gufo/ext/experimental/hip_utils.hpp>
+#include <bainova/ext/experimental/hip_utils.hpp>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -16,7 +16,7 @@
 #include "src/models/qwen/hip/dflash.hpp"
 #include "src/models/qwen/hip/mtp/detail/allocation.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 namespace {
 
 struct BatchCompletion {
@@ -603,5 +603,5 @@ QwenDFlashGpuExecutor::ForwardBlockBatch(
   return proposals;
 }
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 #endif

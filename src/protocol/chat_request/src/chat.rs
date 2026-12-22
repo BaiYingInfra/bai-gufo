@@ -8,8 +8,8 @@ use crate::host::{Host, HostField};
 use crate::message::{Content, message};
 use crate::reasoning;
 use crate::tool_choice::parse_tool_controls;
-use gufo_json::access::{member_str, non_null, number};
-use gufo_json::{Limits, Value, ValueError, parse_value};
+use bainova_json::access::{member_str, non_null, number};
+use bainova_json::{Limits, Value, ValueError, parse_value};
 
 /// `json::parse(body)`; a rejection keeps the C++ "JSON parse error: " prefix.
 pub fn parse_body(text: &[u8]) -> Outcome<Value> {

@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstddef>
-#include <gufo/ext/json.hpp>
+#include <bainova/ext/json.hpp>
 #include <optional>
 #include <span>
 #include <string>
@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-namespace gufo::models::deepseek_v41_flash {
+namespace bainova::models::deepseek_v41_flash {
 
 namespace {
 
@@ -218,4 +218,4 @@ void ScanDeepSeekToolCalls(
   }
 }
 
-}  // namespace gufo::models::deepseek_v41_flash
+}  // namespace bainova::models::deepseek_v41_flash

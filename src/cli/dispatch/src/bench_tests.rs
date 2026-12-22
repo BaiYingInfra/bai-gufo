@@ -97,7 +97,7 @@ fn help_uses_the_plain_sampling_wording() {
     let help = String::from_utf8(help(&[])).unwrap();
     assert!(help.starts_with(
         "Benchmark prompt processing (pp) and token generation (tg) throughput.\n\n\
-         Usage: gufo bench [OPTIONS]\n"
+         Usage: bainova bench [OPTIONS]\n"
     ));
     assert!(help.contains("\nModel:\n"));
     assert!(help.contains("Randomness scale; 0.0 selects greedy argmax"));

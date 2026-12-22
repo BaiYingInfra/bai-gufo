@@ -29,14 +29,14 @@ fn state(context: *mut c_void) -> &'static mut State {
     unsafe { &mut *context.cast::<State>() }
 }
 
-fn view(bytes: GufoExtensionBytes) -> Vec<u8> {
+fn view(bytes: BainovaExtensionBytes) -> Vec<u8> {
     // SAFETY: the crate passes readable ranges for the call.
-    unsafe { gufo_ffi::input(bytes.data, bytes.len) }.unwrap().to_vec()
+    unsafe { bainova_ffi::input(bytes.data, bytes.len) }.unwrap().to_vec()
 }
 
 unsafe extern "C" fn message(
     context: *mut c_void,
-    sink: GufoExtensionSink,
+    sink: BainovaExtensionSink,
     sink_context: *mut c_void,
 ) {
     let text = state(context).message.clone();
@@ -44,7 +44,7 @@ unsafe extern "C" fn message(
     unsafe { sink.unwrap()(sink_context, text.as_ptr(), text.len()) };
 }
 
-unsafe extern "C" fn write(context: *mut c_void, stream: c_int, text: GufoExtensionBytes) -> c_int {
+unsafe extern "C" fn write(context: *mut c_void, stream: c_int, text: BainovaExtensionBytes) -> c_int {
     let state = state(context);
     let out = if stream == 1 { &mut state.out } else { &mut state.err };
     out.extend(view(text));
@@ -61,8 +61,8 @@ unsafe extern "C" fn builtins(
         if unsafe {
             each.unwrap()(
                 each_context,
-                GufoExtensionBytes::new(name),
-                GufoExtensionBytes::new(b"1.0.0"),
+                BainovaExtensionBytes::new(name),
+                BainovaExtensionBytes::new(b"1.0.0"),
             )
         } != 0
         {
@@ -72,14 +72,14 @@ unsafe extern "C" fn builtins(
     HOST_OK
 }
 
-unsafe extern "C" fn directory(context: *mut c_void, path: GufoExtensionBytes) -> c_int {
+unsafe extern "C" fn directory(context: *mut c_void, path: BainovaExtensionBytes) -> c_int {
     state(context).directories.push(view(path));
     0
 }
 
 unsafe extern "C" fn entry(
     context: *mut c_void,
-    installed: *const GufoExtensionInstalled,
+    installed: *const BainovaExtensionInstalled,
 ) -> c_int {
     // SAFETY: the crate passes a valid entry for the call.
     let installed = unsafe { &*installed };
@@ -90,12 +90,12 @@ unsafe extern "C" fn entry(
 
 unsafe extern "C" fn sink(context: *mut c_void, data: *const u8, len: usize) {
     // SAFETY: the crate passes `len` readable bytes.
-    let bytes = unsafe { gufo_ffi::input(data, len) }.unwrap();
+    let bytes = unsafe { bainova_ffi::input(data, len) }.unwrap();
     state(context).message = bytes.to_vec();
 }
 
-fn table(state: &mut State) -> GufoExtensionHost {
-    GufoExtensionHost {
+fn table(state: &mut State) -> BainovaExtensionHost {
+    BainovaExtensionHost {
         context: (state as *mut State).cast(),
         message: Some(message),
         write: Some(write),
@@ -119,20 +119,20 @@ fn table(state: &mut State) -> GufoExtensionHost {
     }
 }
 
-fn config(suffix: &'static [u8]) -> GufoExtensionConfig {
-    let empty = GufoExtensionBytes::new(b"");
-    GufoExtensionConfig {
-        build_id: GufoExtensionBytes::new(b"bid"),
-        api_version: GufoExtensionBytes::new(b"0.3.2"),
-        os_name: GufoExtensionBytes::new(b"Linux"),
-        module_suffix: GufoExtensionBytes::new(suffix),
+fn config(suffix: &'static [u8]) -> BainovaExtensionConfig {
+    let empty = BainovaExtensionBytes::new(b"");
+    BainovaExtensionConfig {
+        build_id: BainovaExtensionBytes::new(b"bid"),
+        api_version: BainovaExtensionBytes::new(b"0.3.2"),
+        os_name: BainovaExtensionBytes::new(b"Linux"),
+        module_suffix: BainovaExtensionBytes::new(suffix),
         user_data_directory: empty,
-        builtin_models: GufoExtensionBytes::new(b"[]"),
+        builtin_models: BainovaExtensionBytes::new(b"[]"),
         user_cache_directory: empty,
     }
 }
 
-fn run(args: &[&[u8]], host: &GufoExtensionHost) -> (GufoExtensionStatus, i32) {
+fn run(args: &[&[u8]], host: &BainovaExtensionHost) -> (BainovaExtensionStatus, i32) {
     let config = config(b".so");
     // SAFETY: every pointer is valid for the call.
     unsafe { extension_run(args, &config, host) }
@@ -145,14 +145,14 @@ fn run_refuses_null_hosts() {
     let config = config(b".so");
     // SAFETY: valid pointers.
     let result = unsafe { extension_run(&[], &config, &host) };
-    assert_eq!(result, (GufoExtensionStatus::Ok, 2));
-    assert!(state.err.starts_with(b"error: 'gufo extension' requires a subcommand"));
+    assert_eq!(result, (BainovaExtensionStatus::Ok, 2));
+    assert!(state.err.starts_with(b"error: 'bainova extension' requires a subcommand"));
     // SAFETY: null pointers are refused before any use.
     let result = unsafe { extension_run(&[], ptr::null(), &host) };
-    assert_eq!(result.0, GufoExtensionStatus::Internal);
+    assert_eq!(result.0, BainovaExtensionStatus::Internal);
     // SAFETY: as above.
     let result = unsafe { extension_run(&[], &config, ptr::null()) };
-    assert_eq!(result.0, GufoExtensionStatus::Internal);
+    assert_eq!(result.0, BainovaExtensionStatus::Internal);
 }
 
 #[test]
@@ -163,27 +163,27 @@ fn a_panic_is_internal() {
     std::panic::set_hook(Box::new(|_| {}));
     let result = run(&[b"--test-panic"], &host);
     std::panic::set_hook(hook);
-    assert_eq!(result.0, GufoExtensionStatus::Internal);
+    assert_eq!(result.0, BainovaExtensionStatus::Internal);
 }
 
 #[test]
 fn host_statuses_reach_the_caller() {
     let mut state = State { write_status: HOST_STOPPED, ..State::default() };
     let host = table(&mut state);
-    assert_eq!(run(&[b"--help"], &host).0, GufoExtensionStatus::Stopped);
+    assert_eq!(run(&[b"--help"], &host).0, BainovaExtensionStatus::Stopped);
     let mut state = State::default();
     let mut host = table(&mut state);
     host.write = None;
-    assert_eq!(run(&[b"--help"], &host).0, GufoExtensionStatus::Internal);
+    assert_eq!(run(&[b"--help"], &host).0, BainovaExtensionStatus::Internal);
 
     // A missing callback the command needs is a caller bug.
     let _env = env::lock();
     let root = crate::fs::scratch("abi-missing");
-    env::set("GUFO_EXTENSIONS_DIR", Some(&root));
+    env::set("BAINOVA_EXTENSIONS_DIR", Some(&root));
     let mut state = State::default();
     let host = table(&mut state);
-    assert_eq!(run(&[b"remove", b"x"], &host).0, GufoExtensionStatus::Internal);
-    env::set("GUFO_EXTENSIONS_DIR", None);
+    assert_eq!(run(&[b"remove", b"x"], &host).0, BainovaExtensionStatus::Internal);
+    env::set("BAINOVA_EXTENSIONS_DIR", None);
     let _ = std::fs::remove_dir_all(root);
 }
 
@@ -191,12 +191,12 @@ fn host_statuses_reach_the_caller() {
 fn store_read_reports_the_directory_then_entries() {
     let _env = env::lock();
     let root = crate::fs::scratch("abi-store");
-    env::set("GUFO_EXTENSIONS_DIR", Some(&root));
+    env::set("BAINOVA_EXTENSIONS_DIR", Some(&root));
     let call = |state: &mut State| {
         let config = config(b".so");
         // SAFETY: every pointer is valid for the call.
         unsafe {
-            gufo_extension_store_read(
+            bainova_extension_store_read(
                 &config,
                 Some(directory),
                 Some(entry),
@@ -206,7 +206,7 @@ fn store_read_reports_the_directory_then_entries() {
         }
     };
     let mut state = State::default();
-    assert_eq!(call(&mut state), GufoExtensionStatus::Ok);
+    assert_eq!(call(&mut state), BainovaExtensionStatus::Ok);
     assert_eq!(state.directories, [crate::fs::bytes(&root)]);
     assert!(state.entries.is_empty());
     std::fs::write(
@@ -215,24 +215,24 @@ fn store_read_reports_the_directory_then_entries() {
     )
     .unwrap();
     let mut state = State::default();
-    assert_eq!(call(&mut state), GufoExtensionStatus::Ok);
+    assert_eq!(call(&mut state), BainovaExtensionStatus::Ok);
     assert_eq!(state.entries, [b"a".to_vec(), b"b".to_vec()]);
     let mut state = State { stop: 1, ..State::default() };
-    assert_eq!(call(&mut state), GufoExtensionStatus::Stopped);
+    assert_eq!(call(&mut state), BainovaExtensionStatus::Stopped);
     assert_eq!(state.entries, [b"a".to_vec()]);
     std::fs::write(root.join("installed.json"), br#"{"schema":2}"#).unwrap();
     let mut state = State::default();
-    assert_eq!(call(&mut state), GufoExtensionStatus::Rejected);
+    assert_eq!(call(&mut state), BainovaExtensionStatus::Rejected);
     assert_eq!(state.directories.len(), 1, "the directory survives a failed read");
     assert!(state.message.ends_with(b"installed.json: unsupported schema"));
 
     let config = config(b".so");
     // SAFETY: null callbacks are refused before any call.
     let status = unsafe {
-        gufo_extension_store_read(&config, None, Some(entry), Some(sink), ptr::null_mut())
+        bainova_extension_store_read(&config, None, Some(entry), Some(sink), ptr::null_mut())
     };
-    assert_eq!(status, GufoExtensionStatus::Internal);
-    env::set("GUFO_EXTENSIONS_DIR", None);
+    assert_eq!(status, BainovaExtensionStatus::Internal);
+    env::set("BAINOVA_EXTENSIONS_DIR", None);
     let _ = std::fs::remove_dir_all(root);
 }
 
@@ -243,28 +243,28 @@ fn model_run_checks_like_extension_run() {
     let config = config(b".so");
     // SAFETY: valid pointers.
     let result = unsafe { model_run(&[], &config, &host) };
-    assert_eq!(result, (GufoExtensionStatus::Ok, 2));
-    assert!(state.err.starts_with(b"error: 'gufo model' requires a subcommand"));
+    assert_eq!(result, (BainovaExtensionStatus::Ok, 2));
+    assert!(state.err.starts_with(b"error: 'bainova model' requires a subcommand"));
     // SAFETY: a null host is refused before any use.
     let result = unsafe { model_run(&[], &config, ptr::null()) };
-    assert_eq!(result.0, GufoExtensionStatus::Internal);
+    assert_eq!(result.0, BainovaExtensionStatus::Internal);
     let hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(|_| {}));
     // SAFETY: as above.
     let result = unsafe { model_run(&[b"--test-panic"], &config, &host) };
     std::panic::set_hook(hook);
-    assert_eq!(result.0, GufoExtensionStatus::Internal);
+    assert_eq!(result.0, BainovaExtensionStatus::Internal);
 
     // `list` needs the model sources, which this table leaves out.
     let _env = env::lock();
     let root = crate::fs::scratch("abi-model");
-    env::set("GUFO_MODELS_DIR", Some(&root));
-    env::set("GUFO_EXTENSIONS_DIR", Some(&root.join("extensions")));
+    env::set("BAINOVA_MODELS_DIR", Some(&root));
+    env::set("BAINOVA_EXTENSIONS_DIR", Some(&root.join("extensions")));
     // SAFETY: as above.
     let result = unsafe { model_run(&[b"list"], &config, &host) };
-    assert_eq!(result.0, GufoExtensionStatus::Internal);
-    env::set("GUFO_MODELS_DIR", None);
-    env::set("GUFO_EXTENSIONS_DIR", None);
+    assert_eq!(result.0, BainovaExtensionStatus::Internal);
+    env::set("BAINOVA_MODELS_DIR", None);
+    env::set("BAINOVA_EXTENSIONS_DIR", None);
     let _ = std::fs::remove_dir_all(root);
 }
 
@@ -272,8 +272,8 @@ fn model_run_checks_like_extension_run() {
 fn resolve_arguments_reports_each_replacement() {
     let _env = env::lock();
     let root = crate::fs::scratch("abi-arguments");
-    env::set("GUFO_MODELS_DIR", Some(&root));
-    env::set("GUFO_EXTENSIONS_DIR", Some(&root.join("extensions")));
+    env::set("BAINOVA_MODELS_DIR", Some(&root));
+    env::set("BAINOVA_EXTENSIONS_DIR", Some(&root.join("extensions")));
     std::fs::write(
         root.join("installed.json"),
         br#"{"schema":1,"models":[{"id":"m","components":[{"option":"--model","entry":"a/b"}]}]}"#,
@@ -291,33 +291,33 @@ fn resolve_arguments_reports_each_replacement() {
         state.replaced = replaced;
         result
     };
-    let args: [&[u8]; 8] = [b"gufo", b"serve", b"--model", b"m", b"-m", b"x", b"--model=m", b"-m"];
+    let args: [&[u8]; 8] = [b"bainova", b"serve", b"--model", b"m", b"-m", b"x", b"--model=m", b"-m"];
     let mut state = State::default();
-    assert_eq!(call(&mut state, &args).0, GufoExtensionStatus::Ok);
+    assert_eq!(call(&mut state, &args).0, BainovaExtensionStatus::Ok);
     let path = crate::fs::bytes(&root.join("m").join("a").join("b")).to_vec();
     let prefixed = [&b"--model="[..], &path].concat();
     assert_eq!(state.replaced, [(3, path.clone()), (6, prefixed)]);
     // A reference asks for the model sources, which this table leaves out.
     let mut state = State::default();
-    let reference: [&[u8]; 4] = [b"gufo", b"serve", b"-m", b"a/b"];
-    assert_eq!(call(&mut state, &reference).0, GufoExtensionStatus::Internal);
+    let reference: [&[u8]; 4] = [b"bainova", b"serve", b"-m", b"a/b"];
+    assert_eq!(call(&mut state, &reference).0, BainovaExtensionStatus::Internal);
     // A known model that is not installed.
     std::fs::write(root.join("installed.json"), br#"{"schema":1,"models":[]}"#).unwrap();
     let mut state = State::default();
-    let missing: [&[u8]; 4] = [b"gufo", b"serve", b"-m", b"Qwen/x"];
+    let missing: [&[u8]; 4] = [b"bainova", b"serve", b"-m", b"Qwen/x"];
     let _ = call(&mut state, &missing);
     for skipped in [&b"model"[..], b"extension", b"help"] {
         let mut state = State::default();
-        let args: [&[u8]; 4] = [b"gufo", skipped, b"--model", b"m"];
-        assert_eq!(call(&mut state, &args).0, GufoExtensionStatus::Ok);
+        let args: [&[u8]; 4] = [b"bainova", skipped, b"--model", b"m"];
+        assert_eq!(call(&mut state, &args).0, BainovaExtensionStatus::Ok);
         assert!(state.replaced.is_empty());
     }
-    env::set("GUFO_MODELS_DIR", None);
-    env::set("GUFO_EXTENSIONS_DIR", None);
+    env::set("BAINOVA_MODELS_DIR", None);
+    env::set("BAINOVA_EXTENSIONS_DIR", None);
     let _ = std::fs::remove_dir_all(root);
 }
 
-unsafe extern "C" fn space(_: *mut c_void, _: GufoExtensionBytes, bytes: *mut u64) -> c_int {
+unsafe extern "C" fn space(_: *mut c_void, _: BainovaExtensionBytes, bytes: *mut u64) -> c_int {
     // SAFETY: the crate passes a writable value.
     unsafe { *bytes = 1 << 40 };
     HOST_OK
@@ -330,57 +330,57 @@ fn hub_exports_answer_through_sinks() {
     let some_sink = Some(sink as unsafe extern "C" fn(*mut c_void, *const u8, usize));
     // SAFETY: valid ranges, and a sink valid for the call.
     let status =
-        unsafe { gufo_model_hub_escape(GufoExtensionBytes::new(b"a b/c"), some_sink, context) };
-    assert_eq!((status, state.message.as_slice()), (GufoExtensionStatus::Ok, &b"a%20b/c"[..]));
+        unsafe { bainova_model_hub_escape(BainovaExtensionBytes::new(b"a b/c"), some_sink, context) };
+    assert_eq!((status, state.message.as_slice()), (BainovaExtensionStatus::Ok, &b"a%20b/c"[..]));
     let _env = env::lock();
     env::set("HF_ENDPOINT", Some(std::path::Path::new("https://hub.test/")));
     // SAFETY: as above.
-    let status = unsafe { gufo_model_hub_endpoint(some_sink, context) };
+    let status = unsafe { bainova_model_hub_endpoint(some_sink, context) };
     assert_eq!(
         (status, state.message.as_slice()),
-        (GufoExtensionStatus::Ok, &b"https://hub.test"[..])
+        (BainovaExtensionStatus::Ok, &b"https://hub.test"[..])
     );
     env::set("HF_ENDPOINT", None);
     let config = config(b".so");
     // SAFETY: as above; a non-UTF-8 URL fails before any connection.
     let status = unsafe {
-        gufo_model_hub_get(
+        bainova_model_hub_get(
             &config,
-            GufoExtensionBytes::new(b"\xff"),
+            BainovaExtensionBytes::new(b"\xff"),
             10,
             some_sink,
             some_sink,
             context,
         )
     };
-    assert_eq!(status, GufoExtensionStatus::Rejected);
+    assert_eq!(status, BainovaExtensionStatus::Rejected);
     assert_eq!(state.message, b"cannot read \xff: invalid_request");
     // SAFETY: a null sink is refused.
-    let status = unsafe { gufo_model_hub_endpoint(None, context) };
-    assert_eq!(status, GufoExtensionStatus::Internal);
+    let status = unsafe { bainova_model_hub_endpoint(None, context) };
+    assert_eq!(status, BainovaExtensionStatus::Internal);
 
     // A fetch of nothing needs no transfer, and a broken item is refused.
     let root = crate::fs::scratch("abi-fetch");
     let mut host = table(&mut state);
     host.available_space = Some(space);
-    let store = GufoExtensionBytes::new(crate::fs::bytes(&root));
+    let store = BainovaExtensionBytes::new(crate::fs::bytes(&root));
     // SAFETY: as above.
     let status = unsafe {
-        gufo_model_fetch(ptr::null(), 0, store, 4, 1 << 20, &config, &host, some_sink, context)
+        bainova_model_fetch(ptr::null(), 0, store, 4, 1 << 20, &config, &host, some_sink, context)
     };
-    assert_eq!(status, GufoExtensionStatus::Ok);
+    assert_eq!(status, BainovaExtensionStatus::Ok);
     assert!(root.join("blobs").is_dir() && root.join("downloads").is_dir());
-    let broken = [GufoModelItem {
-        repo: GufoExtensionBytes { data: ptr::null(), len: 1 },
-        revision: GufoExtensionBytes::new(b""),
-        path: GufoExtensionBytes::new(b""),
-        sha256: GufoExtensionBytes::new(b""),
+    let broken = [BainovaModelItem {
+        repo: BainovaExtensionBytes { data: ptr::null(), len: 1 },
+        revision: BainovaExtensionBytes::new(b""),
+        path: BainovaExtensionBytes::new(b""),
+        sha256: BainovaExtensionBytes::new(b""),
         size: 0,
     }];
     // SAFETY: as above; the null range is refused.
     let status = unsafe {
-        gufo_model_fetch(broken.as_ptr(), 1, store, 4, 1 << 20, &config, &host, some_sink, context)
+        bainova_model_fetch(broken.as_ptr(), 1, store, 4, 1 << 20, &config, &host, some_sink, context)
     };
-    assert_eq!(status, GufoExtensionStatus::Internal);
+    assert_eq!(status, BainovaExtensionStatus::Internal);
     let _ = std::fs::remove_dir_all(root);
 }

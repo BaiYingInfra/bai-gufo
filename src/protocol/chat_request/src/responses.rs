@@ -14,8 +14,8 @@ use crate::host::{Host, HostField};
 use crate::message::{Content, historical, message};
 use crate::reasoning;
 use crate::tool_choice::parse_tool_controls;
-use gufo_json::access::{member_str, non_null};
-use gufo_json::{Numbers, Object, Value};
+use bainova_json::access::{member_str, non_null};
+use bainova_json::{Numbers, Object, Value};
 
 /// `cache_prompt`, `cache_persist`, `cache_capture` and `return_progress`:
 /// null keeps the default.
@@ -346,13 +346,13 @@ pub fn compatible(failure: Failure) -> Failure {
     }
 }
 
-/// `GUFO_CHAT_FRAGMENT_RESPONSE_CONTROLS`.
+/// `BAINOVA_CHAT_FRAGMENT_RESPONSE_CONTROLS`.
 pub fn decode_controls(text: &[u8], draft: &mut Draft, host: &mut impl Host) -> Outcome<()> {
     let body = parse_body(text)?;
     controls(&body, draft, host)
 }
 
-/// `GUFO_CHAT_FRAGMENT_RESPONSE_ITEM`.
+/// `BAINOVA_CHAT_FRAGMENT_RESPONSE_ITEM`.
 pub fn decode_item(text: &[u8], draft: &mut Draft, host: &mut impl Host) -> Outcome<()> {
     let mut value = parse_body(text)?;
     let message = item(&mut value, host).map_err(|f| f.with(400, "invalid_messages"))?;

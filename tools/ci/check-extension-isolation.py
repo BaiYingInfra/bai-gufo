@@ -772,7 +772,7 @@ def classify_edge(owner, dep, root=None):
     # 1. STRICT BOUNDARY VIOLATIONS
     if is_engine(owner) and (dep.startswith("models/") or dep.startswith("families/")):
         return ("FAIL", "❌", "engine boundary violation (runtime includes model/family)")
-    if (owner.startswith(("models/", "families/", "src/ext")) or is_engine(owner) or owner.startswith("include/gufo/ext")) and dep == "src/cli":
+    if (owner.startswith(("models/", "families/", "src/ext")) or is_engine(owner) or owner.startswith("include/bainova/ext")) and dep == "src/cli":
         return ("FAIL", "❌", "serving boundary violation (engine/extension includes CLI)")
     if owner.startswith("models/") and is_engine(dep):
         return ("FAIL", "❌", "model engine boundary violation (production model includes runtime/platform)")

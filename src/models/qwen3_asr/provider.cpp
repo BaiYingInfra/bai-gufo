@@ -1,12 +1,12 @@
-#include <gufo/ext/asr.hpp>
-#include <gufo/ext/generated/qwen3_asr_constants.hpp>
-#include <gufo/ext/options.hpp>
-#include <gufo/ext/registry.hpp>
+#include <bainova/ext/asr.hpp>
+#include <bainova/ext/generated/qwen3_asr_constants.hpp>
+#include <bainova/ext/options.hpp>
+#include <bainova/ext/registry.hpp>
 
 #include "hip/transcription_runtime.hpp"
 #include "probe.hpp"
 
-namespace gufo::models::qwen3_asr {
+namespace bainova::models::qwen3_asr {
 
 #if defined(ENGINE_ENABLE_HIP)
 class Qwen3AsrRunnerImpl : public ext::AsrRunner {
@@ -70,13 +70,13 @@ std::unique_ptr<ext::AsrRunner> CreateQwen3AsrRunnerWithOptions(
 }
 #endif
 
-}  // namespace gufo::models::qwen3_asr
+}  // namespace bainova::models::qwen3_asr
 
-void qwen3_asr_provider_register(gufo::ext::Registry& registry) {
+void qwen3_asr_provider_register(bainova::ext::Registry& registry) {
   registry.AddProvider(
-      gufo::ext::generated::extension_qwen3_asr::kProvider_qwen3_asr);
+      bainova::ext::generated::extension_qwen3_asr::kProvider_qwen3_asr);
 #if defined(ENGINE_ENABLE_HIP)
-  using namespace gufo::models::qwen3_asr;
+  using namespace bainova::models::qwen3_asr;
   registry.AddAsrProvider({
       .id = "qwen3-asr",
       .probe = &ProbeQwen3Asr,

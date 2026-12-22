@@ -29,7 +29,7 @@
 #include "src/families/qwen/qwen4exp_engine/dflash2.hpp"
 #include "src/families/qwen/qwen4exp_model/model_traits.hpp"
 
-namespace gufo::models::qwen4exp {
+namespace bainova::models::qwen4exp {
 
 /// P(accepted | the drafter's probability), as running counts that start
 /// from a measured prior. Tenths below 0.9, then bins by how close to 1.
@@ -412,4 +412,4 @@ void FitDflash2Block(Dflash2::Request& rq, Grammar& grammar) {
   }
 }
 
-}  // namespace gufo::models::qwen4exp
+}  // namespace bainova::models::qwen4exp

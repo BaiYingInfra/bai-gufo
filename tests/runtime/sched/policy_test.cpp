@@ -8,7 +8,7 @@
 
 #include "src/runtime/sched/prefill_rate.hpp"
 
-using namespace gufo::sched;
+using namespace bainova::sched;
 
 namespace {
 

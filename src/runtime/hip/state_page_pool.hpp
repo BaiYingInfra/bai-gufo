@@ -1,5 +1,5 @@
-#ifndef GUFO_CORE_HIP_STATE_PAGE_POOL_HPP_
-#define GUFO_CORE_HIP_STATE_PAGE_POOL_HPP_
+#ifndef BAINOVA_CORE_HIP_STATE_PAGE_POOL_HPP_
+#define BAINOVA_CORE_HIP_STATE_PAGE_POOL_HPP_
 
 #include <hip/hip_runtime.h>
 
@@ -21,7 +21,7 @@
 
 #include "src/runtime/mem/ledger.hpp"
 
-namespace gufo::mem {
+namespace bainova::mem {
 
 class Region;
 /// The copies and clears one thread queued on a pool (PagePool): how many
@@ -470,6 +470,6 @@ private:
   std::thread thread_;
 };
 
-}  // namespace gufo::mem
+}  // namespace bainova::mem
 
-#endif  // GUFO_CORE_HIP_STATE_PAGE_POOL_HPP_
+#endif  // BAINOVA_CORE_HIP_STATE_PAGE_POOL_HPP_

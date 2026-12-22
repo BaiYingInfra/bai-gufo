@@ -6,14 +6,14 @@
 #include <string>
 #include <utility>
 
-#include "gufo/ext/generated/alpha_constants.hpp"
-#include "gufo/ext/host.hpp"
-#include "gufo/ext/registry.hpp"
-#include "gufo/ext/version.hpp"
+#include "bainova/ext/generated/alpha_constants.hpp"
+#include "bainova/ext/host.hpp"
+#include "bainova/ext/registry.hpp"
+#include "bainova/ext/version.hpp"
 #include "src/runtime/logging/logging.hpp"
 
 namespace {
-using namespace gufo::ext;
+using namespace bainova::ext;
 void Require(bool condition, std::string_view message) {
   if (!condition)
     throw std::runtime_error(std::string(message));
@@ -160,14 +160,14 @@ void TestHost() {
             }};
   host.Log(LogLevel::kWarn, "test", "captured");
   Require(observed == "captured", "callback context");
-  const auto previous = gufo::server::Logger::Level();
-  gufo::server::Logger::SetLevel(LogLevel::kError);
+  const auto previous = bainova::server::Logger::Level();
+  bainova::server::Logger::SetLevel(LogLevel::kError);
   std::ostringstream output;
   auto* old = std::clog.rdbuf(output.rdbuf());
   Host{}.Log(LogLevel::kInfo, "host", "hidden");
   Host{}.Log(LogLevel::kError, "host", "escaped\nline");
   std::clog.rdbuf(old);
-  gufo::server::Logger::SetLevel(previous);
+  bainova::server::Logger::SetLevel(previous);
   Require(output.str().find("hidden") == std::string::npos,
           "shared log threshold");
   Require(output.str().find("escaped\\x0aline") != std::string::npos,
@@ -175,11 +175,11 @@ void TestHost() {
 }
 class FixedDecision final : public DecisionRunner {
 public:
-  gufo::json::Value Decide(const gufo::json::Value& request) override {
+  bainova::json::Value Decide(const bainova::json::Value& request) override {
     if (!request.contains("questions"))
       throw std::invalid_argument("questions required");
-    auto decision = gufo::json::Value::object();
-    decision["answers"] = gufo::json::Value::object();
+    auto decision = bainova::json::Value::object();
+    decision["answers"] = bainova::json::Value::object();
     return decision;
   }
   bool Multimodal() const override { return true; }
@@ -218,7 +218,7 @@ void TestDecisionProviders() {
   Require(
       runner && runner->Multimodal() && runner->ModelId() == "fixed-decision",
       "decision runner");
-  Reject([&] { (void)runner->Decide(gufo::json::Value::object()); },
+  Reject([&] { (void)runner->Decide(bainova::json::Value::object()); },
          "questions required");
 }
 }  // namespace

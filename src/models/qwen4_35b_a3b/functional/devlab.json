@@ -14,7 +14,7 @@
       ]
     },
     "qwen4-35b-a3b-dflash2": {
-      "repo": "gufo-org/Qwen4-35B-A3B-DFlash2-GGUF",
+      "repo": "bainova-org/Qwen4-35B-A3B-DFlash2-GGUF",
       "revision": "66d7eb473e4a26ce6331e7cf78a2551b439e341a",
       "patterns": [
         "Qwen4-35B-A3B-DFlash2-Q4_K_M.gguf"

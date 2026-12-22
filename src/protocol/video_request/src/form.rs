@@ -2,8 +2,8 @@
 //! and `json::parse` in src/serving/api/video_api.cpp read them.
 
 use crate::{Failure, Outcome, bad_request, reject};
-use gufo_http::multipart::{self, Failure as Parse, Field, Limits};
-use gufo_json::{Object, Value, parse_value};
+use bainova_http::multipart::{self, Failure as Parse, Field, Limits};
+use bainova_json::{Object, Value, parse_value};
 
 const INVALID_FORM: &str = "invalid_multipart_form";
 
@@ -15,7 +15,7 @@ pub enum Item<'a, J = &'a Value> {
     Upload(&'a [u8]),
 }
 
-/// A form field's value; only the `gufo` field holds JSON.
+/// A form field's value; only the `bainova` field holds JSON.
 pub type Entry<'b> = Item<'b, Value>;
 
 /// The form's fields by name, in order.
@@ -43,15 +43,15 @@ impl<'a> Fields<'a> {
     }
 }
 
-/// A form field: the `gufo` text is a JSON object, keyframe file parts keep
+/// A form field: the `bainova` text is a JSON object, keyframe file parts keep
 /// their bytes, and other file parts read as "".
 fn entry<'b>(field: &Field<'_, 'b>) -> Outcome<Entry<'b>> {
     let (name, content) = (field.name, field.content);
-    if name == b"gufo" && !field.has_filename {
-        let message = match parse_value(content, gufo_json::Limits::NONE) {
+    if name == b"bainova" && !field.has_filename {
+        let message = match parse_value(content, bainova_json::Limits::NONE) {
             Ok(value @ Value::Object(_)) => return Ok(Entry::Json(value)),
-            Ok(_) => "multipart 'gufo' field must contain a JSON object",
-            Err(_) => "multipart 'gufo' field must contain valid JSON",
+            Ok(_) => "multipart 'bainova' field must contain a JSON object",
+            Err(_) => "multipart 'bainova' field must contain valid JSON",
         };
         return bad_request(INVALID_FORM, message);
     }
@@ -107,6 +107,6 @@ pub fn json(content_type: &[u8], body: &[u8]) -> Outcome<Value> {
         return reject(415, "unsupported_media_type", message.as_bytes());
     }
     // `catch (const std::exception&)` took std::bad_alloc too.
-    parse_value(body, gufo_json::Limits::NONE)
+    parse_value(body, bainova_json::Limits::NONE)
         .or_else(|_| bad_request("parse_error", "request body must be valid JSON"))
 }

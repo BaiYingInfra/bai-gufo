@@ -6,10 +6,10 @@
 #include <mutex>
 #include <utility>
 
-#include "gufo/ext/registry.hpp"
+#include "bainova/ext/registry.hpp"
 #include "src/serving/embed/rerank_metrics.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
 struct RerankService::Impl {
   explicit Impl(RerankServiceOptions supplied) : options(std::move(supplied)) {
@@ -239,4 +239,4 @@ RerankStatus RerankService::RerankAdmitted(
   return status;
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server

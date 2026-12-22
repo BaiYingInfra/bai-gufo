@@ -3,8 +3,8 @@
 // token, position). It implements the C API the runner calls, including the
 // ABI 2 logits readback, and records every epoch so tests can assert which
 // ones left logits.
-#ifndef GUFO_LOOM_FAKE_EMBED_HPP_
-#define GUFO_LOOM_FAKE_EMBED_HPP_
+#ifndef BAINOVA_LOOM_FAKE_EMBED_HPP_
+#define BAINOVA_LOOM_FAKE_EMBED_HPP_
 
 #include <cstdint>
 #include <functional>

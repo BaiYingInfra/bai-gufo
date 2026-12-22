@@ -8,7 +8,7 @@
 #include <cstdlib>
 #endif
 
-namespace gufo::platform {
+namespace bainova::platform {
 
 bool SetEnv(std::string_view name, std::string_view value) {
 #if defined(_WIN32)
@@ -28,4 +28,4 @@ bool UnsetEnv(std::string_view name) {
 #endif
 }
 
-}  // namespace gufo::platform
+}  // namespace bainova::platform

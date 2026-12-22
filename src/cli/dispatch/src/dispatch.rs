@@ -25,7 +25,7 @@ enum RustCommand {
     Diagnose,
 }
 
-/// The host's extension registry (`GufoCliRegistry`), open until
+/// The host's extension registry (`BainovaCliRegistry`), open until
 /// `Host::close_registry`.
 pub(crate) struct Registry(pub(crate) *mut c_void);
 
@@ -37,11 +37,11 @@ pub(crate) trait Host {
     fn eval_installed_data(&self) -> &[u8];
     fn print_banner(&self, options: &[&[u8]]);
     fn print_extension_diagnostics(&self);
-    /// Runs `gufo diagnose`.
+    /// Runs `bainova diagnose`.
     fn diagnose(&self, request: &diagnose::Request) -> i32;
-    /// Runs `gufo extension` with the arguments after its name.
+    /// Runs `bainova extension` with the arguments after its name.
     fn extension(&self, args: &[&[u8]]) -> i32;
-    /// Runs `gufo model` with the arguments after its name.
+    /// Runs `bainova model` with the arguments after its name.
     fn model(&self, args: &[&[u8]]) -> i32;
     /// The command line with each `--model <id>` of an installed model
     /// replaced by its path, or the exit code after the error was printed.
@@ -60,12 +60,12 @@ pub(crate) trait Host {
     fn speak(&self, request: &speak::Request) -> i32;
     /// The exit code, and whether the usage follows the error printed.
     fn video(&self, request: &video::Request) -> (i32, bool);
-    /// `PrepareServeProcess`, before `gufo serve` reads its command line.
+    /// `PrepareServeProcess`, before `bainova serve` reads its command line.
     fn prepare_serve_process(&self);
     /// Runs the server; the exit code, and whether the usage follows the
     /// error printed.
     fn run_server(&self, registry: &Registry, request: &serve::Request) -> (i32, bool);
-    /// Checks and runs `gufo prompt` or `gufo chat`; the exit code, and
+    /// Checks and runs `bainova prompt` or `bainova chat`; the exit code, and
     /// whether the usage follows.
     fn prompt(
         &self,
@@ -73,20 +73,20 @@ pub(crate) trait Host {
         command: TextCommand,
         request: &prompt::Request,
     ) -> (i32, bool);
-    /// Checks and runs `gufo bench`; the exit code, and whether the usage
+    /// Checks and runs `bainova bench`; the exit code, and whether the usage
     /// follows.
     fn bench(&self, registry: &Registry, request: &bench::Request) -> (i32, bool);
-    /// Prints `gufo probe`'s report.
+    /// Prints `bainova probe`'s report.
     fn probe(&self) -> i32;
-    /// Runs `gufo eval` with the arguments after its name.
+    /// Runs `bainova eval` with the arguments after its name.
     fn eval(&self, args: &[&[u8]]) -> i32 {
-        let paths = gufo_eval::EvalPaths {
+        let paths = bainova_eval::EvalPaths {
             source: path(self.eval_source_data()),
             installed: path(self.eval_installed_data()),
         };
         let args: Vec<_> = args.iter().map(|arg| os_string(arg)).collect();
         let revision = String::from_utf8_lossy(self.revision());
-        gufo_eval::run_with_revision(&args, &paths, &revision)
+        bainova_eval::run_with_revision(&args, &paths, &revision)
     }
 }
 
@@ -150,7 +150,7 @@ pub(crate) fn print(text: &[u8]) {
 
 fn print_version(host: &impl Host) {
     let mut out = io::stdout().lock();
-    let _ = out.write_all(b"gufo version ");
+    let _ = out.write_all(b"bainova version ");
     let _ = out.write_all(host.release_version());
     let _ = out.write_all(b" (");
     let _ = out.write_all(host.revision());
@@ -174,7 +174,7 @@ pub(crate) fn dispatch(args: &[&[u8]], host: &impl Host) -> i32 {
 fn route(args: &[&[u8]], host: &impl Host) -> i32 {
     let Some((&program, options)) = args.split_first() else {
         let message = "a command is required".to_owned();
-        error(&[&top_level_error(b"gufo", clap::error::ErrorKind::MissingSubcommand, message)]);
+        error(&[&top_level_error(b"bainova", clap::error::ErrorKind::MissingSubcommand, message)]);
         return 2;
     };
     let Some((&first, rest)) = options.split_first() else {
@@ -195,7 +195,7 @@ fn route(args: &[&[u8]], host: &impl Host) -> i32 {
     }
 
     // These commands know their machine-readable mode after parsing.
-    let legacy_serve = program.ends_with(b"gufo-server")
+    let legacy_serve = program.ends_with(b"bainova-server")
         && find(RUST_COMMANDS, first).is_none()
         && !matches!(first, b"eval" | b"extension" | b"model");
     if !matches!(first, b"decide" | b"diagnose" | b"serve") && !legacy_serve {
@@ -227,7 +227,7 @@ fn help(program: &[u8], topics: &[&[u8]], host: &impl Host) -> i32 {
     const HELP: &[u8] = b"--help";
     if topic == b"serve" {
         return match rest.first() {
-            // `gufo help serve <SECTION>` prints one section of the help.
+            // `bainova help serve <SECTION>` prints one section of the help.
             Some(&section) => serve::run(host, &[section, HELP]),
             None => serve::run(host, &[HELP]),
         };
@@ -381,12 +381,12 @@ mod tests {
 
     #[test]
     fn routes_commands_after_the_banner() {
-        let (_, calls) = run(&["gufo", "serve", "--model", "--help"]);
+        let (_, calls) = run(&["bainova", "serve", "--model", "--help"]);
         assert!(calls.iter().any(|c| c == "banner "));
-        let (_, calls) = run(&["gufo", "serve", "--verbose", "--help"]);
+        let (_, calls) = run(&["bainova", "serve", "--verbose", "--help"]);
         assert!(!calls.iter().any(|c| c.starts_with("banner ")));
         assert_eq!(
-            run(&["gufo", "serve", "--port", "1"]),
+            run(&["bainova", "serve", "--port", "1"]),
             (
                 15,
                 vec![
@@ -399,29 +399,29 @@ mod tests {
             )
         );
         assert_eq!(
-            run(&["gufo", "eval", "--base-url", "u"]),
+            run(&["bainova", "eval", "--base-url", "u"]),
             (5, vec!["banner eval --base-url u".into(), "eval --base-url u".into()])
         );
         assert_eq!(
-            run(&["gufo", "extension", "list"]),
+            run(&["bainova", "extension", "list"]),
             (3, vec!["banner extension list".into(), "extension list".into()])
         );
-        assert_eq!(run(&["gufo", "model"]), (4, vec!["banner model".into(), "model ".into()]));
+        assert_eq!(run(&["bainova", "model"]), (4, vec!["banner model".into(), "model ".into()]));
         assert_eq!(
-            run(&["gufo", "diagnose", "--section", "gpu"]),
+            run(&["bainova", "diagnose", "--section", "gpu"]),
             (7, vec!["banner ".into(), "Diagnose gpu".into()])
         );
-        assert_eq!(run(&["gufo", "diagnose", "x"]), (2, vec![]));
+        assert_eq!(run(&["bainova", "diagnose", "x"]), (2, vec![]));
         assert_eq!(
-            run(&["gufo", "diagnose", "--section", "--json"]),
+            run(&["bainova", "diagnose", "--section", "--json"]),
             (7, vec!["banner ".into(), "Diagnose --json".into()])
         );
-        assert_eq!(run(&["gufo", "diagnose", "--json"]), (7, vec!["Diagnose all".into()]));
+        assert_eq!(run(&["bainova", "diagnose", "--json"]), (7, vec!["Diagnose all".into()]));
     }
 
     #[test]
     fn rust_commands_parse_into_typed_requests() {
-        let (code, calls) = run(&["gufo", "decide", "-m", "d", "--decide-level=2", "--jsonl"]);
+        let (code, calls) = run(&["bainova", "decide", "-m", "d", "--decide-level=2", "--jsonl"]);
         assert_eq!(code, 11);
         assert_eq!(calls[0], "open");
         assert_eq!(
@@ -439,15 +439,15 @@ mod tests {
             )
         );
         assert_eq!(calls[2], "close");
-        let (_, calls) = run(&["gufo", "decide", "--request", "--jsonl"]);
+        let (_, calls) = run(&["bainova", "decide", "--request", "--jsonl"]);
         assert_eq!(calls[1], "banner ");
-        let (code, calls) = run(&["gufo", "transcribe", "a.wav", "-c", "64"]);
+        let (code, calls) = run(&["bainova", "transcribe", "a.wav", "-c", "64"]);
         assert_eq!((code, calls.len()), (12, 4));
         assert!(calls[2].contains("positionals: [[97, 46, 119, 97, 118]]"), "{}", calls[2]);
-        let (code, calls) = run(&["gufo", "speak", "--temperature", "0.5", "hi"]);
+        let (code, calls) = run(&["bainova", "speak", "--temperature", "0.5", "hi"]);
         assert_eq!(code, 13);
         assert!(calls[1].contains("temperature: 0.5") && calls[1].contains("top_k: 128"));
-        let (code, calls) = run(&["gufo", "video", "-m", "m", "a", "cat", "--frames", "39"]);
+        let (code, calls) = run(&["bainova", "video", "-m", "m", "a", "cat", "--frames", "39"]);
         assert_eq!(code, 14);
         assert_eq!(&calls[1..3], ["open", "close"]);
         assert!(
@@ -455,79 +455,79 @@ mod tests {
                 && calls[3].contains("prompt: [97, 32, 99, 97, 116]")
         );
         // Parse errors and help stop before the host call.
-        assert_eq!(run(&["gufo", "decide", "--nope"]).0, 2);
-        assert_eq!(run(&["gufo", "speak", "--top-k", "x"]).0, 2);
-        assert_eq!(run(&["gufo", "help", "video"]), (0, vec!["open".into(), "close".into()]));
+        assert_eq!(run(&["bainova", "decide", "--nope"]).0, 2);
+        assert_eq!(run(&["bainova", "speak", "--top-k", "x"]).0, 2);
+        assert_eq!(run(&["bainova", "help", "video"]), (0, vec!["open".into(), "close".into()]));
         assert_eq!(
-            run(&["gufo", "help", "transcribe"]),
+            run(&["bainova", "help", "transcribe"]),
             (0, vec!["open".into(), "open".into(), "close".into(), "close".into()])
         );
         // The text commands keep the run's registry open while the usage
         // the host asked for prints over a registry of its own.
-        let (code, calls) = run(&["gufo", "prompt", "--prompt-level=1", "hi"]);
+        let (code, calls) = run(&["bainova", "prompt", "--prompt-level=1", "hi"]);
         assert_eq!(code, 16);
         assert_eq!(&calls[1], "open");
         assert!(calls[2].starts_with("Prompt Request {"));
         assert!(calls[2].contains("provider_options: [[45, 45, 112, 114, 111, 109, 112, 116, 45, 108, 101, 118, 101, 108, 61, 49]]"));
         assert_eq!(&calls[3..], ["open", "close", "close"]);
-        let (code, calls) = run(&["gufo", "chat", "-m", "m"]);
+        let (code, calls) = run(&["bainova", "chat", "-m", "m"]);
         assert_eq!((code, &calls[3..]), (16, &["close".to_string()][..]));
-        let (code, calls) = run(&["gufo", "bench", "-m", "m", "-p", "0,8", "--bench-level", "2"]);
+        let (code, calls) = run(&["bainova", "bench", "-m", "m", "-p", "0,8", "--bench-level", "2"]);
         assert_eq!(code, 17);
         assert!(calls[2].contains("n_prompt: Some([8])"), "{}", calls[2]);
-        assert_eq!(run(&["gufo", "probe"]), (18, vec!["banner probe".into(), "probe".into()]));
-        assert_eq!(run(&["gufo", "probe", "x"]), (2, vec!["banner probe x".into()]));
-        assert_eq!(run(&["gufo", "bench", "-p", "x"]).0, 2);
+        assert_eq!(run(&["bainova", "probe"]), (18, vec!["banner probe".into(), "probe".into()]));
+        assert_eq!(run(&["bainova", "probe", "x"]), (2, vec!["banner probe x".into()]));
+        assert_eq!(run(&["bainova", "bench", "-p", "x"]).0, 2);
     }
 
     #[test]
     fn help_and_version_skip_the_banner() {
-        assert_eq!(run(&["gufo"]), (0, vec![]));
-        assert_eq!(run(&["gufo", "-h"]), (0, vec![]));
-        assert_eq!(run(&["gufo", "--help", "serve"]), (0, vec![]));
-        assert_eq!(run(&["gufo", "help"]), (0, vec![]));
-        assert_eq!(run(&["gufo", "-v"]), (0, vec!["extensions".into()]));
-        assert_eq!(run(&["gufo", "--version", "x"]), (0, vec!["extensions".into()]));
+        assert_eq!(run(&["bainova"]), (0, vec![]));
+        assert_eq!(run(&["bainova", "-h"]), (0, vec![]));
+        assert_eq!(run(&["bainova", "--help", "serve"]), (0, vec![]));
+        assert_eq!(run(&["bainova", "help"]), (0, vec![]));
+        assert_eq!(run(&["bainova", "-v"]), (0, vec!["extensions".into()]));
+        assert_eq!(run(&["bainova", "--version", "x"]), (0, vec!["extensions".into()]));
         assert_eq!(
-            run(&["gufo", "help", "serve"]),
+            run(&["bainova", "help", "serve"]),
             (0, vec!["prepare".into(), "open".into(), "close".into()])
         );
         // `cache` is no section: the llm parser rejects it, then its help.
-        assert_eq!(run(&["gufo", "help", "serve", "cache", "x"]).0, 2);
-        assert_eq!(run(&["gufo", "help", "eval"]), (5, vec!["eval --help".into()]));
-        assert_eq!(run(&["gufo", "help", "diagnose"]), (0, vec![]));
+        assert_eq!(run(&["bainova", "help", "serve", "cache", "x"]).0, 2);
+        assert_eq!(run(&["bainova", "help", "eval"]), (5, vec!["eval --help".into()]));
+        assert_eq!(run(&["bainova", "help", "diagnose"]), (0, vec![]));
         assert_eq!(
-            run(&["gufo", "help", "chat"]),
+            run(&["bainova", "help", "chat"]),
             (0, vec!["open".into(), "open".into(), "close".into(), "close".into()])
         );
-        assert_eq!(run(&["gufo", "help", "probe"]), (0, vec![]));
+        assert_eq!(run(&["bainova", "help", "probe"]), (0, vec![]));
     }
 
     #[test]
     fn rejects_unknown_names() {
         assert_eq!(run(&[]), (2, vec![]));
-        assert_eq!(run(&["gufo", "help", "extension"]), (2, vec![]));
-        assert_eq!(run(&["gufo", "help", "nope"]), (2, vec![]));
-        assert_eq!(run(&["gufo", "nope"]), (2, vec!["banner nope".into()]));
-        assert_eq!(run(&["gufo", "--port"]), (2, vec!["banner --port".into()]));
+        assert_eq!(run(&["bainova", "help", "extension"]), (2, vec![]));
+        assert_eq!(run(&["bainova", "help", "nope"]), (2, vec![]));
+        assert_eq!(run(&["bainova", "nope"]), (2, vec!["banner nope".into()]));
+        assert_eq!(run(&["bainova", "--port"]), (2, vec!["banner --port".into()]));
     }
 
     #[test]
     fn model_values_are_resolved_before_anything_else() {
-        let (code, calls) = run(&["gufo", "serve", "--model=m"]);
+        let (code, calls) = run(&["bainova", "serve", "--model=m"]);
         assert_eq!(code, 15);
         assert_eq!(calls[2], "banner ");
         assert_eq!(calls[3], "Serve None /store/m");
-        assert_eq!(run(&["gufo", "--version", "--model=missing"]), (1, vec![]));
+        assert_eq!(run(&["bainova", "--version", "--model=missing"]), (1, vec![]));
     }
 
     #[test]
     fn legacy_server_name_runs_serve_with_every_argument() {
-        let (code, calls) = run(&["/usr/bin/gufo-server", "--port", "1"]);
+        let (code, calls) = run(&["/usr/bin/bainova-server", "--port", "1"]);
         assert_eq!(code, 15);
         assert_eq!(calls[2], "banner ");
         assert_eq!(calls[3], "Serve Some(1) ");
-        let (code, calls) = run(&["gufo-server", "prompt", "x"]);
+        let (code, calls) = run(&["bainova-server", "prompt", "x"]);
         assert_eq!((code, &calls[0]), (16, &"banner prompt x".to_string()));
         assert!(calls[2].starts_with("Prompt Request {"), "{}", calls[2]);
     }

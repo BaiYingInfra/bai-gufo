@@ -8,7 +8,7 @@
 
 namespace {
 
-using gufo::models::deepseek_v41_flash::ContinuationAdapter;
+using bainova::models::deepseek_v41_flash::ContinuationAdapter;
 
 // DeepSeek V4.1 Flash's vocabulary (the logits a checkpoint keeps).
 constexpr std::size_t kVocab = 129280;

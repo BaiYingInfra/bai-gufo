@@ -1,11 +1,11 @@
-#ifndef GUFO_CORE_PLATFORM_PUBLISH_HPP_
-#define GUFO_CORE_PLATFORM_PUBLISH_HPP_
+#ifndef BAINOVA_CORE_PLATFORM_PUBLISH_HPP_
+#define BAINOVA_CORE_PLATFORM_PUBLISH_HPP_
 
 #include <cstddef>
 #include <filesystem>
 #include <string>
 
-namespace gufo::platform {
+namespace bainova::platform {
 namespace detail {
 #if defined(_WIN32)
 using PublicationHandle = void*;
@@ -97,6 +97,6 @@ private:
   std::filesystem::path temporary_;
 };
 
-}  // namespace gufo::platform
+}  // namespace bainova::platform
 
-#endif  // GUFO_CORE_PLATFORM_PUBLISH_HPP_
+#endif  // BAINOVA_CORE_PLATFORM_PUBLISH_HPP_

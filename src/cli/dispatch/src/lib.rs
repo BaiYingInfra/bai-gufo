@@ -1,9 +1,9 @@
-//! The `gufo` command dispatcher: `--model` resolution, the top-level help
+//! The `bainova` command dispatcher: `--model` resolution, the top-level help
 //! and version, the commands written in Rust (`eval`, `extension`, `model`)
 //! and the command lines of every other command, all parsed with clap. The
 //! startup banner, the extension lines of `--version`, the extension host,
 //! the registry and what the commands run after parsing come from the host;
-//! see include/gufo/cli.h.
+//! see include/bainova/cli.h.
 #![deny(unsafe_code)]
 #![deny(clippy::undocumented_unsafe_blocks)]
 
@@ -28,5 +28,5 @@ mod transcribe;
 mod values;
 mod video;
 
-pub use abi::{GufoCliBytes, GufoCliHost, gufo_cli_main};
-pub use parse_abi::gufo_cli_parse_command;
+pub use abi::{BainovaCliBytes, BainovaCliHost, bainova_cli_main};
+pub use parse_abi::bainova_cli_parse_command;

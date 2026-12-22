@@ -1,4 +1,4 @@
-//! `gufo model <COMMAND>`: the command line, parsed with clap, the
+//! `bainova model <COMMAND>`: the command line, parsed with clap, the
 //! `Error: …` reporting of the steps, and the helpers the commands share. The Hugging Face transfer stays C++ behind the host.
 
 /// `Error::Message` with the formatted text.
@@ -48,7 +48,7 @@ const AFTER: &str = concat!(
     "A model installed by repository goes by that repository everywhere.\n",
     "Pass an installed model's ID or repository to --model to use it.\n",
     "Models live in\n",
-    "$GUFO_MODELS_DIR, else $XDG_DATA_HOME/gufo/models. HF_TOKEN, or the\n",
+    "$BAINOVA_MODELS_DIR, else $XDG_DATA_HOME/bainova/models. HF_TOKEN, or the\n",
     "token `hf auth login` saved, is sent to Hugging Face for gated models\n",
     "and higher rate limits; HF_ENDPOINT selects a mirror. Files already in\n",
     "the Hugging Face cache are reused.",
@@ -112,7 +112,7 @@ fn require<'a>(models: &'a Catalog, id: &[u8]) -> Result<&'a Model> {
     if let Some(model) = models.find(id) {
         return Ok(model);
     }
-    let mut text = [&b"no extension offers a model '"[..], id, b"'; see gufo model list"].concat();
+    let mut text = [&b"no extension offers a model '"[..], id, b"'; see bainova model list"].concat();
     for problem in &models.problems {
         text.extend([&b"\n  "[..], problem].concat());
     }
@@ -146,7 +146,7 @@ fn parse_connections(text: &str) -> std::result::Result<u32, String> {
     (1..=64).contains(&value).then_some(value).ok_or_else(bad)
 }
 
-/// The command line of `gufo model`, parsed with clap.
+/// The command line of `bainova model`, parsed with clap.
 fn command() -> Command {
     let ids = |name: &'static str, value: &'static str| {
         Arg::new(name).value_name(value).value_parser(clap::value_parser!(OsString))
@@ -212,7 +212,7 @@ fn command() -> Command {
             Command::new("clean")
                 .about(
                     "List what in the model directory no kept model needs; \
-                     --delete deletes what gufo model wrote there",
+                     --delete deletes what bainova model wrote there",
                 )
                 .arg(flag("delete", "Delete what is listed, except entries left to you"))
                 .arg(

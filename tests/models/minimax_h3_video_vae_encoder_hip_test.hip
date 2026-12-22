@@ -1,5 +1,5 @@
 // GPU parity test: the MiniMax H3 VisualVAE *encoder* port against the
-// oracle fixture captured by tools/h3/gufo-h3-vae-encoder-oracle.py from the
+// oracle fixture captured by tools/h3/bainova-h3-vae-encoder-oracle.py from the
 // checkpoint's shipped bundle (cross-checked against diffusers). Skips with
 // 77 when the external checkpoint or fixture is absent.
 
@@ -22,7 +22,7 @@
 
 namespace {
 
-namespace h3 = gufo::minimax_h3;
+namespace h3 = bainova::minimax_h3;
 
 int failures = 0;
 
@@ -140,12 +140,12 @@ const h3::VideoVaeEncoderStage* FindStage(
 }  // namespace
 
 int main() {
-  const char* root = std::getenv("GUFO_H3_MODEL_ROOT");
+  const char* root = std::getenv("BAINOVA_H3_MODEL_ROOT");
   if (root == nullptr || !std::filesystem::exists(root)) {
-    std::cout << "SKIP: GUFO_H3_MODEL_ROOT unset or missing\n";
+    std::cout << "SKIP: BAINOVA_H3_MODEL_ROOT unset or missing\n";
     return 77;
   }
-  const std::filesystem::path fixture_path(GUFO_H3_VAE_ENCODER_FIXTURE);
+  const std::filesystem::path fixture_path(BAINOVA_H3_VAE_ENCODER_FIXTURE);
   if (!std::filesystem::exists(fixture_path)) {
     std::cout << "SKIP: fixture " << fixture_path << " missing\n";
     return 77;
@@ -159,7 +159,7 @@ int main() {
     const h3::json::Value fixture =
         h3::json::ParseFile(fixture_path, 1U << 20U);
     CHECK(RequireField(fixture, "schema").AsString() ==
-          "gufo.minimax-h3-video-vae-encoder-golden.v1");
+          "bainova.minimax-h3-video-vae-encoder-golden.v1");
     const h3::json::Value quality = RequireField(fixture, "quality_bounds");
     bounds.relative_l2 =
         RequireField(quality, "relative_l2").AsDouble();
@@ -195,7 +195,7 @@ int main() {
 
   std::string error;
   const auto inventory = h3::ModelInventory::Inspect(
-      std::filesystem::path(root), GUFO_H3_SOURCE_MANIFEST, &error);
+      std::filesystem::path(root), BAINOVA_H3_SOURCE_MANIFEST, &error);
   if (!inventory.has_value()) {
     std::cerr << "FAIL inventory: " << error << '\n';
     return 1;

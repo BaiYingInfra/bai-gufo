@@ -1,5 +1,5 @@
-#ifndef GUFO_SERVING_API_MEDIA_API_HPP_
-#define GUFO_SERVING_API_MEDIA_API_HPP_
+#ifndef BAINOVA_SERVING_API_MEDIA_API_HPP_
+#define BAINOVA_SERVING_API_MEDIA_API_HPP_
 
 // The experimental media routes over a `MediaService`:
 //   POST /v1/audio/music, /v1/audio/sound-effects        (audio_generation)
@@ -14,7 +14,7 @@
 #include "src/formats/json/cpp/json.hpp"
 #include "src/serving/media/media_service.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
 struct HttpRequest;
 struct HttpResponse;
@@ -23,10 +23,10 @@ struct HttpResponse;
 [[nodiscard]] HttpResponse HandleMediaApiRequest(const HttpRequest& request,
                                                  MediaService& service);
 
-/// The routes and request fields the loaded model accepts, as the `gufo`
+/// The routes and request fields the loaded model accepts, as the `bainova`
 /// member of its `/v1/models` entry.
 [[nodiscard]] json::Value MediaModelJson(const MediaService& service);
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 
-#endif  // GUFO_SERVING_API_MEDIA_API_HPP_
+#endif  // BAINOVA_SERVING_API_MEDIA_API_HPP_

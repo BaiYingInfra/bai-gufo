@@ -1,8 +1,8 @@
 // The NPUs of this machine, from the kernel's amdxdna accel nodes, and the
-// XRT module (libgufo_npu_xrt.so), loaded on first NPU use. Gufo itself does
+// XRT module (libbainova_npu_xrt.so), loaded on first NPU use. Bainova itself does
 // not link XRT: it starts without XRT, and XRT's library directory, which
 // AMD's packages fill with their own copies of common libraries, never
-// becomes a search path for Gufo's other libraries.
+// becomes a search path for Bainova's other libraries.
 
 #include <filesystem>
 #include <string>
@@ -14,34 +14,34 @@
 #include "src/platform/os/module.hpp"
 #include "src/platform/os/os_info.hpp"
 
-namespace gufo::npu {
+namespace bainova::npu {
 namespace {
 
-constexpr const char* kModule = "libgufo_npu_xrt.so";
+constexpr const char* kModule = "libbainova_npu_xrt.so";
 
-const GufoNpuXrt* Bind(void* module) {
-  auto* entry = reinterpret_cast<const GufoNpuXrt* (*)()>(
-      platform::ModuleSymbol(module, GUFO_NPU_XRT_SYMBOL));
-  const GufoNpuXrt* api = entry ? entry() : nullptr;
-  if (!api || api->version != GUFO_NPU_XRT_VERSION)
-    throw Error(std::string(kModule) + " is from another Gufo build");
+const BainovaNpuXrt* Bind(void* module) {
+  auto* entry = reinterpret_cast<const BainovaNpuXrt* (*)()>(
+      platform::ModuleSymbol(module, BAINOVA_NPU_XRT_SYMBOL));
+  const BainovaNpuXrt* api = entry ? entry() : nullptr;
+  if (!api || api->version != BAINOVA_NPU_XRT_VERSION)
+    throw Error(std::string(kModule) + " is from another Bainova build");
   return api;
 }
 
-// <prefix>/lib/gufo beside the executable's bin, then the build tree that
-// compiled Gufo, then the loader's search path (the portable artifact runs
-// Gufo through a bundled ELF loader whose --library-path holds the module).
+// <prefix>/lib/bainova beside the executable's bin, then the build tree that
+// compiled Bainova, then the loader's search path (the portable artifact runs
+// Bainova through a bundled ELF loader whose --library-path holds the module).
 // A module that is present but fails to load usually lacks XRT itself.
-const GufoNpuXrt* Load() {
+const BainovaNpuXrt* Load() {
   std::vector<std::filesystem::path> candidates;
   try {
     const auto exe = platform::ExecutablePath();
-    candidates.push_back(exe.parent_path().parent_path() / "lib" / "gufo" /
+    candidates.push_back(exe.parent_path().parent_path() / "lib" / "bainova" /
                          kModule);
   } catch (const std::exception&) {
   }
-#ifdef GUFO_NPU_XRT_BUILD_MODULE
-  candidates.emplace_back(GUFO_NPU_XRT_BUILD_MODULE);
+#ifdef BAINOVA_NPU_XRT_BUILD_MODULE
+  candidates.emplace_back(BAINOVA_NPU_XRT_BUILD_MODULE);
 #endif
   for (const auto& path : candidates) {
     std::error_code ec;
@@ -62,9 +62,9 @@ const GufoNpuXrt* Load() {
 
 }  // namespace
 
-const GufoNpuXrt& Xrt() {
+const BainovaNpuXrt& Xrt() {
   // Thread-safe; a load that throws is retried on the next call.
-  static const GufoNpuXrt* const loaded = Load();
+  static const BainovaNpuXrt* const loaded = Load();
   return *loaded;
 }
 
@@ -72,4 +72,4 @@ std::vector<DeviceInfo> ProbeDevices() {
   return ProbeDevices("/sys");
 }
 
-}  // namespace gufo::npu
+}  // namespace bainova::npu

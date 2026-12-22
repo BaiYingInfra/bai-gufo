@@ -1,17 +1,17 @@
-#ifndef GUFO_FAMILIES_QWEN_QWEN4EXP_MODEL_CONFIG_HPP_
-#define GUFO_FAMILIES_QWEN_QWEN4EXP_MODEL_CONFIG_HPP_
+#ifndef BAINOVA_FAMILIES_QWEN_QWEN4EXP_MODEL_CONFIG_HPP_
+#define BAINOVA_FAMILIES_QWEN_QWEN4EXP_MODEL_CONFIG_HPP_
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <gufo/ext/gguf_reader.hpp>
+#include <bainova/ext/gguf_reader.hpp>
 #include <optional>
 #include <string>
 #include <vector>
 
 #include "src/families/qwen/qwen4exp_model/rope_scaling.hpp"
 
-namespace gufo::models::qwen4exp {
+namespace bainova::models::qwen4exp {
 
 /// The shape constants that select a `qwen4exp` model's specialized kernels.
 /// Every value is a compile-time constant of some kernel; two artifacts with
@@ -220,6 +220,6 @@ struct Config {
       Config c, bool require_trunk, std::string* error_msg = nullptr);
 };
 
-}  // namespace gufo::models::qwen4exp
+}  // namespace bainova::models::qwen4exp
 
-#endif  // GUFO_FAMILIES_QWEN_QWEN4EXP_MODEL_CONFIG_HPP_
+#endif  // BAINOVA_FAMILIES_QWEN_QWEN4EXP_MODEL_CONFIG_HPP_

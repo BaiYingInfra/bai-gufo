@@ -10,7 +10,7 @@
 #include "src/runtime/mem/ledger.hpp"
 #include "src/runtime/mem/remap_barrier.hpp"
 
-namespace gufo::mem {
+namespace bainova::mem {
 namespace {
 
 // SettleRemaps() failed: the remap barrier, or a page copy or clear.
@@ -784,4 +784,4 @@ void Region::MapAhead(std::size_t rows) {
     pool_->MapAhead(shared_from_this(), rows);
 }
 
-}  // namespace gufo::mem
+}  // namespace bainova::mem

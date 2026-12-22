@@ -1,5 +1,5 @@
-#ifndef GUFO_SERVER_VOICE_ACTIVITY_HPP_
-#define GUFO_SERVER_VOICE_ACTIVITY_HPP_
+#ifndef BAINOVA_SERVER_VOICE_ACTIVITY_HPP_
+#define BAINOVA_SERVER_VOICE_ACTIVITY_HPP_
 
 #include <algorithm>
 #include <array>
@@ -8,7 +8,7 @@
 #include <span>
 #include <vector>
 
-namespace gufo::server {
+namespace bainova::server {
 
 /// OpenAI Realtime "server_vad" settings.
 struct VadSettings {
@@ -112,6 +112,6 @@ private:
   bool speaking_{false}, guarded_{false};
 };
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 
-#endif  // GUFO_SERVER_VOICE_ACTIVITY_HPP_
+#endif  // BAINOVA_SERVER_VOICE_ACTIVITY_HPP_

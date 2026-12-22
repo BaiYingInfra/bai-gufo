@@ -4,7 +4,7 @@
 #include <memory>
 #include <string_view>
 
-namespace gufo::ext {
+namespace bainova::ext {
 
 enum class DeviceProbeStatus { kUsable, kPending, kLost };
 
@@ -41,4 +41,4 @@ private:
   std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace gufo::ext
+}  // namespace bainova::ext

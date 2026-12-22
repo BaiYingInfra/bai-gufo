@@ -12,7 +12,7 @@
 
 #include "src/platform/os/library.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 namespace {
 // ROCr, already loaded by HIP: the same soname resolves to that runtime, so
 // no second copy is linked or loaded.
@@ -160,4 +160,4 @@ CopyEngine* DeviceCopyEngine() noexcept {
   return engine;
 }
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip

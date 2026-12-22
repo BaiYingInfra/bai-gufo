@@ -11,7 +11,7 @@
 
 #include "src/families/qwen/qwen4exp_engine/rocm/kernels_gdn.hip.cpp"
 
-namespace q = gufo::models::qwen4exp::rocm;
+namespace q = bainova::models::qwen4exp::rocm;
 
 // The wave64 W8A8 unit is not linked here and never called.
 void q::W8A8GemmWave64(const void*, const void*, float*, std::size_t,

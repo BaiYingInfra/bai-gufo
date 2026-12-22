@@ -13,8 +13,8 @@
 
 #include "tests/runtime/cache/fake_adapter.hpp"
 
-using namespace gufo::cache;
-using namespace gufo::cache::testing;
+using namespace bainova::cache;
+using namespace bainova::cache::testing;
 
 namespace {
 class Guard final : public MutationGuard {

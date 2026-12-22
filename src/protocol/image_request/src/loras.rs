@@ -3,9 +3,9 @@
 
 use crate::fields::{Fields, Item};
 use crate::sdapi::{real, text};
-use crate::{Failure, GufoImageLora, Loras, Outcome, bad_request, bad_request_with};
-use gufo_json::Value;
-use gufo_json::access::{non_null, number};
+use crate::{Failure, BainovaImageLora, Loras, Outcome, bad_request, bad_request_with};
+use bainova_json::Value;
+use bainova_json::access::{non_null, number};
 
 const MAX_SCALE: f64 = 10.0;
 
@@ -13,7 +13,7 @@ const MAX_SCALE: f64 = 10.0;
 pub fn openai(
     fields: Fields<'_>,
     loras: &Loras<'_>,
-    out: &mut Vec<GufoImageLora>,
+    out: &mut Vec<BainovaImageLora>,
 ) -> Outcome<bool> {
     let Some(item) = fields.find("loras") else {
         return Ok(true);
@@ -45,7 +45,7 @@ pub fn openai(
             }
             Some(Some(scale)) => scale,
         };
-        out.push(GufoImageLora { index, scale });
+        out.push(BainovaImageLora { index, scale });
     }
     Ok(false)
 }
@@ -53,7 +53,7 @@ pub fn openai(
 /// `Loras` in sdapi.cpp, as in stable-diffusion.cpp: an array (even empty)
 /// replaces the defaults, non-object entries are skipped and repeated paths
 /// sum their multipliers. High-noise entries are checked, then skipped.
-pub fn sdapi(body: &Value, loras: &Loras<'_>, out: &mut Vec<GufoImageLora>) -> Outcome<bool> {
+pub fn sdapi(body: &Value, loras: &Loras<'_>, out: &mut Vec<BainovaImageLora>) -> Outcome<bool> {
     let Some(Value::Array(entries)) = body.get("lora") else {
         return Ok(true);
     };
@@ -75,7 +75,7 @@ pub fn sdapi(body: &Value, loras: &Loras<'_>, out: &mut Vec<GufoImageLora>) -> O
         }
         match out.iter_mut().find(|lora| lora.index == index) {
             Some(lora) => lora.scale += multiplier,
-            None => out.push(GufoImageLora { index, scale: multiplier }),
+            None => out.push(BainovaImageLora { index, scale: multiplier }),
         }
     }
     if out.iter().any(|lora| !lora.scale.is_finite() || lora.scale.abs() > MAX_SCALE) {

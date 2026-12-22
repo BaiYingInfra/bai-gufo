@@ -10,11 +10,11 @@
 
 namespace {
 
-using gufo::mem::BackgroundFloorBytes;
-using gufo::mem::kPageBytes;
-using gufo::mem::ParseMeminfoAvailable;
-using gufo::mem::RoundUpToPage;
-using gufo::mem::StateLedger;
+using bainova::mem::BackgroundFloorBytes;
+using bainova::mem::kPageBytes;
+using bainova::mem::ParseMeminfoAvailable;
+using bainova::mem::RoundUpToPage;
+using bainova::mem::StateLedger;
 
 constexpr std::uint64_t kGiB = std::uint64_t{1} << 30;
 
@@ -45,9 +45,9 @@ void Meminfo() {
          0);
   const char* both =
       "MemFree: 300 kB\nMemAvailable: 1000 kB\nCmaFree: 100 kB\n";
-  assert(*gufo::mem::ParseMeminfoFree(both) == 200 * 1024);
+  assert(*bainova::mem::ParseMeminfoFree(both) == 200 * 1024);
   assert(*ParseMeminfoAvailable(both) == 900 * 1024);
-  assert(!gufo::mem::ParseMeminfoFree("MemAvailable: 1000 kB\n"));
+  assert(!bainova::mem::ParseMeminfoFree("MemAvailable: 1000 kB\n"));
 }
 
 void Buddyinfo() {
@@ -57,13 +57,13 @@ void Buddyinfo() {
       "Node 0, zone   Normal   5971   9432   4910   5002   2927   3645   "
       "1580   1719   1871   3283  25372 \n";
   const std::uint64_t order9 = 4096ull << 9, order10 = 4096ull << 10;
-  assert(*gufo::mem::ParseBuddyinfoPageBlocks(text) ==
+  assert(*bainova::mem::ParseBuddyinfoPageBlocks(text) ==
          (1 + 3283) * order9 + (2 + 25372) * order10);
-  assert(!gufo::mem::ParseBuddyinfoPageBlocks(""));
+  assert(!bainova::mem::ParseBuddyinfoPageBlocks(""));
 }
 
 void Vmstat() {
-  using gufo::mem::ParseVmstatCounter;
+  using bainova::mem::ParseVmstatCounter;
   const char* text =
       "workingset_refault_anon 7\n"
       "workingset_refault_file 1234\n"
@@ -85,7 +85,7 @@ void Floor() {
 }
 
 void HeapCover() {
-  using gufo::mem::HeapCoversHost;
+  using bainova::mem::HeapCoversHost;
   // 128 GiB host, 125 GiB visible: GTT at 124 GiB lends, at 100 GiB not.
   const std::uint64_t host = 125 * kGiB;
   assert(HeapCoversHost(124 * kGiB, host));
@@ -106,8 +106,8 @@ void Outstanding() {
   auto& ledger = StateLedger::Process();
   const auto base = ledger.OutstandingBytes();
   ledger.AddReserved(4 * kPageBytes);
-  assert(gufo::mem::LessOutstanding(base + 10 * kPageBytes) == 6 * kPageBytes);
-  assert(gufo::mem::LessOutstanding(1) == 0);
+  assert(bainova::mem::LessOutstanding(base + 10 * kPageBytes) == 6 * kPageBytes);
+  assert(bainova::mem::LessOutstanding(1) == 0);
   ledger.RemoveReserved(4 * kPageBytes);
 }
 
@@ -145,8 +145,8 @@ void Lending() {
 }
 
 void Fit() {
-  using gufo::mem::FitSessions;
-  using Kind = gufo::mem::SessionFit::Kind;
+  using bainova::mem::FitSessions;
+  using Kind = bainova::mem::SessionFit::Kind;
   // 4 sessions of 10 (8 demand-mapped) in 25: 2 fit at full context;
   // the 4 share 2 * 10 - 4 * 2 = 12, at least one full session's 8.
   auto fit = FitSessions(4, 10, 8, 25);
@@ -162,10 +162,10 @@ void Fit() {
 }
 
 void CapAndAccounts() {
-  using gufo::mem::RegionPageBytes;
-  using gufo::mem::RegionShape;
-  using gufo::mem::StateAccount;
-  using gufo::mem::StateReservation;
+  using bainova::mem::RegionPageBytes;
+  using bainova::mem::RegionShape;
+  using bainova::mem::StateAccount;
+  using bainova::mem::StateReservation;
   auto& ledger = StateLedger::Process();
   // Page union of segments: two 1 MiB segments share one page.
   const RegionShape pair{.row_bytes = 1 << 10, .rows = 1024, .segments = 2};
@@ -246,12 +246,12 @@ void CapAndAccounts() {
 }  // namespace
 
 int main() {
-  gufo::mem::SetHostReserveBytes(UINT64_MAX);
-  assert(gufo::mem::HostReserveConfigured());
-  assert(gufo::mem::HostFreeFloorBytes() == UINT64_MAX);
-  assert(!gufo::mem::CanCreatePagesWithoutReclaim(1));
-  gufo::mem::SetHostReserveBytes(std::nullopt);
-  assert(!gufo::mem::HostReserveConfigured());
+  bainova::mem::SetHostReserveBytes(UINT64_MAX);
+  assert(bainova::mem::HostReserveConfigured());
+  assert(bainova::mem::HostFreeFloorBytes() == UINT64_MAX);
+  assert(!bainova::mem::CanCreatePagesWithoutReclaim(1));
+  bainova::mem::SetHostReserveBytes(std::nullopt);
+  assert(!bainova::mem::HostReserveConfigured());
   Fit();
   CapAndAccounts();
   Lending();

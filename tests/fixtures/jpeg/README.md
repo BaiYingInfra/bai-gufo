@@ -23,8 +23,8 @@ seeded by its size, written at quality 90 unless the name says otherwise:
 | `restart420`, `restart444` | A restart interval of one and two MCU rows |
 | `progressive-restart420` | Progressive with a restart interval of one MCU row |
 | `quality100-444`, `quality1-420` | Quality 100 and 1 |
-| `arithmetic420`, `arithmetic-progressive420` | Arithmetic coding, which Gufo rejects |
-| `lossless-rgb`, `lossless-gray` | Lossless JPEG, which Gufo rejects |
+| `arithmetic420`, `arithmetic-progressive420` | Arithmetic coding, which Bainova rejects |
+| `lossless-rgb`, `lossless-gray` | Lossless JPEG, which Bainova rejects |
 
 To add a fixture, write it with any encoder, record libjpeg-turbo's RGB
 pixels at the test's three points (for YCbCr and gray, `djpeg -ppm`), and

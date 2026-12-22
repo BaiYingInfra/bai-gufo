@@ -1,6 +1,6 @@
-//! `gufo extension update` (extension.cpp `Update`): a registry install
-//! moves to its newest reviewed release this gufo supports, and every
-//! extension without a module for this gufo's build identity is built from
+//! `bainova extension update` (extension.cpp `Update`): a registry install
+//! moves to its newest reviewed release this bainova supports, and every
+//! extension without a module for this bainova's build identity is built from
 //! its pinned source.
 
 use super::install::{Session, check_sdk_dependencies, perform};
@@ -124,7 +124,7 @@ pub fn update(host: &mut impl Host, config: &Config, names: &[&[u8]]) -> Result<
                 installed.name.as_bytes(),
                 b" ",
                 installed.version.as_bytes(),
-                b" for this gufo\n",
+                b" for this bainova\n",
             ],
         )?;
     }

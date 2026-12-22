@@ -15,7 +15,7 @@
 #include <cstring>
 #endif
 
-namespace gufo::platform {
+namespace bainova::platform {
 namespace {
 
 #if defined(_WIN32)
@@ -172,4 +172,4 @@ void InstallFatalSignalReporter() noexcept {
 #endif
 }
 
-}  // namespace gufo::platform
+}  // namespace bainova::platform

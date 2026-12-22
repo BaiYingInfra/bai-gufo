@@ -8,8 +8,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <fstream>
-#include <gufo/ext/crypto.hpp>
-#include <gufo/ext/text.hpp>
+#include <bainova/ext/crypto.hpp>
+#include <bainova/ext/text.hpp>
 #include <iomanip>
 #include <iostream>
 #include <limits>
@@ -29,7 +29,7 @@
 #include "engine.hpp"
 #include "provider_options.hpp"
 
-namespace gufo::models::deepseek_v41_flash {
+namespace bainova::models::deepseek_v41_flash {
 namespace {
 
 constexpr std::size_t kDefaultContext = 4096;
@@ -222,13 +222,13 @@ int RunDeepSeekBenchmarkImpl(
   if (options.validate_prefill_tokens != 0) {
     auto sequential =
         model->CreateSession(options.speculative_backend.empty()
-                                 ? gufo::core::SessionMode::kAutoregressive
-                                 : gufo::core::SessionMode::kSpeculative,
+                                 ? bainova::core::SessionMode::kAutoregressive
+                                 : bainova::core::SessionMode::kSpeculative,
                              required_context, &error);
     auto batched =
         model->CreateSession(options.speculative_backend.empty()
-                                 ? gufo::core::SessionMode::kAutoregressive
-                                 : gufo::core::SessionMode::kSpeculative,
+                                 ? bainova::core::SessionMode::kAutoregressive
+                                 : bainova::core::SessionMode::kSpeculative,
                              required_context, &error);
     const auto prefix =
         std::span(tokens).first(options.validate_prefill_tokens);
@@ -302,8 +302,8 @@ int RunDeepSeekBenchmarkImpl(
       for (const std::size_t depth : options.n_depths) {
         auto base = model->CreateSession(
             options.speculative_backend.empty()
-                ? gufo::core::SessionMode::kAutoregressive
-                : gufo::core::SessionMode::kSpeculative,
+                ? bainova::core::SessionMode::kAutoregressive
+                : bainova::core::SessionMode::kSpeculative,
             static_cast<uint32_t>(required_context), &error);
         const std::size_t prefix = depth > 0 ? depth : 16;
         if (!base || !base->Sync(std::span(tokens).first(prefix), &error)) {
@@ -332,8 +332,8 @@ int RunDeepSeekBenchmarkImpl(
               for (std::size_t i = 0; i < concurrency; ++i) {
                 auto session = model->CreateSession(
                     options.speculative_backend.empty()
-                        ? gufo::core::SessionMode::kAutoregressive
-                        : gufo::core::SessionMode::kSpeculative,
+                        ? bainova::core::SessionMode::kAutoregressive
+                        : bainova::core::SessionMode::kSpeculative,
                     static_cast<uint32_t>(required_context), &error);
                 if (!session ||
                     ((generate || depth > 0) &&
@@ -467,8 +467,8 @@ int RunDeepSeekBenchmarkImpl(
         if (prepared_session == nullptr || depth < prepared_depth) {
           prepared_session = model->CreateSession(
               options.speculative_backend.empty()
-                  ? gufo::core::SessionMode::kAutoregressive
-                  : gufo::core::SessionMode::kSpeculative,
+                  ? bainova::core::SessionMode::kAutoregressive
+                  : bainova::core::SessionMode::kSpeculative,
               static_cast<std::uint32_t>(required_context), &error);
         }
         if (prepared_session == nullptr ||
@@ -504,8 +504,8 @@ int RunDeepSeekBenchmarkImpl(
           if (snapshot == nullptr) {
             local_session = model->CreateSession(
                 options.speculative_backend.empty()
-                    ? gufo::core::SessionMode::kAutoregressive
-                    : gufo::core::SessionMode::kSpeculative,
+                    ? bainova::core::SessionMode::kAutoregressive
+                    : bainova::core::SessionMode::kSpeculative,
                 static_cast<std::uint32_t>(required_context), &error);
             session = local_session.get();
             if (session != nullptr && depth > 0 &&
@@ -555,8 +555,8 @@ int RunDeepSeekBenchmarkImpl(
           if (snapshot == nullptr) {
             local_session = model->CreateSession(
                 options.speculative_backend.empty()
-                    ? gufo::core::SessionMode::kAutoregressive
-                    : gufo::core::SessionMode::kSpeculative,
+                    ? bainova::core::SessionMode::kAutoregressive
+                    : bainova::core::SessionMode::kSpeculative,
                 static_cast<std::uint32_t>(required_context), &error);
             session = local_session.get();
             if (session != nullptr &&
@@ -656,26 +656,26 @@ static void PrintTokenTrace(std::span<const int> tokens) {
             << " sha256=" << crypto::Sha256Hex(bytes) << '\n';
 }
 
-static std::optional<gufo::ReasoningEffort> ParseReasoningEffort(
+static std::optional<bainova::ReasoningEffort> ParseReasoningEffort(
     std::string_view value) {
   if (value == "low") {
-    return gufo::ReasoningEffort::kLow;
+    return bainova::ReasoningEffort::kLow;
   }
   if (value == "medium") {
-    return gufo::ReasoningEffort::kMedium;
+    return bainova::ReasoningEffort::kMedium;
   }
   if (value == "high") {
-    return gufo::ReasoningEffort::kHigh;
+    return bainova::ReasoningEffort::kHigh;
   }
   if (value == "max") {
-    return gufo::ReasoningEffort::kMax;
+    return bainova::ReasoningEffort::kMax;
   }
   return std::nullopt;
 }
 
-static gufo::ReasoningOptions PromptReasoningOptions(
+static bainova::ReasoningOptions PromptReasoningOptions(
     const ext::TextPromptOptions& options) {
-  gufo::ReasoningOptions reasoning;
+  bainova::ReasoningOptions reasoning;
   reasoning.enabled = options.thinking_mode();
   if (options.reasoning_effort != "auto") {
     reasoning.effort = ParseReasoningEffort(options.reasoning_effort);
@@ -709,7 +709,7 @@ static std::shared_ptr<Model> LoadDeepSeekModel(
   if (!opt.image_paths.empty()) {
     std::cerr
         << "DeepSeek V4.1 Flash images are served over HTTP with --mmproj; "
-           "gufo prompt and chat take text only\n";
+           "bainova prompt and chat take text only\n";
     return nullptr;
   }
   const bool dspark_requested = opt.speculative_backend == "dspark";
@@ -894,8 +894,8 @@ static int RunDeepSeekPromptImpl(
     return 1;
   std::string error;
   auto session = model->CreateSession(
-      opt.speculative_backend.empty() ? gufo::core::SessionMode::kAutoregressive
-                                      : gufo::core::SessionMode::kSpeculative,
+      opt.speculative_backend.empty() ? bainova::core::SessionMode::kAutoregressive
+                                      : bainova::core::SessionMode::kSpeculative,
       static_cast<std::uint32_t>(kDefaultContext), &error);
   if (!session) {
     std::cerr << "DeepSeek session creation failed: " << error << '\n';
@@ -938,8 +938,8 @@ static int RunDeepSeekChatImpl(
     return 1;
   std::string error;
   auto session = model->CreateSession(
-      opt.speculative_backend.empty() ? gufo::core::SessionMode::kAutoregressive
-                                      : gufo::core::SessionMode::kSpeculative,
+      opt.speculative_backend.empty() ? bainova::core::SessionMode::kAutoregressive
+                                      : bainova::core::SessionMode::kSpeculative,
       static_cast<std::uint32_t>(kDefaultContext), &error);
   if (!session) {
     std::cerr << "DeepSeek session creation failed: " << error << '\n';
@@ -955,7 +955,7 @@ static int RunDeepSeekChatImpl(
   }
   const auto reasoning = PromptReasoningOptions(opt);
   const auto chat_options = ResolveDeepSeekChatOptions(reasoning);
-  std::cout << "=== Gufo Interactive Chat (DeepSeek V4.1 Flash) ===\n"
+  std::cout << "=== Bainova Interactive Chat (DeepSeek V4.1 Flash) ===\n"
             << "Type 'exit' or Ctrl+D to quit.\n\n";
   for (std::string input;;) {
     std::cout << ">>> User: " << std::flush;
@@ -1012,4 +1012,4 @@ int RunDeepSeekChat(const ext::TextPromptOptions& opt,
   return RunDeepSeekChatImpl(opt, reader, model_load_start);
 }
 
-}  // namespace gufo::models::deepseek_v41_flash
+}  // namespace bainova::models::deepseek_v41_flash

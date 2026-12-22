@@ -1,4 +1,4 @@
-//! `gufo model update` (model.cpp `Update`).
+//! `bainova model update` (model.cpp `Update`).
 
 use super::catalog::{self, Component};
 use super::install::apply;

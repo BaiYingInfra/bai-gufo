@@ -16,20 +16,20 @@
 #include <utility>
 #include <vector>
 
-#include "gufo/ext/registry.hpp"
+#include "bainova/ext/registry.hpp"
 #include "src/ext/video.hpp"
 #include "src/platform/crypto/sha256.hpp"
 #include "src/platform/os/shutdown_signal.hpp"
 
-#ifndef GUFO_H3_SOURCE_MANIFEST
-#define GUFO_H3_SOURCE_MANIFEST \
-  "share/gufo/models/minimax_h3/MINIMAX_H3_FL2VA_BF16.source-manifest.json"
+#ifndef BAINOVA_H3_SOURCE_MANIFEST
+#define BAINOVA_H3_SOURCE_MANIFEST \
+  "share/bainova/models/minimax_h3/MINIMAX_H3_FL2VA_BF16.source-manifest.json"
 #endif
-#ifndef GUFO_H3_INSTALLED_SOURCE_MANIFEST
-#define GUFO_H3_INSTALLED_SOURCE_MANIFEST GUFO_H3_SOURCE_MANIFEST
+#ifndef BAINOVA_H3_INSTALLED_SOURCE_MANIFEST
+#define BAINOVA_H3_INSTALLED_SOURCE_MANIFEST BAINOVA_H3_SOURCE_MANIFEST
 #endif
 
-namespace gufo::cli {
+namespace bainova::cli {
 
 namespace {
 
@@ -101,7 +101,7 @@ bool WriteAtomic(const std::filesystem::path& path, std::string_view contents,
                         filesystem_error.message());
     return false;
   }
-  const std::filesystem::path partial = path.string() + ".gufo-partial-" +
+  const std::filesystem::path partial = path.string() + ".bainova-partial-" +
                                         std::to_string(getpid()) + "-" +
                                         std::to_string(NextReportNonce());
   {
@@ -189,12 +189,12 @@ void PrintProgress(std::string_view phase, int completed, int total,
 }  // namespace
 
 std::filesystem::path DefaultH3SourceManifest() {
-  std::filesystem::path build_path = GUFO_H3_SOURCE_MANIFEST;
+  std::filesystem::path build_path = BAINOVA_H3_SOURCE_MANIFEST;
   std::error_code error;
   if (std::filesystem::is_regular_file(build_path, error)) {
     return build_path;
   }
-  return GUFO_H3_INSTALLED_SOURCE_MANIFEST;
+  return BAINOVA_H3_INSTALLED_SOURCE_MANIFEST;
 }
 
 VideoArguments DefaultVideoArguments() {
@@ -339,4 +339,4 @@ int RunVideo(VideoArguments arguments, bool* print_usage) {
   return 0;
 }
 
-}  // namespace gufo::cli
+}  // namespace bainova::cli

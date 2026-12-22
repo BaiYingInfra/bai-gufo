@@ -24,12 +24,12 @@
 
 namespace {
 
-using gufo::expert_stream::Layout;
-using gufo::expert_stream::Overlap;
-using gufo::expert_stream::Piece;
-using gufo::expert_stream::Policy;
-using gufo::expert_stream::Ranked;
-using gufo::expert_stream::Store;
+using bainova::expert_stream::Layout;
+using bainova::expert_stream::Overlap;
+using bainova::expert_stream::Piece;
+using bainova::expert_stream::Policy;
+using bainova::expert_stream::Ranked;
+using bainova::expert_stream::Store;
 
 uint8_t Byte(uint32_t layer, uint32_t piece, uint32_t expert, uint64_t index) {
   return static_cast<uint8_t>(layer * 13 + piece * 31 + expert * 7 + index * 3);
@@ -42,8 +42,8 @@ struct Model {
   Layout layout;
   std::vector<std::vector<uint64_t>> sizes;  // [layer][piece]
   std::filesystem::path paths[2];
-  gufo::platform::PlatformFile files[2] = {gufo::platform::kInvalidFile,
-                                           gufo::platform::kInvalidFile};
+  bainova::platform::PlatformFile files[2] = {bainova::platform::kInvalidFile,
+                                           bainova::platform::kInvalidFile};
   bool ok = true;
 
   Model(uint32_t experts, uint32_t top_k,
@@ -54,8 +54,8 @@ struct Model {
     layout.pieces = static_cast<uint32_t>(sizes[0].size());
     layout.max_batch_tokens = 64;
     static int models = 0;
-    const std::string stem = "gufo-expert-stream-" +
-                             std::to_string(gufo::platform::ProcessId()) + "-" +
+    const std::string stem = "bainova-expert-stream-" +
+                             std::to_string(bainova::platform::ProcessId()) + "-" +
                              std::to_string(models++);
     std::ofstream out[2];
     for (int f = 0; f < 2; ++f) {
@@ -78,15 +78,15 @@ struct Model {
             bytes[e * size + i] = static_cast<char>(Byte(l, p, e, i));
         ok = static_cast<bool>(out[file].write(
             bytes.data(), static_cast<std::streamsize>(bytes.size())));
-        pieces.push_back({gufo::platform::kInvalidFile, offsets[file], size});
+        pieces.push_back({bainova::platform::kInvalidFile, offsets[file], size});
         offsets[file] += bytes.size();
       }
       layout.layers.push_back(pieces);
     }
     for (int f = 0; f < 2 && ok; ++f) {
       out[f].close();
-      files[f] = gufo::platform::OpenReadFile(paths[f]);
-      ok = gufo::platform::FileValid(files[f]);
+      files[f] = bainova::platform::OpenReadFile(paths[f]);
+      ok = bainova::platform::FileValid(files[f]);
     }
     for (uint32_t l = 0; l < layout.layers.size() && ok; ++l)
       for (Piece& piece : layout.layers[l])
@@ -94,8 +94,8 @@ struct Model {
   }
   ~Model() {
     for (int f = 0; f < 2; ++f) {
-      if (gufo::platform::FileValid(files[f]))
-        gufo::platform::CloseFile(files[f]);
+      if (bainova::platform::FileValid(files[f]))
+        bainova::platform::CloseFile(files[f]);
       std::error_code ec;
       std::filesystem::remove(paths[f], ec);
     }
@@ -144,7 +144,7 @@ struct Runner {
   const Model& m;
   Store& store;
   int32_t* routes = nullptr;
-  const void* tables[gufo::expert_stream::kMaxPieces] = {};
+  const void* tables[bainova::expert_stream::kMaxPieces] = {};
   hipStream_t stream = nullptr;
 
   bool Run(uint32_t layer, const std::vector<int32_t>& ids,
@@ -192,13 +192,13 @@ struct Runner {
 bool DevicePages() {
   int device = 0, vmm = 0;
   size_t heap_free = 0, heap_total = 0;
-  const auto host = gufo::platform::QueryHostMemory();
+  const auto host = bainova::platform::QueryHostMemory();
   return hipGetDevice(&device) == hipSuccess &&
          hipDeviceGetAttribute(
              &vmm, hipDeviceAttributeVirtualMemoryManagementSupported,
              device) == hipSuccess &&
          vmm && hipMemGetInfo(&heap_free, &heap_total) == hipSuccess &&
-         gufo::mem::HeapCoversHost(heap_total, host ? host->total_bytes : 0);
+         bainova::mem::HeapCoversHost(heap_total, host ? host->total_bytes : 0);
 }
 
 // A grant large enough that cache_limit_bytes alone bounds the cache.
@@ -362,11 +362,11 @@ void OnePieceLayout(int32_t* routes) {
   // so one class maps new pages where the released chunk had its own: the
   // device may still reach the freed pages there until a remap barrier
   // settles.
-  const auto settles = gufo::mem::RemapBarrier::Stats().settles;
+  const auto settles = bainova::mem::RemapBarrier::Stats().settles;
   Check(run.Run(0, {4, 6}) && run.Run(0, {4, 6}) && run.Run(1, {5, 7}) &&
             run.Run(1, {5, 7}) && store->GetStats().hits == released.hits + 4,
         "one-piece restore regrows");
-  Check(!DevicePages() || gufo::mem::RemapBarrier::Stats().settles > settles,
+  Check(!DevicePages() || bainova::mem::RemapBarrier::Stats().settles > settles,
         "one-piece regrowth settles the remap barrier");
   Check(store->GetStats().cache_bytes <= 4 * m.Slot(0),
         "one-piece restore stays within the grant");
@@ -540,7 +540,7 @@ void InvalidLayouts() {
   policy.log_tag = "expert_stream_test";
   Model m(16, 2, {{256, 256}});
   Layout too_many = m.layout;
-  too_many.pieces = gufo::expert_stream::kMaxPieces + 1;
+  too_many.pieces = bainova::expert_stream::kMaxPieces + 1;
   Check(!Store::Create(too_many, policy), "rejects too many pieces");
   Layout mismatch = m.layout;
   mismatch.layers[0].pop_back();
@@ -578,9 +578,9 @@ void TeardownSettlesReleasedRanges() {
         "teardown fit");
   Check(store->Release(1) > 0 && store->GetStats().cache_bytes == 0,
         "teardown release frees the cache");
-  const auto settles = gufo::mem::RemapBarrier::Stats().settles;
+  const auto settles = bainova::mem::RemapBarrier::Stats().settles;
   store.reset();
-  Check(!DevicePages() || gufo::mem::RemapBarrier::Stats().settles > settles,
+  Check(!DevicePages() || bainova::mem::RemapBarrier::Stats().settles > settles,
         "teardown settles the released ranges");
 }
 
@@ -596,18 +596,18 @@ void NewRangeSettlesFirst() {
     return;
   uint64_t freed_at = 0;
   void* const range =
-      gufo::mem::ReserveAddresses(gufo::mem::kPageBytes, &freed_at);
+      bainova::mem::ReserveAddresses(bainova::mem::kPageBytes, &freed_at);
   Check(range != nullptr, "new range reservation");
   if (!range)
     return;
-  gufo::mem::FreeAddresses(range, gufo::mem::kPageBytes,
-                           gufo::mem::RemapBarrier::Stamp());
+  bainova::mem::FreeAddresses(range, bainova::mem::kPageBytes,
+                           bainova::mem::RemapBarrier::Stamp());
   Policy policy;
   policy.cache_limit_bytes = 64 * m.Slot(0);
   policy.log_tag = "expert_stream_test";
   policy.ranking_source = "test ranking";
   policy.ranking = {{0, 0, 2}, {0, 1, 1}};
-  const auto settles = gufo::mem::RemapBarrier::Stats().settles;
+  const auto settles = bainova::mem::RemapBarrier::Stats().settles;
   auto store = Store::Create(m.layout, policy);
   Check(store != nullptr, "new range create");
   if (!store)
@@ -615,7 +615,7 @@ void NewRangeSettlesFirst() {
   const uint64_t stage = uint64_t{3000} * policy.prefetch_stage_rows;
   Check(store->Fit(stage + 2 * m.Slot(0)) && store->GetStats().cache_bytes > 0,
         "new range fit");
-  Check(gufo::mem::RemapBarrier::Stats().settles > settles,
+  Check(bainova::mem::RemapBarrier::Stats().settles > settles,
         "a range reserved after pages were given back settles first");
 }
 
@@ -642,7 +642,7 @@ void FailedRegrowthBacksOff(int32_t* routes) {
   Check(store->Fit(stage + 4 * m.Slot(0)) && store->Release(1) > 0 &&
             store->Restore() > 0,
         "back-off release and restore");
-  using gufo::mem::RemapBarrier;
+  using bainova::mem::RemapBarrier;
   RemapBarrier::SetTranslationFlush(+[]() noexcept { return false; });
   const auto before = RemapBarrier::Stats();
   bool read = true;
@@ -654,7 +654,7 @@ void FailedRegrowthBacksOff(int32_t* routes) {
   // then only once a back-off ended (100 ms, twice as long after each).
   const uint64_t tries = RemapBarrier::Stats().unflushed - before.unflushed;
   Check(tries >= 1 && tries < 8, "back-off skips the barrier on most misses");
-  gufo::mem::InstallRemapBarrierDevice();
+  bainova::mem::InstallRemapBarrierDevice();
   // Past the last back-off.
   std::this_thread::sleep_for(std::chrono::milliseconds(
       50 + (100 << std::min<uint64_t>(tries > 0 ? tries - 1 : 0, 7))));
@@ -683,15 +683,15 @@ void NewClassWaitsForBackOff() {
   Check(store != nullptr, "new class create");
   if (!store)
     return;
-  using gufo::mem::RemapBarrier;
+  using bainova::mem::RemapBarrier;
   RemapBarrier::SetTranslationFlush(+[]() noexcept { return false; });
   // Pages given back before either class has its range.
   uint64_t freed_at = 0;
   void* const range =
-      gufo::mem::ReserveAddresses(gufo::mem::kPageBytes, &freed_at);
+      bainova::mem::ReserveAddresses(bainova::mem::kPageBytes, &freed_at);
   Check(range != nullptr, "new class reservation");
   if (range)
-    gufo::mem::FreeAddresses(range, gufo::mem::kPageBytes,
+    bainova::mem::FreeAddresses(range, bainova::mem::kPageBytes,
                              RemapBarrier::Stamp());
   const auto before = RemapBarrier::Stats().unflushed;
   const uint64_t stage = uint64_t{5000} * policy.prefetch_stage_rows;
@@ -699,7 +699,7 @@ void NewClassWaitsForBackOff() {
   Check(store->GetStats().cache_bytes == 0, "new class fit maps nothing");
   Check(RemapBarrier::Stats().unflushed - before == 1,
         "a class without its range waits for the back-off");
-  gufo::mem::InstallRemapBarrierDevice();
+  bainova::mem::InstallRemapBarrierDevice();
 }
 
 int main() {

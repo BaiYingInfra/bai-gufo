@@ -19,15 +19,15 @@
 #include <utility>
 #include <vector>
 
-#include <gufo/ext/platform/mapped_file.hpp>
-#include <gufo/ext/platform/os_info.hpp>
-#include <gufo/ext/experimental/arch.hpp>
-#include <gufo/ext/experimental/rocblas_gemm.hpp>
+#include <bainova/ext/platform/mapped_file.hpp>
+#include <bainova/ext/platform/os_info.hpp>
+#include <bainova/ext/experimental/arch.hpp>
+#include <bainova/ext/experimental/rocblas_gemm.hpp>
 #include "src/models/minimax_h3/denoiser.hpp"
 #include "src/models/minimax_h3/dit.hpp"
 #include "src/models/minimax_h3/dit_ops.hip.hpp"
 
-namespace gufo::minimax_h3 {
+namespace bainova::minimax_h3 {
 namespace {
 
 using Clock = std::chrono::steady_clock;
@@ -83,7 +83,7 @@ bool ValidateTarget(int* device, std::string* error) {
     SetError(error, HipError("hipGetDeviceProperties", status));
     return false;
   }
-  if (!gufo::hip::IsRdna35(properties.gcnArchName) ||
+  if (!bainova::hip::IsRdna35(properties.gcnArchName) ||
       properties.integrated == 0) {
     SetError(error,
              "MiniMax H3 denoising supports only integrated RDNA 3.5 APUs "
@@ -511,7 +511,7 @@ public:
         static_cast<rocblas_int>(columns), &alpha, weight,
         rocblas_datatype_f32_r, static_cast<rocblas_int>(columns), input,
         rocblas_datatype_f32_r, static_cast<rocblas_int>(columns), &beta,
-        gufo::hip::BetaZeroGemmC(output, rows, batch), rocblas_datatype_f32_r,
+        bainova::hip::BetaZeroGemmC(output, rows, batch), rocblas_datatype_f32_r,
         static_cast<rocblas_int>(rows), output, rocblas_datatype_f32_r,
         static_cast<rocblas_int>(rows), rocblas_datatype_f32_r,
         rocblas_gemm_algo_standard, 0, 0);
@@ -2048,6 +2048,6 @@ std::span<const std::uint16_t> DenoiserSession::refined_text() const noexcept {
              : std::span<const std::uint16_t>(impl_->refined_text_host);
 }
 
-}  // namespace gufo::minimax_h3
+}  // namespace bainova::minimax_h3
 
 #endif  // ENGINE_ENABLE_HIP

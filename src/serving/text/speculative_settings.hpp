@@ -1,19 +1,19 @@
-#ifndef GUFO_SERVING_TEXT_SPECULATIVE_SETTINGS_HPP_
-#define GUFO_SERVING_TEXT_SPECULATIVE_SETTINGS_HPP_
+#ifndef BAINOVA_SERVING_TEXT_SPECULATIVE_SETTINGS_HPP_
+#define BAINOVA_SERVING_TEXT_SPECULATIVE_SETTINGS_HPP_
 
 #include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
 
-#include "gufo/ext/registry.hpp"
-#include "gufo/ext/text.hpp"
+#include "bainova/ext/registry.hpp"
+#include "bainova/ext/text.hpp"
 
-namespace gufo::core {
+namespace bainova::core {
 class GgufReader;
-}  // namespace gufo::core
+}  // namespace bainova::core
 
-namespace gufo::server {
+namespace bainova::server {
 
 /// The draft settings given on the command line; unset ones take the selected
 /// provider's `TextSpeculativeDefaults`.
@@ -46,7 +46,7 @@ std::string ImpliedSpeculativeBackend(const std::string& dflash_model_path,
 /// draft settings stay the host's until `ApplySpeculativeSettings`. Throws
 /// std::invalid_argument for an unknown backend. An empty draft model is kept
 /// for every backend: the runner rejects it unless its checkpoint carries its
-/// own draft, as `gufo serve` leaves it to the runner.
+/// own draft, as `bainova serve` leaves it to the runner.
 ext::TextSpeculativeConfig SpeculativeConfigFor(
     std::string_view backend, const std::string& mtp_model_path,
     const std::string& dflash_model_path, const std::string& dspark_model_path);
@@ -54,13 +54,13 @@ ext::TextSpeculativeConfig SpeculativeConfigFor(
 /// The `--mtp-model` a provider's own drivers get for `backend`: the one given,
 /// or, for "mtp" without one, `model_path` itself when its GGUF carries its own
 /// MTP block (`<arch>.nextn_predict_layers` set and the first `nextn.eh_proj`
-/// tensor present), as `gufo serve` binds it. Otherwise the given (empty) path.
+/// tensor present), as `bainova serve` binds it. Otherwise the given (empty) path.
 std::string DefaultMtpModelPath(std::string_view backend,
                                 const core::GgufReader& reader,
                                 const std::string& model_path,
                                 const std::string& mtp_model_path);
 
-// The same default for a model given by path, as `gufo serve` has no reader
+// The same default for a model given by path, as `bainova serve` has no reader
 // open yet: a path that is not a readable GGUF file keeps `mtp_model_path`.
 std::string DefaultMtpModelPathForFile(std::string_view backend,
                                        const std::string& model_path,
@@ -77,6 +77,6 @@ void RequireDraftModel(std::string_view backend,
 void ApplySpeculativeSettings(const SpeculativeSettings& settings,
                               ext::TextSpeculativeConfig* config);
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 
-#endif  // GUFO_SERVING_TEXT_SPECULATIVE_SETTINGS_HPP_
+#endif  // BAINOVA_SERVING_TEXT_SPECULATIVE_SETTINGS_HPP_

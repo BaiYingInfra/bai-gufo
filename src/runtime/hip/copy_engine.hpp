@@ -1,10 +1,10 @@
-#ifndef GUFO_CORE_HIP_COPY_ENGINE_HPP_
-#define GUFO_CORE_HIP_COPY_ENGINE_HPP_
+#ifndef BAINOVA_CORE_HIP_COPY_ENGINE_HPP_
+#define BAINOVA_CORE_HIP_COPY_ENGINE_HPP_
 
 #include <cstddef>
 #include <cstdint>
 
-namespace gufo::hip {
+namespace bainova::hip {
 
 // Copies into device memory on one of the GPU's SDMA copy engines (HSA async
 // copy), outside every HIP stream and compute queue. Beside running decode
@@ -39,5 +39,5 @@ public:
 // SDMA engine). Lives for the process.
 [[nodiscard]] CopyEngine* DeviceCopyEngine() noexcept;
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 #endif

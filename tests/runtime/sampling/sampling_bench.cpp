@@ -38,15 +38,15 @@
 
 namespace {
 
-using gufo::sampling::BuildDistribution;
-using gufo::sampling::CollectLogprobs;
-using gufo::sampling::ConstraintVocabulary;
-using gufo::sampling::JsonConstraint;
-using gufo::sampling::LogitCandidate;
-using gufo::sampling::SamplerState;
-using gufo::sampling::SamplingConfig;
-using gufo::sampling::TokenConstraint;
-using gufo::sampling::TokenId;
+using bainova::sampling::BuildDistribution;
+using bainova::sampling::CollectLogprobs;
+using bainova::sampling::ConstraintVocabulary;
+using bainova::sampling::JsonConstraint;
+using bainova::sampling::LogitCandidate;
+using bainova::sampling::SamplerState;
+using bainova::sampling::SamplingConfig;
+using bainova::sampling::TokenConstraint;
+using bainova::sampling::TokenId;
 
 // Logit rows shaped like a language model's: a long Gaussian tail and a few
 // dozen plausible tokens well above it.
@@ -235,7 +235,7 @@ std::uint64_t Mix(std::uint64_t hash, std::uint64_t value) {
 
 /// Mixes a distribution's size and its first entries into the checksum,
 /// then draws a token from it.
-TokenId Draw(const gufo::sampling::SamplingDistribution& distribution,
+TokenId Draw(const bainova::sampling::SamplingDistribution& distribution,
              SamplerState& state, std::uint64_t* hash) {
   const auto entries = distribution.entries();
   *hash = Mix(*hash, entries.size());

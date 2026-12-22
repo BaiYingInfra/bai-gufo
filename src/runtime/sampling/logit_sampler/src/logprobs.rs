@@ -4,7 +4,7 @@ use std::cmp::Ordering;
 use std::collections::BinaryHeap;
 
 use crate::types::{
-    Error, GufoSamplingLogprob, GufoSamplingProbability, Result, Worst, better, std_max,
+    Error, BainovaSamplingLogprob, BainovaSamplingProbability, Result, Worst, better, std_max,
     with_capacity,
 };
 
@@ -17,8 +17,8 @@ pub const MAX_LOGPROBS: usize = 20;
 pub fn collect_logprobs(
     logits: &[f32],
     selected: u32,
-    top: &mut [GufoSamplingLogprob],
-) -> Result<(GufoSamplingLogprob, usize)> {
+    top: &mut [BainovaSamplingLogprob],
+) -> Result<(BainovaSamplingLogprob, usize)> {
     if top.len() > MAX_LOGPROBS || selected as usize >= logits.len() {
         return Err(Error::LogprobSelection);
     }
@@ -48,7 +48,7 @@ pub fn collect_logprobs(
         sum += term(value);
     }
     let log_sum = sum.ln();
-    let entry = |token: u32| GufoSamplingLogprob {
+    let entry = |token: u32| BainovaSamplingLogprob {
         token,
         logprob: (f64::from(logits[token as usize]) - maximum) - log_sum,
     };
@@ -61,7 +61,7 @@ pub fn collect_logprobs(
         let mut heap = BinaryHeap::from(with_capacity::<Worst>(size)?);
         for (token, &logit) in logits.iter().enumerate() {
             let candidate =
-                GufoSamplingProbability { token: token as u32, value: f64::from(logit) };
+                BainovaSamplingProbability { token: token as u32, value: f64::from(logit) };
             if heap.len() < size {
                 heap.push(Worst(candidate));
             } else if heap
@@ -88,7 +88,7 @@ mod tests {
     #[test]
     fn logprobs_are_log_softmax_with_ordered_ties() {
         let logits = [1.0f32, 3.0, 3.0, f32::NEG_INFINITY, 0.0];
-        let mut top = [GufoSamplingLogprob::default(); 3];
+        let mut top = [BainovaSamplingLogprob::default(); 3];
         let (selected, size) = collect_logprobs(&logits, 4, &mut top).unwrap();
         assert_eq!(size, 3);
         let log_sum = (2.0f64 + (-2.0f64).exp() + (-3.0f64).exp()).ln();

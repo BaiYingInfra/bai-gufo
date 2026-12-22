@@ -2,10 +2,10 @@
 
 #include <array>
 #include <cstdint>
-#include <gufo/ext/gguf_reader.hpp>
+#include <bainova/ext/gguf_reader.hpp>
 #include <string>
 
-namespace gufo::models::inkling2 {
+namespace bainova::models::inkling2 {
 
 /// The one hyper-parameter set the extension serves. Defaults are the exact
 /// values of Inkling 2 Mini; `ParseConfig` refuses a file that differs.
@@ -66,4 +66,4 @@ struct Inkling2Config {
 [[nodiscard]] bool ParseConfig(const core::GgufReader& reader,
                                Inkling2Config* out, std::string* why);
 
-}  // namespace gufo::models::inkling2
+}  // namespace bainova::models::inkling2

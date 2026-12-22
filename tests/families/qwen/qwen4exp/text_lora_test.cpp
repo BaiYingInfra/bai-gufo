@@ -75,7 +75,7 @@ void operator delete(void* memory, std::size_t) noexcept {
   std::free(memory);
 }
 
-namespace gufo::models::qwen4exp {
+namespace bainova::models::qwen4exp {
 struct LoraTestAccess {
   static auto& State(Session& session) { return *session.session_; }
   static auto ChainEstimates(Session& session) {
@@ -126,9 +126,9 @@ struct LoraTestAccess {
         calibration.Observe(p, false);
   }
 };
-}  // namespace gufo::models::qwen4exp
+}  // namespace bainova::models::qwen4exp
 
-namespace gufo::models::qwen4exp::rocm {
+namespace bainova::models::qwen4exp::rocm {
 // An adapter's alpha as the reader takes it: either metadata key, else zero.
 inline double Alpha(const core::GgufReader& adapter) {
   for (const char* key : {"adapter.lora.alpha", "adapter.lora_alpha"})
@@ -487,10 +487,10 @@ struct ExecutorTestAccess {
               << " weighted worst=" << worst_weighted << " limit=1\n";
   }
 };
-}  // namespace gufo::models::qwen4exp::rocm
+}  // namespace bainova::models::qwen4exp::rocm
 
 namespace {
-using namespace gufo;
+using namespace bainova;
 using namespace test::dense_lora;
 using test::DeviceBuffer;
 namespace q = models::qwen4exp;

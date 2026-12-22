@@ -1,5 +1,5 @@
-//! The JSON text `gufo::json::parse` accepts, as `src/formats/json/cpp/json.hpp` read it
-//! in Gufo 0.35.0: RFC 8259 with strict UTF-8, paired surrogate escapes,
+//! The JSON text `bainova::json::parse` accepts, as `src/formats/json/cpp/json.hpp` read it
+//! in Bainova 0.35.0: RFC 8259 with strict UTF-8, paired surrogate escapes,
 //! unique object keys, at most 128 nested arrays and objects, and finite
 //! numbers that `std::from_chars` reads without leaving the range of a
 //! double. Rejections carry that parser's reasons; the first error in

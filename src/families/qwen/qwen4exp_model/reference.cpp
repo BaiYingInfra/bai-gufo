@@ -7,7 +7,7 @@
 
 #include "src/families/qwen/qwen4exp_model/cpu_ops.hpp"
 
-namespace gufo::models::qwen4exp {
+namespace bainova::models::qwen4exp {
 
 using cpu::Sigmoid;
 using cpu::Silu;
@@ -712,4 +712,4 @@ bool ReferenceModel::MtpStep(const MtpWeights& mtp, std::int32_t token,
   return true;
 }
 
-}  // namespace gufo::models::qwen4exp
+}  // namespace bainova::models::qwen4exp

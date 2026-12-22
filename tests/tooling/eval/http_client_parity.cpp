@@ -1,4 +1,4 @@
-// Runs one request with the settings of the `gufo eval` client
+// Runs one request with the settings of the `bainova eval` client
 // (src/tooling/eval/src/client.rs) or through the image URL download and
 // prints the result as one JSON line for
 // tests/tooling/eval/http_client_parity.py.
@@ -8,7 +8,7 @@
 //   [public]
 //   Images may come only from 127.0.0.1, or with `public` only from public
 //   addresses.
-#include <gufo/http_client.h>
+#include <bainova/http_client.h>
 
 #include <algorithm>
 #include <chrono>
@@ -39,7 +39,7 @@ std::string Quoted(std::string_view text) {
 }
 
 std::string Body(std::span<const std::uint8_t> bytes) {
-  return ",\"body_sha256\":\"" + gufo::crypto::Sha256Hex(bytes) +
+  return ",\"body_sha256\":\"" + bainova::crypto::Sha256Hex(bytes) +
          "\",\"body_length\":" + std::to_string(bytes.size());
 }
 
@@ -60,11 +60,11 @@ struct EvalResult {
   std::string transport_code;
 };
 
-GufoHttpBytes Bytes(std::string_view text) {
+BainovaHttpBytes Bytes(std::string_view text) {
   return {reinterpret_cast<const std::uint8_t*>(text.data()), text.size()};
 }
 
-// One request as the `gufo eval` client sends it: the base URL without
+// One request as the `bainova eval` client sends it: the base URL without
 // trailing slashes, its headers, a 30 s connect limit (also capping a whole
 // GET), no redirects and at most 64 MiB of body. Keep in step with
 // src/tooling/eval/src/client.rs.
@@ -79,8 +79,8 @@ EvalResult Eval(std::string base_url, std::string_view method,
     url.push_back('/');
   url.append(path);
   const bool post = method == "POST";
-  std::vector<GufoHttpHeader> headers{
-      {Bytes("User-Agent"), Bytes("gufo-eval/1")},
+  std::vector<BainovaHttpHeader> headers{
+      {Bytes("User-Agent"), Bytes("bainova-eval/1")},
       {Bytes("Accept"), Bytes("application/json")}};
   if (post)
     headers.push_back({Bytes("Content-Type"), Bytes("application/json")});
@@ -88,7 +88,7 @@ EvalResult Eval(std::string base_url, std::string_view method,
   if (!token.empty())
     headers.push_back({Bytes("Authorization"), Bytes(authorization)});
   const auto total = post ? timeout : std::min(timeout, kConnectAndGet);
-  const GufoHttpRequest request(post ? GUFO_HTTP_POST : GUFO_HTTP_GET,
+  const BainovaHttpRequest request(post ? BAINOVA_HTTP_POST : BAINOVA_HTTP_GET,
                                 Bytes(url), headers.data(), headers.size(),
                                 Bytes(body), kConnectAndGet.count(),
                                 total.count(), std::uint64_t{64} << 20,
@@ -97,9 +97,9 @@ EvalResult Eval(std::string base_url, std::string_view method,
                                 /*low_speed_bytes=*/0,
                                 /*low_speed_seconds=*/0, /*cancelled=*/nullptr);
   EvalResult result;
-  std::pair<std::string*, gufo::core::ffi::CallbackFailure> sink{&result.body,
+  std::pair<std::string*, bainova::core::ffi::CallbackFailure> sink{&result.body,
                                                                  {}};
-  const GufoHttpBodySink append = [](void* context, const std::uint8_t* data,
+  const BainovaHttpBodySink append = [](void* context, const std::uint8_t* data,
                                      std::size_t len) noexcept {
     auto& state = *static_cast<decltype(sink)*>(context);
     return state.second.Guard(1, [&] {
@@ -110,13 +110,13 @@ EvalResult Eval(std::string base_url, std::string_view method,
   std::uint16_t status = 0;
   const char* error = nullptr;
   const std::int32_t code =
-      gufo_http_fetch(&request, append, &sink, &status, &error);
+      bainova_http_fetch(&request, append, &sink, &status, &error);
   sink.second.Rethrow();
-  result.transport_ok = code == GUFO_HTTP_OK;
+  result.transport_ok = code == BAINOVA_HTTP_OK;
   result.status_code = status;
   if (!result.transport_ok) {
     result.body.clear();
-    result.transport_code = code == GUFO_HTTP_FAILED ? error : "internal_error";
+    result.transport_code = code == BAINOVA_HTTP_FAILED ? error : "internal_error";
   }
   return result;
 }
@@ -128,14 +128,14 @@ bool Loopback(std::span<const std::uint8_t> address) noexcept {
 
 // `public` reads through ReadImageUrl, which allows public addresses only.
 std::string Image(char** argv, bool public_only) {
-  gufo::core::ImageReadBudget budget;
+  bainova::core::ImageReadBudget budget;
   budget.remaining_bytes = std::stoull(argv[3]);
   budget.deadline = std::chrono::steady_clock::now() +
                     std::chrono::milliseconds(std::stoll(argv[4]));
   try {
     const auto bytes =
-        public_only ? gufo::core::ReadImageUrl(argv[2], budget)
-                    : gufo::core::FetchMediaUrl(argv[2], budget, Loopback);
+        public_only ? bainova::core::ReadImageUrl(argv[2], budget)
+                    : bainova::core::FetchMediaUrl(argv[2], budget, Loopback);
     return "{\"ok\":true" + Body(bytes) +
            ",\"remaining\":" + std::to_string(budget.remaining_bytes) + "}";
   } catch (const std::exception& error) {

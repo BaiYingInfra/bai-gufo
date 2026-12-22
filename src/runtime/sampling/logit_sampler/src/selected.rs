@@ -6,7 +6,7 @@ use crate::penalty::{adjusted_logit, finite};
 use crate::row::LogitRow;
 use crate::top_p::{self, select_top_p};
 use crate::types::{
-    Error, GufoSamplingCandidate, GufoSamplingConfig, GufoSamplingPenalty, GufoSamplingProbability,
+    Error, BainovaSamplingCandidate, BainovaSamplingConfig, BainovaSamplingPenalty, BainovaSamplingProbability,
     Result, partial_sort_truncate, std_min, with_capacity,
 };
 
@@ -20,9 +20,9 @@ pub trait Allowed {
 /// in a reused buffer; give it back with `scratch::give_candidates`.
 pub fn select_row(
     logits: &[f32],
-    config: &GufoSamplingConfig,
-    penalties: &[GufoSamplingPenalty],
-) -> Result<Vec<GufoSamplingProbability>> {
+    config: &BainovaSamplingConfig,
+    penalties: &[BainovaSamplingPenalty],
+) -> Result<Vec<BainovaSamplingProbability>> {
     let row = LogitRow::new(logits, config, penalties)?;
     let minimum_keep = config.min_keep.max(1);
     let mut candidates = crate::scratch::take_candidates();
@@ -41,8 +41,8 @@ pub fn select_row(
 
 /// The top-p and min-p filters over candidates sorted best first.
 pub fn filter(
-    candidates: &mut Vec<GufoSamplingProbability>,
-    config: &GufoSamplingConfig,
+    candidates: &mut Vec<BainovaSamplingProbability>,
+    config: &BainovaSamplingConfig,
     top_p_keep: Option<usize>,
 ) {
     let mut keep = candidates.len();
@@ -69,8 +69,8 @@ pub fn filter(
 
 /// Replaces logits with their softmax probabilities, dropping zeros.
 pub fn normalize_selected(
-    candidates: &mut Vec<GufoSamplingProbability>,
-    config: &GufoSamplingConfig,
+    candidates: &mut Vec<BainovaSamplingProbability>,
+    config: &BainovaSamplingConfig,
 ) -> Result<()> {
     let temperature = f64::from(config.temperature);
     let maximum = candidates.first().ok_or(Error::EmptyDistribution)?.value;
@@ -86,10 +86,10 @@ pub fn normalize_selected(
 
 /// Exact top-k from a complete candidate union (`DistributionFromCandidates`).
 pub fn from_candidates(
-    logits: &[GufoSamplingCandidate],
-    config: &GufoSamplingConfig,
-    penalties: &[GufoSamplingPenalty],
-) -> Result<Vec<GufoSamplingProbability>> {
+    logits: &[BainovaSamplingCandidate],
+    config: &BainovaSamplingConfig,
+    penalties: &[BainovaSamplingPenalty],
+) -> Result<Vec<BainovaSamplingProbability>> {
     if config.top_k <= 0 {
         return Err(Error::Internal);
     }
@@ -99,7 +99,7 @@ pub fn from_candidates(
             continue;
         }
         let adjusted = finite(adjusted_logit(config, penalties, candidate.token, candidate.value))?;
-        candidates.push(GufoSamplingProbability { token: candidate.token, value: adjusted });
+        candidates.push(BainovaSamplingProbability { token: candidate.token, value: adjusted });
     }
     if candidates.is_empty() {
         return Err(Error::NoFiniteLogits);
@@ -116,18 +116,18 @@ pub fn from_candidates(
 /// or a non-finite value marks fewer); every penalized token follows. None
 /// when they cannot prove the full-row top-k.
 pub fn from_constrained_candidates(
-    logits: &[GufoSamplingCandidate],
+    logits: &[BainovaSamplingCandidate],
     unpenalized_count: usize,
     vocabulary: usize,
-    config: &GufoSamplingConfig,
-    penalties: &[GufoSamplingPenalty],
+    config: &BainovaSamplingConfig,
+    penalties: &[BainovaSamplingPenalty],
     allowed: &mut impl Allowed,
-) -> Result<Option<Vec<GufoSamplingProbability>>> {
+) -> Result<Option<Vec<BainovaSamplingProbability>>> {
     if config.top_k <= 0 {
         return Err(Error::Internal);
     }
     let keep = (config.top_k as usize).max(config.min_keep.max(1));
-    let empty = |candidate: &GufoSamplingCandidate| {
+    let empty = |candidate: &BainovaSamplingCandidate| {
         candidate.token == u32::MAX || !candidate.value.is_finite()
     };
     let saw_empty = logits[..unpenalized_count].iter().any(empty);
@@ -158,7 +158,7 @@ pub fn from_constrained_candidates(
             continue;
         }
         candidates
-            .push(GufoSamplingProbability { token: candidate.token, value: finite(adjusted)? });
+            .push(BainovaSamplingProbability { token: candidate.token, value: finite(adjusted)? });
     }
     if candidates.is_empty() || (!saw_empty && candidates.len() < keep) {
         return Ok(None);

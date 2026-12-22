@@ -9,7 +9,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
-#include <gufo/ext/experimental/ggml_dequant.hpp>
+#include <bainova/ext/experimental/ggml_dequant.hpp>
 #include <random>
 #include <vector>
 
@@ -196,7 +196,7 @@ double RelativeError(const std::vector<float>& got,
 
 // Host dequantization of one row of any type the vec kernels take.
 bool DequantizeRow(int type, const uint8_t* src, float* dst, int k) {
-  namespace q = gufo::quant;
+  namespace q = bainova::quant;
   switch (type) {
     case 8:
       q::DequantizeQ8_0(src, dst, k);
@@ -354,13 +354,13 @@ bool GemvCase(const TypeCase& t, int M, int K, int rows_per_x,
       static_cast<std::size_t>(K) / t.block_values * t.block_bytes;
   for (int r = 0; r < M; ++r) {
     if (t.type == 13)
-      gufo::quant::DequantizeQ5_K(w.data() + r * row_bytes, row.data(), K);
+      bainova::quant::DequantizeQ5_K(w.data() + r * row_bytes, row.data(), K);
     else if (t.type == 12)
-      gufo::quant::DequantizeQ4_K(w.data() + r * row_bytes, row.data(), K);
+      bainova::quant::DequantizeQ4_K(w.data() + r * row_bytes, row.data(), K);
     else if (t.type == 14)
-      gufo::quant::DequantizeQ6_K(w.data() + r * row_bytes, row.data(), K);
+      bainova::quant::DequantizeQ6_K(w.data() + r * row_bytes, row.data(), K);
     else
-      gufo::quant::DequantizeQ8_0(w.data() + r * row_bytes, row.data(), K);
+      bainova::quant::DequantizeQ8_0(w.data() + r * row_bytes, row.data(), K);
     const float* xr =
         x.data() +
         static_cast<std::size_t>(rows_per_x ? r / rows_per_x : 0) * K;

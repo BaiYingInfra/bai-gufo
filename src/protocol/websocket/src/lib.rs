@@ -4,7 +4,7 @@
 mod frames;
 mod handshake;
 
-use gufo_ffi::{guard, guard_or, try_box};
+use bainova_ffi::{guard, guard_or, try_box};
 use std::ffi::{c_int, c_void};
 use std::mem::MaybeUninit;
 
@@ -12,11 +12,11 @@ pub use frames::{Event, Reader};
 pub use handshake::{ACCEPT_LEN, accept_key};
 
 /// The frame reader of one connection.
-pub struct GufoWsReader(Reader);
+pub struct BainovaWsReader(Reader);
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum GufoWsEventKind {
+pub enum BainovaWsEventKind {
     End = 0,
     Message = 1,
     Ping = 2,
@@ -27,8 +27,8 @@ pub enum GufoWsEventKind {
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
-pub struct GufoWsEvent {
-    pub kind: GufoWsEventKind,
+pub struct BainovaWsEvent {
+    pub kind: BainovaWsEventKind,
     /// The close code of an `Error`.
     pub code: u16,
     /// The text of a `Message`, or the payload of a `Ping` or `Close`;
@@ -39,21 +39,21 @@ pub struct GufoWsEvent {
 
 /// Fills `len` bytes at `data` and returns nonzero, or returns 0 once the
 /// connection is over.
-pub type GufoWsReadFn =
+pub type BainovaWsReadFn =
     unsafe extern "C" fn(context: *mut c_void, data: *mut u8, len: usize) -> c_int;
 
 /// A reader for messages of at most `max_message` bytes, or null if it could
 /// not be allocated.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub extern "C" fn gufo_ws_reader_new(max_message: usize) -> *mut GufoWsReader {
-    guard(std::ptr::null_mut(), || try_box(GufoWsReader(Reader::new(max_message))))
+pub extern "C" fn bainova_ws_reader_new(max_message: usize) -> *mut BainovaWsReader {
+    guard(std::ptr::null_mut(), || try_box(BainovaWsReader(Reader::new(max_message))))
 }
 
-gufo_ffi::export_free! {
+bainova_ffi::export_free! {
     /// Frees a handle; null is a no-op.
-    /// `handle` comes from `gufo_ws_reader_new`.
-    gufo_ws_reader_free(GufoWsReader)
+    /// `handle` comes from `bainova_ws_reader_new`.
+    bainova_ws_reader_free(BainovaWsReader)
 }
 
 /// Reads the next event through `read` into `*event`. Pongs are skipped and
@@ -61,23 +61,23 @@ gufo_ffi::export_free! {
 /// connection is over.
 ///
 /// # Safety
-/// `reader` comes from `gufo_ws_reader_new`; `event` points to a writable
+/// `reader` comes from `bainova_ws_reader_new`; `event` points to a writable
 /// value. `read` may be called with `context` from this thread until this
 /// function returns.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_ws_reader_next(
-    reader: *mut GufoWsReader,
-    read: Option<GufoWsReadFn>,
+pub unsafe extern "C" fn bainova_ws_reader_next(
+    reader: *mut BainovaWsReader,
+    read: Option<BainovaWsReadFn>,
     context: *mut c_void,
-    event: *mut GufoWsEvent,
+    event: *mut BainovaWsEvent,
 ) {
     // SAFETY: the caller upholds the contract above; `as_mut` rejects null.
     let Some(event) = (unsafe { event.as_mut() }) else {
         return;
     };
     *event =
-        GufoWsEvent { kind: GufoWsEventKind::Internal, code: 0, data: std::ptr::null(), len: 0 };
+        BainovaWsEvent { kind: BainovaWsEventKind::Internal, code: 0, data: std::ptr::null(), len: 0 };
     // SAFETY: the caller passes a live reader; `as_mut` rejects null.
     let (Some(reader), Some(read)) = (unsafe { reader.as_mut() }, read) else {
         return;
@@ -88,20 +88,20 @@ pub unsafe extern "C" fn gufo_ws_reader_next(
         let mut read =
             |buffer: &mut [u8]| unsafe { read(context, buffer.as_mut_ptr(), buffer.len()) } != 0;
         let (kind, code, bytes): (_, _, &[u8]) = match reader.0.next(&mut read) {
-            Event::End => (GufoWsEventKind::End, 0, &[]),
-            Event::Message(bytes) => (GufoWsEventKind::Message, 0, bytes),
-            Event::Ping(bytes) => (GufoWsEventKind::Ping, 0, bytes),
-            Event::Close(bytes) => (GufoWsEventKind::Close, 0, bytes),
-            Event::Error(code) => (GufoWsEventKind::Error, code, &[]),
+            Event::End => (BainovaWsEventKind::End, 0, &[]),
+            Event::Message(bytes) => (BainovaWsEventKind::Message, 0, bytes),
+            Event::Ping(bytes) => (BainovaWsEventKind::Ping, 0, bytes),
+            Event::Close(bytes) => (BainovaWsEventKind::Close, 0, bytes),
+            Event::Error(code) => (BainovaWsEventKind::Error, code, &[]),
         };
-        GufoWsEvent { kind, code, data: bytes.as_ptr(), len: bytes.len() }
+        BainovaWsEvent { kind, code, data: bytes.as_ptr(), len: bytes.len() }
     });
     *event = next;
 }
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum GufoWsAcceptStatus {
+pub enum BainovaWsAcceptStatus {
     Ok = 0,
     Internal = 1,
 }
@@ -116,39 +116,39 @@ pub enum GufoWsAcceptStatus {
 /// The output can be uninitialized. On success, every output byte is written.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_ws_accept_key(
+pub unsafe extern "C" fn bainova_ws_accept_key(
     key: *const u8,
     key_len: usize,
     out: *mut u8,
     out_len: usize,
-) -> GufoWsAcceptStatus {
-    guard_or(GufoWsAcceptStatus::Internal, || {
+) -> BainovaWsAcceptStatus {
+    guard_or(BainovaWsAcceptStatus::Internal, || {
         if out_len != ACCEPT_LEN {
             return None;
         }
         // SAFETY: the caller guarantees `key_len` readable bytes.
-        let key = unsafe { gufo_ffi::input(key, key_len) }?;
+        let key = unsafe { bainova_ffi::input(key, key_len) }?;
         // SAFETY: the caller guarantees writable bytes apart from `key`.
         // MaybeUninit<u8> has the same layout and accepts uninitialized bytes.
-        let out = unsafe { gufo_ffi::output(out.cast::<MaybeUninit<u8>>(), out_len) }?;
+        let out = unsafe { bainova_ffi::output(out.cast::<MaybeUninit<u8>>(), out_len) }?;
         for (slot, byte) in out.iter_mut().zip(accept_key(key)) {
             slot.write(byte);
         }
-        Some(GufoWsAcceptStatus::Ok)
+        Some(BainovaWsAcceptStatus::Ok)
     })
 }
 
 #[cfg(test)]
 #[allow(unsafe_code)]
 mod tests {
-    use super::{ACCEPT_LEN, GufoWsAcceptStatus, gufo_ws_accept_key};
+    use super::{ACCEPT_LEN, BainovaWsAcceptStatus, bainova_ws_accept_key};
 
-    fn call(key: Option<&[u8]>, key_len: usize, out_len: usize) -> (GufoWsAcceptStatus, Vec<u8>) {
+    fn call(key: Option<&[u8]>, key_len: usize, out_len: usize) -> (BainovaWsAcceptStatus, Vec<u8>) {
         let mut out = vec![0u8; out_len];
         let key = key.map_or(std::ptr::null(), <[u8]>::as_ptr);
         // SAFETY: `key` is null or holds `key_len` bytes, and `out` holds
         // `out_len` writable bytes.
-        let status = unsafe { gufo_ws_accept_key(key, key_len, out.as_mut_ptr(), out_len) };
+        let status = unsafe { bainova_ws_accept_key(key, key_len, out.as_mut_ptr(), out_len) };
         (status, out)
     }
 
@@ -156,28 +156,28 @@ mod tests {
     fn writes_the_accept_value() {
         let key = b"dGhlIHNhbXBsZSBub25jZQ==";
         let (status, out) = call(Some(key), key.len(), ACCEPT_LEN);
-        assert_eq!(status, GufoWsAcceptStatus::Ok);
+        assert_eq!(status, BainovaWsAcceptStatus::Ok);
         assert_eq!(out, b"s3pPLMBiTxaQ9kYGzzhZRbK+xOo=");
     }
 
     #[test]
     fn accepts_a_null_empty_key() {
         let (status, out) = call(None, 0, ACCEPT_LEN);
-        assert_eq!(status, GufoWsAcceptStatus::Ok);
+        assert_eq!(status, BainovaWsAcceptStatus::Ok);
         assert_eq!(out, b"Kfh9QIsMVZcl6xEPYxPHzW8SZ8w=");
     }
 
     #[test]
     fn rejects_caller_bugs() {
         let key = b"dGhlIHNhbXBsZSBub25jZQ==";
-        assert_eq!(call(None, 24, ACCEPT_LEN).0, GufoWsAcceptStatus::Internal);
+        assert_eq!(call(None, 24, ACCEPT_LEN).0, BainovaWsAcceptStatus::Internal);
         for out_len in [0, 27, 29] {
-            assert_eq!(call(Some(key), key.len(), out_len).0, GufoWsAcceptStatus::Internal);
+            assert_eq!(call(Some(key), key.len(), out_len).0, BainovaWsAcceptStatus::Internal);
         }
         // SAFETY: `key` holds `key.len()` bytes; `out` is null.
         let status = unsafe {
-            gufo_ws_accept_key(key.as_ptr(), key.len(), std::ptr::null_mut(), ACCEPT_LEN)
+            bainova_ws_accept_key(key.as_ptr(), key.len(), std::ptr::null_mut(), ACCEPT_LEN)
         };
-        assert_eq!(status, GufoWsAcceptStatus::Internal);
+        assert_eq!(status, BainovaWsAcceptStatus::Internal);
     }
 }

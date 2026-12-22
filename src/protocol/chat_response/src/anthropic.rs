@@ -2,7 +2,7 @@
 
 use std::fmt::Write;
 
-use gufo_json::{Limits, Object, Value, ValueError, parse_value};
+use bainova_json::{Limits, Object, Value, ValueError, parse_value};
 
 use crate::chat::{FinishReason, ToolDelta};
 use crate::format::{

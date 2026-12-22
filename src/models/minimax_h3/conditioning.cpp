@@ -4,7 +4,7 @@
 #include <cmath>
 #include <cstring>
 #include <exception>
-#include <gufo/ext/image.hpp>
+#include <bainova/ext/image.hpp>
 #include <memory>
 #include <utility>
 
@@ -13,7 +13,7 @@
 #include "src/models/minimax_h3/sampling.hpp"
 #include "src/models/minimax_h3/video_vae_encoder.hpp"
 
-namespace gufo::minimax_h3 {
+namespace bainova::minimax_h3 {
 namespace {
 
 void SetError(std::string* error, std::string message) {
@@ -229,4 +229,4 @@ bool MixKeyframeNoise(const PreparedKeyframe& keyframe,
   return true;
 }
 
-}  // namespace gufo::minimax_h3
+}  // namespace bainova::minimax_h3

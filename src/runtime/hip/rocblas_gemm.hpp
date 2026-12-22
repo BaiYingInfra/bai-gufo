@@ -1,11 +1,11 @@
-#ifndef GUFO_CORE_HIP_ROCBLAS_GEMM_HPP_
-#define GUFO_CORE_HIP_ROCBLAS_GEMM_HPP_
+#ifndef BAINOVA_CORE_HIP_ROCBLAS_GEMM_HPP_
+#define BAINOVA_CORE_HIP_ROCBLAS_GEMM_HPP_
 
 #include <cstddef>
 
 #include "src/platform/os/rocblas_kernels.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 
 /// The C operand of a beta-zero rocblas_gemm_ex that writes its result to D.
 ///
@@ -28,6 +28,6 @@ template<typename T>
   return d;
 }
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 
-#endif  // GUFO_CORE_HIP_ROCBLAS_GEMM_HPP_
+#endif  // BAINOVA_CORE_HIP_ROCBLAS_GEMM_HPP_

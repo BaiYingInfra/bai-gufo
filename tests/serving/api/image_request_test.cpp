@@ -33,8 +33,8 @@
 
 namespace {
 
-namespace ext = gufo::ext;
-namespace server = gufo::server;
+namespace ext = bainova::ext;
+namespace server = bainova::server;
 using server::HttpRequest;
 using server::HttpResponse;
 using server::ImageService;
@@ -44,7 +44,7 @@ constexpr const char* kEndpointNames[] = {"generations", "edits", "txt2img",
                                           "img2img"};
 constexpr const char* kPaths[] = {"/v1/images/generations", "/v1/images/edits",
                                   "/sdapi/v1/txt2img", "/sdapi/v1/img2img"};
-constexpr const char* kBoundary = "gufoB";
+constexpr const char* kBoundary = "bainovaB";
 
 struct Setting {
   const char* name;
@@ -285,7 +285,7 @@ std::string Png(int width, int height) {
 }
 
 std::string Base64(std::string_view bytes) {
-  return gufo::core::EncodeBase64(
+  return bainova::core::EncodeBase64(
       std::vector<std::uint8_t>(bytes.begin(), bytes.end()));
 }
 

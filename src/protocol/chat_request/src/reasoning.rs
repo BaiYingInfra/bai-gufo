@@ -6,8 +6,8 @@ use crate::draft::Reasoning;
 use crate::error::{Failure, Outcome, bad_request, compatibility, invalid};
 use crate::fields::concat;
 use crate::host;
-use gufo_json::Value;
-use gufo_json::access::{non_null, number};
+use bainova_json::Value;
+use bainova_json::access::{non_null, number};
 
 /// `ParseReasoningEffortName`: the `ReasoningEffort` value of a name.
 pub fn effort_name(value: &str) -> Option<u8> {
@@ -267,7 +267,7 @@ pub fn merge_defaults(reasoning: &mut Reasoning, defaults: Reasoning) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use gufo_json::{Limits, parse_value};
+    use bainova_json::{Limits, parse_value};
 
     fn decode(text: &str) -> Outcome<Reasoning> {
         let body = parse_value(text.as_bytes(), Limits::NONE).unwrap();

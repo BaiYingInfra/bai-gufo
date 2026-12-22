@@ -1,4 +1,4 @@
-//! `gufo eval`: asks an OpenAI-compatible server the pinned Antirez DS4
+//! `bainova eval`: asks an OpenAI-compatible server the pinned Antirez DS4
 //! capability questions, grades the answers and writes a sanitized JSON
 //! report. It replaces the C++ command (src/cli/eval/eval.cpp and
 //! src/tooling/eval/{dataset,extract,http_client}.cpp at 37a2d122d) with the
@@ -48,20 +48,20 @@ impl EvalPaths {
     }
 }
 
-/// Prints the help of `gufo eval`.
+/// Prints the help of `bainova eval`.
 pub fn print_help() {
     let mut out = std::io::stdout().lock();
     let _ = out.write_all(options::help().as_bytes());
     let _ = out.flush();
 }
 
-/// Runs `gufo eval` with the arguments after `eval`, reporting the evaluator
+/// Runs `bainova eval` with the arguments after `eval`, reporting the evaluator
 /// as revision "unknown"; returns the exit status.
 pub fn run(args: &[OsString], data: &EvalPaths) -> i32 {
     run_with_revision(args, data, "unknown")
 }
 
-/// `run`, recording `revision` (the build's `GUFO_REVISION`; "unknown" when
+/// `run`, recording `revision` (the build's `BAINOVA_REVISION`; "unknown" when
 /// not known) as the evaluator commit.
 pub fn run_with_revision(args: &[OsString], data: &EvalPaths, revision: &str) -> i32 {
     match options::parse(args) {

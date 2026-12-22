@@ -1,9 +1,9 @@
-#ifndef GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_CONTINUATION_HOOKS_HPP_
-#define GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_CONTINUATION_HOOKS_HPP_
+#ifndef BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_CONTINUATION_HOOKS_HPP_
+#define BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_CONTINUATION_HOOKS_HPP_
 
 #include <cstdint>
 
-namespace gufo::models::qwen4exp {
+namespace bainova::models::qwen4exp {
 class ContinuationAdapter;
 // Installed only in sessions owned by the new adapter. Legacy serving leaves
 // the pointer null. These callbacks run on the host before state is changed or
@@ -27,5 +27,5 @@ public:
   virtual void BeforeRestore() = 0;
   virtual void BeforeRelease() noexcept = 0;
 };
-}  // namespace gufo::models::qwen4exp
+}  // namespace bainova::models::qwen4exp
 #endif

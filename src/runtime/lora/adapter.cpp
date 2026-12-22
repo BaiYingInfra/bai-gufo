@@ -30,7 +30,7 @@
 #include "src/platform/os/mapped_file.hpp"
 #include "src/runtime/quant/ggml_dequant.hpp"
 
-namespace gufo::lora {
+namespace bainova::lora {
 namespace {
 
 enum Role { kDown, kUp, kAlpha, kScale, kMagnitude, kDiff, kRoles };
@@ -126,7 +126,7 @@ std::vector<float> Floats(const Tensor& tensor, std::size_t first,
     std::memcpy(&value, bytes + (first + i) * 2, 2);
     values[i] = tensor.dtype == Dtype::kBf16
                     ? std::bit_cast<float>(std::uint32_t(value) << 16)
-                    : gufo::quant::Fp16ToFloat(value);
+                    : bainova::quant::Fp16ToFloat(value);
   }
   return values;
 }
@@ -465,4 +465,4 @@ int Adapter::max_rank() const {
   return rank;
 }
 
-}  // namespace gufo::lora
+}  // namespace bainova::lora

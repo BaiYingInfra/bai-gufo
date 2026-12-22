@@ -10,7 +10,7 @@
 #include "src/families/qwen/kernels/ops/token.hpp"
 #include "src/families/qwen/hip_common/quant_ops.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 
 __global__ void EmbeddingLookupKernel(const void* __restrict__ table,
                                       core::GgmlType type,
@@ -100,5 +100,5 @@ void LaunchEmbeddingLookup(const void* table, core::GgmlType type,
       table, type, d_token_id, out_hidden, hidden_size);
 }
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 #endif

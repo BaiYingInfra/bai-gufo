@@ -5,12 +5,12 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
-#include <gufo/ext/json.hpp>
+#include <bainova/ext/json.hpp>
 #include <sstream>
 #include <stdexcept>
 #include <vector>
 
-namespace gufo::models::embedding_gemma2 {
+namespace bainova::models::embedding_gemma2 {
 namespace {
 
 // Torchvision's uint8 antialiased bicubic path uses the Pillow filter
@@ -216,4 +216,4 @@ ImagePatches ProcessImage(const core::Image& image,
   return result;
 }
 
-}  // namespace gufo::models::embedding_gemma2
+}  // namespace bainova::models::embedding_gemma2

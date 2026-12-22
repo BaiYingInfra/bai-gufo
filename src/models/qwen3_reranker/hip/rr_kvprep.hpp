@@ -24,7 +24,7 @@
 
 #include "src/models/qwen3_reranker/hip/rr_attn.hpp"
 #include "src/models/qwen3_reranker/hip/rr_rope.hpp"
-namespace gufo::models::qwen3_reranker::rra {
+namespace bainova::models::qwen3_reranker::rra {
 __device__ __forceinline__ uint16_t F2Hp(float f) {
   return __half_as_ushort(__float2half_rn(f));
 }
@@ -109,4 +109,4 @@ inline RowSlots BuildRowSlots(const std::vector<int32_t>& slot_row, int rows) {
       rs.slots[fill[slot_row[s]]++] = (int32_t)s;
   return rs;
 }
-}  // namespace gufo::models::qwen3_reranker::rra
+}  // namespace bainova::models::qwen3_reranker::rra

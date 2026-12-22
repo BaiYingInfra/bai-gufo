@@ -11,7 +11,7 @@
 #include "src/formats/json/cpp/json.hpp"
 #include "src/platform/crypto/sha256.hpp"
 
-namespace model = gufo::models::embedding_gemma2;
+namespace model = bainova::models::embedding_gemma2;
 namespace {
 void Check(bool ok, const std::string& message) {
   if (!ok)
@@ -30,9 +30,9 @@ void Refused(F run, const char* name) {
 }  // namespace
 int main(int argc, char** argv) {
   try {
-    const std::filesystem::path golden = argc > 1 ? argv[1] : GUFO_VIDEO_GOLDEN;
+    const std::filesystem::path golden = argc > 1 ? argv[1] : BAINOVA_VIDEO_GOLDEN;
     std::ifstream file(golden);
-    const auto root = gufo::json::parse(
+    const auto root = bainova::json::parse(
         std::string(std::istreambuf_iterator<char>(file), {}));
     const std::filesystem::path fixture = golden.parent_path();
     for (const auto& probe : root.find("cases")->items()) {
@@ -51,7 +51,7 @@ int main(int argc, char** argv) {
                             std::ios::binary);
         std::vector<std::uint8_t> bytes(std::istreambuf_iterator<char>(media),
                                         {});
-        Check(gufo::crypto::Sha256Hex(bytes) == video.member_str("sha256"),
+        Check(bainova::crypto::Sha256Hex(bytes) == video.member_str("sha256"),
               "media hash");
         const auto frames = model::ProcessVideo(bytes, options);
         const auto& indices = video.find("indices")->items();
@@ -67,7 +67,7 @@ int main(int argc, char** argv) {
           for (float value : frame.patches.pixels)
             pixels.push_back(
                 static_cast<std::uint8_t>(std::lround(value * 255)));
-          Check(gufo::crypto::Sha256Hex(pixels) ==
+          Check(bainova::crypto::Sha256Hex(pixels) ==
                     expected[i].member_str("sha256"),
                 probe.member_str("name") +
                     " decoded RGB and resized patch bytes");

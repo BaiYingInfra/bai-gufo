@@ -4,14 +4,14 @@
 
 #include <cstdio>
 #include <cstdlib>
-#include <gufo/ext/json.hpp>
-#include <gufo/ext/text.hpp>
+#include <bainova/ext/json.hpp>
+#include <bainova/ext/text.hpp>
 #include <string>
 #include <vector>
 
 #include "tool_calls.hpp"
 
-namespace ds41 = gufo::models::deepseek_v41_flash;
+namespace ds41 = bainova::models::deepseek_v41_flash;
 
 #define CHECK(condition)                                                   \
   do {                                                                     \
@@ -38,14 +38,14 @@ int main() {
   // V4's spelling is another dialect's.
   CHECK(syntax.open.find("tool_calls") == std::string::npos);
 
-  gufo::ext::RegisterToolDialect(dialect);
-  CHECK(gufo::ext::FindToolDialect("deepseek41") != nullptr);
+  bainova::ext::RegisterToolDialect(dialect);
+  CHECK(bainova::ext::FindToolDialect("deepseek41") != nullptr);
 
   // What the grammar admits, the parser reads back.
-  const auto schema = gufo::json::parse(
+  const auto schema = bainova::json::parse(
       R"({"type":"object","properties":{"city":{"type":"string"},)"
       R"("days":{"type":"integer"}},"required":["city"]})");
-  CHECK(gufo::sampling::JsonConstraint::ToolParameters(schema, false, syntax) !=
+  CHECK(bainova::sampling::JsonConstraint::ToolParameters(schema, false, syntax) !=
         nullptr);
   const std::string text =
       syntax.open + syntax.name_prefix + "get_weather" + syntax.name_suffix +
@@ -54,7 +54,7 @@ int main() {
       syntax.tagged->parameter_open + "days" + syntax.tagged->typed_value_open +
       "3" + syntax.tagged->value_close + "\n" + syntax.close +
       syntax.block_close;
-  std::vector<gufo::ext::ScannedToolCall> calls;
+  std::vector<bainova::ext::ScannedToolCall> calls;
   std::vector<std::pair<std::size_t, std::size_t>> spans;
   dialect.scan_tool_calls(text, dialect.markers, &calls, &spans, false);
   CHECK(calls.size() == 1);

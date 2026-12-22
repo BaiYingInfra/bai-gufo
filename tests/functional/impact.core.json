@@ -101,7 +101,7 @@
       "paths": [
         "docs/FUNCTIONAL-IMPACT.md",
         "tests/functional/**",
-        "tools/gufo/**"
+        "tools/bainova/**"
       ],
       "priority": 20,
       "profiles": [

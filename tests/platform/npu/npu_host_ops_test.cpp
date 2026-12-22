@@ -1,4 +1,4 @@
-// CPU checks of gufo::npu::host: vectorized paths against scalar formulas,
+// CPU checks of bainova::npu::host: vectorized paths against scalar formulas,
 // attention against a naive reference, and many back-to-back ParallelFor
 // rounds (a worker late for one round must never count toward the next).
 
@@ -12,7 +12,7 @@
 
 #include "src/platform/npu/host_ops.hpp"
 
-namespace host = gufo::npu::host;
+namespace host = bainova::npu::host;
 
 namespace {
 

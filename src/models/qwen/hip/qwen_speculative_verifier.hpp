@@ -1,10 +1,10 @@
-#ifndef GUFO_MODELS_QWEN_HIP_QWEN_SPECULATIVE_VERIFIER_HPP_
-#define GUFO_MODELS_QWEN_HIP_QWEN_SPECULATIVE_VERIFIER_HPP_
+#ifndef BAINOVA_MODELS_QWEN_HIP_QWEN_SPECULATIVE_VERIFIER_HPP_
+#define BAINOVA_MODELS_QWEN_HIP_QWEN_SPECULATIVE_VERIFIER_HPP_
 
-#include <gufo/ext/speculative_verifier.hpp>
+#include <bainova/ext/speculative_verifier.hpp>
 #include <memory>
 
-namespace gufo::hip {
+namespace bainova::hip {
 
 #if defined(ENGINE_ENABLE_HIP)
 
@@ -28,6 +28,6 @@ CreateQwenGpuSpeculativeVerifier(QwenGpuExecutor& target_executor,
 
 #endif  // defined(ENGINE_ENABLE_HIP)
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 
-#endif  // GUFO_MODELS_QWEN_HIP_QWEN_SPECULATIVE_VERIFIER_HPP_
+#endif  // BAINOVA_MODELS_QWEN_HIP_QWEN_SPECULATIVE_VERIFIER_HPP_

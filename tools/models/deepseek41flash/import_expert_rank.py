@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert Xolotl's published V4.1 expert ranking to Gufo's built-in table.
+"""Convert Xolotl's published V4.1 expert ranking to Bainova's built-in table.
 
 The ranking is a cache-placement hint from a different quant, not model
 weights. The complete source file is pinned by SHA-256; preserve its source

@@ -15,7 +15,7 @@
 
 #include "src/models/qwen3_asr/audio.hpp"
 
-namespace qwen3_asr = gufo::models::qwen3_asr;
+namespace qwen3_asr = bainova::models::qwen3_asr;
 
 namespace {
 
@@ -193,7 +193,7 @@ void TestEncoded(const std::filesystem::path& speech_root,
 int main() {
   TestWavUnchanged();
   TestOtherWav();
-  TestEncoded(GUFO_QWEN3_ASR_SPEECH_FIXTURES, GUFO_AUDIO_DECODE_FIXTURES);
+  TestEncoded(BAINOVA_QWEN3_ASR_SPEECH_FIXTURES, BAINOVA_AUDIO_DECODE_FIXTURES);
   std::cout << "PASS qwen3_asr_decode_test\n";
   return 0;
 }

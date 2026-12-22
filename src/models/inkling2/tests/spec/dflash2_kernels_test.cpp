@@ -19,8 +19,8 @@
 #include "src/models/inkling2/hip/dflash2.hpp"
 #include "src/models/inkling2/hip/fast.hpp"
 
-namespace d2 = gufo::models::inkling2::d2;
-namespace fs = gufo::models::inkling2::fast;
+namespace d2 = bainova::models::inkling2::d2;
+namespace fs = bainova::models::inkling2::fast;
 
 namespace {
 

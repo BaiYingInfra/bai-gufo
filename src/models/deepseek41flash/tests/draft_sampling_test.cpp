@@ -69,8 +69,8 @@ void Top8() {
 }
 
 void Sampler() {
-  using gufo::models::deepseek_v41_flash::DsparkSamplerBridge;
-  using gufo::sampling::SamplerState;
+  using bainova::models::deepseek_v41_flash::DsparkSamplerBridge;
+  using bainova::sampling::SamplerState;
   const std::array<float, 10> logits{-0.5F, 0.1F,  -1.F, 0.2F, -0.7F,
                                      0.3F,  -0.2F, 0.F,  1.F,  0.8F};
   ds41_dspark_candidates candidates{};
@@ -122,8 +122,8 @@ void Sampler() {
 // Device q: temperature softmax of the biased top eight in 2^-24 units, the
 // draw following those masses, and exact target recovery via Retain/Verify.
 void DeviceProposal() {
-  using gufo::models::deepseek_v41_flash::DsparkSamplerBridge;
-  using gufo::sampling::SamplerState;
+  using bainova::models::deepseek_v41_flash::DsparkSamplerBridge;
+  using bainova::sampling::SamplerState;
   constexpr uint32_t size = 4096, units = 1U << 24;
   std::vector<float> x(size, -30.F), bias(size, 0.F);
   const std::array<float, 10> top{1.F, .8F,  .5F,  .3F,  .2F,
@@ -411,7 +411,7 @@ void Confidence() {
 // p/q proposals and residual draws, over rows with NaN/-inf logits. Rows the
 // host draws without a uniform are reported degenerate.
 void DeviceTargetDraw() {
-  using gufo::sampling::SamplerState;
+  using bainova::sampling::SamplerState;
   constexpr uint32_t n = 129280;
   std::vector<float> logits(n);
   uint64_t state = 4242;
@@ -448,7 +448,7 @@ void DeviceTargetDraw() {
           "target draw upload");
     const bool propose = trial % 2 == 1;
     ds41_v41_proposal q{};
-    std::vector<gufo::sampling::TokenId> ids;
+    std::vector<bainova::sampling::TokenId> ids;
     std::vector<float> probabilities;
     if (propose) {
       // Shuffled head tokens with random masses summing to 2^24.
@@ -462,7 +462,7 @@ void DeviceTargetDraw() {
       q.masses[0] += (1U << 24) - total;
       q.token = q.ids[(trial / 2) % 8];
       for (uint32_t k = 0; k < 8; ++k) {
-        ids.push_back(static_cast<gufo::sampling::TokenId>(q.ids[k]));
+        ids.push_back(static_cast<bainova::sampling::TokenId>(q.ids[k]));
         probabilities.push_back(static_cast<float>(q.masses[k]) / (1U << 24));
       }
       Check(hipMemcpy(dq, &q, sizeof(q), hipMemcpyHostToDevice) == hipSuccess,
@@ -531,7 +531,7 @@ void DeviceTargetDraw() {
 // few-token masks and proposals that hold excluded tokens. The argmax stays
 // the unmasked row's.
 void MaskedTargetDraw() {
-  using gufo::sampling::SamplerState;
+  using bainova::sampling::SamplerState;
   constexpr uint32_t n = 129280, words = n / 32;
   std::vector<float> logits(n), masked(n);
   std::vector<uint32_t> mask(words);
@@ -590,7 +590,7 @@ void MaskedTargetDraw() {
           "masked draw upload");
     const bool propose = trial % 2 == 1 || trial % 5 == 0;
     ds41_v41_proposal q{};
-    std::vector<gufo::sampling::TokenId> ids;
+    std::vector<bainova::sampling::TokenId> ids;
     std::vector<float> probabilities;
     if (propose) {
       q.size = 8;
@@ -604,7 +604,7 @@ void MaskedTargetDraw() {
       q.token = q.ids[(trial / 2) % 8];
       excluded_head += !(mask[q.token / 32] >> (q.token % 32) & 1U);
       for (uint32_t k = 0; k < 8; ++k) {
-        ids.push_back(static_cast<gufo::sampling::TokenId>(q.ids[k]));
+        ids.push_back(static_cast<bainova::sampling::TokenId>(q.ids[k]));
         probabilities.push_back(static_cast<float>(q.masses[k]) / (1U << 24));
       }
       Check(hipMemcpy(dq, &q, sizeof(q), hipMemcpyHostToDevice) == hipSuccess,
@@ -676,12 +676,12 @@ void MaskedTargetDraw() {
 // packed mask for the current state, and withdraws it while a grammar admits
 // every token, with filters, or with logprobs.
 void GrammarDeviceMask() {
-  using gufo::models::deepseek_v41_flash::DsparkSamplerBridge;
-  using gufo::sampling::ConstraintVocabulary;
-  using gufo::sampling::JsonConstraint;
-  using gufo::sampling::SamplerState;
-  using gufo::sampling::SamplingConfig;
-  using gufo::sampling::TokenConstraint;
+  using bainova::models::deepseek_v41_flash::DsparkSamplerBridge;
+  using bainova::sampling::ConstraintVocabulary;
+  using bainova::sampling::JsonConstraint;
+  using bainova::sampling::SamplerState;
+  using bainova::sampling::SamplingConfig;
+  using bainova::sampling::TokenConstraint;
   const std::vector<std::string> pieces{"prose", "{", "}", ""};
   auto binding = std::make_shared<TokenConstraint>();
   binding->grammar = JsonConstraint::Object();
@@ -722,9 +722,9 @@ void GrammarDeviceMask() {
 // Logprobs observe the raw target distribution without changing draws, and
 // keep every selection on host logits.
 void Logprobs() {
-  using gufo::models::deepseek_v41_flash::DsparkSamplerBridge;
-  using gufo::sampling::SamplerState;
-  using gufo::sampling::SamplingConfig;
+  using bainova::models::deepseek_v41_flash::DsparkSamplerBridge;
+  using bainova::sampling::SamplerState;
+  using bainova::sampling::SamplingConfig;
   constexpr std::array<float, 3> logits{2, 1, -1};
   for (const float temperature : {0.F, 0.8F}) {
     SamplingConfig config;

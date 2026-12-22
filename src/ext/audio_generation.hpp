@@ -2,7 +2,7 @@
 
 // Experimental `audio_generation` capability: music, sound effects and foley
 // from text, lyrics, a score, reference audio, a video or an image. Reach it
-// through `gufo/ext/experimental/audio_generation.hpp`; it may change without
+// through `bainova/ext/experimental/audio_generation.hpp`; it may change without
 // an extension API record until it is promoted.
 
 #include <cstdint>
@@ -12,12 +12,12 @@
 #include <string_view>
 #include <vector>
 
-#include "gufo/ext/options.hpp"
+#include "bainova/ext/options.hpp"
 #include "src/ext/image.hpp"
 #include "src/ext/media_support.hpp"
 #include "src/ext/tts.hpp"
 
-namespace gufo::ext::experimental {
+namespace bainova::ext::experimental {
 
 /// Command whose manifest options reach `AudioGenerationRunnerOptions`.
 inline constexpr std::string_view kAudioGenerationServeCommand =
@@ -218,4 +218,4 @@ const AudioGenerationProvider* ProbeAudioGenerationProvider(
     const AudioGenerationRequest& request, std::string* field,
     std::string* error, std::string* code = nullptr);
 
-}  // namespace gufo::ext::experimental
+}  // namespace bainova::ext::experimental

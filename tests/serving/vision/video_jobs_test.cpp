@@ -6,7 +6,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
-#include <gufo/ext/registry.hpp>
+#include <bainova/ext/registry.hpp>
 #include <iomanip>
 #include <iostream>
 #include <iterator>
@@ -22,18 +22,18 @@
 
 namespace {
 
-using gufo::ext::CancellationCheck;
-using gufo::ext::VideoProgress;
-using gufo::ext::VideoRequest;
-using gufo::ext::VideoTelemetry;
-using gufo::server::VideoJobRequest;
-using gufo::server::VideoJobResult;
-using gufo::server::VideoJobService;
-using gufo::server::VideoJobServiceOptions;
-using gufo::server::VideoJobStatus;
+using bainova::ext::CancellationCheck;
+using bainova::ext::VideoProgress;
+using bainova::ext::VideoRequest;
+using bainova::ext::VideoTelemetry;
+using bainova::server::VideoJobRequest;
+using bainova::server::VideoJobResult;
+using bainova::server::VideoJobService;
+using bainova::server::VideoJobServiceOptions;
+using bainova::server::VideoJobStatus;
 
-gufo::ext::VideoParameters ResolveGenerationPreset(std::string_view preset) {
-  const auto* provider = gufo::ext::FindVideoProvider("minimax-h3");
+bainova::ext::VideoParameters ResolveGenerationPreset(std::string_view preset) {
+  const auto* provider = bainova::ext::FindVideoProvider("minimax-h3");
   if (provider && provider->resolve_preset) {
     auto res = provider->resolve_preset(preset, nullptr);
     if (res) {
@@ -112,7 +112,7 @@ struct FakeRunner {
     if (telemetry != nullptr) {
       telemetry->prompt_tokens = 6;
       telemetry->extra_json =
-          R"({"schema":"gufo.minimax-h3-generation-telemetry.v1","denoiser":{"forward_ms":[1.0, 2.0]}})";
+          R"({"schema":"bainova.minimax-h3-generation-telemetry.v1","denoiser":{"forward_ms":[1.0, 2.0]}})";
     }
     return true;
   }
@@ -179,7 +179,7 @@ void WriteCompletedJob(const std::filesystem::path& directory,
                        std::string_view id, std::string_view format = "mp4") {
   std::filesystem::create_directories(directory);
   std::ofstream metadata(directory / "job.json");
-  metadata << "{\"schema\":\"gufo.video-job.v1\",\"id\":\"" << id
+  metadata << "{\"schema\":\"bainova.video-job.v1\",\"id\":\"" << id
            << "\",\"status\":\"completed\",\"progress\":100,"
               "\"created_at\":3000,\"completed_at\":3001,"
               "\"expires_at\":4000,\"model\":\"minimax-h3\","
@@ -288,7 +288,7 @@ void TestQueueLifecycleAndRecovery(const std::filesystem::path& root) {
     const std::string parameters = ReadAll(directory / "parameters.json");
     const std::string telemetry = ReadAll(directory / "telemetry.json");
     Check(metadata.find("\"status\":\"completed\"") != std::string::npos &&
-              telemetry.find("gufo.minimax-h3-generation-telemetry.v1") !=
+              telemetry.find("bainova.minimax-h3-generation-telemetry.v1") !=
                   std::string::npos,
           "completed state is published with telemetry");
     Check(metadata.find("private prompt") == std::string::npos &&
@@ -296,14 +296,14 @@ void TestQueueLifecycleAndRecovery(const std::filesystem::path& root) {
               parameters.find("private prompt") == std::string::npos &&
               parameters.find("/private/") == std::string::npos,
           "persisted job data excludes prompts and private paths");
-    std::ofstream(directory / "job.json.gufo-partial-injected") << "incomplete";
+    std::ofstream(directory / "job.json.bainova-partial-injected") << "incomplete";
   }
 
   {
     VideoJobService recovered(options);
     Check(recovered.ready(), recovered.initialization_error());
     Check(!std::filesystem::exists(root / completed_id /
-                                   "job.json.gufo-partial-injected"),
+                                   "job.json.bainova-partial-injected"),
           "restart removes partial metadata files");
     const auto lookup = recovered.Get(completed_id);
     Check(lookup.job.has_value() &&
@@ -596,7 +596,7 @@ void TestRunnerOutputBoundary(const std::filesystem::path& root) {
 }
 
 // The MiniMax H3 provider, with hooks that throw while their switch is set.
-gufo::ext::VideoProvider real_provider;
+bainova::ext::VideoProvider real_provider;
 std::atomic<bool> duration_throws{false};
 std::atomic<bool> report_throws{false};
 std::atomic<bool> telemetry_throws{false};
@@ -609,7 +609,7 @@ std::optional<int> FaultyDuration(std::string_view seconds,
   return real_provider.resolve_duration_frames(seconds, error);
 }
 
-std::string FaultyReport(const gufo::ext::VideoParameters& parameters,
+std::string FaultyReport(const bainova::ext::VideoParameters& parameters,
                          std::uint64_t seed, std::string_view prompt_sha256) {
   if (report_throws) {
     throw std::runtime_error("report failed");
@@ -634,12 +634,12 @@ std::size_t Entries(const std::filesystem::path& root) {
 // duration fails the Create that needs it, and at a restart it stops
 // recovery with every job directory kept.
 void TestProviderFailures(const std::filesystem::path& root) {
-  real_provider = *gufo::ext::FindVideoProvider("minimax-h3");
+  real_provider = *bainova::ext::FindVideoProvider("minimax-h3");
   auto faulty = real_provider;
   faulty.resolve_duration_frames = FaultyDuration;
   faulty.parameters_json = FaultyReport;
   faulty.telemetry_json = FaultyTelemetry;
-  gufo::ext::RegisterVideoProvider(faulty);
+  bainova::ext::RegisterVideoProvider(faulty);
   FakeRunner runner;
   const auto options = [&] {
     return VideoJobServiceOptions{
@@ -723,19 +723,19 @@ void TestProviderFailures(const std::filesystem::path& root) {
   const auto lookup = restarted.Get(kept);
   Check(lookup.job && lookup.job->status == VideoJobStatus::kCompleted,
         "the completed job is recovered once the provider works");
-  gufo::ext::RegisterVideoProvider(real_provider);
+  bainova::ext::RegisterVideoProvider(real_provider);
 }
 
 }  // namespace
 
-void minimax_h3_register(gufo::ext::Registry&);
+void minimax_h3_register(bainova::ext::Registry&);
 
 int main() {
-  gufo::ext::Registry registry;
+  bainova::ext::Registry registry;
   minimax_h3_register(registry);
   const std::filesystem::path base =
       std::filesystem::temp_directory_path() /
-      ("gufo-video-jobs-test-" + std::to_string(gufo::platform::ProcessId()));
+      ("bainova-video-jobs-test-" + std::to_string(bainova::platform::ProcessId()));
   std::error_code ignored;
   std::filesystem::remove_all(base, ignored);
   std::filesystem::create_directories(base);

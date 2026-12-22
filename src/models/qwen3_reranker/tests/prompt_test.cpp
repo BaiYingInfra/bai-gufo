@@ -7,7 +7,7 @@
 //                                            pairs against the HF tokenizer
 //                                            (tests/goldens/*/hf_ids.json)
 //
-// Without --model it takes the model directory from GUFO_QWEN3_RERANKER_MODEL
+// Without --model it takes the model directory from BAINOVA_QWEN3_RERANKER_MODEL
 // when set, as Devlab's qwen3-reranker-gpu run does.
 //
 // The goldens come from reference/run_official.py, independently of the C++
@@ -18,14 +18,14 @@
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
-#include <gufo/ext/json.hpp>
+#include <bainova/ext/json.hpp>
 #include <sstream>
 #include <string>
 #include <vector>
 
 #include "tests/support/source_path.hpp"
 
-using namespace gufo::models::qwen3_reranker;
+using namespace bainova::models::qwen3_reranker;
 
 namespace {
 std::string Slurp(const std::string& p) {
@@ -44,7 +44,7 @@ void Expect(bool ok, const std::string& what) {
 
 // The rendered text: prefix, suffix and body, byte for byte. No tokenizer.
 void CheckRender(const std::string& gold) {
-  const auto render = gufo::json::parse(Slurp(gold + "/render.json"));
+  const auto render = bainova::json::parse(Slurp(gold + "/render.json"));
   Expect(PromptBuilder::Prefix() == render.member_str("prefix"),
          "template prefix equals the reference text");
   Expect(PromptBuilder::Suffix() == render.member_str("suffix"),
@@ -77,13 +77,13 @@ int main(int argc, char** argv) {
       return 2;
     }
   }
-  if (const char* env = std::getenv("GUFO_QWEN3_RERANKER_MODEL");
+  if (const char* env = std::getenv("BAINOVA_QWEN3_RERANKER_MODEL");
       model.empty() && env != nullptr && env[0] != '\0')
     model = env;
   // A test bundle copied off the build host maps the compiled path to its
   // copy of the goldens (tools/ci/ctest_bundle.py).
   const std::string gold =
-      gufo::testing::SourcePath(QWEN3_RERANKER_GOLDENS_DIR);
+      bainova::testing::SourcePath(QWEN3_RERANKER_GOLDENS_DIR);
   CheckRender(gold);
   if (model.empty()) {
     std::printf(
@@ -108,13 +108,13 @@ int main(int argc, char** argv) {
               total_sets = 0;
   for (const char* set : {"g120", "g40", "long"}) {
     const std::string gd = gold + "/" + set;
-    const auto pairs = gufo::json::parse(Slurp(gd + "/pairs.json"));
-    const auto hf = gufo::json::parse(Slurp(gd + "/hf_ids.json"));
-    const auto ref = gufo::json::parse(Slurp(gd + "/ref_fp32.json"));
+    const auto pairs = bainova::json::parse(Slurp(gd + "/pairs.json"));
+    const auto hf = bainova::json::parse(Slurp(gd + "/hf_ids.json"));
+    const auto ref = bainova::json::parse(Slurp(gd + "/ref_fp32.json"));
     ++total_sets;
     for (const auto& p : pairs.items()) {
       const std::string id = p.find("id")->str();
-      const gufo::json::Value* want = hf.find(id);
+      const bainova::json::Value* want = hf.find(id);
       Expect(want != nullptr, "golden ids for " + id);
       if (!want)
         continue;

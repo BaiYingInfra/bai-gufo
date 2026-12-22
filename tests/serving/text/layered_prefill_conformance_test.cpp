@@ -12,14 +12,14 @@
 
 namespace {
 
-using gufo::ext::TextDecodeSelection;
-using gufo::ext::TextModelRunner;
-using gufo::ext::TextPrefillStep;
-using gufo::ext::TextRunnerDescriptor;
-using gufo::ext::TextRunnerResourceClaim;
-using gufo::ext::TextRunnerState;
-using gufo::ext::TextRunnerToken;
-using gufo::ext::TextSchedulingProfile;
+using bainova::ext::TextDecodeSelection;
+using bainova::ext::TextModelRunner;
+using bainova::ext::TextPrefillStep;
+using bainova::ext::TextRunnerDescriptor;
+using bainova::ext::TextRunnerResourceClaim;
+using bainova::ext::TextRunnerState;
+using bainova::ext::TextRunnerToken;
+using bainova::ext::TextSchedulingProfile;
 
 void Expect(bool condition, const char* message) {
   if (!condition) {
@@ -31,7 +31,7 @@ void Expect(bool condition, const char* message) {
 // Model state is the cache adapter's hash of every row it holds.
 class HashState final : public TextRunnerState {
 public:
-  HashState(gufo::cache::testing::FakeAdapter& adapter, gufo::cache::Slot& slot)
+  HashState(bainova::cache::testing::FakeAdapter& adapter, bainova::cache::Slot& slot)
       : adapter(adapter), slot(slot) {}
   void Invalidate() noexcept override {
     (void)adapter.Invalidate(slot);
@@ -41,8 +41,8 @@ public:
     return adapter.RecurrentHash(slot);
   }
 
-  gufo::cache::testing::FakeAdapter& adapter;
-  gufo::cache::Slot& slot;
+  bainova::cache::testing::FakeAdapter& adapter;
+  bainova::cache::Slot& slot;
   std::size_t position{0};
 };
 
@@ -76,11 +76,11 @@ public:
             .temporary_scratch_bytes = 0,
             .retained_snapshot_capacity_bytes = 1U << 25};
   }
-  [[nodiscard]] std::vector<gufo::ext::TextExecutionPlan> SupportedPlans()
+  [[nodiscard]] std::vector<bainova::ext::TextExecutionPlan> SupportedPlans()
       const override {
-    return {{.kind = gufo::ext::TextExecutionPlanKind::kSerial,
+    return {{.kind = bainova::ext::TextExecutionPlanKind::kSerial,
              .physical_width = 1},
-            {.kind = gufo::ext::TextExecutionPlanKind::kBatched,
+            {.kind = bainova::ext::TextExecutionPlanKind::kBatched,
              .physical_width = 4}};
   }
   [[nodiscard]] std::vector<TextRunnerToken> Tokenize(
@@ -88,26 +88,26 @@ public:
     return {static_cast<TextRunnerToken>(text.size())};
   }
   [[nodiscard]] std::optional<std::vector<TextRunnerToken>> RenderAndTokenize(
-      const gufo::ext::ChatRequest&) const override {
+      const bainova::ext::ChatRequest&) const override {
     return std::nullopt;
   }
   [[nodiscard]] std::string Decode(
       std::span<const TextRunnerToken> tokens) const override {
     return std::to_string(tokens.size());
   }
-  [[nodiscard]] std::unique_ptr<gufo::server::ComponentCacheResources>
-  CreateComponentCacheResources(gufo::cache::ResourceLedger& ledger,
+  [[nodiscard]] std::unique_ptr<bainova::server::ComponentCacheResources>
+  CreateComponentCacheResources(bainova::cache::ResourceLedger& ledger,
                                 std::size_t) const override {
-    return gufo::server::testing::MakeFakeCacheResources(
-        ledger, std::make_unique<gufo::cache::testing::FakeAdapter>(64),
+    return bainova::server::testing::MakeFakeCacheResources(
+        ledger, std::make_unique<bainova::cache::testing::FakeAdapter>(64),
         {.private_blocks = 64,
          .row_backing_bytes = 1024,
          .total_row_bytes = 1U << 24});
   }
   [[nodiscard]] std::unique_ptr<TextRunnerState> BindComponentState(
-      gufo::cache::Adapter& adapter, gufo::cache::Slot& slot) const override {
+      bainova::cache::Adapter& adapter, bainova::cache::Slot& slot) const override {
     return std::make_unique<HashState>(
-        dynamic_cast<gufo::cache::testing::FakeAdapter&>(adapter), slot);
+        dynamic_cast<bainova::cache::testing::FakeAdapter&>(adapter), slot);
   }
   void ReconcileComponentState(TextRunnerState& state,
                                std::size_t position) const override {
@@ -133,12 +133,12 @@ public:
   }
   [[nodiscard]] TextDecodeSelection SelectNext(
       TextRunnerState& base,
-      gufo::sampling::SamplerState& sampler) const override {
+      bainova::sampling::SamplerState& sampler) const override {
     const auto hash = dynamic_cast<HashState&>(base).Hash();
     const auto token = static_cast<TextRunnerToken>(hash % 1000);
-    std::optional<gufo::sampling::TokenLogprobs> logprobs;
+    std::optional<bainova::sampling::TokenLogprobs> logprobs;
     if (sampler.config().logprobs)
-      logprobs = gufo::sampling::TokenLogprobs{
+      logprobs = bainova::sampling::TokenLogprobs{
           {token, -static_cast<double>(hash % 4096) / 1024.0},
           {{token, -static_cast<double>(hash % 4096) / 1024.0},
            {token + 1, -static_cast<double>(hash % 8192) / 1024.0}}};
@@ -152,7 +152,7 @@ public:
     ++state.position;
   }
   void AdvanceBatch(
-      std::span<const gufo::ext::TextRunnerAdvance> advances) const override {
+      std::span<const bainova::ext::TextRunnerAdvance> advances) const override {
     if (fault_ == Fault::kBatchedScratch && !scratch_.empty())
       scratch_.front() = advances.front().token;
     for (const auto& advance : advances)
@@ -168,8 +168,8 @@ private:
   mutable std::vector<TextRunnerToken> scratch_;
 };
 
-gufo::test::LayeredPrefillCase Case() {
-  gufo::test::LayeredPrefillCase test;
+bainova::test::LayeredPrefillCase Case() {
+  bainova::test::LayeredPrefillCase test;
   for (TextRunnerToken token = 1; token <= 30; ++token)
     test.prompt.push_back(token);
   test.decoder_prompt = {500, 501, 502};
@@ -177,7 +177,7 @@ gufo::test::LayeredPrefillCase Case() {
 }
 
 void TestConformingRunnerPasses() {
-  const auto failures = gufo::test::CheckLayeredPrefill(
+  const auto failures = bainova::test::CheckLayeredPrefill(
       std::make_shared<HashRunner>(Fault::kNone), Case());
   for (const auto& failure : failures)
     std::fprintf(stderr, "%s\n", failure.c_str());
@@ -185,14 +185,14 @@ void TestConformingRunnerPasses() {
 }
 
 void TestSharedScratchIsCaught() {
-  const auto failures = gufo::test::CheckLayeredPrefill(
+  const auto failures = bainova::test::CheckLayeredPrefill(
       std::make_shared<HashRunner>(Fault::kSharedScratch), Case());
   Expect(!failures.empty() && failures.front().starts_with("prompt token 0"),
          "decoding into the pass's scratch changes the prompt's output");
 }
 
 void TestMissingYieldIsCaught() {
-  const auto failures = gufo::test::CheckLayeredPrefill(
+  const auto failures = bainova::test::CheckLayeredPrefill(
       std::make_shared<HashRunner>(Fault::kNoYield), Case());
   Expect(
       failures.size() == 1 &&
@@ -200,14 +200,14 @@ void TestMissingYieldIsCaught() {
       "a profiled runner must yield");
 }
 
-gufo::test::LayeredPrefillCase BatchedCase() {
+bainova::test::LayeredPrefillCase BatchedCase() {
   auto test = Case();
   test.more_decoder_prompts = {{600, 601}, {700}};
   return test;
 }
 
 void TestBatchedDecodersPass() {
-  const auto failures = gufo::test::CheckLayeredPrefill(
+  const auto failures = bainova::test::CheckLayeredPrefill(
       std::make_shared<HashRunner>(Fault::kNone), BatchedCase());
   for (const auto& failure : failures)
     std::fprintf(stderr, "%s\n", failure.c_str());
@@ -216,11 +216,11 @@ void TestBatchedDecodersPass() {
 
 void TestBatchedScratchIsCaught() {
   // A single decoder never takes the batched route.
-  Expect(gufo::test::CheckLayeredPrefill(
+  Expect(bainova::test::CheckLayeredPrefill(
              std::make_shared<HashRunner>(Fault::kBatchedScratch), Case())
              .empty(),
          "a lone decoder does not batch");
-  const auto failures = gufo::test::CheckLayeredPrefill(
+  const auto failures = bainova::test::CheckLayeredPrefill(
       std::make_shared<HashRunner>(Fault::kBatchedScratch), BatchedCase());
   Expect(!failures.empty() && failures.front().starts_with("prompt token 0"),
          "a batched decode into the pass's scratch changes the prompt");
@@ -230,7 +230,7 @@ void TestCaseValidation() {
   auto test = Case();
   test.prompt.resize(8);
   Expect(
-      gufo::test::CheckLayeredPrefill(
+      bainova::test::CheckLayeredPrefill(
           std::make_shared<HashRunner>(Fault::kNone), test) ==
           std::vector<std::string>{"the prompt must span more than one pass"},
       "a one-pass prompt cannot check the split");

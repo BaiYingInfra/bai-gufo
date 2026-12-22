@@ -33,7 +33,7 @@
 #include "src/runtime/hip/expert_stream/store.hpp"
 #endif
 
-namespace gufo::server {
+namespace bainova::server {
 namespace {
 using namespace component_cache_detail;
 using Partition = SelectionPartitions::Partition;
@@ -4451,4 +4451,4 @@ bool ComponentTextCache::ReclaimState(std::size_t bytes,
   return false;
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server

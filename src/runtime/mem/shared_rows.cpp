@@ -2,7 +2,7 @@
 
 #include <atomic>
 
-namespace gufo::mem {
+namespace bainova::mem {
 namespace {
 std::atomic<SharedRowsFactory> factory{nullptr};
 }  // namespace
@@ -16,4 +16,4 @@ std::shared_ptr<SharedRows> CreateSharedRows() {
   return create ? create() : nullptr;
 }
 
-}  // namespace gufo::mem
+}  // namespace bainova::mem

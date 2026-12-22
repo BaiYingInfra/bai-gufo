@@ -1,14 +1,14 @@
 // External-weight oracle: MODEL, DFLASH2 and ADAPTER, as paths or environment.
 #include <array>
 #include <cstdlib>
-#include <gufo/ext/component_cache_resources.hpp>
+#include <bainova/ext/component_cache_resources.hpp>
 #include <iostream>
 
 #include "src/models/inkling2/runner.hpp"
 #include "src/runtime/sampling/sampling.hpp"
 
 namespace {
-using namespace gufo;
+using namespace bainova;
 using Tokens = std::vector<ext::TextRunnerToken>;
 struct Outputs {
   std::array<Tokens, 2> adapted, stock;
@@ -87,9 +87,9 @@ Outputs Generate(ext::TextRunnerOptions options, const char* adapter_path) {
 }  // namespace
 
 int main(int argc, char** argv) try {
-  const char* model = argc > 1 ? argv[1] : std::getenv("GUFO_INKLING2_MODEL");
-  const char* draft = argc > 2 ? argv[2] : std::getenv("GUFO_INKLING2_DFLASH2");
-  const char* adapter = argc > 3 ? argv[3] : std::getenv("GUFO_INKLING2_LORA");
+  const char* model = argc > 1 ? argv[1] : std::getenv("BAINOVA_INKLING2_MODEL");
+  const char* draft = argc > 2 ? argv[2] : std::getenv("BAINOVA_INKLING2_DFLASH2");
+  const char* adapter = argc > 3 ? argv[3] : std::getenv("BAINOVA_INKLING2_LORA");
   if (!model || !draft || !adapter) {
     std::cerr
         << "Provide Inkling model, DFlash2 drafter and LoRA adapter paths.\n";

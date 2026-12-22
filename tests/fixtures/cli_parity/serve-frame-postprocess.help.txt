@@ -1,6 +1,6 @@
 Serve an upscaling or frame interpolation model (experimental: /v1/images/upscale, /v1/videos/upscale, /v1/videos/interpolate).
 
-Usage: gufo serve frame-postprocess [OPTIONS]
+Usage: bainova serve frame-postprocess [OPTIONS]
 
 Options:
   -h, --help  Print help

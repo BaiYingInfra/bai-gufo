@@ -1,9 +1,9 @@
-#ifndef GUFO_MODELS_EMBEDDING_GEMMA2_NPU_ENCODER_NPU_HPP_
-#define GUFO_MODELS_EMBEDDING_GEMMA2_NPU_ENCODER_NPU_HPP_
+#ifndef BAINOVA_MODELS_EMBEDDING_GEMMA2_NPU_ENCODER_NPU_HPP_
+#define BAINOVA_MODELS_EMBEDDING_GEMMA2_NPU_ENCODER_NPU_HPP_
 
 // EmbeddingGemma 2 embeddings (text, images, video, audio) on the XDNA NPU
 // (`serve embedding --npu`):
-// every matrix product runs on gufo::npu::BfpGemm, norms, rotary embeddings,
+// every matrix product runs on bainova::npu::BfpGemm, norms, rotary embeddings,
 // attention and pooling on the CPU. The GPU is not used.
 
 #include <functional>
@@ -14,7 +14,7 @@
 #include "src/models/embedding_gemma2/batch_scheduler.hpp"
 #include "src/models/embedding_gemma2/config.hpp"
 
-namespace gufo::models::embedding_gemma2::npu {
+namespace bainova::models::embedding_gemma2::npu {
 
 class Encoder {
 public:
@@ -47,6 +47,6 @@ private:
   std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace gufo::models::embedding_gemma2::npu
+}  // namespace bainova::models::embedding_gemma2::npu
 
-#endif  // GUFO_MODELS_EMBEDDING_GEMMA2_NPU_ENCODER_NPU_HPP_
+#endif  // BAINOVA_MODELS_EMBEDDING_GEMMA2_NPU_ENCODER_NPU_HPP_

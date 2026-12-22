@@ -1,5 +1,5 @@
-#ifndef GUFO_TOKENIZATION_QWEN_CHAT_TEMPLATE_HPP_
-#define GUFO_TOKENIZATION_QWEN_CHAT_TEMPLATE_HPP_
+#ifndef BAINOVA_TOKENIZATION_QWEN_CHAT_TEMPLATE_HPP_
+#define BAINOVA_TOKENIZATION_QWEN_CHAT_TEMPLATE_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -11,12 +11,12 @@
 #include <utility>
 #include <vector>
 
-#include "gufo/ext/text.hpp"
+#include "bainova/ext/text.hpp"
 #include "src/families/qwen/text/tokenizer.hpp"
 #include "src/formats/gguf/cpp/gguf_reader.hpp"
 #include "src/runtime/model/reasoning.hpp"
 
-namespace gufo::tokenization {
+namespace bainova::tokenization {
 
 using ChatRole = ext::ChatRole;
 using ChatImageInput = ext::ChatImageInput;
@@ -287,6 +287,6 @@ private:
   Profile profile_{Profile::kLegacyChatMl};
 };
 
-}  // namespace gufo::tokenization
+}  // namespace bainova::tokenization
 
-#endif  // GUFO_TOKENIZATION_QWEN_CHAT_TEMPLATE_HPP_
+#endif  // BAINOVA_TOKENIZATION_QWEN_CHAT_TEMPLATE_HPP_

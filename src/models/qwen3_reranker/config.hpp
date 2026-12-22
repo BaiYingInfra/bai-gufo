@@ -3,7 +3,7 @@
 
 #include <string>
 
-namespace gufo::models::qwen3_reranker {
+namespace bainova::models::qwen3_reranker {
 
 struct ModelConfig {
   int layers{28};
@@ -26,4 +26,4 @@ bool ReadModelConfig(const std::string& dir, ModelConfig* cfg,
 // Qwen3-Reranker-0.6B).
 bool SupportedShape(const ModelConfig& cfg, std::string* why);
 
-}  // namespace gufo::models::qwen3_reranker
+}  // namespace bainova::models::qwen3_reranker

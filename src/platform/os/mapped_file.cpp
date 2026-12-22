@@ -15,7 +15,7 @@
 #include <unistd.h>
 #endif
 
-namespace gufo::platform {
+namespace bainova::platform {
 namespace {
 
 #if defined(_WIN32)
@@ -521,4 +521,4 @@ PlatformFile ReopenCachedRandomReadFile(PlatformFile file) noexcept {
 #endif
 }
 
-}  // namespace gufo::platform
+}  // namespace bainova::platform

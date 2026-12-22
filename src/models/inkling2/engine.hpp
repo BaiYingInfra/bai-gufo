@@ -12,9 +12,9 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
-#include <gufo/ext/gguf_reader.hpp>
-#include <gufo/ext/state.hpp>
-#include <gufo/ext/text.hpp>
+#include <bainova/ext/gguf_reader.hpp>
+#include <bainova/ext/state.hpp>
+#include <bainova/ext/text.hpp>
 #include <memory>
 #include <mutex>
 #include <shared_mutex>
@@ -23,28 +23,28 @@
 #include <string>
 #include <vector>
 
-namespace gufo::hip {
+namespace bainova::hip {
 class DeviceLoraModel;
 struct DeviceLoraPlan;
-}  // namespace gufo::hip
-namespace gufo::mem {
+}  // namespace bainova::hip
+namespace bainova::mem {
 class Region;
 class SessionState;
 class StateAccount;
-}  // namespace gufo::mem
+}  // namespace bainova::mem
 
 #include "src/models/inkling2/config.hpp"
 #include "src/models/inkling2/drafter.hpp"
 #include "src/models/inkling2/weights.hpp"
 
-namespace gufo::models::inkling2 {
+namespace bainova::models::inkling2 {
 
 class Engine;
 
 /// HIP refuses (and invalidates) a graph capture when another thread issues a
 /// copy on the legacy stream while it is open. Graph capture takes this gate
 /// exclusively; every device call made by the cache or vision threads without
-/// the engine mutex takes it shared (`std::shared_lock` on this mutex). Gufo's
+/// the engine mutex takes it shared (`std::shared_lock` on this mutex). Bainova's
 /// own cache-thread HIP calls (pinned host registration) cannot be gated; if
 /// one of them invalidates a capture, the decode path falls back to eager
 /// execution for that context bucket and width (a failed capture is not
@@ -145,7 +145,7 @@ private:
   Session() = default;
   // An active lease holds one reference to the engine's shared activity marker.
   std::shared_ptr<const ext::TextLoraSelection> active_lease_;
-  std::unique_ptr<::gufo::hip::DeviceLoraPlan> lora_, retired_lora_;
+  std::unique_ptr<::bainova::hip::DeviceLoraPlan> lora_, retired_lora_;
 
   SessionHooks* hooks_ = nullptr;
   std::size_t pos_ = 0;
@@ -191,7 +191,7 @@ public:
   /// resets a populated session.
   bool InstallLora(Session&,
                    std::shared_ptr<const ext::TextLoraSelection>) const;
-  [[nodiscard]] const ::gufo::hip::DeviceLoraModel& lora_model() const;
+  [[nodiscard]] const ::bainova::hip::DeviceLoraModel& lora_model() const;
 
   [[nodiscard]] const Inkling2Config& config() const { return weights_.config; }
   [[nodiscard]] std::size_t weight_bytes() const { return weight_bytes_; }
@@ -441,4 +441,4 @@ private:
   std::mutex mutex_;
 };
 
-}  // namespace gufo::models::inkling2
+}  // namespace bainova::models::inkling2

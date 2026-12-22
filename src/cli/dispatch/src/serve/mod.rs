@@ -1,5 +1,5 @@
-//! `gufo serve`: the modality routing, help and server options of the C++
-//! command line it replaces (src/cli/serve/serve.cpp at gufo-org/gufo#1587).
+//! `bainova serve`: the modality routing, help and server options of the C++
+//! command line it replaces (src/cli/serve/serve.cpp at bainova-org/bainova#1587).
 //! Each modality's options and configuration live in its own module; the
 //! host validates the parsed values, loads the model and serves
 //! (src/serving/launch through src/cli/serve/serve_request.cpp).
@@ -13,57 +13,57 @@ mod speech;
 mod text;
 mod video;
 
-use crate::abi::GufoCliBytes;
+use crate::abi::BainovaCliBytes;
 use crate::dispatch::{Host, Registry, error, print, usage_error};
 use crate::parser::{Kind, Parsed, Parser};
 use crate::provider::ProviderOptions;
 pub(crate) use crate::values::{
-    GufoCliSigned, GufoCliString, GufoCliUnsigned, signed, string, texts, unsigned,
+    BainovaCliSigned, BainovaCliString, BainovaCliUnsigned, signed, string, texts, unsigned,
 };
 
-pub(crate) use decision::GufoCliServeDecision;
-pub(crate) use embedding::GufoCliServeEmbedding;
-pub(crate) use image::GufoCliServeImage;
-pub(crate) use media::GufoCliServeMedia;
-pub(crate) use rerank::GufoCliServeRerank;
-pub(crate) use speech::GufoCliServeSpeech;
-pub(crate) use text::GufoCliServeLlm;
-pub(crate) use video::GufoCliServeVideo;
+pub(crate) use decision::BainovaCliServeDecision;
+pub(crate) use embedding::BainovaCliServeEmbedding;
+pub(crate) use image::BainovaCliServeImage;
+pub(crate) use media::BainovaCliServeMedia;
+pub(crate) use rerank::BainovaCliServeRerank;
+pub(crate) use speech::BainovaCliServeSpeech;
+pub(crate) use text::BainovaCliServeLlm;
+pub(crate) use video::BainovaCliServeVideo;
 
 /// `NAME=VALUE`, as `--voice` and `--lora` give it.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GufoCliServePair {
-    pub name: GufoCliBytes,
-    pub value: GufoCliBytes,
+pub struct BainovaCliServePair {
+    pub name: BainovaCliBytes,
+    pub value: BainovaCliBytes,
 }
 
-/// The parsed `gufo serve` command line: the server options, the provider
+/// The parsed `bainova serve` command line: the server options, the provider
 /// options and exactly one non-null modality.
 #[repr(C)]
-pub struct GufoCliServeRequest {
-    pub server: GufoCliServeServer,
+pub struct BainovaCliServeRequest {
+    pub server: BainovaCliServeServer,
     /// The command provider options were declared for; empty for video.
-    pub provider_command: GufoCliBytes,
-    pub provider_options: *const GufoCliBytes,
+    pub provider_command: BainovaCliBytes,
+    pub provider_options: *const BainovaCliBytes,
     pub provider_option_count: usize,
-    pub llm: *const GufoCliServeLlm,
-    pub video: *const GufoCliServeVideo,
-    pub image: *const GufoCliServeImage,
-    pub speech: *const GufoCliServeSpeech,
-    pub embedding: *const GufoCliServeEmbedding,
-    pub decision: *const GufoCliServeDecision,
-    pub rerank: *const GufoCliServeRerank,
-    pub media: *const GufoCliServeMedia,
+    pub llm: *const BainovaCliServeLlm,
+    pub video: *const BainovaCliServeVideo,
+    pub image: *const BainovaCliServeImage,
+    pub speech: *const BainovaCliServeSpeech,
+    pub embedding: *const BainovaCliServeEmbedding,
+    pub decision: *const BainovaCliServeDecision,
+    pub rerank: *const BainovaCliServeRerank,
+    pub media: *const BainovaCliServeMedia,
 }
 
 impl Request {
     /// Calls `run` with the C mirror of the request, valid for the call.
-    pub(crate) fn with_ffi<R>(&self, run: impl FnOnce(&GufoCliServeRequest) -> R) -> R {
+    pub(crate) fn with_ffi<R>(&self, run: impl FnOnce(&BainovaCliServeRequest) -> R) -> R {
         let options = texts(&self.provider_options);
-        let mut request = GufoCliServeRequest {
+        let mut request = BainovaCliServeRequest {
             server: self.server.ffi(),
-            provider_command: GufoCliBytes::new(&self.provider_command),
+            provider_command: BainovaCliBytes::new(&self.provider_command),
             provider_options: options.as_ptr(),
             provider_option_count: options.len(),
             llm: std::ptr::null(),
@@ -124,23 +124,23 @@ impl Request {
 /// or `--port`, the host applies `HOST` and `PORT` as before.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GufoCliServeServer {
-    pub host: GufoCliString,
-    pub port: GufoCliSigned,
-    pub session_count: GufoCliUnsigned,
-    pub max_connections: GufoCliUnsigned,
-    pub max_request_bytes: GufoCliUnsigned,
+pub struct BainovaCliServeServer {
+    pub host: BainovaCliString,
+    pub port: BainovaCliSigned,
+    pub session_count: BainovaCliUnsigned,
+    pub max_connections: BainovaCliUnsigned,
+    pub max_request_bytes: BainovaCliUnsigned,
     pub verbose: bool,
     /// `--log-level`, already checked.
-    pub log_level: GufoCliString,
+    pub log_level: BainovaCliString,
 }
 
-pub(crate) fn pairs(values: &[(Vec<u8>, Vec<u8>)]) -> Vec<GufoCliServePair> {
+pub(crate) fn pairs(values: &[(Vec<u8>, Vec<u8>)]) -> Vec<BainovaCliServePair> {
     values
         .iter()
-        .map(|(name, value)| GufoCliServePair {
-            name: GufoCliBytes::new(name),
-            value: GufoCliBytes::new(value),
+        .map(|(name, value)| BainovaCliServePair {
+            name: BainovaCliBytes::new(name),
+            value: BainovaCliBytes::new(value),
         })
         .collect()
 }
@@ -158,8 +158,8 @@ pub(crate) struct Server {
 }
 
 impl Server {
-    pub(crate) fn ffi(&self) -> GufoCliServeServer {
-        GufoCliServeServer {
+    pub(crate) fn ffi(&self) -> BainovaCliServeServer {
+        BainovaCliServeServer {
             host: string(&self.host),
             port: signed(self.port.map(i64::from)),
             session_count: unsigned(self.session_count),
@@ -184,7 +184,7 @@ pub(crate) enum Modality {
     Media(media::Config),
 }
 
-/// The parsed `gufo serve` command line (`GufoCliServeRequest`).
+/// The parsed `bainova serve` command line (`BainovaCliServeRequest`).
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Request {
     pub server: Server,
@@ -195,11 +195,11 @@ pub(crate) struct Request {
     pub modality: Modality,
 }
 
-/// Help text of the options shared with `gufo serve --help`.
+/// Help text of the options shared with `bainova serve --help`.
 const LOG_LEVEL_HELP: &[u8] = b"Log verbosity: error, warn, info or debug (default: info)";
 const VERBOSE_HELP: &[u8] = b"Shorthand for --log-level=debug";
 
-/// The modalities `gufo serve` takes as a subcommand.
+/// The modalities `bainova serve` takes as a subcommand.
 const MODALITIES: &[&[u8]] = &[
     b"llm",
     b"video",
@@ -401,17 +401,17 @@ const MODALITY_HELP: &[(&str, &str)] = &[
     ("object-generation", "Serve 3D object generation (experimental: /v1/3d/generations)"),
 ];
 
-/// `gufo serve --help`: the server options and the modalities.
+/// `bainova serve --help`: the server options and the modalities.
 fn overview() -> Vec<u8> {
     let mut parser = Parser::new(
-        b"gufo serve",
+        b"bainova serve",
         b"Start the OpenAI-compatible HTTP server for a specific model modality.",
     );
     add_server_options(&mut parser, true);
     parser.help_with(MODALITY_HELP)
 }
 
-/// Runs `gufo serve` with the arguments after its name.
+/// Runs `bainova serve` with the arguments after its name.
 pub(crate) fn run(host: &impl Host, args: &[&[u8]]) -> i32 {
     host.prepare_serve_process();
     let registry = host.open_registry();
@@ -424,7 +424,7 @@ fn run_with(host: &impl Host, registry: &Registry, args: &[&[u8]]) -> i32 {
     // Identify the modality only after leading server options. The selected
     // parser consumes every option together, so --served-model-name -v and
     // --model audio cannot be mistaken for server flags or subcommands.
-    let mut server_parser = Parser::new(b"gufo serve", b"");
+    let mut server_parser = Parser::new(b"bainova serve", b"");
     add_server_options(&mut server_parser, true);
     let mut subcommand: &[u8] = b"llm";
     let mut sub_args: Vec<&[u8]> = args.to_vec();

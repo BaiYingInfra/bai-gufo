@@ -1,9 +1,9 @@
-#ifndef GUFO_MODELS_QWEN3_TTS_LOADER_HPP_
-#define GUFO_MODELS_QWEN3_TTS_LOADER_HPP_
+#ifndef BAINOVA_MODELS_QWEN3_TTS_LOADER_HPP_
+#define BAINOVA_MODELS_QWEN3_TTS_LOADER_HPP_
 
 #include <cstddef>
 #include <cstdint>
-#include <gufo/ext/gguf_reader.hpp>
+#include <bainova/ext/gguf_reader.hpp>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -12,7 +12,7 @@
 #include "src/models/qwen3_tts/config.hpp"
 #include "src/models/qwen3_tts/tensor.hpp"
 
-namespace gufo::models::qwen3_tts {
+namespace bainova::models::qwen3_tts {
 
 struct MappedRegion {
   const std::byte* data = nullptr;
@@ -57,6 +57,6 @@ struct LoadResult {
 /// True if `model_dir/config.json` is a supported 1.7B Qwen3-TTS variant.
 [[nodiscard]] bool LooksLikeQwen3Tts(const std::string& model_dir);
 
-}  // namespace gufo::models::qwen3_tts
+}  // namespace bainova::models::qwen3_tts
 
-#endif  // GUFO_MODELS_QWEN3_TTS_LOADER_HPP_
+#endif  // BAINOVA_MODELS_QWEN3_TTS_LOADER_HPP_

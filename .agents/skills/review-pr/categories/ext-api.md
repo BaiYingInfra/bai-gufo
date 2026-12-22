@@ -1,6 +1,6 @@
 # Extension API and packaging
 
-This covers `include/gufo/ext/`, `src/ext/`, the extension host and manager,
+This covers `include/bainova/ext/`, `src/ext/`, the extension host and manager,
 `extensions.lock`, the registry and packaging. The rules for the label,
 change records and series are in `AGENTS.md`. This file covers how to review
 against them.
@@ -11,11 +11,11 @@ against them.
   the metadata schema or a public CMake contract needs:
   - the `ext-api` label;
   - one new, uniquely named record under
-    `include/gufo/ext/changes/<major>.<minor>/`;
+    `include/bainova/ext/changes/<major>.<minor>/`;
   - no manual version bump.
 
   Headers reachable only through `experimental/` or `families/` need none of
-  this (see `include/gufo/ext/NO_PROMISE`).
+  this (see `include/bainova/ext/NO_PROMISE`).
 - **Series.**
   - Inside a series, changes are additive. Keep the old overload and forward
     it, marked deprecated (#963).
@@ -68,7 +68,7 @@ against them.
 - For a pure move, compare disassembly or resource metadata with main (#911
   compared 2,596 kernels).
 - Check the out-of-tree extensions the change touches (for example
-  `lfm3-gufo-extension`) and open follow-up issues there.
+  `lfm3-bainova-extension`) and open follow-up issues there.
 
 ## Common rejections
 

@@ -8,7 +8,7 @@
 #include <cmath>
 #include <cstring>
 #include <exception>
-#include <gufo/ext/experimental/hip_utils.hpp>
+#include <bainova/ext/experimental/hip_utils.hpp>
 #include <map>
 #include <string>
 #include <utility>
@@ -21,7 +21,7 @@
 #include "ops.hpp"
 #include "vision_ops.hpp"
 
-namespace gufo::models::embedding_gemma2::hip {
+namespace bainova::models::embedding_gemma2::hip {
 namespace {
 
 /// Owning device allocation.
@@ -33,7 +33,7 @@ public:
   }
   ~DeviceBuffer() {
     if (data_ != nullptr) {
-      gufo::hip::LogCleanupError(hipFree(data_));
+      bainova::hip::LogCleanupError(hipFree(data_));
     }
   }
   DeviceBuffer(const DeviceBuffer&) = delete;
@@ -44,7 +44,7 @@ public:
   DeviceBuffer& operator=(DeviceBuffer&& other) noexcept {
     if (this != &other) {
       if (data_ != nullptr) {
-        gufo::hip::LogCleanupError(hipFree(data_));
+        bainova::hip::LogCleanupError(hipFree(data_));
       }
       data_ = std::exchange(other.data_, nullptr);
       bytes_ = std::exchange(other.bytes_, 0);
@@ -189,10 +189,10 @@ struct EncoderRuntime::Impl {
   ~Impl() {
     audio.reset();
     if (blas != nullptr) {
-      gufo::hip::LogCleanupError(hipblasDestroy(blas));
+      bainova::hip::LogCleanupError(hipblasDestroy(blas));
     }
     if (stream != nullptr) {
-      gufo::hip::LogCleanupError(hipStreamDestroy(stream));
+      bainova::hip::LogCleanupError(hipStreamDestroy(stream));
     }
   }
 
@@ -663,7 +663,7 @@ bool EncoderRuntime::Impl::OnDevice(const std::function<void()>& work,
     // Kernels from the failed work may still be queued. They read the index
     // buffers the next batch overwrites, so drain the stream before the next
     // batch starts.
-    gufo::hip::LogCleanupError(hipStreamSynchronize(stream));
+    bainova::hip::LogCleanupError(hipStreamSynchronize(stream));
     if (!DeviceUsable()) {
       lost.store(true, std::memory_order_release);
       *error = std::string(kDeviceLostMessage) + ": " + failure.what();
@@ -716,7 +716,7 @@ std::unique_ptr<EncoderRuntime> EncoderRuntime::Create(
     // Warm-up copies may still be queued. They read the host staging vectors
     // that `impl` is about to destroy.
     if (impl != nullptr && impl->stream != nullptr) {
-      gufo::hip::LogCleanupError(hipStreamSynchronize(impl->stream));
+      bainova::hip::LogCleanupError(hipStreamSynchronize(impl->stream));
     }
     return fail(std::string("embedding_gemma2: ") + failure.what());
   }
@@ -818,4 +818,4 @@ bool EncoderRuntime::EmbedMultimodal(
                                                              : failure);
 }
 
-}  // namespace gufo::models::embedding_gemma2::hip
+}  // namespace bainova::models::embedding_gemma2::hip

@@ -8,16 +8,16 @@
 #include <string>
 #include <string_view>
 
-#include "gufo/ext/continuation.hpp"
-#include "gufo/ext/gguf_reader.hpp"
-#include "gufo/ext/text.hpp"
+#include "bainova/ext/continuation.hpp"
+#include "bainova/ext/gguf_reader.hpp"
+#include "bainova/ext/text.hpp"
 
-namespace gufo::ext::qwen::qwen4exp {
+namespace bainova::ext::qwen::qwen4exp {
 class Stages;
 class WeightSource;
-}  // namespace gufo::ext::qwen::qwen4exp
+}  // namespace bainova::ext::qwen::qwen4exp
 
-namespace gufo::models::qwen4exp {
+namespace bainova::models::qwen4exp {
 class Model;
 class ModelTraits;
 namespace rocm {
@@ -80,7 +80,7 @@ std::shared_ptr<ext::TextModelRunner> CreateQwen4expTextRunner(
     std::string_view artifact_scheme = ext::kGgufIdentityScheme,
     std::string_view draft_scheme = ext::kGgufIdentityScheme);
 
-/// The `gufo bench`, `gufo prompt` and `gufo chat` drivers of the model
+/// The `bainova bench`, `bainova prompt` and `bainova chat` drivers of the model
 /// `traits` describes; each model's TextProvider wraps them with its own.
 int RunQwen4expBenchmark(
     const ModelTraits& traits, const rocm::Qwen4expOps& ops,
@@ -97,4 +97,4 @@ int RunQwen4expChat(const ModelTraits& traits, const rocm::Qwen4expOps& ops,
                     std::chrono::steady_clock::time_point model_load_start);
 #endif
 
-}  // namespace gufo::models::qwen4exp
+}  // namespace bainova::models::qwen4exp

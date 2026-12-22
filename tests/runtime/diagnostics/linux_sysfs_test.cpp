@@ -30,7 +30,7 @@ void Write(const std::filesystem::path& path, std::string_view content) {
 int main() {
   const auto root =
       std::filesystem::temp_directory_path() /
-      ("gufo-sysfs-" + std::to_string(gufo::platform::ProcessId()));
+      ("bainova-sysfs-" + std::to_string(bainova::platform::ProcessId()));
   std::filesystem::remove_all(root);
   const auto sys = root / "sys";
   const auto nodes = sys / "class" / "kfd" / "kfd" / "topology" / "nodes";
@@ -46,7 +46,7 @@ int main() {
   Write(card / "uevent",
         "DRIVER=amdgpu\nPCI_ID=1002:1586\nPCI_SLOT_NAME=0000:c5:00.0\n");
 
-  const gufo::diagnostics::LinuxSysfs sysfs(sys, root / "proc");
+  const bainova::diagnostics::LinuxSysfs sysfs(sys, root / "proc");
   Expect(sysfs.QueryKfdComputeUnits("0000:c5:00.0") == 40u,
          "KFD node at the GPU's PCI slot reports 40 CUs");
   Expect(!sysfs.QueryKfdComputeUnits("0000:c6:00.0"),
@@ -84,17 +84,17 @@ int main() {
   // MemTotal 128073 MiB: the recommended GTT is 123977 MiB.
   constexpr std::uint64_t kMiB = 1ull << 20;
   constexpr std::uint64_t ram = 128073 * kMiB;
-  static_assert(gufo::diagnostics::RecommendedGttBytes(ram) == 123977 * kMiB);
-  static_assert(gufo::diagnostics::GttBelowRecommended(67147419648ull, ram));
-  static_assert(!gufo::diagnostics::GttBelowRecommended(123977 * kMiB, ram));
-  static_assert(!gufo::diagnostics::GttBelowRecommended(126976 * kMiB, ram));
-  static_assert(!gufo::diagnostics::GttBelowRecommended(
+  static_assert(bainova::diagnostics::RecommendedGttBytes(ram) == 123977 * kMiB);
+  static_assert(bainova::diagnostics::GttBelowRecommended(67147419648ull, ram));
+  static_assert(!bainova::diagnostics::GttBelowRecommended(123977 * kMiB, ram));
+  static_assert(!bainova::diagnostics::GttBelowRecommended(126976 * kMiB, ram));
+  static_assert(!bainova::diagnostics::GttBelowRecommended(
       123977 * kMiB - 1000 * kMiB, ram));
-  static_assert(gufo::diagnostics::RecommendedGttBytes(1ull << 30) == 0);
+  static_assert(bainova::diagnostics::RecommendedGttBytes(1ull << 30) == 0);
 
   // A laptop that also carries a discrete AMD GPU (an eGPU dock, or a Strix
   // Point gaming laptop): the discrete card is enumerated first, so the
-  // lowest-numbered card is not the iGPU Gufo runs on. SelectRdna35Device must
+  // lowest-numbered card is not the iGPU Bainova runs on. SelectRdna35Device must
   // follow the PCI device id, otherwise the inventory reports the discrete
   // card's id, compute units and GTT for an RDNA 3.5 machine.
   {
@@ -124,10 +124,10 @@ int main() {
     Write(drm / "card1" / "device" / "mem_info_gtt_total", "51539607552\n");
     Write(drm / "card1" / "device" / "mem_info_gtt_used", "25833472\n");
 
-    const gufo::diagnostics::LinuxSysfs both(multi / "sys", multi / "proc");
+    const bainova::diagnostics::LinuxSysfs both(multi / "sys", multi / "proc");
     const auto cards = both.QueryDrmGpuDevices();
     Expect(cards.size() == 2, "both DRM cards are enumerated");
-    const auto* rdna = gufo::diagnostics::SelectRdna35Device(cards);
+    const auto* rdna = bainova::diagnostics::SelectRdna35Device(cards);
     Expect(rdna != nullptr && rdna->card_name == "card1",
            "the RDNA 3.5 card is selected over the discrete GPU listed first");
     Expect(rdna != nullptr && rdna->pci_id == "1002:150e",

@@ -1,18 +1,18 @@
 // Tests for loom_package.hpp: preset choice per GPU and parameter files found
-// by origin (the layout `gufo model install` writes), and for loom_source.hpp:
+// by origin (the layout `bainova model install` writes), and for loom_source.hpp:
 // a loom-fun repository resolved to a model. No GPU, no Loom, no network.
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
-#include <gufo/ext/platform/os_info.hpp>
+#include <bainova/ext/platform/os_info.hpp>
 #include <iostream>
 #include <string>
 
 #include "../loom_package.hpp"
 #include "../loom_source.hpp"
 
-using namespace gufo;
-using namespace gufo::loom;
+using namespace bainova;
+using namespace bainova::loom;
 namespace fs = std::filesystem;
 
 namespace {
@@ -209,12 +209,12 @@ void TestMissing() {
   CHECK(message.find("parameter/draft.gguf (@drafter/draft.gguf)") !=
             std::string::npos,
         "missing files are named with their origin");
-  CHECK(message.find("gufo model install") != std::string::npos,
+  CHECK(message.find("bainova model install") != std::string::npos,
         "the error says how to fix it");
   std::size_t leftovers = 0;
   for (const auto& entry : fs::directory_iterator(fs::temp_directory_path()))
     leftovers +=
-        entry.path().filename().string().starts_with("gufo_loom_") ? 1 : 0;
+        entry.path().filename().string().starts_with("bainova_loom_") ? 1 : 0;
   CHECK(leftovers == 0, "no links directory is left behind");
   fs::remove_all(root);
 }
@@ -222,10 +222,10 @@ void TestMissing() {
 void TestStaleAndLayouts() {
   // A private directory whose owner lock nobody holds (its process ended) is
   // removed; one that is still locked is kept.
-  const auto stale = fs::temp_directory_path() / "gufo_loom_999999999_abcdef";
+  const auto stale = fs::temp_directory_path() / "bainova_loom_999999999_abcdef";
   Write(stale / "model.json", "{}");
   Write(stale / ".owner", "");
-  const auto live = fs::temp_directory_path() / "gufo_loom_999999998_abcdef";
+  const auto live = fs::temp_directory_path() / "bainova_loom_999999998_abcdef";
   Write(live / ".owner", "");
   const auto live_owner = package::LockOwner(live);
   CHECK(platform::FileValid(live_owner), "a free owner lock can be taken");

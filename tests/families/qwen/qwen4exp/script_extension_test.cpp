@@ -14,8 +14,8 @@
 
 namespace {
 
-using gufo::tokenization::QwenTokenizer;
-using gufo::tokenization::TokenId;
+using bainova::tokenization::QwenTokenizer;
+using bainova::tokenization::TokenId;
 using Ids = std::vector<std::int32_t>;
 
 /// A vocabulary entry for UTF-8 `bytes`: the GPT-2 byte-to-unicode spelling.
@@ -69,9 +69,9 @@ int main() {
   std::vector<std::string> vocab;
   for (const auto text : texts)
     vocab.push_back(ByteLevel(text));
-  vocab.emplace_back(gufo::tokenization::kImEnd);  // 14: special
+  vocab.emplace_back(bainova::tokenization::kImEnd);  // 14: special
   const std::unordered_map<std::string, TokenId> specials = {
-      {std::string(gufo::tokenization::kImEnd), 14}};
+      {std::string(bainova::tokenization::kImEnd), 14}};
   std::string error;
   auto tokenizer =
       QwenTokenizer::CreateFromVocabulary(vocab, {}, specials, &error);
@@ -79,7 +79,7 @@ int main() {
     std::cerr << "tokenizer fixture failed: " << error << "\n";
     return EXIT_FAILURE;
   }
-  const auto extension = gufo::models::qwen4exp::ScriptDraftExtension(
+  const auto extension = bainova::models::qwen4exp::ScriptDraftExtension(
       *tokenizer, 4, static_cast<std::uint32_t>(vocab.size()));
   const auto& groups = extension.groups;
   // Latin, Greek, Cyrillic, Armenian, Hebrew, Arabic, Indic, Thai, Georgian,

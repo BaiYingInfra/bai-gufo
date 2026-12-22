@@ -24,7 +24,7 @@
 #include <utility>
 #include <vector>
 
-#include "gufo/ext/tts.hpp"
+#include "bainova/ext/tts.hpp"
 #include "src/formats/json/cpp/json.hpp"
 #include "src/serving/api/audio_tts_api.hpp"
 #include "src/serving/audio/audio_stream.hpp"
@@ -32,14 +32,14 @@
 
 namespace {
 
-namespace ext = gufo::ext;
-using gufo::json::Value;
-using gufo::server::AudioBuffer;
-using gufo::server::HttpRequest;
-using gufo::server::HttpResponse;
-using gufo::server::TtsService;
-using gufo::server::TtsServiceOptions;
-using gufo::server::TtsVoicePreset;
+namespace ext = bainova::ext;
+using bainova::json::Value;
+using bainova::server::AudioBuffer;
+using bainova::server::HttpRequest;
+using bainova::server::HttpResponse;
+using bainova::server::TtsService;
+using bainova::server::TtsServiceOptions;
+using bainova::server::TtsVoicePreset;
 using Mode = ext::TtsConditioningMode;
 
 // Cases and accepted cases per setting.
@@ -152,17 +152,17 @@ std::string Describe(HttpResponse response) {
 }
 
 std::string Run(Side& side, bool rust, const HttpRequest& request) {
-  namespace reference = gufo::server::audio_tts_api_reference;
+  namespace reference = bainova::server::audio_tts_api_reference;
   side.received.clear();
   std::string result;
   try {
     result = Describe(
-        rust ? gufo::server::HandleAudioTtsApiRequest(request, *side.service)
+        rust ? bainova::server::HandleAudioTtsApiRequest(request, *side.service)
              : reference::HandleAudioTtsApiRequest(request, *side.service));
     result +=
         "\nvalidate:" +
         Describe(
-            rust ? gufo::server::ValidateAudioTtsRequest(request, *side.service)
+            rust ? bainova::server::ValidateAudioTtsRequest(request, *side.service)
                  : reference::ValidateAudioTtsRequest(request, *side.service));
   } catch (const std::exception& error) {
     result += std::string("exception: ") + error.what();
@@ -357,9 +357,9 @@ const Dimension kVoices = {Strings({"vivian", "ryan", "voice-design", "emb",
                            {"null", R"("unknown")", "1"}};
 const Dimension kTexts = {Strings({"", "speak softly"}), {"null", "1"}};
 const Dimension kReferenceAudio = {
-    {Quote(gufo::server::EncodeAudioBase64(Wav(1)))},
-    {Quote(gufo::server::EncodeAudioBase64(Wav(2))), R"("!!!")",
-     Quote(gufo::server::EncodeAudioBase64("hello world!")), "null"}};
+    {Quote(bainova::server::EncodeAudioBase64(Wav(1)))},
+    {Quote(bainova::server::EncodeAudioBase64(Wav(2))), R"("!!!")",
+     Quote(bainova::server::EncodeAudioBase64("hello world!")), "null"}};
 const Dimension kReferenceText = {Strings({"", "the text"}), {"null", "1"}};
 const Dimension kCloneModes = {Strings({"icl", "speaker_embedding_only"}),
                                {R"("other")", "null"}};
@@ -495,7 +495,7 @@ Value Mutate(std::mt19937_64& random, const Value& value, std::size_t& target) {
   if (target-- == 0) {
     switch (random() % 4) {
       case 0:
-        return gufo::json::parse(kValues[random() % std::size(kValues)]);
+        return bainova::json::parse(kValues[random() % std::size(kValues)]);
       case 1:
         if (value.is_object() && !value.empty()) {
           Value out = Value::object();
@@ -517,14 +517,14 @@ Value Mutate(std::mt19937_64& random, const Value& value, std::size_t& target) {
         break;
       case 2:
         if (value.is_number() || value.is_bool() || value.is_null())
-          return gufo::json::parse(kNumbers[random() % std::size(kNumbers)]);
+          return bainova::json::parse(kNumbers[random() % std::size(kNumbers)]);
         break;
       default:
         if (value.is_string())
           return Value(Spice(random, value.str()));
         break;
     }
-    return gufo::json::parse(kValues[random() % std::size(kValues)]);
+    return bainova::json::parse(kValues[random() % std::size(kValues)]);
   }
   if (value.is_array()) {
     Value out = Value::array();
@@ -562,7 +562,7 @@ std::string EditBytes(std::mt19937_64& random, std::string text) {
 std::string MutateText(std::mt19937_64& random, const std::string& text) {
   Value value;
   try {
-    value = gufo::json::parse(text);
+    value = bainova::json::parse(text);
   } catch (const std::exception&) {
     return EditBytes(random, text);  // A body that repeats a member.
   }
@@ -594,7 +594,7 @@ std::vector<std::string> EdgeBodies() {
   bodies.push_back(R"({"input":"hi"})");
   bodies.push_back(R"({"model":"qwen3-tts"})");
   // Every conditioning error, and the order between them.
-  const std::string wav = Quote(gufo::server::EncodeAudioBase64(Wav(1)));
+  const std::string wav = Quote(bainova::server::EncodeAudioBase64(Wav(1)));
   for (
       const std::string& members : {
           std::string(),

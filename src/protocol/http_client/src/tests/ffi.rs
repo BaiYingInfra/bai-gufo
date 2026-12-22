@@ -1,10 +1,10 @@
 use std::ffi::{CStr, c_char, c_int, c_void};
 
-use gufo_ffi::Text;
+use bainova_ffi::Text;
 
 use super::serve;
 use crate::error::Error;
-use crate::ffi::{FetchRequest, Header, Response, gufo_http_fetch};
+use crate::ffi::{FetchRequest, Header, Response, bainova_http_fetch};
 
 impl FetchRequest {
     /// Fields added after PR 1 stay zero, as older C callers leave them.
@@ -32,7 +32,7 @@ fn call(request: Option<&FetchRequest>) -> (i32, u16, String) {
     let request = request.map_or(std::ptr::null(), |request| request as *const _);
     // SAFETY: every pointer is valid or null, as the header allows.
     let result =
-        unsafe { gufo_http_fetch(request, Some(abort_sink), slot.cast(), &mut status, slot) };
+        unsafe { bainova_http_fetch(request, Some(abort_sink), slot.cast(), &mut status, slot) };
     // SAFETY: the name is a static C string once set.
     let name =
         unsafe { code.as_ref().map(|code| CStr::from_ptr(code).to_str().unwrap().to_owned()) };
@@ -59,7 +59,7 @@ fn ffi_rejects_bad_input_and_reports_aborts() {
     }
     let (mut status, null) = (0, std::ptr::null_mut());
     // SAFETY: a null error slot is rejected before any write.
-    let result = unsafe { gufo_http_fetch(&good, None, null, &mut status, null.cast()) };
+    let result = unsafe { bainova_http_fetch(&good, None, null, &mut status, null.cast()) };
     assert_eq!(result, 1);
 }
 
@@ -91,7 +91,7 @@ fn ffi_head_sink_sees_the_final_response_and_can_stop_it() {
     let (mut status, mut code, mut seen) = (0u16, std::ptr::null(), Vec::<String>::new());
     let context = (&raw mut seen).cast();
     // SAFETY: every pointer is valid for the call.
-    let result = unsafe { gufo_http_fetch(&request, Some(never), context, &mut status, &mut code) };
+    let result = unsafe { bainova_http_fetch(&request, Some(never), context, &mut status, &mut code) };
     assert_eq!(result, 2);
     assert_eq!(seen, [format!("201 {url}/"), "x-one".into(), "content-length".into()]);
 }

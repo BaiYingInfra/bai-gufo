@@ -1,5 +1,5 @@
-#ifndef GUFO_FAMILIES_QWEN_QWEN4EXP_KERNELS_HC_MIX_FUSED_HIP_HPP_
-#define GUFO_FAMILIES_QWEN_QWEN4EXP_KERNELS_HC_MIX_FUSED_HIP_HPP_
+#ifndef BAINOVA_FAMILIES_QWEN_QWEN4EXP_KERNELS_HC_MIX_FUSED_HIP_HPP_
+#define BAINOVA_FAMILIES_QWEN_QWEN4EXP_KERNELS_HC_MIX_FUSED_HIP_HPP_
 
 // The qwen4exp decode mixer in one launch (HcMixQ8Fused), templated on the
 // model Geometry. Device code: include it only from a HIP translation unit,
@@ -17,7 +17,7 @@
 #include "src/families/qwen/qwen4exp_kernels/hc_mix.hpp"
 #include "src/families/qwen/qwen4exp_model/config.hpp"
 
-namespace gufo::models::qwen4exp::rocm {
+namespace bainova::models::qwen4exp::rocm {
 namespace hc_fused_detail {
 
 inline constexpr unsigned kThreads = 256;
@@ -326,7 +326,7 @@ __launch_bounds__(kThreads) __global__
       kFusedRankBlocks >= 8 && kFusedRankBlocks <= 16 &&
           kFusedDimBlocks % 32 == 0 &&
           kFusedParts <=
-              ::gufo::models::qwen4exp::rocm::hc_fused_detail::kFusedParts,
+              ::bainova::models::qwen4exp::rocm::hc_fused_detail::kFusedParts,
       "geometry fits the fused state and lane mapping");
   __shared__ float shared[32];
   __shared__ unsigned item;
@@ -794,6 +794,6 @@ bool HcMixQ8Fused(void* state, const HcFusedMix& mix, std::uint32_t n_tokens,
   return true;
 }
 
-}  // namespace gufo::models::qwen4exp::rocm
+}  // namespace bainova::models::qwen4exp::rocm
 
-#endif  // GUFO_FAMILIES_QWEN_QWEN4EXP_KERNELS_HC_MIX_FUSED_HIP_HPP_
+#endif  // BAINOVA_FAMILIES_QWEN_QWEN4EXP_KERNELS_HC_MIX_FUSED_HIP_HPP_

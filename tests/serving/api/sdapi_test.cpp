@@ -18,7 +18,7 @@
 #include "src/serving/api/image_api.hpp"
 
 namespace {
-using namespace gufo;
+using namespace bainova;
 
 void Require(bool condition, std::string_view message) {
   if (!condition)

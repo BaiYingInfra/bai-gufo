@@ -11,8 +11,8 @@
 #include "src/models/embedding_gemma2/loader.hpp"
 #include "src/models/embedding_gemma2/tensor.hpp"
 
-namespace gufo::models::embedding_gemma2::npu {
-namespace host = gufo::npu::host;
+namespace bainova::models::embedding_gemma2::npu {
+namespace host = bainova::npu::host;
 
 namespace {
 
@@ -61,7 +61,7 @@ void Clip(const float* x, float* y, std::size_t n, float lo, float hi) {
 }  // namespace
 
 struct AudioTower::Impl {
-  gufo::npu::BfpGemm& gemm;
+  bainova::npu::BfpGemm& gemm;
   std::vector<float> conv0_w, conv0_norm, conv1_w, conv1_norm, out_bias;
   int input_proj, output_proj, projection;
   std::vector<Layer> layers;
@@ -69,7 +69,7 @@ struct AudioTower::Impl {
   std::vector<float> conv0, conv1, state, update, clipped[3], temp, q, k, v,
       context, projected;
 
-  explicit Impl(gufo::npu::BfpGemm& g) : gemm(g) {}
+  explicit Impl(bainova::npu::BfpGemm& g) : gemm(g) {}
 
   void Load(const std::string& model_dir) {
     auto loaded = LoadModelDirectory(model_dir, false, true);
@@ -318,7 +318,7 @@ struct AudioTower::Impl {
       host::RmsNormRows(state.data(), update.data(), rows, kWidth,
                         l.norm_pre_attn.data(), kEps);
       {
-        std::vector<gufo::npu::BfpGemm::Call> calls;
+        std::vector<bainova::npu::BfpGemm::Call> calls;
         const Linear* lin[3] = {&l.q, &l.k, &l.v};
         float* out[3] = {q.data(), k.data(), v.data()};
         for (int i = 0; i < 3; ++i) {
@@ -387,7 +387,7 @@ struct AudioTower::Impl {
   }
 };
 
-AudioTower::AudioTower(gufo::npu::BfpGemm& gemm, const std::string& model_dir)
+AudioTower::AudioTower(bainova::npu::BfpGemm& gemm, const std::string& model_dir)
     : impl_(std::make_unique<Impl>(gemm)) {
   impl_->Load(model_dir);
 }
@@ -399,4 +399,4 @@ std::vector<float> AudioTower::Run(const AudioFeatures& features,
   return impl_->Run(features, cancelled);
 }
 
-}  // namespace gufo::models::embedding_gemma2::npu
+}  // namespace bainova::models::embedding_gemma2::npu

@@ -3,8 +3,8 @@
 # Host-only: configuration, probe, weight table and the text front-end
 # (tokenizer, chat template, tool dialect). No HIP, so probes and the text
 # tests run on machines without a GPU.
-gufo_extension_target(
-  NAME gufo_inkling2
+bainova_extension_target(
+  NAME bainova_inkling2
   SOURCES
     config.cpp
     weights.cpp
@@ -19,15 +19,15 @@ gufo_extension_target(
     text/unicode.cpp
     text/unicode_tables.cpp
   LINK_LIBRARIES
-    gufo_ext_runtime
-    gufo_core
+    bainova_ext_runtime
+    bainova_core
 )
-if(TARGET gufo_inkling2)
-  target_include_directories(gufo_inkling2 PUBLIC ${PROJECT_SOURCE_DIR})
+if(TARGET bainova_inkling2)
+  target_include_directories(bainova_inkling2 PUBLIC ${PROJECT_SOURCE_DIR})
 endif()
 
-gufo_extension_target(
-  NAME gufo_inkling2_hip
+bainova_extension_target(
+  NAME bainova_inkling2_hip
   SOURCES
     engine.cpp
     state_layout.cpp
@@ -38,14 +38,14 @@ gufo_extension_target(
     vision/vision_image.cpp
     vision/mmproj_gguf.cpp
   LINK_LIBRARIES
-    gufo_inkling2
-    gufo_core
-    gufo_ext_hip
-    gufo_cache_hip
+    bainova_inkling2
+    bainova_core
+    bainova_ext_hip
+    bainova_cache_hip
     hip::host
 )
-if(TARGET gufo_inkling2_hip)
-  gufo_extension_hip_sources(gufo_inkling2_hip
+if(TARGET bainova_inkling2_hip)
+  bainova_extension_hip_sources(bainova_inkling2_hip
     SOURCES
       hip/kernels.hip
       hip/fast.hip
@@ -53,88 +53,88 @@ if(TARGET gufo_inkling2_hip)
       hip/dflash2.hip
       vision/vision_encoder.hip
   )
-  target_compile_options(gufo_inkling2_hip PRIVATE
-    $<$<COMPILE_LANGUAGE:HIP>:${GUFO_CLANG_OPTION}-O3;-Wno-unused-command-line-argument>)
-  target_include_directories(gufo_inkling2_hip PUBLIC ${PROJECT_SOURCE_DIR})
+  target_compile_options(bainova_inkling2_hip PRIVATE
+    $<$<COMPILE_LANGUAGE:HIP>:${BAINOVA_CLANG_OPTION}-O3;-Wno-unused-command-line-argument>)
+  target_include_directories(bainova_inkling2_hip PUBLIC ${PROJECT_SOURCE_DIR})
 endif()
 
 # Install model-owned license material only when this model is selected.
-install(FILES "${GUFO_EXTENSION_BUILD_ROOT}/LICENSE.inkling2"
-  DESTINATION share/licenses/gufo/third-party)
-install(FILES "${GUFO_EXTENSION_BUILD_ROOT}/THIRD_PARTY.md"
-  DESTINATION share/licenses/gufo/third-party
+install(FILES "${BAINOVA_EXTENSION_BUILD_ROOT}/LICENSE.inkling2"
+  DESTINATION share/licenses/bainova/third-party)
+install(FILES "${BAINOVA_EXTENSION_BUILD_ROOT}/THIRD_PARTY.md"
+  DESTINATION share/licenses/bainova/third-party
   RENAME inkling2-THIRD_PARTY.md)
 
-gufo_extension_target(
+bainova_extension_target(
   NAME inkling2_probe_test
   SOURCES
     tests/probe_test.cpp
   LINK_LIBRARIES
-    gufo_inkling2
+    bainova_inkling2
 )
-gufo_extension_target(
+bainova_extension_target(
   NAME inkling2_text_test
   SOURCES
     tests/text/text_tests.cpp
   LINK_LIBRARIES
-    gufo_inkling2
+    bainova_inkling2
 )
-gufo_extension_target(
+bainova_extension_target(
   NAME inkling2_policy_test
   SOURCES
     tests/spec/policy_test.cpp
   LINK_LIBRARIES
-    gufo_inkling2
+    bainova_inkling2
 )
 if(TARGET inkling2_text_test)
   target_compile_definitions(inkling2_text_test PRIVATE
-    INKLING2_TEXT_GOLDENS_DIR="${GUFO_EXTENSION_BUILD_ROOT}/tests/text/goldens")
+    INKLING2_TEXT_GOLDENS_DIR="${BAINOVA_EXTENSION_BUILD_ROOT}/tests/text/goldens")
 endif()
 
 # GPU tools: llama.cpp comparison oracle, benchmark, cache bit-identity.
-gufo_extension_target(
+bainova_extension_target(
   NAME inkling2_oracle
   SOURCES
     tests/oracle/oracle.cpp
   LINK_LIBRARIES
-    gufo_inkling2_hip
+    bainova_inkling2_hip
 )
-gufo_extension_target(
+bainova_extension_target(
   NAME inkling2_bench
   SOURCES
     tests/bench/bench.cpp
   LINK_LIBRARIES
-    gufo_inkling2_hip
+    bainova_inkling2_hip
 )
-gufo_extension_target(
+bainova_extension_target(
   NAME inkling2_vision_bench
   SOURCES
     tests/bench/vision_bench.cpp
   LINK_LIBRARIES
-    gufo_inkling2_hip
+    bainova_inkling2_hip
     hip::host
 )
-gufo_extension_target(
+bainova_extension_target(
   NAME inkling2_spec_test
   SOURCES
     tests/spec/spec_test.cpp
   LINK_LIBRARIES
-    gufo_inkling2_hip
+    bainova_inkling2_hip
 )
-gufo_extension_target(
+bainova_extension_target(
   NAME inkling2_dflash2_kernels_test
   SOURCES
     tests/spec/dflash2_kernels_test.cpp
   LINK_LIBRARIES
-    gufo_inkling2_hip
+    bainova_inkling2_hip
     hip::host
 )
-gufo_extension_target(
+bainova_extension_target(
   NAME inkling2_cache_test
   SOURCES
     tests/cache/cache_test.cpp
   LINK_LIBRARIES
-    gufo_inkling2_hip
+    bainova_inkling2_hip
     hip::host
 )
 

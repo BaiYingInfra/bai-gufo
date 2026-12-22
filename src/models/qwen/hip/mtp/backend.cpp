@@ -9,7 +9,7 @@
 
 #include "src/models/qwen/hip/mtp.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 
 QwenMtpGpuDraftBackend::QwenMtpGpuDraftBackend(
     std::unique_ptr<QwenMtpGpuExecutor> executor, QwenMtpGpuDraftConfig config)
@@ -216,5 +216,5 @@ void QwenMtpGpuDraftBackend::Reset() noexcept {
   last_error_.clear();
 }
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 #endif  // defined(ENGINE_ENABLE_HIP)

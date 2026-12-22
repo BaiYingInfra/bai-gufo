@@ -16,11 +16,11 @@
 #include <optional>
 #include <utility>
 
-#include "gufo/tokenizer_json.h"
+#include "bainova/tokenizer_json.h"
 #include "src/families/qwen/control_tokens/control_tokens.hpp"
 #include "src/models/minimax_h3/json.hpp"
 
-namespace gufo::minimax_h3 {
+namespace bainova::minimax_h3 {
 namespace {
 
 constexpr std::size_t kMaximumTokenizerBytes = 32U << 20U;
@@ -355,7 +355,7 @@ bool Tokenizer::Load(const std::filesystem::path& path,
         !input.read(contents.data(), static_cast<std::streamsize>(file_size))) {
       throw json::Error("cannot read tokenizer file");
     }
-    const auto view = [](GufoTokenizerJsonBytes b) noexcept {
+    const auto view = [](BainovaTokenizerJsonBytes b) noexcept {
       return b.len == 0 ? std::string_view{}
                         : std::string_view(
                               reinterpret_cast<const char*>(b.data), b.len);
@@ -375,21 +375,21 @@ bool Tokenizer::Load(const std::filesystem::path& path,
         out->clear();
       }
     };
-    GufoTokenizerJson* raw = nullptr;
+    BainovaTokenizerJson* raw = nullptr;
     std::string parse_err;
     constexpr std::uint32_t kMaximumTokenId = 1U << 24U;
-    if (gufo_tokenizer_json_parse(
+    if (bainova_tokenizer_json_parse(
             reinterpret_cast<const std::uint8_t*>(contents.data()),
             contents.size(), kMaximumTokenId, &raw, copy_err,
-            &parse_err) != GUFO_TOKENIZER_JSON_OK) {
+            &parse_err) != BAINOVA_TOKENIZER_JSON_OK) {
       throw json::Error(parse_err.empty() ? "invalid tokenizer.json"
                                           : parse_err);
     }
-    std::unique_ptr<GufoTokenizerJson, void (*)(GufoTokenizerJson*)> parsed(
-        raw, &gufo_tokenizer_json_free);
-    GufoTokenizerJsonMeta meta{};
-    if (gufo_tokenizer_json_meta(parsed.get(), &meta) !=
-            GUFO_TOKENIZER_JSON_OK ||
+    std::unique_ptr<BainovaTokenizerJson, void (*)(BainovaTokenizerJson*)> parsed(
+        raw, &bainova_tokenizer_json_free);
+    BainovaTokenizerJsonMeta meta{};
+    if (bainova_tokenizer_json_meta(parsed.get(), &meta) !=
+            BAINOVA_TOKENIZER_JSON_OK ||
         !meta.has_model || !meta.has_normalizer || !meta.has_vocab ||
         !meta.has_merges || view(meta.model_type) != "BPE" ||
         !meta.has_unk_token || !meta.unk_token_is_null ||
@@ -399,11 +399,11 @@ bool Tokenizer::Load(const std::filesystem::path& path,
 
     Tokenizer tokenizer;
     std::uint32_t maximum_id = 0;
-    const std::size_t vocab_len = gufo_tokenizer_json_vocab_len(parsed.get());
+    const std::size_t vocab_len = bainova_tokenizer_json_vocab_len(parsed.get());
     for (std::size_t i = 0; i < vocab_len; ++i) {
-      GufoTokenizerJsonVocabEntry entry{};
-      if (gufo_tokenizer_json_vocab_at(parsed.get(), i, &entry) !=
-          GUFO_TOKENIZER_JSON_OK) {
+      BainovaTokenizerJsonVocabEntry entry{};
+      if (bainova_tokenizer_json_vocab_at(parsed.get(), i, &entry) !=
+          BAINOVA_TOKENIZER_JSON_OK) {
         throw json::Error("invalid tokenizer vocabulary entry");
       }
       if (!tokenizer.vocab_.emplace(std::string(view(entry.token)), entry.id)
@@ -413,11 +413,11 @@ bool Tokenizer::Load(const std::filesystem::path& path,
       maximum_id = std::max(maximum_id, entry.id);
     }
 
-    const std::size_t merges_len = gufo_tokenizer_json_merges_len(parsed.get());
+    const std::size_t merges_len = bainova_tokenizer_json_merges_len(parsed.get());
     for (std::size_t rank = 0; rank < merges_len; ++rank) {
-      GufoTokenizerJsonMergeEntry entry{};
-      if (gufo_tokenizer_json_merge_at(parsed.get(), rank, &entry) !=
-          GUFO_TOKENIZER_JSON_OK) {
+      BainovaTokenizerJsonMergeEntry entry{};
+      if (bainova_tokenizer_json_merge_at(parsed.get(), rank, &entry) !=
+          BAINOVA_TOKENIZER_JSON_OK) {
         throw json::Error("invalid tokenizer merge");
       }
       const std::string_view left = view(entry.left);
@@ -430,11 +430,11 @@ bool Tokenizer::Load(const std::filesystem::path& path,
       }
     }
 
-    const std::size_t added_len = gufo_tokenizer_json_added_len(parsed.get());
+    const std::size_t added_len = bainova_tokenizer_json_added_len(parsed.get());
     for (std::size_t i = 0; i < added_len; ++i) {
-      GufoTokenizerJsonAddedToken entry{};
-      if (gufo_tokenizer_json_added_at(parsed.get(), i, &entry) !=
-          GUFO_TOKENIZER_JSON_OK) {
+      BainovaTokenizerJsonAddedToken entry{};
+      if (bainova_tokenizer_json_added_at(parsed.get(), i, &entry) !=
+          BAINOVA_TOKENIZER_JSON_OK) {
         throw json::Error("invalid added token");
       }
       if (!entry.flags_valid || entry.single_word || entry.lstrip ||
@@ -687,4 +687,4 @@ bool Tokenizer::Decode(const std::vector<std::uint32_t>& ids, std::string* text,
   return true;
 }
 
-}  // namespace gufo::minimax_h3
+}  // namespace bainova::minimax_h3

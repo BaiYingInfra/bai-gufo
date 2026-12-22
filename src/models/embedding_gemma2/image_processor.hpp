@@ -1,14 +1,14 @@
-#ifndef GUFO_MODELS_EMBEDDING_GEMMA2_IMAGE_PROCESSOR_HPP_
-#define GUFO_MODELS_EMBEDDING_GEMMA2_IMAGE_PROCESSOR_HPP_
+#ifndef BAINOVA_MODELS_EMBEDDING_GEMMA2_IMAGE_PROCESSOR_HPP_
+#define BAINOVA_MODELS_EMBEDDING_GEMMA2_IMAGE_PROCESSOR_HPP_
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <gufo/ext/image.hpp>
+#include <bainova/ext/image.hpp>
 #include <string>
 #include <vector>
 
-namespace gufo::models::embedding_gemma2 {
+namespace bainova::models::embedding_gemma2 {
 
 inline constexpr std::uint32_t kMaxImageSide = 32768;
 /// Gemma4ImageProcessor's supported `max_soft_tokens` values; the checkpoint
@@ -45,5 +45,5 @@ struct ImagePatches {
     const core::Image& image,
     std::uint32_t max_soft_tokens = kDefaultImageSoftTokens);
 
-}  // namespace gufo::models::embedding_gemma2
+}  // namespace bainova::models::embedding_gemma2
 #endif

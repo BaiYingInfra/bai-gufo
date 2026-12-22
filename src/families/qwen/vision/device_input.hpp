@@ -1,5 +1,5 @@
-#ifndef GUFO_MODELS_QWEN_VISION_DEVICE_INPUT_HPP_
-#define GUFO_MODELS_QWEN_VISION_DEVICE_INPUT_HPP_
+#ifndef BAINOVA_MODELS_QWEN_VISION_DEVICE_INPUT_HPP_
+#define BAINOVA_MODELS_QWEN_VISION_DEVICE_INPUT_HPP_
 
 #include <hip/hip_runtime.h>
 
@@ -12,7 +12,7 @@
 #include "src/families/qwen/vision/encoder.hpp"
 #include "src/families/qwen/vision/prompt.hpp"
 
-namespace gufo::models::qwen::vision {
+namespace bainova::models::qwen::vision {
 
 /// Per-session image inputs. The stable device descriptor lets captured
 /// decode graphs follow a new request without capturing its image pointers.
@@ -64,5 +64,5 @@ private:
   Encoder::CancellationCheck is_cancelled_;
 };
 
-}  // namespace gufo::models::qwen::vision
+}  // namespace bainova::models::qwen::vision
 #endif

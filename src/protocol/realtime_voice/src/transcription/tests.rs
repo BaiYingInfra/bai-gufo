@@ -130,8 +130,8 @@ fn take(log: &Log) -> Vec<String> {
 
 fn append(bytes: usize) -> String {
     let pcm = vec![0u8; bytes];
-    let mut text = vec![0u8; gufo_base64::encoded_len(bytes).expect("small")];
-    gufo_base64::encode(&pcm, &mut text);
+    let mut text = vec![0u8; bainova_base64::encoded_len(bytes).expect("small")];
+    bainova_base64::encode(&pcm, &mut text);
     let text = String::from_utf8(text).expect("base64");
     format!(r#"{{"type":"input_audio_buffer.append","audio":"{text}"}}"#)
 }

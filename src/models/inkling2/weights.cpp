@@ -9,7 +9,7 @@
 #include <unordered_set>
 #include <vector>
 
-namespace gufo::models::inkling2 {
+namespace bainova::models::inkling2 {
 namespace {
 
 using Dims = std::vector<std::uint64_t>;
@@ -421,4 +421,4 @@ std::string Summarize(const Inkling2Weights& w) {
   return out.str();
 }
 
-}  // namespace gufo::models::inkling2
+}  // namespace bainova::models::inkling2

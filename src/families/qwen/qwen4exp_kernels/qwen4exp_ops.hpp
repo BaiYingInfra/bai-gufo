@@ -1,5 +1,5 @@
-#ifndef GUFO_FAMILIES_QWEN_QWEN4EXP_KERNELS_QWEN4EXP_OPS_HPP_
-#define GUFO_FAMILIES_QWEN_QWEN4EXP_KERNELS_QWEN4EXP_OPS_HPP_
+#ifndef BAINOVA_FAMILIES_QWEN_QWEN4EXP_KERNELS_QWEN4EXP_OPS_HPP_
+#define BAINOVA_FAMILIES_QWEN_QWEN4EXP_KERNELS_QWEN4EXP_OPS_HPP_
 
 // The qwen4exp per-launch operator table. Each entry is a host-side launch
 // wrapper; the executor calls it through the table, so a model can keep the
@@ -26,7 +26,7 @@
 
 #include "src/families/qwen/qwen4exp_kernels/hc_mix.hpp"
 
-namespace gufo::models::qwen4exp::rocm {
+namespace bainova::models::qwen4exp::rocm {
 
 struct Qwen4expOps {
   /// HcMixQ8Fused (hc_mix_fused.hip.hpp): false, with nothing launched, for
@@ -37,6 +37,6 @@ struct Qwen4expOps {
   std::size_t (*hc_mix_q8_fused_state_bytes)();
 };
 
-}  // namespace gufo::models::qwen4exp::rocm
+}  // namespace bainova::models::qwen4exp::rocm
 
-#endif  // GUFO_FAMILIES_QWEN_QWEN4EXP_KERNELS_QWEN4EXP_OPS_HPP_
+#endif  // BAINOVA_FAMILIES_QWEN_QWEN4EXP_KERNELS_QWEN4EXP_OPS_HPP_

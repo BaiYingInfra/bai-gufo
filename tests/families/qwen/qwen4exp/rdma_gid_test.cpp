@@ -9,9 +9,9 @@
 
 namespace {
 
-using gufo::models::qwen4exp::distributed::RdmaGidEntry;
-using gufo::models::qwen4exp::distributed::RdmaGidType;
-using gufo::models::qwen4exp::distributed::SelectRoceV2Gid;
+using bainova::models::qwen4exp::distributed::RdmaGidEntry;
+using bainova::models::qwen4exp::distributed::RdmaGidType;
+using bainova::models::qwen4exp::distributed::SelectRoceV2Gid;
 
 void Require(bool condition, const char* message) {
   if (!condition) {

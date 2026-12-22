@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Checks `gufo model` downloads and the extension registry download against
+"""Checks `bainova model` downloads and the extension registry download against
 results recorded from the curl implementation #1510 replaced.
 
 model_download_driver runs the Hugging Face exports of the Rust extension
 manager (src/ext/extension_manager/src/transfer): the Hub GET, the ranged,
 resumable download and the path escape; the registry case runs
-`gufo extension list`. Fixtures answer like Hugging Face: /resolve
+`bainova extension list`. Fixtures answer like Hugging Face: /resolve
 redirects through a relative hop to a CDN on another host with a signed-like
 query. Each case records its result and every request head, ports replaced
 by names. --record writes the expected file from a build of the curl
@@ -150,7 +150,7 @@ def hub(server, conn):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--driver", required=True)
-    parser.add_argument("--gufo", required=True)
+    parser.add_argument("--bainova", required=True)
     parser.add_argument("--fixtures", required=True)
     parser.add_argument("--expected", required=True)
     parser.add_argument("--record", action="store_true")
@@ -223,11 +223,11 @@ def main():
             root = os.path.join(tmp, str(index))
             os.makedirs(os.path.join(root, "hub"))
             env = {**base_env, "HF_ENDPOINT": endpoint, "HF_HOME": root, "SSL_CERT_FILE":
-                   os.path.join(args.fixtures, "ca.pem"), "GUFO_EXTENSIONS_DIR": os.path.join(root, "x"),
+                   os.path.join(args.fixtures, "ca.pem"), "BAINOVA_EXTENSIONS_DIR": os.path.join(root, "x"),
                    "HF_HUB_CACHE": os.path.join(root, "hub"), **env}
             if command[0] == "registry":
-                env["GUFO_EXTENSION_REGISTRY"] = command[1]
-                run = subprocess.run([args.gufo, "extension", "list"], env=env, capture_output=True,
+                env["BAINOVA_EXTENSION_REGISTRY"] = command[1]
+                run = subprocess.run([args.bainova, "extension", "list"], env=env, capture_output=True,
                                      text=True, timeout=120)
                 row = next((" ".join(line.split()) for line in run.stdout.splitlines() if "demo" in line), None)
                 warning = next((line for line in run.stderr.splitlines() if "registry" in line), None)

@@ -4,8 +4,8 @@
 #include <array>
 #include <atomic>
 #include <cstring>
-#include <gufo/ext/experimental/state_memory.hpp>
-#include <gufo/ext/snapshot_copy.hpp>
+#include <bainova/ext/experimental/state_memory.hpp>
+#include <bainova/ext/snapshot_copy.hpp>
 #include <mutex>
 #include <new>
 #include <optional>
@@ -16,7 +16,7 @@
 #include "src/families/qwen/qwen4exp_engine/qwen4exp_continuation_hooks.hpp"
 #include "src/families/qwen/qwen4exp_engine/rocm/executor.hpp"
 
-namespace gufo::models::qwen4exp {
+namespace bainova::models::qwen4exp {
 namespace {
 using cache::Rows;
 using cache::TransferResult;
@@ -280,7 +280,7 @@ ContinuationAdapter::ContinuationAdapter(std::shared_ptr<Model> model,
   for (const auto& component : layout_.Components())
     descriptors_.push_back(component.descriptor);
   if (int device = 0; hipGetDevice(&device) == hipSuccess)
-    park_ = gufo::mem::PagePark::ForDevice(device);
+    park_ = bainova::mem::PagePark::ForDevice(device);
   else
     (void)hipGetLastError();
 }
@@ -446,7 +446,7 @@ void* ContinuationAdapter::RowData(
   }
 }
 
-gufo::mem::Region* ContinuationAdapter::KvRegion(
+bainova::mem::Region* ContinuationAdapter::KvRegion(
     State& state, const ContinuationComponent& component) const {
   auto& native = *state.session->session_;
   const bool value = component.part == ContinuationPart::kValue ||
@@ -528,14 +528,14 @@ std::vector<cache::RestoredRows> ContinuationAdapter::BeginSharedRestore(
   // write a page a checkpoint still reads.
   std::vector<cache::RestoredRows> taken;
   {
-    using gufo::mem::kPageBytes;
+    using bainova::mem::kPageBytes;
     struct Plan {
-      gufo::mem::Region* region{};
+      bainova::mem::Region* region{};
       cache::ComponentId component;
       std::size_t row_bytes{};
       // Rows the restore brings: mapped here or loaded afterwards.
       std::size_t rows{};
-      gufo::mem::RestorePlan pages;
+      bainova::mem::RestorePlan pages;
     };
     std::vector<Plan> plans;
     for (const auto& component : layout_.Components())
@@ -599,8 +599,8 @@ std::vector<cache::RestoredRows> ContinuationAdapter::BeginSharedRestore(
 
 cache::Completion ContinuationAdapter::Transfer(
     State& state, bool load, cache::Stream& stream,
-    const std::function<void(gufo::hip::TransferStream&)>& submit) {
-  auto& hip_stream = dynamic_cast<gufo::hip::TransferStream&>(stream);
+    const std::function<void(bainova::hip::TransferStream&)>& submit) {
+  auto& hip_stream = dynamic_cast<bainova::hip::TransferStream&>(stream);
   auto job = std::make_shared<State::Job>();
   job->owner = &state;
   job->load = load;
@@ -791,7 +791,7 @@ cache::Completion ContinuationAdapter::CapturePrivatePiece(
     region.pieces.push_back({&window, 0, sizeof(window), true});
   }
   return Transfer(
-      state, false, stream, [&](gufo::hip::TransferStream& transfer) {
+      state, false, stream, [&](bainova::hip::TransferStream& transfer) {
         // Pieces overwrite their ranges. Clear only uncovered bytes, which
         // serialize as zeros: clearing the whole recycled copy on the host
         // dominated capture time.
@@ -864,7 +864,7 @@ cache::Completion ContinuationAdapter::LoadPrivatePiece(
       state.coverage[id.value - 1].emplace_back(offset, offset + bytes.size());
     }
     return Transfer(
-        state, true, stream, [&](gufo::hip::TransferStream& transfer) {
+        state, true, stream, [&](bainova::hip::TransferStream& transfer) {
           for (const auto& piece : region.pieces) {
             const auto first = std::max(offset, piece.offset);
             const auto end =
@@ -909,7 +909,7 @@ cache::Completion ContinuationAdapter::CopyRowsOut(const cache::Slot& slot,
           ? nullptr
           : static_cast<std::byte*>(RowData(state, component)) + first * row;
   return Transfer(
-      state, false, stream, [&](gufo::hip::TransferStream& transfer) {
+      state, false, stream, [&](bainova::hip::TransferStream& transfer) {
         if (component.part == ContinuationPart::kTokens && !bytes.empty())
           std::memcpy(bytes.data(), source, bytes.size());
         else if (!bytes.empty() && RotatedKeys(component.part) &&
@@ -923,7 +923,7 @@ cache::Completion ContinuationAdapter::CopyRowsOut(const cache::Slot& slot,
 void ContinuationAdapter::CopyNativeKeys(
     const rocm::Session& native, const ContinuationComponent& component,
     Rows first, Rows end, std::span<std::byte> bytes,
-    gufo::hip::TransferStream& transfer) const {
+    bainova::hip::TransferStream& transfer) const {
   const auto stream = transfer.Native();
   const bool draft = Draft(component.part);
   const auto* rows = reinterpret_cast<const __half*>(
@@ -1015,7 +1015,7 @@ cache::Completion ContinuationAdapter::CopyRowsIn(
       state.coverage[id.value - 1].emplace_back(first * row, end * row);
     }
     return Transfer(
-        state, true, stream, [&](gufo::hip::TransferStream& transfer) {
+        state, true, stream, [&](bainova::hip::TransferStream& transfer) {
           if (component.part == ContinuationPart::kTokens && !bytes.empty())
             std::memcpy(destination, bytes.data(), bytes.size());
           else if (!bytes.empty())
@@ -1152,4 +1152,4 @@ bool ContinuationAdapter::Invalidate(cache::Slot& slot) noexcept {
     return false;
   }
 }
-}  // namespace gufo::models::qwen4exp
+}  // namespace bainova::models::qwen4exp

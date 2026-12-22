@@ -4,8 +4,8 @@
 #include <bit>
 #include <chrono>
 #include <cmath>
-#include <gufo/ext/families/qwen/control_tokens/control_tokens.hpp>
-#include <gufo/ext/host.hpp>
+#include <bainova/ext/families/qwen/control_tokens/control_tokens.hpp>
+#include <bainova/ext/host.hpp>
 #include <map>
 #include <mutex>
 #include <numeric>
@@ -19,7 +19,7 @@
 #include "src/models/qwen_image_21/hip/runtime.hpp"
 #include "src/models/qwen_image_21/tokenizer.hpp"
 
-namespace gufo::models::qwen_image_21 {
+namespace bainova::models::qwen_image_21 {
 namespace {
 
 using hip::Activation;
@@ -1082,4 +1082,4 @@ bool Model::DeviceLost() const {
   return impl_->lost.load(std::memory_order_acquire);
 }
 
-}  // namespace gufo::models::qwen_image_21
+}  // namespace bainova::models::qwen_image_21

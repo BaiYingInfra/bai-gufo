@@ -1,9 +1,9 @@
-#ifndef GUFO_CORE_PLATFORM_PAGE_PIN_HPP_
-#define GUFO_CORE_PLATFORM_PAGE_PIN_HPP_
+#ifndef BAINOVA_CORE_PLATFORM_PAGE_PIN_HPP_
+#define BAINOVA_CORE_PLATFORM_PAGE_PIN_HPP_
 
 #include <cstddef>
 
-namespace gufo::platform {
+namespace bainova::platform {
 
 /// Pins host pages for DMA, reducing request-side page faults. Returns a
 /// non-negative pin token, or -1 when pinning is unavailable. The pin owns
@@ -13,6 +13,6 @@ int PinHostPages(void* data, std::size_t bytes) noexcept;
 /// Releases a pin from PinHostPages(). A negative token is ignored.
 void UnpinHostPages(int pin) noexcept;
 
-}  // namespace gufo::platform
+}  // namespace bainova::platform
 
-#endif  // GUFO_CORE_PLATFORM_PAGE_PIN_HPP_
+#endif  // BAINOVA_CORE_PLATFORM_PAGE_PIN_HPP_

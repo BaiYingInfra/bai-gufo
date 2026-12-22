@@ -10,7 +10,7 @@
 #include <cstdlib>
 #endif
 
-namespace gufo::platform {
+namespace bainova::platform {
 
 #if defined(__linux__)
 
@@ -135,4 +135,4 @@ bool PinCurrentThread(const std::vector<int>&) noexcept {
 
 #endif
 
-}  // namespace gufo::platform
+}  // namespace bainova::platform

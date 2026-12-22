@@ -18,13 +18,13 @@
 #include <utility>
 #include <vector>
 
-#include "gufo/ext/text.hpp"
+#include "bainova/ext/text.hpp"
 #include "src/formats/gguf/cpp/gguf_reader.hpp"
 #include "src/runtime/logging/logging.hpp"
 #include "src/serving/text/text_generation_scheduler.hpp"
 #include "src/serving/text/text_model_runner.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
 namespace {
 
@@ -796,4 +796,4 @@ std::optional<std::vector<std::uint32_t>> InferenceBackend::tokenize(
   return state->scheduler->runner().Tokenize(text);
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server

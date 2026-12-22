@@ -1,28 +1,28 @@
-# Contributing to Gufo
+# Contributing to Bainova
 
-Gufo is maintained in the maintainers' spare time. This page says what belongs
-in Gufo, what belongs in an extension, and what helps a pull request land.
+Bainova is maintained in the maintainers' spare time. This page says what belongs
+in Bainova, what belongs in an extension, and what helps a pull request land.
 Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md); report
 vulnerabilities as the [security policy](SECURITY.md) describes.
 
 ## What belongs where
 
 The maintainers focus on the core inference engine: caching, scheduling, state
-memory, the server and the extension runtime. Models are extensions, and Gufo
+memory, the server and the extension runtime. Models are extensions, and Bainova
 keeps one or two official models per use case. The full rule is in
 [core or extension](docs/writing-extensions.md#core-or-extension).
 
 - **Core fixes and improvements** are welcome. For a large change, such as a
   new subsystem, a new dependency or an extension API change, start a thread
-  in [Discussions](https://github.com/gufo-org/gufo/discussions/categories/ideas)
+  in [Discussions](https://github.com/bainova-org/bainova/discussions/categories/ideas)
   first. It tells the community what you plan and gathers feedback before you
   build; the
-  [Rust host layer RFC](https://github.com/gufo-org/gufo/discussions/864) is a
+  [Rust host layer RFC](https://github.com/bainova-org/bainova/discussions/864) is a
   good example. An issue, or a draft pull request to discuss in review, works
   too.
 - **A new model** starts as an extension in your own repository. Follow
   [writing an extension](docs/writing-extensions.md); the
-  [catalogue](https://gufo.blog/extensions) lists it once it's public.
+  [catalogue](https://bainova.blog/extensions) lists it once it's public.
   Becoming official follows the
   [support policy](docs/internal/extension-distribution.md#support-states).
 - **Changes to an official model** are welcome with the quality and speed
@@ -32,7 +32,7 @@ keeps one or two official models per use case. The full rule is in
 
 An open pull request usually waits for one of these:
 
-- **An outside dependency.** It needs a change in a project Gufo doesn't own,
+- **An outside dependency.** It needs a change in a project Bainova doesn't own,
   and that project has to ship it first.
 - **Missing evidence.** Quality, functional or timing results are missing or
   show a regression.

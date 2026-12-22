@@ -1,5 +1,5 @@
-#ifndef GUFO_MODELS_QWEN_HIP_DETAIL_ATTENTION_POLICY_HPP_
-#define GUFO_MODELS_QWEN_HIP_DETAIL_ATTENTION_POLICY_HPP_
+#ifndef BAINOVA_MODELS_QWEN_HIP_DETAIL_ATTENTION_POLICY_HPP_
+#define BAINOVA_MODELS_QWEN_HIP_DETAIL_ATTENTION_POLICY_HPP_
 
 #include <array>
 #include <cmath>
@@ -10,12 +10,12 @@
 #include "src/families/qwen/hip_common/execution_policy.hpp"
 
 #if defined(__HIPCC__)
-#define GUFO_QWEN_HIP_HOST_DEVICE __host__ __device__
+#define BAINOVA_QWEN_HIP_HOST_DEVICE __host__ __device__
 #else
-#define GUFO_QWEN_HIP_HOST_DEVICE
+#define BAINOVA_QWEN_HIP_HOST_DEVICE
 #endif
 
-namespace gufo::hip::detail {
+namespace bainova::hip::detail {
 
 inline constexpr std::size_t kOptimizedAttentionMinBatch{1024};
 inline constexpr std::uint32_t kTiledAttentionQueryHeads{24};
@@ -78,12 +78,12 @@ struct AttentionSupportParams {
 // sibling attention kernels carry inline (attention_decode.hip:82, qwen3_asr
 // text_ops.hip:340, qwen3_tts talker_ops.hip:94). At the accelerated shape
 // head_dim is 256, so this evaluates to 1/16.
-[[nodiscard]] GUFO_QWEN_HIP_HOST_DEVICE inline float AttentionScale(
+[[nodiscard]] BAINOVA_QWEN_HIP_HOST_DEVICE inline float AttentionScale(
     std::uint32_t head_dim) noexcept {
   return 1.0F / std::sqrt(static_cast<float>(head_dim));
 }
 
-#undef GUFO_QWEN_HIP_HOST_DEVICE
+#undef BAINOVA_QWEN_HIP_HOST_DEVICE
 
 [[nodiscard]] constexpr bool IsSplitKDecodeAttentionSupported(
     std::size_t sequence_length, std::uint32_t num_heads,
@@ -159,6 +159,6 @@ inline void DispatchPrefillAttention(std::size_t visible_context,
   std::forward<BaselineLauncher>(launch_baseline)();
 }
 
-}  // namespace gufo::hip::detail
+}  // namespace bainova::hip::detail
 
-#endif  // GUFO_MODELS_QWEN_HIP_DETAIL_ATTENTION_POLICY_HPP_
+#endif  // BAINOVA_MODELS_QWEN_HIP_DETAIL_ATTENTION_POLICY_HPP_

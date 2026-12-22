@@ -1,6 +1,6 @@
 #include "src/serving/api/multipart.hpp"
 
-#include <gufo/http.h>
+#include <bainova/http.h>
 
 #include <cstdint>
 #include <stdexcept>
@@ -8,10 +8,10 @@
 
 #include "src/platform/ffi/cpp/rust_callback.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 namespace {
 
-std::string_view View(GufoHttpSlice slice) {
+std::string_view View(BainovaHttpSlice slice) {
   return {reinterpret_cast<const char*>(slice.data), slice.len};
 }
 
@@ -30,7 +30,7 @@ MultipartResult ParseMultipart(
   Context context{&on_field, {}, {}};
   // No exception may cross the Rust frames; it is rethrown below.
   const auto field = [](void* opaque,
-                        const GufoMultipartField* parsed) noexcept {
+                        const BainovaMultipartField* parsed) noexcept {
     auto& context = *static_cast<Context*>(opaque);
     return context.failure.Guard(1, [&] {
       return (*context.on_field)({.name = View(parsed->name),
@@ -47,7 +47,7 @@ MultipartResult ParseMultipart(
       context.detail.assign(reinterpret_cast<const char*>(data), len);
     });
   };
-  const GufoMultipartParse parsed = gufo_multipart_parse(
+  const BainovaMultipartParse parsed = bainova_multipart_parse(
       reinterpret_cast<const std::uint8_t*>(content_type.data()),
       content_type.size(), reinterpret_cast<const std::uint8_t*>(body.data()),
       body.size(), limits.max_fields, limits.unique_names ? 1 : 0, field, error,
@@ -58,24 +58,24 @@ MultipartResult ParseMultipart(
                            .detail = std::move(context.detail)};
   };
   switch (parsed) {
-    case GUFO_MULTIPART_COMPLETE:
+    case BAINOVA_MULTIPART_COMPLETE:
       return result(MultipartStatus::kComplete);
-    case GUFO_MULTIPART_NOT_FORM_DATA:
+    case BAINOVA_MULTIPART_NOT_FORM_DATA:
       return result(MultipartStatus::kNotFormData);
-    case GUFO_MULTIPART_BAD_BOUNDARY:
+    case BAINOVA_MULTIPART_BAD_BOUNDARY:
       return result(MultipartStatus::kBadBoundary);
-    case GUFO_MULTIPART_MALFORMED:
+    case BAINOVA_MULTIPART_MALFORMED:
       return result(MultipartStatus::kMalformed);
-    case GUFO_MULTIPART_TOO_MANY_FIELDS:
+    case BAINOVA_MULTIPART_TOO_MANY_FIELDS:
       return result(MultipartStatus::kTooManyFields);
-    case GUFO_MULTIPART_DUPLICATE_FIELD:
+    case BAINOVA_MULTIPART_DUPLICATE_FIELD:
       return result(MultipartStatus::kDuplicateField);
-    case GUFO_MULTIPART_STOPPED:
+    case BAINOVA_MULTIPART_STOPPED:
       return result(MultipartStatus::kStopped);
-    case GUFO_MULTIPART_INTERNAL:
+    case BAINOVA_MULTIPART_INTERNAL:
       break;
   }
   throw std::runtime_error("Rust multipart parser failed internally");
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server

@@ -4,7 +4,7 @@
 
 #include "src/models/inkling2/weights.hpp"
 
-namespace gufo::models::inkling2 {
+namespace bainova::models::inkling2 {
 
 bool ProbeInkling2Gguf(const core::GgufReader& reader, std::string* reason) {
   // Binding is the probe: a file this accepts is a file the loader accepts.
@@ -32,4 +32,4 @@ bool ProbeInkling2(std::string_view model_root) {
   }
 }
 
-}  // namespace gufo::models::inkling2
+}  // namespace bainova::models::inkling2

@@ -22,8 +22,8 @@
 #include <utility>
 #include <vector>
 
-#include "gufo/ext/crypto.hpp"
-#include "gufo/ext/text.hpp"
+#include "bainova/ext/crypto.hpp"
+#include "bainova/ext/text.hpp"
 #include "src/families/qwen/control_tokens/control_tokens.hpp"
 #include "src/families/qwen/qwen4exp_engine/bench_yarn.hpp"
 #include "src/families/qwen/qwen4exp_engine/engine.hpp"
@@ -38,7 +38,7 @@
 #include "src/families/qwen/vision/prompt.hpp"
 #include "src/tooling/logit_compare/logit_comparator.hpp"
 
-namespace gufo::models::qwen4exp {
+namespace bainova::models::qwen4exp {
 namespace {
 
 constexpr std::size_t kDefaultContext = 4096;
@@ -116,26 +116,26 @@ void PrintTokenTrace(std::span<const tokenization::TokenId> tokens) {
             << " sha256=" << crypto::Sha256Hex(bytes) << '\n';
 }
 
-static std::optional<gufo::ReasoningEffort> ParseReasoningEffort(
+static std::optional<bainova::ReasoningEffort> ParseReasoningEffort(
     std::string_view value) {
   if (value == "minimal")
-    return gufo::ReasoningEffort::kMinimal;
+    return bainova::ReasoningEffort::kMinimal;
   if (value == "low")
-    return gufo::ReasoningEffort::kLow;
+    return bainova::ReasoningEffort::kLow;
   if (value == "medium")
-    return gufo::ReasoningEffort::kMedium;
+    return bainova::ReasoningEffort::kMedium;
   if (value == "high")
-    return gufo::ReasoningEffort::kHigh;
+    return bainova::ReasoningEffort::kHigh;
   if (value == "xhigh")
-    return gufo::ReasoningEffort::kXHigh;
+    return bainova::ReasoningEffort::kXHigh;
   if (value == "max")
-    return gufo::ReasoningEffort::kMax;
+    return bainova::ReasoningEffort::kMax;
   return std::nullopt;
 }
 
-static gufo::ReasoningOptions PromptReasoningOptions(
+static bainova::ReasoningOptions PromptReasoningOptions(
     const ext::TextPromptOptions& options) {
-  gufo::ReasoningOptions reasoning;
+  bainova::ReasoningOptions reasoning;
   reasoning.enabled = options.thinking_mode();
   if (options.reasoning_effort != "auto") {
     reasoning.effort = ParseReasoningEffort(options.reasoning_effort);
@@ -407,13 +407,13 @@ int RunQwen4expBenchmarkImpl(
     // prefix; both run on the GPU, so this checks the batched kernels.
     auto sequential = model->CreateSession(
         options.speculative_backend.empty()
-            ? gufo::core::SessionMode::kAutoregressive
-            : gufo::core::SessionMode::kSpeculative,
+            ? bainova::core::SessionMode::kAutoregressive
+            : bainova::core::SessionMode::kSpeculative,
         static_cast<std::uint32_t>(required_context), &error);
     auto batched = model->CreateSession(
         options.speculative_backend.empty()
-            ? gufo::core::SessionMode::kAutoregressive
-            : gufo::core::SessionMode::kSpeculative,
+            ? bainova::core::SessionMode::kAutoregressive
+            : bainova::core::SessionMode::kSpeculative,
         static_cast<std::uint32_t>(required_context), &error);
     const auto prefix =
         std::span(tokens).first(options.validate_prefill_tokens);
@@ -493,8 +493,8 @@ int RunQwen4expBenchmarkImpl(
            repetition <= options.repetitions; ++repetition) {
         auto session = model->CreateSession(
             options.speculative_backend.empty()
-                ? gufo::core::SessionMode::kAutoregressive
-                : gufo::core::SessionMode::kSpeculative,
+                ? bainova::core::SessionMode::kAutoregressive
+                : bainova::core::SessionMode::kSpeculative,
             static_cast<std::uint32_t>(required_context), &error);
         if (!session ||
             (depth > 0 &&
@@ -530,8 +530,8 @@ int RunQwen4expBenchmarkImpl(
            ++repetition) {
         auto session = model->CreateSession(
             options.speculative_backend.empty()
-                ? gufo::core::SessionMode::kAutoregressive
-                : gufo::core::SessionMode::kSpeculative,
+                ? bainova::core::SessionMode::kAutoregressive
+                : bainova::core::SessionMode::kSpeculative,
             static_cast<std::uint32_t>(required_context), &error);
         if (!session ||
             !session->Sync(std::span(tokens).first(prefix_length), &error)) {
@@ -625,8 +625,8 @@ int RunQwen4expPromptImpl(
   if (!model)
     return 1;
   auto session = model->CreateSession(
-      opt.speculative_backend.empty() ? gufo::core::SessionMode::kAutoregressive
-                                      : gufo::core::SessionMode::kSpeculative,
+      opt.speculative_backend.empty() ? bainova::core::SessionMode::kAutoregressive
+                                      : bainova::core::SessionMode::kSpeculative,
       kDefaultContext, &err);
   if (!session) {
     std::cerr << traits.display_name() << " session failed: " << err << '\n';
@@ -676,8 +676,8 @@ int RunQwen4expChat(const ModelTraits& traits, const rocm::Qwen4expOps& ops,
     return 1;
   std::string err;
   auto session = model->CreateSession(
-      opt.speculative_backend.empty() ? gufo::core::SessionMode::kAutoregressive
-                                      : gufo::core::SessionMode::kSpeculative,
+      opt.speculative_backend.empty() ? bainova::core::SessionMode::kAutoregressive
+                                      : bainova::core::SessionMode::kSpeculative,
       kDefaultContext, &err);
   if (!session) {
     std::cerr << traits.display_name() << " session failed: " << err << '\n';
@@ -687,7 +687,7 @@ int RunQwen4expChat(const ModelTraits& traits, const rocm::Qwen4expOps& ops,
   auto vision_encoder = model->VisionEncoder();
   PrintModelLoadTime(model_load_start);
 
-  std::cout << "=== Gufo Interactive Chat (qwen4exp) ===\n"
+  std::cout << "=== Bainova Interactive Chat (qwen4exp) ===\n"
             << "Type 'exit' or Ctrl+D to quit.\n\n";
 
   std::vector<tokenization::ChatMessage> history;
@@ -767,4 +767,4 @@ int RunQwen4expChat(const ModelTraits& traits, const rocm::Qwen4expOps& ops,
   return 0;
 }
 
-}  // namespace gufo::models::qwen4exp
+}  // namespace bainova::models::qwen4exp

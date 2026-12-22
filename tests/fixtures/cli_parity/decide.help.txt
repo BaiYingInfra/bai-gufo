@@ -1,6 +1,6 @@
 Answer typed decision questions about text, images and audio with a decision model.
 
-Usage: gufo decide [OPTIONS] [OPTIONS]
+Usage: bainova decide [OPTIONS] [OPTIONS]
 
 Options:
   -h, --help  Print help

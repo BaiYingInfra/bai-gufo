@@ -1,5 +1,5 @@
-#ifndef GUFO_CLI_DIAGNOSE_H_
-#define GUFO_CLI_DIAGNOSE_H_
+#ifndef BAINOVA_CLI_DIAGNOSE_H_
+#define BAINOVA_CLI_DIAGNOSE_H_
 
 #include <cstdint>
 #include <string>
@@ -8,13 +8,13 @@
 #include "src/runtime/diagnostics/linux_sysfs.hpp"
 #include "src/runtime/diagnostics/report.hpp"
 
-namespace gufo::cli {
+namespace bainova::cli {
 
 [[nodiscard]] diagnostics::DiagnosticReport CollectDiagnostics(
     const diagnostics::LinuxSysfs& sysfs = diagnostics::LinuxSysfs(),
     std::string_view section = "all");
 
-// `gufo diagnose`, whose command line the Rust dispatcher reads.
+// `bainova diagnose`, whose command line the Rust dispatcher reads.
 struct DiagnoseOptions {
   bool json = false;
   bool fingerprint = false;
@@ -30,10 +30,10 @@ struct DiagnoseOptions {
 };
 
 int RunDiagnose(const DiagnoseOptions& options);
-// `gufo probe`, whose command line the Rust dispatcher reads: prints the
+// `bainova probe`, whose command line the Rust dispatcher reads: prints the
 // build and the GPUs it finds.
 int RunProbe();
 
-}  // namespace gufo::cli
+}  // namespace bainova::cli
 
-#endif  // GUFO_CLI_DIAGNOSE_H_
+#endif  // BAINOVA_CLI_DIAGNOSE_H_

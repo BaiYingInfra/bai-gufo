@@ -1,18 +1,18 @@
-#include <gufo/ext/registry.hpp>
-#include <gufo/ext/text.hpp>
+#include <bainova/ext/registry.hpp>
+#include <bainova/ext/text.hpp>
 
 #include "probe.hpp"
 #include "text_contract.hpp"
 
 // The tool dialect is host-side and registers in every build, before any
 // runner is created. HIP builds register the provider from
-// gufo_deepseek41flash_text (provider.cpp); without HIP the probes register
+// bainova_deepseek41flash_text (provider.cpp); without HIP the probes register
 // with no execution factories.
-void deepseek41flash_register(gufo::ext::Registry& registry) {
-  gufo::ext::RegisterToolDialect(
-      gufo::models::deepseek_v41_flash::ToolDialect());
+void deepseek41flash_register(bainova::ext::Registry& registry) {
+  bainova::ext::RegisterToolDialect(
+      bainova::models::deepseek_v41_flash::ToolDialect());
 #if !defined(ENGINE_ENABLE_HIP)
-  namespace ds41 = gufo::models::deepseek_v41_flash;
+  namespace ds41 = bainova::models::deepseek_v41_flash;
   registry.AddTextProvider({
       .id = "deepseek41",
       .probe = &ds41::ProbeDeepSeek41,

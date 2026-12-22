@@ -27,7 +27,7 @@
 
 #include "src/platform/os/fs.hpp"
 
-namespace gufo::platform {
+namespace bainova::platform {
 namespace {
 
 constexpr std::size_t kMaxTransfer = 0x7ffff000;  // Linux write() cap.
@@ -646,4 +646,4 @@ bool RestrictToOwner(const std::filesystem::path& path) noexcept {
   return ::chmod(path.c_str(), 0700) == 0;
 }
 
-}  // namespace gufo::platform
+}  // namespace bainova::platform

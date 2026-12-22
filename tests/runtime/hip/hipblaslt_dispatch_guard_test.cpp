@@ -26,7 +26,7 @@ constexpr std::size_t kMatrixM = 256;
 constexpr std::size_t kMatrixK = 256;
 constexpr std::size_t kBatch = 4;
 
-using gufo::hip::HipblasGemmRefusal;
+using bainova::hip::HipblasGemmRefusal;
 
 std::uint16_t FloatToBf16Bits(float value) {
   std::uint32_t bits = 0;
@@ -68,7 +68,7 @@ struct DeviceBuffers {
 };
 
 std::uint64_t Refusals(HipblasGemmRefusal reason) {
-  return gufo::hip::HipblasGemmRefusals(reason);
+  return bainova::hip::HipblasGemmRefusals(reason);
 }
 
 }  // namespace
@@ -82,9 +82,9 @@ int main() {
     return 1;
   }
 
-  gufo::hip::HipblasLtGemm gemm;
+  bainova::hip::HipblasLtGemm gemm;
   DeviceBuffers buffers;
-  gufo::hip::ResetHipblasLtPlanCounters();
+  bainova::hip::ResetHipblasLtPlanCounters();
 
   // Everything is good: the same buffers dispatched whole succeed and refuse
   // nothing.

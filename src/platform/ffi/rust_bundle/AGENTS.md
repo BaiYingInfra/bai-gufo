@@ -30,7 +30,7 @@ and `src/families/`). Read them before adding or changing a crate.
   seam without untangling anything.
 - Candidates are GitHub issues; comment on one to be assigned. Propose a
   component without an issue in
-  [Discussion #864](https://github.com/gufo-org/gufo/discussions/864) before
+  [Discussion #864](https://github.com/bainova-org/bainova/discussions/864) before
   starting it. For a large port, agree on the module split in its issue before
   writing code.
 
@@ -41,16 +41,16 @@ and `src/families/`). Read them before adding or changing a crate.
 - Keep one crate per component in its layer: `src/protocol/<name>` for wire
   formats, `src/formats/<name>` for byte formats, otherwise beside the code that
   uses it (`src/platform/ffi`, `src/runtime/constraint/json_schema`). Register it in the root
-  workspace and link it through `gufo-rust`, directly or through another
-  component. Direct dependencies of `gufo-rust` need an `extern crate` in its
+  workspace and link it through `bainova-rust`, directly or through another
+  component. Direct dependencies of `bainova-rust` need an `extern crate` in its
   `src/lib.rs`. Add C header directories to its `CMakeLists.txt`.
   `python3 tools/ci/check-rust-workspace.py` checks these registrations; Nix
   derives the Rust check's source directories from the workspace.
-- Put the C header in `include/gufo/<name>.h` within the component. Use only C
+- Put the C header in `include/bainova/<name>.h` within the component. Use only C
   types; mirror every `#[repr(C)]` layout and status value.
   `python3 tools/ci/check-rust-abi.py` checks the mirrors and exports. Alias
-  `{data, len}` byte ranges to `gufo_ffi::Text`, as
-  `pub use gufo_ffi::Text as GufoNameBytes;`.
+  `{data, len}` byte ranges to `bainova_ffi::Text`, as
+  `pub use bainova_ffi::Text as BainovaNameBytes;`.
 - Keep OS facilities in `src/platform/os/`, as the root guidance requires.
   Prefer portable Rust std APIs. When std lacks a facility, concentrate OS
   code in one module per facility, with no scattered `cfg` checks; keep
@@ -62,17 +62,17 @@ and `src/families/`). Read them before adding or changing a crate.
   `#![deny(clippy::undocumented_unsafe_blocks)]` at crate roots. Allow unsafe
   only on exported functions, narrow helpers and ABI tests, with safety
   contracts and comments. Use `#![forbid(unsafe_code)]` without a C boundary.
-- Use `gufo_ffi::guard` for every exported function, including destructors.
+- Use `bainova_ffi::guard` for every exported function, including destructors.
   It requires unwinding; panic-abort builds fail. Return the internal failure
   value on a panic. Discard partial results and keep handles safe to free.
-  Use `gufo_ffi::guard_or` when `None` can only mean that internal failure
+  Use `bainova_ffi::guard_or` when `None` can only mean that internal failure
   value; the call then takes required inputs with `?`.
-- Declare destructors of boxed handles with `gufo_ffi::export_free!`, which
-  guards through `free_box`; allocate them with `gufo_ffi::try_box`. Macros
-  exported from `gufo_ffi` may emit `#[allow(unsafe_code)]` only around a
+- Declare destructors of boxed handles with `bainova_ffi::export_free!`, which
+  guards through `free_box`; allocate them with `bainova_ffi::try_box`. Macros
+  exported from `bainova_ffi` may emit `#[allow(unsafe_code)]` only around a
   single call to a documented `unsafe fn`: clippy does not check SAFETY
   comments in another crate's macro expansion.
-- Use `gufo_ffi::input` and `output` for pointer-length slices. Null is accepted
+- Use `bainova_ffi::input` and `output` for pointer-length slices. Null is accepted
   only at length zero; callers still guarantee alignment, extent, lifetime
   and aliasing rules for nonempty buffers.
 - Return borrowed bytes through a callback valid for the call, write into a
@@ -88,9 +88,9 @@ and `src/families/`). Read them before adding or changing a crate.
 ## Input and dependencies
 
 - Check caller limits or named constants before allocating. Use `try_reserve`
-  for input-sized allocations, and `gufo_ffi::try_box` for handles. Test-only
+  for input-sized allocations, and `bainova_ffi::try_box` for handles. Test-only
   helpers, such as the `OneBigBlock` allocator for allocation failure tests,
-  live behind gufo-ffi's `testing` feature; enable it only from
+  live behind bainova-ffi's `testing` feature; enable it only from
   `[dev-dependencies]`. Stream parsers must behave the same one byte
   at a time and avoid rescanning bytes already searched.
 - Pin external dependencies exactly (`=x.y.z`), disable default features and

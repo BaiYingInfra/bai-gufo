@@ -1,5 +1,5 @@
 # Tests of the OS leaves, shared by the Linux build and the Windows
-# platform-only build (GUFO_PLATFORM_ONLY).
+# platform-only build (BAINOVA_PLATFORM_ONLY).
 add_executable(platform_mapped_file_test
   tests/platform/os/platform_mapped_file_test.cpp src/platform/os/mapped_file.cpp
   "$<$<NOT:$<PLATFORM_ID:Windows>>:src/platform/os/fs_posix.cpp>"

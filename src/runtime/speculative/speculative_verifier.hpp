@@ -1,5 +1,5 @@
-#ifndef GUFO_CORE_SPECULATIVE_SPECULATIVE_VERIFIER_HPP_
-#define GUFO_CORE_SPECULATIVE_SPECULATIVE_VERIFIER_HPP_
+#ifndef BAINOVA_CORE_SPECULATIVE_SPECULATIVE_VERIFIER_HPP_
+#define BAINOVA_CORE_SPECULATIVE_SPECULATIVE_VERIFIER_HPP_
 
 #include <cstdint>
 #include <deque>
@@ -14,7 +14,7 @@
 #include "src/runtime/sampling/sampling.hpp"
 #include "src/runtime/speculative/draft_backend.hpp"
 
-namespace gufo::speculative {
+namespace bainova::speculative {
 
 struct SpeculativeOptions {
   std::uint32_t max_draft_tokens{4};
@@ -410,6 +410,6 @@ private:
 
 #endif  // defined(ENGINE_ENABLE_HIP)
 
-}  // namespace gufo::speculative
+}  // namespace bainova::speculative
 
-#endif  // GUFO_CORE_SPECULATIVE_SPECULATIVE_VERIFIER_HPP_
+#endif  // BAINOVA_CORE_SPECULATIVE_SPECULATIVE_VERIFIER_HPP_

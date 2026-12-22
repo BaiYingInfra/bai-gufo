@@ -14,7 +14,7 @@
 #include "src/models/qwen3_reranker/engine.hpp"
 #include "src/models/qwen3_reranker/prompt.hpp"
 
-namespace gufo::models::qwen3_reranker {
+namespace bainova::models::qwen3_reranker {
 namespace {
 
 // Stable logistic function in fp32.
@@ -27,15 +27,15 @@ float Sigmoid(float m) {
 
 // The text of a query or document. False, naming the part, for an image or
 // video part.
-bool TextOf(const gufo::ext::RerankInput& input, const std::string& what,
+bool TextOf(const bainova::ext::RerankInput& input, const std::string& what,
             std::string* text, std::string* error) {
   for (const auto& part : input.content) {
-    if (part.type != gufo::ext::EmbeddingPart::Type::kText) {
+    if (part.type != bainova::ext::EmbeddingPart::Type::kText) {
       if (error) {
         *error =
             what + " has " +
-            (part.type == gufo::ext::EmbeddingPart::Type::kImage ? "an image"
-             : part.type == gufo::ext::EmbeddingPart::Type::kVideo
+            (part.type == bainova::ext::EmbeddingPart::Type::kImage ? "an image"
+             : part.type == bainova::ext::EmbeddingPart::Type::kVideo
                  ? "a video"
                  : "an audio") +
             " part; Qwen3-Reranker scores text only";
@@ -47,18 +47,18 @@ bool TextOf(const gufo::ext::RerankInput& input, const std::string& what,
   return true;
 }
 
-class Runner final : public gufo::ext::RerankRunner {
+class Runner final : public bainova::ext::RerankRunner {
 public:
   Runner(std::unique_ptr<Engine> engine, std::unique_ptr<PromptBuilder> prompt)
       : engine_(std::move(engine)), prompt_(std::move(prompt)) {}
 
-  gufo::ext::RerankStatus Rerank(
-      const gufo::ext::RerankInput& query_input,
-      std::span<const gufo::ext::RerankInput> document_inputs,
-      const std::function<bool()>& is_cancelled, gufo::ext::RerankScores* out,
+  bainova::ext::RerankStatus Rerank(
+      const bainova::ext::RerankInput& query_input,
+      std::span<const bainova::ext::RerankInput> document_inputs,
+      const std::function<bool()>& is_cancelled, bainova::ext::RerankScores* out,
       std::string* error,
-      const gufo::ext::RerankRequestOptions& request) override {
-    using gufo::ext::RerankStatus;
+      const bainova::ext::RerankRequestOptions& request) override {
+    using bainova::ext::RerankStatus;
     // Qwen3-Reranker reads text only: the parts of an input are joined, and an
     // image or video part is refused.
     std::string query;
@@ -235,8 +235,8 @@ private:
 
 }  // namespace
 
-std::unique_ptr<gufo::ext::RerankRunner> CreateRunner(
-    const gufo::ext::RerankRunnerOptions& options, std::string* error) {
+std::unique_ptr<bainova::ext::RerankRunner> CreateRunner(
+    const bainova::ext::RerankRunnerOptions& options, std::string* error) {
   auto engine = Engine::Create(options.model_root, EngineOptions{}, error);
   if (!engine)
     return nullptr;
@@ -248,4 +248,4 @@ std::unique_ptr<gufo::ext::RerankRunner> CreateRunner(
   return std::make_unique<Runner>(std::move(engine), std::move(prompt));
 }
 
-}  // namespace gufo::models::qwen3_reranker
+}  // namespace bainova::models::qwen3_reranker

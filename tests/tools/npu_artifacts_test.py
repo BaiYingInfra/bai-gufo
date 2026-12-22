@@ -18,15 +18,15 @@ class NpuArtifactsTest(unittest.TestCase):
     def test_executable_alias_honors_install_prefix(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            for platform, binary, alias in [('Linux', 'gufo', 'gufo-server'),
-                                             ('Windows', 'gufo.exe', 'gufo-server.exe')]:
+            for platform, binary, alias in [('Linux', 'bainova', 'bainova-server'),
+                                             ('Windows', 'bainova.exe', 'bainova-server.exe')]:
                 source = root / platform
                 source.mkdir()
                 (source / binary).write_bytes(b'executable')
                 (source / 'CMakeLists.txt').write_text(
                     'cmake_minimum_required(VERSION 3.25)\nproject(test NONE)\n'
                     f'install(FILES "{binary}" DESTINATION bin)\n'
-                    f'include("{ROOT.as_posix()}/cmake/GufoInstallExecutableAlias.cmake")\n')
+                    f'include("{ROOT.as_posix()}/cmake/BainovaInstallExecutableAlias.cmake")\n')
                 build, prefix = source / 'build', source / 'relocated'
                 subprocess.run(['cmake', '-S', str(source), '-B', str(build),
                                 f'-DCMAKE_SYSTEM_NAME={platform}',
@@ -75,14 +75,14 @@ class NpuArtifactsTest(unittest.TestCase):
                 '    (out / ("qwen3pre_" + sys.argv[2] + suffix)).write_text("runtime")\n')
             (root / 'CMakeLists.txt').write_text(
                 'cmake_minimum_required(VERSION 3.25)\nproject(test NONE)\n'
-                f'include("{ROOT.as_posix()}/cmake/GufoNpuDesigns.cmake")\n'
-                f'set(GUFO_NPU_KERNELS "{root.as_posix()}/kernels")\n'
-                f'include("{ROOT.as_posix()}/cmake/GufoNpuDesignList.cmake")\n')
+                f'include("{ROOT.as_posix()}/cmake/BainovaNpuDesigns.cmake")\n'
+                f'set(BAINOVA_NPU_KERNELS "{root.as_posix()}/kernels")\n'
+                f'include("{ROOT.as_posix()}/cmake/BainovaNpuDesignList.cmake")\n')
             build = root / 'build'
             with patch.dict(os.environ, {'PEANO_INSTALL_DIR': str(root), 'PYTHONPATH': str(root)}):
                 subprocess.run(['cmake', '-S', str(root), '-B', str(build), '-G', 'Ninja',
-                                '-DGUFO_NPU_DESIGN=qwen3pre',
-                                f'-DGUFO_IRON_PYTHON={sys.executable}'], check=True, capture_output=True)
+                                '-DBAINOVA_NPU_DESIGN=qwen3pre',
+                                f'-DBAINOVA_IRON_PYTHON={sys.executable}'], check=True, capture_output=True)
                 command = ['cmake', '--build', str(build), '--target', 'npu_design_qwen3pre']
                 subprocess.run(command, check=True, capture_output=True)
                 unchanged = build / 'npu/qwen3pre/qwen3pre_256.bin'
@@ -109,15 +109,15 @@ class NpuArtifactsTest(unittest.TestCase):
                 '    (out / (sys.argv[2] + suffix)).write_text("runtime")\n')
             (root / 'CMakeLists.txt').write_text(
                 'cmake_minimum_required(VERSION 3.25)\nproject(test NONE)\n'
-                f'include("{ROOT.as_posix()}/cmake/GufoNpuDesigns.cmake")\n'
-                f'set(GUFO_NPU_KERNELS "{root.as_posix()}/kernels")\n'
-                f'include("{ROOT.as_posix()}/cmake/GufoNpuDesignList.cmake")\n')
+                f'include("{ROOT.as_posix()}/cmake/BainovaNpuDesigns.cmake")\n'
+                f'set(BAINOVA_NPU_KERNELS "{root.as_posix()}/kernels")\n'
+                f'include("{ROOT.as_posix()}/cmake/BainovaNpuDesignList.cmake")\n')
             build = root / 'build'
             with patch.dict(os.environ, {'PEANO_INSTALL_DIR': str(root), 'PYTHONPATH': str(root)}):
                 subprocess.run(['cmake', '-S', str(root), '-B', str(build), '-G', 'Ninja',
-                                '-DGUFO_NPU_DESIGN=qwen3dec', '-DCMAKE_SYSTEM_NAME=Windows',
-                                f'-DGUFO_NPU_HOST_CXX={sys.executable}',
-                                f'-DGUFO_IRON_PYTHON={sys.executable}'], check=True, capture_output=True)
+                                '-DBAINOVA_NPU_DESIGN=qwen3dec', '-DCMAKE_SYSTEM_NAME=Windows',
+                                f'-DBAINOVA_NPU_HOST_CXX={sys.executable}',
+                                f'-DBAINOVA_IRON_PYTHON={sys.executable}'], check=True, capture_output=True)
                 command = ['cmake', '--build', str(build), '--target', 'npu_design_qwen3dec']
                 subprocess.run(command, check=True, capture_output=True)
                 unchanged = build / 'npu/qwen3dec/qwen3dec_dispatch.dll'
@@ -137,8 +137,8 @@ class NpuArtifactsTest(unittest.TestCase):
             # A small standalone consumer uses the production declarations.
             (source / 'CMakeLists.txt').write_text(
                 'cmake_minimum_required(VERSION 3.25)\nproject(test NONE)\n'
-                f'include("{ROOT.as_posix()}/cmake/GufoNpuDesigns.cmake")\n'
-                f'include("{ROOT.as_posix()}/cmake/GufoNpuDesignList.cmake")\n')
+                f'include("{ROOT.as_posix()}/cmake/BainovaNpuDesigns.cmake")\n'
+                f'include("{ROOT.as_posix()}/cmake/BainovaNpuDesignList.cmake")\n')
             # Generate the expected manifest without invoking a compiler.
             (root / 'aie').mkdir()
             (root / 'aie/__init__.py').touch()
@@ -150,7 +150,7 @@ class NpuArtifactsTest(unittest.TestCase):
                     capture_output=True, text=True)
                 self.assertEqual(result.returncode == 0, success, result.stdout + result.stderr)
             with patch.dict(os.environ, {'PEANO_INSTALL_DIR': str(root), 'PYTHONPATH': str(root)}):
-                configure('-DCMAKE_SYSTEM_NAME=Linux', f'-DGUFO_IRON_PYTHON={sys.executable}')
+                configure('-DCMAKE_SYSTEM_NAME=Linux', f'-DBAINOVA_IRON_PYTHON={sys.executable}')
             names = read_manifest(build / 'npu-artifacts.txt')
             self.assertIn('qwen3dec/qwen3dec_p_layout.txt', names)
             self.assertEqual(len(names), 21)
@@ -159,11 +159,11 @@ class NpuArtifactsTest(unittest.TestCase):
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(b'runtime')
             (designs / 'qwen3dec/debug.mlir').write_text('compiler intermediate')
-            configure(f'-DGUFO_NPU_PREBUILT_DESIGNS={designs}')
+            configure(f'-DBAINOVA_NPU_PREBUILT_DESIGNS={designs}')
             prefix = root / 'installed'
             subprocess.run(['cmake', '--install', str(build), '--prefix', str(prefix)],
                            check=True, capture_output=True)
-            installed = prefix / 'share/gufo/npu'
+            installed = prefix / 'share/bainova/npu'
             check_artifacts(installed, names)
             self.assertEqual(read_manifest(installed / 'npu-artifacts.txt'), names)
             self.assertFalse((installed / 'qwen3dec/debug.mlir').exists())
@@ -171,8 +171,8 @@ class NpuArtifactsTest(unittest.TestCase):
             build = root / 'windows-manifest'
             with patch.dict(os.environ, {'PEANO_INSTALL_DIR': str(root), 'PYTHONPATH': str(root)}):
                 # A Linux runner has no clang-cl or cl to find; nothing compiles here.
-                configure('-DCMAKE_SYSTEM_NAME=Windows', f'-DGUFO_NPU_HOST_CXX={sys.executable}',
-                          f'-DGUFO_IRON_PYTHON={sys.executable}')
+                configure('-DCMAKE_SYSTEM_NAME=Windows', f'-DBAINOVA_NPU_HOST_CXX={sys.executable}',
+                          f'-DBAINOVA_IRON_PYTHON={sys.executable}')
             windows_names = read_manifest(build / 'npu-artifacts.txt')
             self.assertEqual(sorted(windows_names), sorted(
                 name.replace('_dispatch.so', '_dispatch.dll') for name in names))
@@ -182,14 +182,14 @@ class NpuArtifactsTest(unittest.TestCase):
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(b'runtime')
             build = root / 'windows-build'
-            configure('-DCMAKE_SYSTEM_NAME=Windows', f'-DGUFO_NPU_PREBUILT_DESIGNS={designs}')
+            configure('-DCMAKE_SYSTEM_NAME=Windows', f'-DBAINOVA_NPU_PREBUILT_DESIGNS={designs}')
             prefix = root / 'windows-installed'
             subprocess.run(['cmake', '--install', str(build), '--prefix', str(prefix)],
                            check=True, capture_output=True)
             check_artifacts(prefix / 'bin/npu', windows_names)
             self.assertEqual(read_manifest(prefix / 'bin/npu/npu-artifacts.txt'), windows_names)
             (designs / windows_names[-1]).unlink()
-            configure(f'-DGUFO_NPU_PREBUILT_DESIGNS={designs}', success=False)
+            configure(f'-DBAINOVA_NPU_PREBUILT_DESIGNS={designs}', success=False)
 
 
 if __name__ == '__main__':

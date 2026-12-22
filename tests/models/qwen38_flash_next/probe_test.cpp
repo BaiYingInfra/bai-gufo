@@ -11,7 +11,7 @@
 
 namespace {
 
-using gufo::core::GgmlType;
+using bainova::core::GgmlType;
 using Tensor = std::pair<std::string, GgmlType>;
 
 void Require(bool condition, const char* message) {
@@ -67,9 +67,9 @@ bool Probe(const std::vector<Tensor>& tensors,
   bytes.resize((bytes.size() + 31) / 32 * 32 + offset);
   std::string error;
   const auto reader =
-      gufo::core::GgufReader::OpenMemory(bytes.data(), bytes.size(), &error);
+      bainova::core::GgufReader::OpenMemory(bytes.data(), bytes.size(), &error);
   Require(reader != nullptr, error.c_str());
-  return gufo::models::qwen38_flash_next::ProbeFlashNextGguf(*reader);
+  return bainova::models::qwen38_flash_next::ProbeFlashNextGguf(*reader);
 }
 
 void CheckExpertFormats() {

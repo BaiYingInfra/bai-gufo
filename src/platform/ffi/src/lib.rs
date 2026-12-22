@@ -168,18 +168,18 @@ mod tests {
 
     export_free! {
         /// Frees a handle from `try_box`.
-        gufo_ffi_test_free(Vec<u8>)
+        bainova_ffi_test_free(Vec<u8>)
     }
 
     #[test]
     fn frees_null_and_boxed_handles() {
         // SAFETY: null is a no-op, and `try_box` made the other handle.
         unsafe {
-            gufo_ffi_test_free(std::ptr::null_mut());
+            bainova_ffi_test_free(std::ptr::null_mut());
             let handle = try_box(vec![1u8, 2]);
             assert!(!handle.is_null());
             assert_eq!(*handle, [1, 2]);
-            gufo_ffi_test_free(handle);
+            bainova_ffi_test_free(handle);
         }
     }
 

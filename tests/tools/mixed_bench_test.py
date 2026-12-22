@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""What tools/serving/gufo-mixed-bench.py trusts: tokens are counted only when the streamed
+"""What tools/serving/bainova-mixed-bench.py trusts: tokens are counted only when the streamed
 pieces match the server's count, and a stall is a stall wherever it falls in a window."""
 
 import importlib.util
@@ -9,7 +9,7 @@ from unittest.mock import patch
 from pathlib import Path
 
 SPEC = importlib.util.spec_from_file_location(
-    "mixed_bench", Path(__file__).parents[2] / "tools/serving/gufo-mixed-bench.py")
+    "mixed_bench", Path(__file__).parents[2] / "tools/serving/bainova-mixed-bench.py")
 cm = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = cm  # dataclasses look their module up here
 SPEC.loader.exec_module(cm)

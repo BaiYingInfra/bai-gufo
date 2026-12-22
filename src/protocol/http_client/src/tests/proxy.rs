@@ -96,7 +96,7 @@ fn no_proxy_matches_curl() {
 
 #[test]
 fn roots_come_from_nix_ssl_cert_file_alone() {
-    let dir = std::env::temp_dir().join(format!("gufo-http-client-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bainova-http-client-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let ca = dir.join("ca.pem");
     std::fs::write(&ca, CA).unwrap();

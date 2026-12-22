@@ -15,8 +15,8 @@
 #include <utility>
 #include <vector>
 
-#include "gufo/ext/experimental/npu.hpp"
-#include "gufo/ext/families/qwen/npu/qwen3_decoder.hpp"
+#include "bainova/ext/experimental/npu.hpp"
+#include "bainova/ext/families/qwen/npu/qwen3_decoder.hpp"
 #include "src/models/qwen3_tts/loader.hpp"
 #include "src/models/qwen3_tts/npu/npu_common.hpp"
 #include "src/models/qwen3_tts/npu/predictor_cpu.hpp"
@@ -24,7 +24,7 @@
 #include "src/models/qwen3_tts/sampling.hpp"
 #include "src/models/qwen3_tts/tensor.hpp"
 
-namespace gufo::models::qwen3_tts::npu {
+namespace bainova::models::qwen3_tts::npu {
 namespace {
 
 void SetError(std::string* error, std::string message) {
@@ -66,8 +66,8 @@ std::uint32_t SelectMainCode(
 
 // The NPU program for many-row products (prompt prefill, text projection).
 struct Engine {
-  gufo::npu::Device device;
-  gufo::npu::BfpGemm bfp;
+  bainova::npu::Device device;
+  bainova::npu::BfpGemm bfp;
 };
 
 // A matrix for decode rows (on the CPU) and, when `bfp` >= 0, for many-row
@@ -169,7 +169,7 @@ struct Stack {
       float* kc = key_cache.data() + l * kv_heads * capacity * head_dim;
       float* vc = value_cache.data() + l * kv_heads * capacity * head_dim;
       // A single decode row is too little work for the thread pool.
-      gufo::npu::host::ParallelFor(
+      bainova::npu::host::ParallelFor(
           rows * (heads + kv_heads), rows == 1 ? rows * (heads + kv_heads) : 4,
           [&](std::size_t b, std::size_t e) {
             for (std::size_t i = b; i < e; ++i) {
@@ -219,7 +219,7 @@ struct Stack {
     const std::size_t qw = heads * head_dim,
                       row_w = qw + 2 * kv_heads * head_dim;
     const std::size_t work = rows * heads * (start + rows) * head_dim;
-    gufo::npu::host::ParallelFor(
+    bainova::npu::host::ParallelFor(
         rows * heads, work < (std::size_t(1) << 18) ? rows * heads : 1,
         [&](std::size_t b, std::size_t e) {
           std::vector<float> scores;
@@ -234,7 +234,7 @@ struct Stack {
             float top = -INFINITY;
             for (std::size_t p = 0; p < visible; ++p) {
               const float dot =
-                  gufo::npu::host::Dot(q, keys + p * head_dim, head_dim);
+                  bainova::npu::host::Dot(q, keys + p * head_dim, head_dim);
               scores[p] = Bf16(Bf16(dot) * scale);
               top = std::max(top, scores[p]);
             }
@@ -246,7 +246,7 @@ struct Stack {
             const float inverse = 1.0F / total;
             std::fill(acc.begin(), acc.end(), 0.0F);
             for (std::size_t p = 0; p < visible; ++p)
-              gufo::npu::host::Axpy(Bf16(scores[p] * inverse),
+              bainova::npu::host::Axpy(Bf16(scores[p] * inverse),
                                     values + p * head_dim, acc.data(),
                                     head_dim);
             float* out = attn.data() + r * qw + h * head_dim;
@@ -283,17 +283,17 @@ struct TalkerNpuRuntime::Impl {
   std::size_t predictor_top_k{50};
   float predictor_temperature{0.9F};
   float predictor_top_p{1.0F};
-  bool profile{std::getenv("GUFO_NPU_PROFILE") != nullptr};
+  bool profile{std::getenv("BAINOVA_NPU_PROFILE") != nullptr};
   double talker_ms{}, predictor_ms{};
   // The talker's decode steps on the fused NPU program (one dispatch per
   // token) when its shape fits; CPU products otherwise.
-  gufo::npu::Qwen3Decoder fused;
+  bainova::npu::Qwen3Decoder fused;
   // The code predictor on four CPU threads, four times as fast as on the
   // NPU; empty without AVX-512 VNNI.
   std::unique_ptr<CpuPredictor> cpu_predictor;
   // Otherwise on the same program (no context switch per frame); empty when
   // the design or the model shape does not fit (slower CPU fallback).
-  gufo::npu::Qwen3Decoder fused_predictor;
+  bainova::npu::Qwen3Decoder fused_predictor;
   bool skip_talker_decode{};
 
   const Tensor& Find(const std::string& name) const {
@@ -349,7 +349,7 @@ struct TalkerNpuRuntime::Impl {
 
   template<typename Config>
   void OpenFused(const Config& tc) {
-    using Fused = gufo::npu::Qwen3Decoder;
+    using Fused = bainova::npu::Qwen3Decoder;
     if (tc.num_hidden_layers != std::uint32_t(Fused::kLayers) ||
         tc.hidden_size != std::uint32_t(Fused::kHidden) ||
         tc.num_attention_heads != std::uint32_t(Fused::kHeads) ||
@@ -358,7 +358,7 @@ struct TalkerNpuRuntime::Impl {
         tc.intermediate_size != std::uint32_t(Fused::kFfn))
       return;
     try {
-      fused = Fused::Open(engine.device, gufo::npu::FindDesign("qwen3dec"));
+      fused = Fused::Open(engine.device, bainova::npu::FindDesign("qwen3dec"));
       if (std::size_t(fused.capacity()) < maximum_tokens) {
         std::fprintf(stderr,
                      "qwen3-tts npu: %zu tokens exceed the fused talker's %d "
@@ -366,7 +366,7 @@ struct TalkerNpuRuntime::Impl {
                      maximum_tokens, int(fused.capacity()));
         fused = Fused();
       }
-    } catch (const gufo::npu::Error& e) {
+    } catch (const bainova::npu::Error& e) {
       std::fprintf(stderr, "qwen3-tts npu: fused talker unavailable (%s)\n",
                    e.what());
       fused = Fused();
@@ -455,11 +455,11 @@ struct TalkerNpuRuntime::Impl {
   // The code predictor's 5 layers and 15 heads on the talker's program.
   template<typename Config>
   void LoadFusedPredictor(const Config& pc, std::size_t code_groups) {
-    using Fused = gufo::npu::Qwen3Decoder;
+    using Fused = bainova::npu::Qwen3Decoder;
     try {
       fused_predictor =
-          Fused::OpenPredictor(fused, gufo::npu::FindDesign("qwen3dec"));
-    } catch (const gufo::npu::Error& e) {
+          Fused::OpenPredictor(fused, bainova::npu::FindDesign("qwen3dec"));
+    } catch (const bainova::npu::Error& e) {
       std::fprintf(stderr,
                    "qwen3-tts npu: fused code predictor unavailable (%s)\n",
                    e.what());
@@ -533,9 +533,9 @@ struct TalkerNpuRuntime::Impl {
       throw std::runtime_error(model.error);
     const auto& tc = model.config.talker;
     const auto& pc = model.config.code_predictor;
-    engine.device = gufo::npu::Device::Open();
-    engine.bfp = gufo::npu::BfpGemm::Open(engine.device,
-                                          gufo::npu::FindDesign("bfpgemm"),
+    engine.device = bainova::npu::Device::Open();
+    engine.bfp = bainova::npu::BfpGemm::Open(engine.device,
+                                          bainova::npu::FindDesign("bfpgemm"),
                                           std::size_t(1900) << 20);
     talker.hidden = tc.hidden_size;
     talker.inner = tc.intermediate_size;
@@ -611,9 +611,9 @@ struct TalkerNpuRuntime::Impl {
     for (std::size_t t = 0; t < tables; ++t) {
       const std::uint16_t* table =
           t == 0 ? codec_embedding : predictor_embeddings[t - 1];
-      gufo::npu::host::Bf16ToFloat(table, rows.data(), codes * th);
+      bainova::npu::host::Bf16ToFloat(table, rows.data(), codes * th);
       float* out = projected.data() + t * codes * ph;
-      gufo::npu::host::ParallelFor(codes, 8, [&](std::size_t b, std::size_t e) {
+      bainova::npu::host::ParallelFor(codes, 8, [&](std::size_t b, std::size_t e) {
         for (std::size_t c = b; c < e; ++c)
           projection.Rows(rows.data() + c * th, out + c * ph, 0, ph);
       });
@@ -634,7 +634,7 @@ struct TalkerNpuRuntime::Impl {
                       h = tc.hidden_size;
     std::vector<float> x(rows * th), y(rows * th), out(rows * h);
     for (std::size_t r = 0; r < rows; ++r)
-      gufo::npu::host::Bf16ToFloat(text_embedding + std::size_t(ids[r]) * th,
+      bainova::npu::host::Bf16ToFloat(text_embedding + std::size_t(ids[r]) * th,
                                    x.data() + r * th, th);
     engine.bfp.Run(text_fc1, x.data(), int(rows), y.data());
     for (std::size_t r = 0; r < rows; ++r)
@@ -655,7 +655,7 @@ struct TalkerNpuRuntime::Impl {
     for (std::size_t r = 0; r < ids.size(); ++r) {
       if (ids[r] >= tc.vocab_size)
         throw std::out_of_range("Qwen3-TTS codec token is out of range");
-      gufo::npu::host::Bf16ToFloat(
+      bainova::npu::host::Bf16ToFloat(
           codec_embedding + std::size_t(ids[r]) * tc.hidden_size,
           out.data() + r * tc.hidden_size, tc.hidden_size);
     }
@@ -673,7 +673,7 @@ struct TalkerNpuRuntime::Impl {
         const std::uint16_t* table =
             g == 0 ? codec_embedding : predictor_embeddings[g - 1];
         sum +=
-            gufo::npu::host::Bf16ToFloat(table[std::size_t(codes[g]) * h + d]);
+            bainova::npu::host::Bf16ToFloat(table[std::size_t(codes[g]) * h + d]);
       }
       if (text != nullptr) {
         sum = Bf16(sum);
@@ -720,7 +720,7 @@ struct TalkerNpuRuntime::Impl {
       std::vector<float> hidden(h);
       fused.Hidden(hidden.data());
       last_hidden->resize(h);
-      gufo::npu::host::RmsNormRows(hidden.data(), last_hidden->data(), 1, h,
+      bainova::npu::host::RmsNormRows(hidden.data(), last_hidden->data(), 1, h,
                                    talker.final_norm.data(), talker.eps);
       for (float& v : *last_hidden)
         v = Bf16(v);
@@ -1216,4 +1216,4 @@ bool TalkerNpuRuntime::Generate(
   }
 }
 
-}  // namespace gufo::models::qwen3_tts::npu
+}  // namespace bainova::models::qwen3_tts::npu

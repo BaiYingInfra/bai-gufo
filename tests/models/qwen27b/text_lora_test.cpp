@@ -11,13 +11,13 @@
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
-#include <gufo/ext/component_cache_resources.hpp>
+#include <bainova/ext/component_cache_resources.hpp>
 #include <iostream>
 #include <mutex>
 #include <optional>
 #include <thread>
 
-#include "gufo/ext/speculative_verifier.hpp"
+#include "bainova/ext/speculative_verifier.hpp"
 #include "src/families/qwen/kernels/ops/gemm.hpp"
 #include "src/models/qwen/continuation_adapter.hpp"
 #include "src/models/qwen/hip/dflash.hpp"
@@ -28,7 +28,7 @@
 #include "tests/support/lora_nonfinite.hpp"
 #include "tests/support/temporary_directory.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 class QwenGpuExecutorTestAccess {
 public:
   static DeviceLoraPlan& Plan(const QwenGpuExecutor& e) { return *e.lora_; }
@@ -36,10 +36,10 @@ public:
     return e.arena_;
   }
 };
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 
 namespace {
-using namespace gufo;
+using namespace bainova;
 using Executor = hip::QwenGpuExecutor;
 using Access = hip::QwenGpuExecutorTestAccess;
 using Model = std::shared_ptr<const hip::QwenGpuModel>;
@@ -599,7 +599,7 @@ void CheckDecodeEquality(const Model& model, Selection selection) {
 
 // Varied rows: one repeated sentence drives the model into a regime where
 // stock prefill itself strays far from decoding. Empty when too short.
-std::vector<Token> PrefillTokens(const gufo::hip::QwenGpuModel& model) {
+std::vector<Token> PrefillTokens(const bainova::hip::QwenGpuModel& model) {
   std::string text;
   for (int i = 0; text.size() < 8000; ++i) {
     static constexpr const char* kColours[] = {"red", "green", "blue", "amber",
@@ -759,10 +759,10 @@ void CheckPrefill(const Model& model, const std::vector<Site>& sites,
 }  // namespace
 
 int main(int argc, char** argv) try {
-  const char* path = argc > 1 ? argv[1] : std::getenv("GUFO_QWEN27B_MODEL");
+  const char* path = argc > 1 ? argv[1] : std::getenv("BAINOVA_QWEN27B_MODEL");
   if (!path) {
     std::cout
-        << "Set GUFO_QWEN27B_MODEL to run the external-weight LoRA oracle.\n";
+        << "Set BAINOVA_QWEN27B_MODEL to run the external-weight LoRA oracle.\n";
     return 77;
   }
   std::string error;
@@ -770,7 +770,7 @@ int main(int argc, char** argv) try {
   Require(bool(reader), error);
   auto model = hip::QwenGpuModel::CreateFromGguf(std::move(reader), &error);
   Require(bool(model), error);
-  TemporaryDirectory temporary("gufo-qwen27-text-lora");
+  TemporaryDirectory temporary("bainova-qwen27-text-lora");
   const auto dir = argc > 2 ? std::filesystem::path(argv[2]) : temporary.path();
   std::filesystem::create_directories(dir);
   const auto sites = Sites(model);

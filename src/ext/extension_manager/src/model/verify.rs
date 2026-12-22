@@ -1,4 +1,4 @@
-//! `gufo model verify` (model.cpp `Verify`).
+//! `bainova model verify` (model.cpp `Verify`).
 
 use super::{installed_ids, name, store};
 use crate::config::Config;
@@ -60,7 +60,7 @@ pub fn verify(host: &mut impl Host, config: &Config, names: &[&[u8]]) -> Result<
         }
     }
     if status != 0 {
-        host.write(Stream::Out, b"Run gufo model install <ID> again to repair a model.\n")?;
+        host.write(Stream::Out, b"Run bainova model install <ID> again to repair a model.\n")?;
     }
     Ok(status)
 }

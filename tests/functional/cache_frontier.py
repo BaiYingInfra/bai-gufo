@@ -59,7 +59,7 @@ def exercise(client, recorder, report, observe):
         report["checks"][marker + "_return"]["minimum_frontier_tokens"] = minimum
         if not observe:
             assert usage["cached_tokens"] >= minimum, (minimum, result)
-        assert usage["cached_tokens"] + usage["gufo"]["prefill_tokens"] == usage["prompt_tokens"], usage
+        assert usage["cached_tokens"] + usage["bainova"]["prefill_tokens"] == usage["prompt_tokens"], usage
         controls.append((marker, deepcopy(body), result))
     for marker, body, warm in controls:
         body["extra_body"]["cache_prompt"] = False

@@ -1,5 +1,5 @@
-#ifndef GUFO_MODELS_QWEN_PREFILL_GROUPS_HPP_
-#define GUFO_MODELS_QWEN_PREFILL_GROUPS_HPP_
+#ifndef BAINOVA_MODELS_QWEN_PREFILL_GROUPS_HPP_
+#define BAINOVA_MODELS_QWEN_PREFILL_GROUPS_HPP_
 
 #include <algorithm>
 #include <cmath>
@@ -8,9 +8,9 @@
 #include <span>
 #include <vector>
 
-namespace gufo::models::qwen {
+namespace bainova::models::qwen {
 
-/// One scheduler prefill unit, `gufo::sched::kPrefillUnitTokens`, which a
+/// One scheduler prefill unit, `bainova::sched::kPrefillUnitTokens`, which a
 /// model may not include: a step of at most this many rows runs unsplit
 /// beside decoders. qwen27b_prefill_groups_test keeps the two equal.
 inline constexpr std::size_t kPrefillUnitTokens = 512;
@@ -76,6 +76,6 @@ struct PrefillPassTime {
   return result;
 }
 
-}  // namespace gufo::models::qwen
+}  // namespace bainova::models::qwen
 
-#endif  // GUFO_MODELS_QWEN_PREFILL_GROUPS_HPP_
+#endif  // BAINOVA_MODELS_QWEN_PREFILL_GROUPS_HPP_

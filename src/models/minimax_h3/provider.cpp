@@ -1,9 +1,9 @@
 #include <chrono>
 #include <cstdlib>
 #include <filesystem>
-#include <gufo/ext/generated/minimax_h3_constants.hpp>
-#include <gufo/ext/registry.hpp>
-#include <gufo/ext/video.hpp>
+#include <bainova/ext/generated/minimax_h3_constants.hpp>
+#include <bainova/ext/registry.hpp>
+#include <bainova/ext/video.hpp>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -14,20 +14,20 @@
 #include "src/models/minimax_h3/probe.hpp"
 #include "src/models/minimax_h3/runtime.hpp"
 
-namespace gufo::models::minimax_h3 {
+namespace bainova::models::minimax_h3 {
 
-class MinimaxH3RunnerImpl : public gufo::ext::VideoRunner {
+class MinimaxH3RunnerImpl : public bainova::ext::VideoRunner {
 public:
   explicit MinimaxH3RunnerImpl(std::filesystem::path model_root)
       : model_root_(std::move(model_root)) {}
 
-  bool Generate(const gufo::ext::VideoRequest& request,
-                const gufo::ext::CancellationCheck& is_cancelled,
-                gufo::ext::VideoProgress progress, void* progress_opaque,
-                gufo::ext::VideoTelemetry* telemetry,
+  bool Generate(const bainova::ext::VideoRequest& request,
+                const bainova::ext::CancellationCheck& is_cancelled,
+                bainova::ext::VideoProgress progress, void* progress_opaque,
+                bainova::ext::VideoTelemetry* telemetry,
                 std::string* error) override {
 #if defined(ENGINE_ENABLE_HIP)
-    gufo::minimax_h3::GenerationRequest req{
+    bainova::minimax_h3::GenerationRequest req{
         .model_root =
             request.model_root.empty() ? model_root_ : request.model_root,
         .source_manifest = request.source_manifest,
@@ -56,7 +56,7 @@ public:
         .first_frame_path = request.first_frame_path,
         .last_frame_path = request.last_frame_path,
     };
-    gufo::minimax_h3::CancellationToken token;
+    bainova::minimax_h3::CancellationToken token;
     std::jthread watcher;
     if (is_cancelled) {
       watcher =
@@ -70,10 +70,10 @@ public:
             }
           });
     }
-    gufo::minimax_h3::GenerationTelemetry internal_telem;
-    const bool ok = gufo::minimax_h3::GenerateTextVideo(
+    bainova::minimax_h3::GenerationTelemetry internal_telem;
+    const bool ok = bainova::minimax_h3::GenerateTextVideo(
         req, &token,
-        reinterpret_cast<gufo::minimax_h3::GenerationProgress>(progress),
+        reinterpret_cast<bainova::minimax_h3::GenerationProgress>(progress),
         progress_opaque, &internal_telem, error);
     if (is_cancelled) {
       watcher.request_stop();
@@ -93,7 +93,7 @@ public:
       telemetry->total_ms = internal_telem.total_ms;
       telemetry->prompt_tokens = internal_telem.prompt_tokens;
       telemetry->extra_json =
-          gufo::minimax_h3::GenerationTelemetryJson(internal_telem);
+          bainova::minimax_h3::GenerationTelemetryJson(internal_telem);
     }
     return ok;
 #else
@@ -120,13 +120,13 @@ std::unique_ptr<ext::VideoRunner> CreateMinimaxH3Runner(
 }
 #endif
 
-}  // namespace gufo::models::minimax_h3
+}  // namespace bainova::models::minimax_h3
 
-void minimax_h3_provider_register(gufo::ext::Registry& registry) {
+void minimax_h3_provider_register(bainova::ext::Registry& registry) {
   registry.AddProvider(
-      gufo::ext::generated::extension_minimax_h3::kProvider_minimax_h3);
+      bainova::ext::generated::extension_minimax_h3::kProvider_minimax_h3);
 #if defined(ENGINE_ENABLE_HIP)
-  using namespace gufo::models::minimax_h3;
+  using namespace bainova::models::minimax_h3;
   registry.AddVideoProvider({
       .id = "minimax-h3",
       .probe = &ProbeMinimaxH3,

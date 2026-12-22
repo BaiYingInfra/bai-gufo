@@ -1,10 +1,10 @@
-//! `json::Value` helpers that `gufo_json::access` lacks, and fallible copies
+//! `json::Value` helpers that `bainova_json::access` lacks, and fallible copies
 //! of input-sized text.
 
 use crate::error::Outcome;
-use gufo_json::{Numbers, Spacing, Style, Value, write};
+use bainova_json::{Numbers, Spacing, Style, Value, write};
 
-pub use gufo_json::access::member_str_or;
+pub use bainova_json::access::member_str_or;
 
 pub fn copy(text: &str) -> Outcome<String> {
     let mut out = String::new();
@@ -39,12 +39,12 @@ pub fn string(text: &str) -> Outcome<Value> {
 
 /// `value.dump()`.
 pub fn dump(value: &Value) -> Outcome<String> {
-    Ok(gufo_json::dump(value, Numbers::Canonical)?)
+    Ok(bainova_json::dump(value, Numbers::Canonical)?)
 }
 
 /// `value.dump(kAsParsed)`, which `json::parse` reads back to the same value.
 pub fn dump_as_parsed(value: &Value) -> Outcome<String> {
-    Ok(gufo_json::dump(value, Numbers::AsParsed)?)
+    Ok(bainova_json::dump(value, Numbers::AsParsed)?)
 }
 
 /// `value` written compactly, as `dump` writes it.
@@ -70,7 +70,7 @@ pub fn concat(parts: &[&str]) -> Outcome<String> {
 }
 
 /// Members whose values the C++ helpers never read; the body view sends
-/// null in their place (`GufoChatHostField`).
+/// null in their place (`BainovaChatHostField`).
 const ELIDED: [&str; 5] = ["messages", "input", "tools", "system", "instructions"];
 
 /// The body view the helpers that read the whole body get: the body with
@@ -101,7 +101,7 @@ pub fn body_view(body: &Value) -> Outcome<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use gufo_json::{Limits, parse_value};
+    use bainova_json::{Limits, parse_value};
 
     fn parse(text: &str) -> Value {
         parse_value(text.as_bytes(), Limits::NONE).unwrap()

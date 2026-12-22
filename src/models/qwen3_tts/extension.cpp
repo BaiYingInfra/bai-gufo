@@ -1,5 +1,5 @@
-#include <gufo/ext/registry.hpp>
-#include <gufo/ext/tts.hpp>
+#include <bainova/ext/registry.hpp>
+#include <bainova/ext/tts.hpp>
 #include <string>
 #include <string_view>
 
@@ -7,7 +7,7 @@
 #include "loader.hpp"
 #include "probe.hpp"
 
-namespace gufo::models::qwen3_tts {
+namespace bainova::models::qwen3_tts {
 
 bool ProbeQwen3Tts(std::string_view model_root) {
   return LooksLikeQwen3Tts(std::string(model_root));
@@ -30,10 +30,10 @@ bool ResolveQwen3TtsArtifacts(std::string_view model_root, std::string* error) {
   return true;
 }
 
-}  // namespace gufo::models::qwen3_tts
+}  // namespace bainova::models::qwen3_tts
 
-void qwen3_tts_register(gufo::ext::Registry& registry) {
-  using namespace gufo::models::qwen3_tts;
+void qwen3_tts_register(bainova::ext::Registry& registry) {
+  using namespace bainova::models::qwen3_tts;
   registry.AddTtsProvider({
       .id = "qwen3-tts",
       .probe = &ProbeQwen3Tts,

@@ -3,7 +3,7 @@
 #include <array>
 #include <cstring>
 #include <functional>
-#include <gufo/ext/gguf_reader.hpp>
+#include <bainova/ext/gguf_reader.hpp>
 #include <memory>
 #include <optional>
 #include <string>
@@ -12,7 +12,7 @@
 #include "src/models/inkling2/config.hpp"
 #include "src/models/inkling2/tensor_ref.hpp"
 
-namespace gufo::models::inkling2 {
+namespace bainova::models::inkling2 {
 
 /// Loop controller of one core layer for one stream (q, k, v or ffn):
 /// `h = down . [rms(x); rms(msg)]`, then gain and forget gates of rank
@@ -119,4 +119,4 @@ void ForEachTensor(
 /// Multi-line human summary: layout, tensors and bytes per type, expert types.
 [[nodiscard]] std::string Summarize(const Inkling2Weights& weights);
 
-}  // namespace gufo::models::inkling2
+}  // namespace bainova::models::inkling2

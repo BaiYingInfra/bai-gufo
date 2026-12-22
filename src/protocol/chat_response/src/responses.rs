@@ -3,8 +3,8 @@
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
-use gufo_json::access::member_str;
-use gufo_json::{Object, Value};
+use bainova_json::access::member_str;
+use bainova_json::{Object, Value};
 
 use crate::chat::{FinishReason, ToolDelta};
 use crate::format::{

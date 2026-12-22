@@ -1,5 +1,5 @@
 [package]
-name = "gufo-generation-parse"
+name = "bainova-generation-parse"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,5 +8,5 @@ license.workspace = true
 
 [dependencies]
 memchr = "=2.8.3"
-gufo-ffi = { path = "../../../platform/ffi" }
-gufo-json = { path = "../../../formats/json" }
+bainova-ffi = { path = "../../../platform/ffi" }
+bainova-json = { path = "../../../formats/json" }

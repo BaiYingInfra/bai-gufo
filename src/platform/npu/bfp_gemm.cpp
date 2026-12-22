@@ -33,7 +33,7 @@
 // up to `ng` groups, or one group by up to `nb` bands (the matrix advancing by
 // `b_rep` words per band, 0 within one call); its output comes back as
 // [column][tile][512][128] bf16, tiles in the job's order.
-namespace gufo::npu {
+namespace bainova::npu {
 namespace {
 
 constexpr int kGroup = 1024, kKc = 512, kKb = 64;
@@ -184,7 +184,7 @@ struct BfpGemm::Impl {
   }
   std::mutex lane_mutex;
   std::condition_variable lane_free;
-  bool profile{std::getenv("GUFO_NPU_PROFILE") != nullptr};
+  bool profile{std::getenv("BAINOVA_NPU_PROFILE") != nullptr};
   // NPU busy time: the union of in-flight dispatches (profile only).
   std::mutex busy_mutex;
   int inflight{};
@@ -1183,4 +1183,4 @@ double BfpGemm::TakeBusyMs() {
   return ms;
 }
 
-}  // namespace gufo::npu
+}  // namespace bainova::npu

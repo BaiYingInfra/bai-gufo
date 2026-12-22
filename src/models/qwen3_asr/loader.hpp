@@ -1,8 +1,8 @@
-#ifndef GUFO_MODELS_QWEN3_ASR_LOADER_HPP_
-#define GUFO_MODELS_QWEN3_ASR_LOADER_HPP_
+#ifndef BAINOVA_MODELS_QWEN3_ASR_LOADER_HPP_
+#define BAINOVA_MODELS_QWEN3_ASR_LOADER_HPP_
 
 #include <cstddef>
-#include <gufo/ext/gguf_reader.hpp>
+#include <bainova/ext/gguf_reader.hpp>
 #include <initializer_list>
 #include <memory>
 #include <string>
@@ -12,7 +12,7 @@
 #include "src/models/qwen3_asr/config.hpp"
 #include "src/models/qwen3_asr/tensor.hpp"
 
-namespace gufo::models::qwen3_asr {
+namespace bainova::models::qwen3_asr {
 
 struct MappedRegion {
   const std::byte* data{nullptr};
@@ -43,6 +43,6 @@ struct LoadResult {
 [[nodiscard]] LoadResult LoadModelDirectory(const std::string& model_dir);
 [[nodiscard]] bool LooksLikeQwen3Asr(const std::string& model_dir);
 
-}  // namespace gufo::models::qwen3_asr
+}  // namespace bainova::models::qwen3_asr
 
-#endif  // GUFO_MODELS_QWEN3_ASR_LOADER_HPP_
+#endif  // BAINOVA_MODELS_QWEN3_ASR_LOADER_HPP_

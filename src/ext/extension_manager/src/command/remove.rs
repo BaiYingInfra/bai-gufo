@@ -1,4 +1,4 @@
-//! `gufo extension remove` (extension.cpp `Remove`).
+//! `bainova extension remove` (extension.cpp `Remove`).
 
 use crate::config::Config;
 use crate::error::{Result, fail};
@@ -20,7 +20,7 @@ pub fn remove(host: &mut impl Host, config: &Config, name: &[u8]) -> Result<i32>
     print(
         host,
         Stream::Out,
-        &[b"Removed ", name, b". Running gufo processes keep it until they exit.\n"],
+        &[b"Removed ", name, b". Running bainova processes keep it until they exit.\n"],
     )?;
     Ok(0)
 }

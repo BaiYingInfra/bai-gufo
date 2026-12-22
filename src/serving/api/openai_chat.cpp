@@ -24,8 +24,8 @@
 #include <utility>
 #include <vector>
 
-#include "gufo/chat_response.h"
-#include "gufo/ext/text.hpp"
+#include "bainova/chat_response.h"
+#include "bainova/ext/text.hpp"
 #include "src/families/qwen/text/chat_template.hpp"
 #include "src/formats/image/image.hpp"
 #include "src/formats/json/cpp/json.hpp"
@@ -38,7 +38,7 @@
 #include "src/serving/text/sampling_request.hpp"
 #include "src/serving/text/stop_sequences.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
 std::optional<ReasoningEffort> ParseReasoningEffortName(
     std::string_view value) {
@@ -187,7 +187,7 @@ std::string RandomId(std::string_view prefix) {
   return result;
 }
 
-GufoChatBytes CBytes(std::string_view text) noexcept {
+BainovaChatBytes CBytes(std::string_view text) noexcept {
   return {text.empty() ? nullptr
                        : reinterpret_cast<const std::uint8_t*>(text.data()),
           text.size()};
@@ -221,23 +221,23 @@ bool WriteToBodyWriter(void* ctx, const std::uint8_t* data,
   }
 }
 
-GufoChatFinishReason CFinishReason(
+BainovaChatFinishReason CFinishReason(
     TextGenerationBackend::FinishReason reason) noexcept {
   switch (reason) {
     case TextGenerationBackend::FinishReason::kLength:
-      return GUFO_CHAT_FINISH_LENGTH;
+      return BAINOVA_CHAT_FINISH_LENGTH;
     case TextGenerationBackend::FinishReason::kStopSequence:
-      return GUFO_CHAT_FINISH_STOP_SEQUENCE;
+      return BAINOVA_CHAT_FINISH_STOP_SEQUENCE;
     case TextGenerationBackend::FinishReason::kStop:
     default:
-      return GUFO_CHAT_FINISH_STOP;
+      return BAINOVA_CHAT_FINISH_STOP;
   }
 }
 
 struct MetricsHolder {
   std::string component_cache_json;
   std::string timings_json;
-  GufoChatMetrics raw{};
+  BainovaChatMetrics raw{};
 
   MetricsHolder(const MetricsHolder&) = delete;
   MetricsHolder& operator=(const MetricsHolder&) = delete;
@@ -248,7 +248,7 @@ struct MetricsHolder {
     if (result.component_cache)
       component_cache_json = ComponentCacheJson(*result.component_cache).dump();
     timings_json = GenerationTimings(result).dump();
-    raw = GufoChatMetrics{
+    raw = BainovaChatMetrics{
         .prompt_tokens = result.prompt_tokens,
         .completion_tokens = result.completion_tokens,
         .cached_prompt_tokens = result.cached_prompt_tokens,
@@ -296,7 +296,7 @@ struct MetricsHolder {
 HttpResponse Error(int status, const char* reason, std::string message,
                    const char* code) {
   std::string body;
-  (void)gufo_chat_error_response(CBytes(message),
+  (void)bainova_chat_error_response(CBytes(message),
                                  CBytes("invalid_request_error"), CBytes(code),
                                  &WriteToString, &body);
   return {.status = status, .reason = reason, .body = std::move(body)};
@@ -384,29 +384,29 @@ struct ToolDelta {
 };
 
 // Responses uses semantic SSE events, rather than Chat Completions chunks.
-// Delegates state and JSON/SSE encoding to Rust (gufo-chat-response).
+// Delegates state and JSON/SSE encoding to Rust (bainova-chat-response).
 class ResponsesOutput {
 public:
   ResponsesOutput(std::string model, HttpResponse::BodyWriter writer,
                   const ChatRequest& chat,
                   std::optional<std::uint32_t> top_logprobs = std::nullopt)
       : writer_(std::move(writer)),
-        handle_(nullptr, &gufo_responses_output_free) {
+        handle_(nullptr, &bainova_responses_output_free) {
     const std::string id = RandomId("resp_");
     const std::string tool_choice =
         chat.tools.empty() || chat.tool_choice == ChatRequest::ToolChoice::kNone
             ? "none"
         : chat.tool_choice == ChatRequest::ToolChoice::kRequired ? "required"
                                                                  : "auto";
-    std::vector<GufoChatBytes> tool_defs;
+    std::vector<BainovaChatBytes> tool_defs;
     tool_defs.reserve(chat.tools.size());
     for (const auto& tool : chat.tools)
       tool_defs.push_back(CBytes(tool.definition_json));
-    std::vector<GufoChatNamespaceEntry> ns_entries;
+    std::vector<BainovaChatNamespaceEntry> ns_entries;
     ns_entries.reserve(chat.tool_namespaces.size());
     for (const auto& [name, ns] : chat.tool_namespaces)
       ns_entries.push_back({CBytes(name), CBytes(ns)});
-    const GufoResponsesConfig cfg{
+    const BainovaResponsesConfig cfg{
         .id = CBytes(id),
         .created_at = Now(),
         .model = CBytes(model),
@@ -421,19 +421,19 @@ public:
         .has_top_logprobs = top_logprobs.has_value(),
         .top_logprobs = top_logprobs.value_or(0),
     };
-    handle_.reset(gufo_responses_output_new(&cfg, static_cast<bool>(writer_)));
+    handle_.reset(bainova_responses_output_new(&cfg, static_cast<bool>(writer_)));
   }
 
   bool Begin() {
-    return gufo_responses_output_begin(handle_.get(), &WriteToBodyWriter,
-                                       &writer_) == GUFO_CHAT_RESPONSE_OK;
+    return bainova_responses_output_begin(handle_.get(), &WriteToBodyWriter,
+                                       &writer_) == BAINOVA_CHAT_RESPONSE_OK;
   }
 
   bool Progress(const TextGenerationBackend::PromptProgress& progress) {
     const std::string pp = PromptProgressJson(progress).dump();
-    return gufo_responses_output_progress(handle_.get(), CBytes(pp),
+    return bainova_responses_output_progress(handle_.get(), CBytes(pp),
                                           &WriteToBodyWriter,
-                                          &writer_) == GUFO_CHAT_RESPONSE_OK;
+                                          &writer_) == BAINOVA_CHAT_RESPONSE_OK;
   }
 
   bool Append(std::string_view text, bool reasoning,
@@ -448,23 +448,23 @@ public:
     }
     std::string lp_json;
     std::string stream_lp_json;
-    GufoChatBytes stream_lp_bytes = CBytes("[]");
+    BainovaChatBytes stream_lp_bytes = CBytes("[]");
     if (!reasoning && !logprobs.items().empty()) {
       lp_json = logprobs.dump();
       stream_lp_json = ResponsesStreamLogprobs(logprobs).dump();
       stream_lp_bytes = CBytes(stream_lp_json);
     }
-    return gufo_responses_output_append(handle_.get(), CBytes(text), reasoning,
+    return bainova_responses_output_append(handle_.get(), CBytes(text), reasoning,
                                         CBytes(item_id), CBytes(lp_json),
                                         stream_lp_bytes, &WriteToBodyWriter,
-                                        &writer_) == GUFO_CHAT_RESPONSE_OK;
+                                        &writer_) == BAINOVA_CHAT_RESPONSE_OK;
   }
 
   bool Tool(const ToolDelta& call) {
     if (!call.id.empty())
       item_open_ = false;
     const std::string fc_id = call.id.empty() ? std::string() : RandomId("fc_");
-    const GufoChatToolDelta d{
+    const BainovaChatToolDelta d{
         .index = call.index,
         .begin = !call.id.empty(),
         .id = CBytes(call.id),
@@ -472,29 +472,29 @@ public:
         .arguments = CBytes(call.arguments),
         .complete = call.complete,
     };
-    return gufo_responses_output_tool(handle_.get(), &d, CBytes(fc_id),
+    return bainova_responses_output_tool(handle_.get(), &d, CBytes(fc_id),
                                       &WriteToBodyWriter,
-                                      &writer_) == GUFO_CHAT_RESPONSE_OK;
+                                      &writer_) == BAINOVA_CHAT_RESPONSE_OK;
   }
 
   std::string Complete(const TextGenerationBackend::Result& result) {
     const MetricsHolder metrics(result);
     std::string body;
-    (void)gufo_responses_output_complete(
+    (void)bainova_responses_output_complete(
         handle_.get(), CFinishReason(result.finish_reason), &metrics.raw,
         &WriteToBodyWriter, &writer_, &WriteToString, &body);
     return body;
   }
 
   bool Fail(std::string_view message) {
-    return gufo_responses_output_fail(handle_.get(), CBytes(message),
+    return bainova_responses_output_fail(handle_.get(), CBytes(message),
                                       &WriteToBodyWriter,
-                                      &writer_) == GUFO_CHAT_RESPONSE_OK;
+                                      &writer_) == BAINOVA_CHAT_RESPONSE_OK;
   }
 
 private:
   HttpResponse::BodyWriter writer_;
-  std::unique_ptr<GufoResponsesOutput, void (*)(GufoResponsesOutput*)> handle_;
+  std::unique_ptr<BainovaResponsesOutput, void (*)(BainovaResponsesOutput*)> handle_;
   bool item_open_{false};
   bool item_reasoning_{false};
 };
@@ -515,7 +515,7 @@ HttpResponse NonStreamingResponse(
   const std::string id = RandomId("chatcmpl-");
   std::vector<std::string> call_ids;
   call_ids.reserve(generated.calls.size());
-  std::vector<GufoChatToolCall> c_calls;
+  std::vector<BainovaChatToolCall> c_calls;
   c_calls.reserve(generated.calls.size());
   for (const auto& call : generated.calls) {
     call_ids.push_back(RandomId("call_"));
@@ -528,7 +528,7 @@ HttpResponse NonStreamingResponse(
         ChatLogprobs(result.logprobs, *request.sampling.logprobs).dump();
   }
   const MetricsHolder metrics(result);
-  const GufoChatNonStreamingInput input{
+  const BainovaChatNonStreamingInput input{
       .id = CBytes(id),
       .created = Now(),
       .model = CBytes(request.model),
@@ -542,7 +542,7 @@ HttpResponse NonStreamingResponse(
       .metrics = &metrics.raw,
   };
   std::string body;
-  (void)gufo_chat_non_streaming_response(&input, &WriteToString, &body);
+  (void)bainova_chat_non_streaming_response(&input, &WriteToString, &body);
   RecordServerMetrics(result);
 
   std::ostringstream timing;
@@ -585,9 +585,9 @@ HttpResponse StreamingResponse(
           [request, generation = std::move(generation), id, created, model,
            initial_output_state, reasoning, markup,
            stream_log](const HttpResponse::BodyWriter& writer) {
-            std::unique_ptr<GufoChatStream, void (*)(GufoChatStream*)> stream(
-                gufo_chat_stream_new(CBytes(id), created, CBytes(model)),
-                &gufo_chat_stream_free);
+            std::unique_ptr<BainovaChatStream, void (*)(BainovaChatStream*)> stream(
+                bainova_chat_stream_new(CBytes(id), created, CBytes(model)),
+                &bainova_chat_stream_free);
             if (!stream)
               return;
             bool connected = true;
@@ -602,10 +602,10 @@ HttpResponse StreamingResponse(
               if (!started) {
                 started = true;
                 connected =
-                    gufo_chat_stream_role(
+                    bainova_chat_stream_role(
                         stream.get(), &WriteToBodyWriter,
                         const_cast<HttpResponse::BodyWriter*>(&writer)) ==
-                    GUFO_CHAT_RESPONSE_OK;
+                    BAINOVA_CHAT_RESPONSE_OK;
               }
               return connected;
             };
@@ -626,10 +626,10 @@ HttpResponse StreamingResponse(
                     return true;
                   const auto lp = take_logprobs();
                   connected =
-                      gufo_chat_stream_text_delta(
+                      bainova_chat_stream_text_delta(
                           stream.get(), event.kind == Kind::kReasoningDelta,
                           CBytes(event.text), CBytes(lp), &WriteToBodyWriter,
-                          wctx) == GUFO_CHAT_RESPONSE_OK;
+                          wctx) == BAINOVA_CHAT_RESPONSE_OK;
                   return connected;
                 }
                 case Kind::kToolDelta: {
@@ -637,7 +637,7 @@ HttpResponse StreamingResponse(
                     return connected;
                   const std::string call_id =
                       event.begin ? RandomId("call_") : std::string();
-                  const GufoChatToolDelta td{
+                  const BainovaChatToolDelta td{
                       .index = event.index,
                       .begin = event.begin,
                       .id = CBytes(call_id),
@@ -647,9 +647,9 @@ HttpResponse StreamingResponse(
                   };
                   const auto lp = take_logprobs();
                   connected =
-                      gufo_chat_stream_tool_delta(stream.get(), &td, CBytes(lp),
+                      bainova_chat_stream_tool_delta(stream.get(), &td, CBytes(lp),
                                                   &WriteToBodyWriter, wctx) ==
-                      GUFO_CHAT_RESPONSE_OK;
+                      BAINOVA_CHAT_RESPONSE_OK;
                   return connected;
                 }
                 case Kind::kFinalCall:
@@ -665,10 +665,10 @@ HttpResponse StreamingResponse(
               on_progress =
                   [&](const TextGenerationBackend::PromptProgress& progress) {
                     const std::string pp = PromptProgressJson(progress).dump();
-                    connected = begin() && gufo_chat_stream_progress(
+                    connected = begin() && bainova_chat_stream_progress(
                                                stream.get(), CBytes(pp),
                                                &WriteToBodyWriter,
-                                               wctx) == GUFO_CHAT_RESPONSE_OK;
+                                               wctx) == BAINOVA_CHAT_RESPONSE_OK;
                     return connected;
                   };
             }
@@ -687,9 +687,9 @@ HttpResponse StreamingResponse(
                     if (!pending_logprobs.empty()) {
                       const auto lp = take_logprobs();
                       connected =
-                          gufo_chat_stream_empty_delta(
+                          bainova_chat_stream_empty_delta(
                               stream.get(), CBytes(lp), &WriteToBodyWriter,
-                              wctx) == GUFO_CHAT_RESPONSE_OK;
+                              wctx) == BAINOVA_CHAT_RESPONSE_OK;
                     }
                     return connected;
                   },
@@ -707,7 +707,7 @@ HttpResponse StreamingResponse(
               if (!parser.Finish(!interrupted, interrupted, on_event))
                 return;
               const MetricsHolder metrics(result);
-              (void)gufo_chat_stream_finish(
+              (void)bainova_chat_stream_finish(
                   stream.get(), CFinishReason(result.finish_reason),
                   final_calls > 0, request.include_usage,
                   request.chat.cache_persist, &metrics.raw, &WriteToBodyWriter,
@@ -717,9 +717,9 @@ HttpResponse StreamingResponse(
                 throw;
               stream_log->error_code = exception.stable_code();
               stream_log->error_event_sent =
-                  gufo_chat_stream_error(
+                  bainova_chat_stream_error(
                       CBytes(exception.what()), CBytes(exception.stable_code()),
-                      &WriteToBodyWriter, wctx) == GUFO_CHAT_RESPONSE_OK;
+                      &WriteToBodyWriter, wctx) == BAINOVA_CHAT_RESPONSE_OK;
             } catch (const std::exception& error) {
               if (!started)
                 throw;
@@ -728,11 +728,11 @@ HttpResponse StreamingResponse(
               stream_log->error_code = "generation_failed";
               const char* message = error.what();
               stream_log->error_event_sent =
-                  gufo_chat_stream_error(
+                  bainova_chat_stream_error(
                       CBytes(message && *message ? message
                                                  : "generation failed"),
                       CBytes("generation_failed"), &WriteToBodyWriter,
-                      wctx) == GUFO_CHAT_RESPONSE_OK;
+                      wctx) == BAINOVA_CHAT_RESPONSE_OK;
             }
           },
       .stream_log = std::move(stream_log),
@@ -764,22 +764,22 @@ std::optional<HttpResponse> ParseAnthropicToolControls(const json::Value& body,
 namespace {
 
 /// Messages output as Anthropic content blocks. Delegates state and JSON/SSE
-/// encoding to Rust (gufo-chat-response).
+/// encoding to Rust (bainova-chat-response).
 class AnthropicOutput {
 public:
   AnthropicOutput(std::string model, HttpResponse::BodyWriter writer,
                   const ChatRequest&,
                   std::optional<std::uint32_t> = std::nullopt)
       : writer_(std::move(writer)),
-        handle_(nullptr, &gufo_anthropic_output_free) {
+        handle_(nullptr, &bainova_anthropic_output_free) {
     const std::string id = RandomId("msg_");
-    handle_.reset(gufo_anthropic_output_new(CBytes(id), CBytes(model),
+    handle_.reset(bainova_anthropic_output_new(CBytes(id), CBytes(model),
                                             static_cast<bool>(writer_)));
   }
 
   bool Begin() {
-    connected_ = gufo_anthropic_output_begin(handle_.get(), &WriteToBodyWriter,
-                                             &writer_) == GUFO_CHAT_RESPONSE_OK;
+    connected_ = bainova_anthropic_output_begin(handle_.get(), &WriteToBodyWriter,
+                                             &writer_) == BAINOVA_CHAT_RESPONSE_OK;
     return connected_;
   }
 
@@ -788,14 +788,14 @@ public:
   }
 
   bool Append(std::string_view text, bool reasoning) {
-    connected_ = gufo_anthropic_output_append(
+    connected_ = bainova_anthropic_output_append(
                      handle_.get(), CBytes(text), reasoning, &WriteToBodyWriter,
-                     &writer_) == GUFO_CHAT_RESPONSE_OK;
+                     &writer_) == BAINOVA_CHAT_RESPONSE_OK;
     return connected_;
   }
 
   bool Tool(const ToolDelta& call) {
-    const GufoChatToolDelta d{
+    const BainovaChatToolDelta d{
         .index = call.index,
         .begin = !call.id.empty(),
         .id = CBytes(call.id),
@@ -805,13 +805,13 @@ public:
     };
     std::string invalid;
     const auto status =
-        gufo_anthropic_output_tool(handle_.get(), &d, &WriteToBodyWriter,
+        bainova_anthropic_output_tool(handle_.get(), &d, &WriteToBodyWriter,
                                    &writer_, &WriteToString, &invalid);
     // Complete arguments become the block's input object, as json::parse
     // reads them; malformed ones fail the response.
-    if (status == GUFO_CHAT_RESPONSE_INVALID)
+    if (status == BAINOVA_CHAT_RESPONSE_INVALID)
       throw std::runtime_error(invalid);
-    connected_ = status == GUFO_CHAT_RESPONSE_OK;
+    connected_ = status == BAINOVA_CHAT_RESPONSE_OK;
     return connected_;
   }
 
@@ -819,23 +819,23 @@ public:
     const MetricsHolder metrics(result);
     std::string body;
     connected_ =
-        gufo_anthropic_output_complete(
+        bainova_anthropic_output_complete(
             handle_.get(), CFinishReason(result.finish_reason),
             CBytes(result.stop_sequence), &metrics.raw, &WriteToBodyWriter,
-            &writer_, &WriteToString, &body) == GUFO_CHAT_RESPONSE_OK;
+            &writer_, &WriteToString, &body) == BAINOVA_CHAT_RESPONSE_OK;
     return body;
   }
 
   bool Fail(std::string_view message) {
-    connected_ = gufo_anthropic_output_fail(handle_.get(), CBytes(message),
+    connected_ = bainova_anthropic_output_fail(handle_.get(), CBytes(message),
                                             &WriteToBodyWriter,
-                                            &writer_) == GUFO_CHAT_RESPONSE_OK;
+                                            &writer_) == BAINOVA_CHAT_RESPONSE_OK;
     return connected_;
   }
 
 private:
   HttpResponse::BodyWriter writer_;
-  std::unique_ptr<GufoAnthropicOutput, void (*)(GufoAnthropicOutput*)> handle_;
+  std::unique_ptr<BainovaAnthropicOutput, void (*)(BainovaAnthropicOutput*)> handle_;
   bool connected_{true};
 };
 
@@ -997,7 +997,7 @@ HttpResponse CreateCompatibilityResponse(
 
 HttpResponse TextGenerationErrorResponse(const TextGenerationError& exception) {
   std::string body;
-  (void)gufo_chat_text_generation_error_response(
+  (void)bainova_chat_text_generation_error_response(
       CBytes(exception.what()), CBytes(exception.stable_code()),
       exception.required_bytes().has_value(),
       exception.required_bytes().value_or(0),
@@ -1072,7 +1072,7 @@ HttpResponse CountOpenAiInputTokens(const ChatRequest& chat,
     const auto tokens = backend.count_chat_tokens(chat);
     if (!tokens) {
       std::string body;
-      (void)gufo_chat_error_response(
+      (void)bainova_chat_error_response(
           CBytes("endpoint not implemented on this text model"),
           CBytes("server_error"), CBytes("not_implemented"), &WriteToString,
           &body);
@@ -1080,7 +1080,7 @@ HttpResponse CountOpenAiInputTokens(const ChatRequest& chat,
           .status = 501, .reason = "Not Implemented", .body = std::move(body)};
     }
     std::string body;
-    (void)gufo_chat_input_tokens_response(*tokens, &WriteToString, &body);
+    (void)bainova_chat_input_tokens_response(*tokens, &WriteToString, &body);
     HttpResponse counted;
     counted.body = std::move(body);
     return counted;
@@ -1113,7 +1113,7 @@ HttpResponse HandleApplyTemplate(const HttpRequest& request,
     auto prompt = backend.render_chat_prompt(parsed.chat);
     if (!prompt) {
       std::string body;
-      (void)gufo_chat_error_response(
+      (void)bainova_chat_error_response(
           CBytes("endpoint not implemented on this text model"),
           CBytes("server_error"), CBytes("not_implemented"), &WriteToString,
           &body);
@@ -1124,7 +1124,7 @@ HttpResponse HandleApplyTemplate(const HttpRequest& request,
       return unavailable;
     }
     std::string body;
-    (void)gufo_chat_rendered_prompt_response(CBytes(*prompt), &WriteToString,
+    (void)bainova_chat_rendered_prompt_response(CBytes(*prompt), &WriteToString,
                                              &body);
     HttpResponse rendered;
     rendered.body = std::move(body);
@@ -1137,4 +1137,4 @@ HttpResponse HandleApplyTemplate(const HttpRequest& request,
   }
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server

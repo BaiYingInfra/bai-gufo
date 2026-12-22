@@ -3,11 +3,11 @@
 //! so the 10 MiB value the parser builds fits and any copy of it fails.
 #![allow(unsafe_code)]
 
-use gufo_chat_request::{
-    GufoChatBytes, GufoChatDecode, GufoChatDefaults, GufoChatEvent, GufoChatHost, GufoChatMessage,
-    GufoChatReasoning, GufoChatRejection, HostField, gufo_chat_decode,
+use bainova_chat_request::{
+    BainovaChatBytes, BainovaChatDecode, BainovaChatDefaults, BainovaChatEvent, BainovaChatHost, BainovaChatMessage,
+    BainovaChatReasoning, BainovaChatRejection, HostField, bainova_chat_decode,
 };
-use gufo_ffi::testing::{OneBigBlock, armed};
+use bainova_ffi::testing::{OneBigBlock, armed};
 use std::ffi::{c_int, c_void};
 
 #[global_allocator]
@@ -21,7 +21,7 @@ unsafe extern "C" fn image(
     _: *const u8,
     _: usize,
     _: *mut u32,
-    _: *const GufoChatMessage,
+    _: *const BainovaChatMessage,
 ) -> c_int {
     0
 }
@@ -29,20 +29,20 @@ unsafe extern "C" fn schema(
     _: *mut c_void,
     _: *const u8,
     _: usize,
-    _: *const GufoChatMessage,
+    _: *const BainovaChatMessage,
 ) -> c_int {
     0
 }
 unsafe extern "C" fn field(_: *mut c_void, _: HostField, _: i32, _: *const u8, _: usize) -> c_int {
     0
 }
-unsafe extern "C" fn emit(_: *mut c_void, _: *const GufoChatEvent) -> c_int {
+unsafe extern "C" fn emit(_: *mut c_void, _: *const BainovaChatEvent) -> c_int {
     0
 }
-unsafe extern "C" fn reject(_: *mut c_void, _: *const GufoChatRejection) {}
+unsafe extern "C" fn reject(_: *mut c_void, _: *const BainovaChatRejection) {}
 
-fn decode(api: i32, body: &[u8]) -> GufoChatDecode {
-    let host = GufoChatHost {
+fn decode(api: i32, body: &[u8]) -> BainovaChatDecode {
+    let host = BainovaChatHost {
         serves_model: Some(serves),
         read_image: Some(image),
         compile_schema: Some(schema),
@@ -50,9 +50,9 @@ fn decode(api: i32, body: &[u8]) -> GufoChatDecode {
         emit: Some(emit),
         reject: Some(reject),
     };
-    let defaults = GufoChatDefaults {
-        model_id: GufoChatBytes { data: b"m".as_ptr(), len: 1 },
-        reasoning: GufoChatReasoning {
+    let defaults = BainovaChatDefaults {
+        model_id: BainovaChatBytes { data: b"m".as_ptr(), len: 1 },
+        reasoning: BainovaChatReasoning {
             enabled: -1,
             effort: -1,
             preserve_thinking: -1,
@@ -67,7 +67,7 @@ fn decode(api: i32, body: &[u8]) -> GufoChatDecode {
     // SAFETY: every pointer is valid for the call; the callbacks ignore the
     // null context.
     armed(|| unsafe {
-        gufo_chat_decode(api, body.as_ptr(), body.len(), &defaults, &host, std::ptr::null_mut())
+        bainova_chat_decode(api, body.as_ptr(), body.len(), &defaults, &host, std::ptr::null_mut())
     })
 }
 
@@ -99,12 +99,12 @@ fn copies_of_large_values_report_no_memory() {
     ];
     drop(big);
     for (api, body) in &bodies {
-        assert_eq!(decode(*api, body.as_bytes()), GufoChatDecode::NoMemory, "api {api}");
+        assert_eq!(decode(*api, body.as_bytes()), BainovaChatDecode::NoMemory, "api {api}");
     }
     // A large value that moves into the request needs no copy.
     let content = format!(
         r#"{{"model":"m","messages":[{{"role":"user","content":"{}"}}]}}"#,
         "x".repeat(10 << 20)
     );
-    assert_eq!(decode(0, content.as_bytes()), GufoChatDecode::Accepted);
+    assert_eq!(decode(0, content.as_bytes()), BainovaChatDecode::Accepted);
 }

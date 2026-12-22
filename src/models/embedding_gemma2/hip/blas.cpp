@@ -14,7 +14,7 @@
 #include <tuple>
 #include <vector>
 
-namespace gufo::models::embedding_gemma2::hip {
+namespace bainova::models::embedding_gemma2::hip {
 namespace {
 
 constexpr float kAlpha = 1.0F;
@@ -256,6 +256,6 @@ void LaunchGemmBf16(hipblasHandle_t handle, const void* weight_bf16,
   }
 }
 
-}  // namespace gufo::models::embedding_gemma2::hip
+}  // namespace bainova::models::embedding_gemma2::hip
 
 #endif  // defined(ENGINE_ENABLE_HIP)

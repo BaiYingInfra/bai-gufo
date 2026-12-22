@@ -1,5 +1,5 @@
-#ifndef GUFO_CORE_DIAGNOSTICS_BANDWIDTH_HPP_
-#define GUFO_CORE_DIAGNOSTICS_BANDWIDTH_HPP_
+#ifndef BAINOVA_CORE_DIAGNOSTICS_BANDWIDTH_HPP_
+#define BAINOVA_CORE_DIAGNOSTICS_BANDWIDTH_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -9,7 +9,7 @@
 
 #include "src/runtime/diagnostics/fingerprint.hpp"
 
-namespace gufo::diagnostics {
+namespace bainova::diagnostics {
 
 struct BandwidthOptions {
   std::vector<std::string> backends{"cpu", "hip"};
@@ -58,6 +58,6 @@ struct BandwidthReport {
 [[nodiscard]] BandwidthReport RunBandwidthBenchmark(
     const BandwidthOptions& options, const MachineFingerprint& fingerprint);
 
-}  // namespace gufo::diagnostics
+}  // namespace bainova::diagnostics
 
-#endif  // GUFO_CORE_DIAGNOSTICS_BANDWIDTH_HPP_
+#endif  // BAINOVA_CORE_DIAGNOSTICS_BANDWIDTH_HPP_

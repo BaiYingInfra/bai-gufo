@@ -6,8 +6,8 @@
 #include "tests/support/continuation_identity.hpp"
 
 namespace identity_test {
-using namespace gufo;
-using namespace gufo::server;
+using namespace bainova;
+using namespace bainova::server;
 void QwenCases() {
   for (bool fp16 : {false, true}) {
     for (bool bf16 : {false, true}) {
@@ -101,7 +101,7 @@ void Validation() {
   pointers << &model << '\n' << &draft_model;
   auto split = pointers.str().find('\n');
   const std::string expected =
-      "schema=gufo-process-qwen-component-v2\nmodel_instance=" +
+      "schema=bainova-process-qwen-component-v2\nmodel_instance=" +
       pointers.str().substr(0, split) +
       "\ndraft_instance=" + pointers.str().substr(split + 1) +
       "\ncontext_tokens=4096\n";
@@ -110,7 +110,7 @@ void Validation() {
   std::ostringstream null_pointer;
   null_pointer << static_cast<const void*>(nullptr);
   Require(Text(QwenProcessIdentity(&model, nullptr, 4096)) ==
-              "schema=gufo-process-qwen-component-v2\nmodel_instance=" +
+              "schema=bainova-process-qwen-component-v2\nmodel_instance=" +
                   pointers.str().substr(0, split) + "\ndraft_instance=" +
                   null_pointer.str() + "\ncontext_tokens=4096\n",
           "null-draft process identity serialization changed");

@@ -70,14 +70,14 @@ void TestBf16ContextOutput(bool online, bool fp16_cache) {
   float *d_q = nullptr, *d_gate = nullptr, *d_fp32 = nullptr;
   void *d_k = nullptr, *d_v = nullptr;
   hip_bfloat16 *d_bf16 = nullptr, *d_bf16_sentinel = nullptr;
-  HIP_CHECK(gufo::hip::AllocateDevice(&d_q, query.size() * sizeof(float)));
-  HIP_CHECK(gufo::hip::AllocateDevice(&d_gate, gate.size() * sizeof(float)));
-  HIP_CHECK(gufo::hip::AllocateDevice(&d_fp32, query.size() * sizeof(float)));
-  HIP_CHECK(gufo::hip::AllocateDevice(&d_k, cache_bytes));
-  HIP_CHECK(gufo::hip::AllocateDevice(&d_v, cache_bytes));
+  HIP_CHECK(bainova::hip::AllocateDevice(&d_q, query.size() * sizeof(float)));
+  HIP_CHECK(bainova::hip::AllocateDevice(&d_gate, gate.size() * sizeof(float)));
+  HIP_CHECK(bainova::hip::AllocateDevice(&d_fp32, query.size() * sizeof(float)));
+  HIP_CHECK(bainova::hip::AllocateDevice(&d_k, cache_bytes));
+  HIP_CHECK(bainova::hip::AllocateDevice(&d_v, cache_bytes));
   HIP_CHECK(
-      gufo::hip::AllocateDevice(&d_bf16, query.size() * sizeof(hip_bfloat16)));
-  HIP_CHECK(gufo::hip::AllocateDevice(&d_bf16_sentinel,
+      bainova::hip::AllocateDevice(&d_bf16, query.size() * sizeof(hip_bfloat16)));
+  HIP_CHECK(bainova::hip::AllocateDevice(&d_bf16_sentinel,
                                       query.size() * sizeof(hip_bfloat16)));
   HIP_CHECK(hipMemcpy(d_q, query.data(), query.size() * sizeof(float),
                       hipMemcpyHostToDevice));
@@ -103,7 +103,7 @@ void TestBf16ContextOutput(bool online, bool fp16_cache) {
       hipMemset(d_bf16_sentinel, 0x5a, query.size() * sizeof(hip_bfloat16)));
   const auto rejects = [&](hip_bfloat16* bf16_output) {
     try {
-      gufo::hip::LaunchBatchedAttention(
+      bainova::hip::LaunchBatchedAttention(
           d_q, nullptr, nullptr, d_gate, key_cache, value_cache, key_cache_f16,
           value_cache_f16, nullptr, 0, start_pos, rows, capacity, heads,
           kv_heads, dim, nullptr, /*skip_kv_write=*/true, bf16_output);
@@ -112,14 +112,14 @@ void TestBf16ContextOutput(bool online, bool fp16_cache) {
     }
     return false;
   };
-  gufo::test::Expect(rejects(d_bf16_sentinel),
+  bainova::test::Expect(rejects(d_bf16_sentinel),
                      "null FP32 context with a BF16 output was not rejected");
-  gufo::test::Expect(
+  bainova::test::Expect(
       rejects(nullptr),
       "null FP32 context without a BF16 output was not rejected");
 
   // FP32 and BF16 contexts requested together.
-  gufo::hip::LaunchBatchedAttention(
+  bainova::hip::LaunchBatchedAttention(
       d_q, nullptr, nullptr, d_gate, key_cache, value_cache, key_cache_f16,
       value_cache_f16, d_fp32, 0, start_pos, rows, capacity, heads, kv_heads,
       dim, nullptr, /*skip_kv_write=*/true, d_bf16);
@@ -135,7 +135,7 @@ void TestBf16ContextOutput(bool online, bool fp16_cache) {
                       hipMemcpyDeviceToHost));
   HIP_CHECK(hipMemcpy(sentinel.data(), d_bf16_sentinel, sentinel.size(),
                       hipMemcpyDeviceToHost));
-  gufo::test::Expect(
+  bainova::test::Expect(
       std::all_of(sentinel.begin(), sentinel.end(),
                   [](std::uint8_t byte) { return byte == 0x5a; }),
       "rejected call wrote the BF16 context");
@@ -165,11 +165,11 @@ void TestBf16ContextOutput(bool online, bool fp16_cache) {
           weighted += scores[token] * values[token * dim + d];
         const auto expected =
             float(weighted / sum / (1 + std::exp(-double(gate[offset + d]))));
-        gufo::test::ExpectNear(expected, fp32[offset + d], 1e-5F,
+        bainova::test::ExpectNear(expected, fp32[offset + d], 1e-5F,
                                "batched context differs from FP64 oracle");
         std::uint16_t actual_bits = 0;
         std::memcpy(&actual_bits, &bf16[offset + d], sizeof(actual_bits));
-        gufo::test::Expect(actual_bits == RoundedBf16Bits(fp32[offset + d]),
+        bainova::test::Expect(actual_bits == RoundedBf16Bits(fp32[offset + d]),
                            "BF16 context differs from the FP32 context");
         max_error = std::max(max_error, std::abs(expected - fp32[offset + d]));
       }
@@ -197,9 +197,9 @@ void TestBf16ContextOutput(bool online, bool fp16_cache) {
 int main() {
 #if defined(ENGINE_ENABLE_HIP)
   const int device_status =
-      gufo::test::GateHipDevice(gufo::test::HipDeviceRequirement::kOptional,
+      bainova::test::GateHipDevice(bainova::test::HipDeviceRequirement::kOptional,
                                 "Qwen BF16 attention context ops test");
-  if (device_status != gufo::test::kHipTestSuccess) {
+  if (device_status != bainova::test::kHipTestSuccess) {
     return device_status;
   }
 

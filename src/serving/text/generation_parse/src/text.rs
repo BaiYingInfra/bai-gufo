@@ -106,10 +106,10 @@ pub fn utf8(bytes: &[u8]) -> Result<String, crate::config::Error> {
 }
 
 /// `bytes` parsed as JSON, or `None` when they are not JSON.
-pub fn try_parse_json(bytes: &[u8]) -> Result<Option<gufo_json::Value>, crate::config::Error> {
-    match gufo_json::parse_value(bytes, gufo_json::Limits::NONE) {
+pub fn try_parse_json(bytes: &[u8]) -> Result<Option<bainova_json::Value>, crate::config::Error> {
+    match bainova_json::parse_value(bytes, bainova_json::Limits::NONE) {
         Ok(value) => Ok(Some(value)),
-        Err(gufo_json::ValueError::NoMemory) => Err(crate::config::Error::NoMemory),
+        Err(bainova_json::ValueError::NoMemory) => Err(crate::config::Error::NoMemory),
         Err(_) => Ok(None),
     }
 }

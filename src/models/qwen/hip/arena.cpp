@@ -4,9 +4,9 @@
 #include <cassert>
 #include <cstring>
 #include <exception>
-#include <gufo/ext/experimental/hip_utils.hpp>
-#include <gufo/ext/experimental/snapshot_transfer.hpp>
-#include <gufo/ext/experimental/state_memory.hpp>
+#include <bainova/ext/experimental/hip_utils.hpp>
+#include <bainova/ext/experimental/snapshot_transfer.hpp>
+#include <bainova/ext/experimental/state_memory.hpp>
 #include <limits>
 #include <memory>
 #include <new>
@@ -18,7 +18,7 @@
 #include "src/families/qwen/kernels/ops/gemm.hpp"
 #include "src/models/qwen/hip/executor.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 namespace {
 
 constexpr std::size_t kMaxTargetLayerTaps = 5;
@@ -426,13 +426,13 @@ QwenGpuMemoryUsage QwenGpuArena::EstimateMemoryUsage(
   return usage;
 }
 
-gufo::mem::StateDeclaration QwenGpuArena::DeclareState(
+bainova::mem::StateDeclaration QwenGpuArena::DeclareState(
     const core::ModelConfig& config, std::uint32_t max_context,
     QwenExecutionPolicy policy) {
   const bool fp16 = policy.UsesFp16AttentionKv();
   // Charges the region's pages to the shared state budget (#715);
   // EnsureKvRows backs a tile past the frontier, which its margin covers.
-  gufo::mem::StateDeclaration state(kKvTileRows);
+  bainova::mem::StateDeclaration state(kKvTileRows);
   const std::size_t planes =
       CheckedMultiply(2, config.FullAttentionLayerCount());
   (void)state.Context(
@@ -454,8 +454,8 @@ gufo::mem::StateDeclaration QwenGpuArena::DeclareState(
 std::size_t QwenGpuArena::KvBytes(const core::ModelConfig& config,
                                   std::uint32_t max_context,
                                   QwenExecutionPolicy policy) {
-  const auto count = gufo::mem::DemandMapped() ? gufo::mem::StateBytes::kPages
-                                               : gufo::mem::StateBytes::kSize;
+  const auto count = bainova::mem::DemandMapped() ? bainova::mem::StateBytes::kPages
+                                               : bainova::mem::StateBytes::kSize;
   return DeclareState(config, max_context, policy).ContextBytes(count);
 }
 
@@ -505,7 +505,7 @@ std::size_t QwenGpuArena::SnapshotPayloadBytes(
   // Snapshots copy exact rows; the state claim rounds KV up to whole pages
   // where state is demand-mapped (KvBytes), which a snapshot never holds.
   const auto exact_kv = DeclareState(config_, max_context_, policy_)
-                            .ContextBytes(gufo::mem::StateBytes::kSize);
+                            .ContextBytes(bainova::mem::StateBytes::kSize);
   const auto kv_padding = KvBytes(config_, max_context_, policy_) - exact_kv;
   return GetMemoryUsage().request_state_bytes - kv_padding - unused;
 }
@@ -884,7 +884,7 @@ QwenGpuArena::QwenGpuArena(const core::ModelConfig& config,
     // [layer][position][width], FP32 planes [layer][head][position][dim].
     const bool fp16_kv = policy_.UsesFp16AttentionKv();
     std::string kv_error;
-    state_ = gufo::mem::SessionState::Create(
+    state_ = bainova::mem::SessionState::Create(
         DeclareState(config_, max_context_, policy_), &kv_error);
     if (!state_)
       throw std::runtime_error("Qwen K/V allocation failed: " + kv_error);
@@ -1392,5 +1392,5 @@ void QwenGpuArena::FreeAll() noexcept {
   stream = nullptr;
 }
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 #endif  // defined(ENGINE_ENABLE_HIP)

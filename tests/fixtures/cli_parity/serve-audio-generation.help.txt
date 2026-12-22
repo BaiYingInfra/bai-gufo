@@ -1,6 +1,6 @@
 Serve an audio generation model (experimental: /v1/audio/music, /v1/audio/sound-effects).
 
-Usage: gufo serve audio-generation [OPTIONS]
+Usage: bainova serve audio-generation [OPTIONS]
 
 Options:
   -h, --help  Print help

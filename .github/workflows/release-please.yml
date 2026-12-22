@@ -34,7 +34,7 @@ jobs:
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
           repositories: |
-            gufo
+            bainova
             toolboxes
             website
           permission-actions: read
@@ -59,8 +59,8 @@ jobs:
         run: |
           set -euo pipefail
           jq -n --arg tag "$RELEASE_TAG" \
-            '{event_type: "gufo-release", client_payload: {tag: $tag}}' \
-            | gh api --method POST repos/gufo-org/toolboxes/dispatches --input -
+            '{event_type: "bainova-release", client_payload: {tag: $tag}}' \
+            | gh api --method POST repos/bainova-org/toolboxes/dispatches --input -
 
       - name: Request website docs for existing release
         if: ${{ steps.release-please.outputs.release_created == 'true' }}
@@ -71,8 +71,8 @@ jobs:
         run: |
           set -euo pipefail
           jq -n --arg tag "$RELEASE_TAG" \
-            '{event_type: "gufo-release", client_payload: {tag: $tag}}' \
-            | gh api --method POST repos/gufo-org/website/dispatches --input -
+            '{event_type: "bainova-release", client_payload: {tag: $tag}}' \
+            | gh api --method POST repos/bainova-org/website/dispatches --input -
 
       - name: Wait for release PR checks
         if: >-
@@ -159,7 +159,7 @@ jobs:
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
           repositories: |
-            gufo
+            bainova
             toolboxes
             website
           permission-actions: read
@@ -210,8 +210,8 @@ jobs:
         run: |
           set -euo pipefail
           jq -n --arg tag "$RELEASE_TAG" \
-            '{event_type: "gufo-release", client_payload: {tag: $tag}}' \
-            | gh api --method POST repos/gufo-org/toolboxes/dispatches --input -
+            '{event_type: "bainova-release", client_payload: {tag: $tag}}' \
+            | gh api --method POST repos/bainova-org/toolboxes/dispatches --input -
 
       - name: Request website docs for new release
         if: ${{ steps.publish-release.outputs.release_created == 'true' }}
@@ -222,5 +222,5 @@ jobs:
         run: |
           set -euo pipefail
           jq -n --arg tag "$RELEASE_TAG" \
-            '{event_type: "gufo-release", client_payload: {tag: $tag}}' \
-            | gh api --method POST repos/gufo-org/website/dispatches --input -
+            '{event_type: "bainova-release", client_payload: {tag: $tag}}' \
+            | gh api --method POST repos/bainova-org/website/dispatches --input -

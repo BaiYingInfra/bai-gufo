@@ -4,7 +4,7 @@
 use crate::client::HttpResult;
 use crate::dataset::parse_error;
 use crate::json::{object, set};
-use gufo_json::{Limits, Number, Value, access, parse_value};
+use bainova_json::{Limits, Number, Value, access, parse_value};
 
 /// The served model and the identity it reports.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -63,10 +63,10 @@ pub fn parse_single_model(response: &HttpResult) -> Result<ModelInfo, String> {
     if info.revision.is_empty() {
         info.revision = access::member_str(model, "model_revision").to_owned();
     }
-    if let Some(gufo) = model.get("gufo").filter(|gufo| matches!(gufo, Value::Object(_))) {
-        info.artifact_id = access::member_str(gufo, "artifact_id").to_owned();
+    if let Some(bainova) = model.get("bainova").filter(|bainova| matches!(bainova, Value::Object(_))) {
+        info.artifact_id = access::member_str(bainova, "artifact_id").to_owned();
         if info.revision.is_empty() {
-            info.revision = access::member_str(gufo, "repository_revision").to_owned();
+            info.revision = access::member_str(bainova, "repository_revision").to_owned();
         }
     }
     Ok(info)

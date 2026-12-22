@@ -1,12 +1,12 @@
-#include <gufo/ext/generated/qwen3_tts_constants.hpp>
-#include <gufo/ext/registry.hpp>
-#include <gufo/ext/tts.hpp>
+#include <bainova/ext/generated/qwen3_tts_constants.hpp>
+#include <bainova/ext/registry.hpp>
+#include <bainova/ext/tts.hpp>
 
 #include "config.hpp"
 #include "hip/synthesis_runtime.hpp"
 #include "probe.hpp"
 
-namespace gufo::models::qwen3_tts {
+namespace bainova::models::qwen3_tts {
 
 #if defined(ENGINE_ENABLE_HIP)
 class Qwen3TtsRunnerImpl : public ext::TtsRunner {
@@ -98,13 +98,13 @@ std::unique_ptr<ext::TtsRunner> CreateQwen3TtsRunnerWithOptions(
 }
 #endif
 
-}  // namespace gufo::models::qwen3_tts
+}  // namespace bainova::models::qwen3_tts
 
-void qwen3_tts_provider_register(gufo::ext::Registry& registry) {
+void qwen3_tts_provider_register(bainova::ext::Registry& registry) {
   registry.AddProvider(
-      gufo::ext::generated::extension_qwen3_tts::kProvider_qwen3_tts);
+      bainova::ext::generated::extension_qwen3_tts::kProvider_qwen3_tts);
 #if defined(ENGINE_ENABLE_HIP)
-  using namespace gufo::models::qwen3_tts;
+  using namespace bainova::models::qwen3_tts;
   registry.AddTtsProvider({
       .id = "qwen3-tts",
       .probe = &ProbeQwen3Tts,

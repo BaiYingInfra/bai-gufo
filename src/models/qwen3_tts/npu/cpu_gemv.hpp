@@ -1,5 +1,5 @@
-#ifndef GUFO_MODELS_QWEN3_TTS_NPU_CPU_GEMV_HPP_
-#define GUFO_MODELS_QWEN3_TTS_NPU_CPU_GEMV_HPP_
+#ifndef BAINOVA_MODELS_QWEN3_TTS_NPU_CPU_GEMV_HPP_
+#define BAINOVA_MODELS_QWEN3_TTS_NPU_CPU_GEMV_HPP_
 
 // Q8_0 matrix-vector products on the CPU for the talker's and the code
 // predictor's decode steps. With one or two rows per product, a Q8Gemm
@@ -15,9 +15,9 @@
 #include <cstdint>
 #include <vector>
 
-#include "gufo/ext/experimental/npu.hpp"
+#include "bainova/ext/experimental/npu.hpp"
 
-namespace gufo::models::qwen3_tts::npu {
+namespace bainova::models::qwen3_tts::npu {
 
 /// Q8_0 rows on the CPU: codes [n][k], one scale per 32 codes.
 struct CpuQ8 {
@@ -66,7 +66,7 @@ struct CpuQ8 {
 /// y [rows][n] = W x for a few rows of x, on the CPU threads.
 inline void Gemv(const CpuQ8& m, const float* x, std::size_t rows, float* y) {
   const std::size_t n = m.n, k = m.k;
-  gufo::npu::host::ParallelFor(rows * n, 64, [&](std::size_t b, std::size_t e) {
+  bainova::npu::host::ParallelFor(rows * n, 64, [&](std::size_t b, std::size_t e) {
     while (b < e) {
       const std::size_t r = b / n, o = b % n;
       const std::size_t stop = std::min(e - b, n - o);
@@ -76,6 +76,6 @@ inline void Gemv(const CpuQ8& m, const float* x, std::size_t rows, float* y) {
   });
 }
 
-}  // namespace gufo::models::qwen3_tts::npu
+}  // namespace bainova::models::qwen3_tts::npu
 
-#endif  // GUFO_MODELS_QWEN3_TTS_NPU_CPU_GEMV_HPP_
+#endif  // BAINOVA_MODELS_QWEN3_TTS_NPU_CPU_GEMV_HPP_

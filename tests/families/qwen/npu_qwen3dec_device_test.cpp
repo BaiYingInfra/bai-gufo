@@ -1,4 +1,4 @@
-// On-device check of gufo::npu::Qwen3Decoder: random Qwen3 weights, a KV
+// On-device check of bainova::npu::Qwen3Decoder: random Qwen3 weights, a KV
 // cache written as prefill would, then decode tokens compared with a double
 // reference on the same Q8_0 weights; prints the time per token. Skips (77)
 // without an NPU. Usage: npu_qwen3dec_device_test <qwen3dec dir> [tokens]
@@ -14,7 +14,7 @@
 
 #include "src/families/qwen/npu/qwen3_decoder.hpp"
 
-namespace npu = gufo::npu;
+namespace npu = bainova::npu;
 using D = npu::Qwen3Decoder;
 
 namespace {

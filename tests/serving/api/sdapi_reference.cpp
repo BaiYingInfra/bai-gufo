@@ -22,7 +22,7 @@
 #include "src/formats/json/cpp/json.hpp"
 #include "src/serving/api/api_routes.hpp"
 
-namespace gufo::server::sdapi_reference {
+namespace bainova::server::sdapi_reference {
 namespace {
 
 // The OpenAI route's `n` cap; stable-diffusion.cpp has none.
@@ -283,7 +283,7 @@ std::string Info(const ext::ImageRequest& request, bool img2img,
   info["height"] = request.height;
   info["steps"] = steps;
   info["sampler_name"] = kSampler;
-  info["version"] = "gufo";
+  info["version"] = "bainova";
   if (img2img)
     info["denoising_strength"] = request.strength;
   auto infotexts = json::Value::array(), prompts = json::Value::array(),
@@ -303,7 +303,7 @@ std::string Info(const ext::ImageRequest& request, bool img2img,
          << request.height << ", Model: " << model;
     if (img2img)
       text << ", Denoising strength: " << Shortest(request.strength);
-    text << ", Version: gufo";
+    text << ", Version: bainova";
     infotexts.push_back(text.str());
     prompts.push_back(request.prompt);
     negatives.push_back(request.negative_prompt);
@@ -527,4 +527,4 @@ HttpResponse HandleImageLorasRequest(const HttpRequest& request,
   return Reply(200, body);
 }
 
-}  // namespace gufo::server::sdapi_reference
+}  // namespace bainova::server::sdapi_reference

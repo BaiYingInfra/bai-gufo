@@ -12,7 +12,7 @@ and the generated pieces, never a prompt:
   literals, recursive `$ref`, malformed UTF-8, escaped JSON and quoted
   markers.
 - `trace-*.json`: model output from the tool and reasoning functional suites,
-  converted from `gufo serve llm --trace` with
+  converted from `bainova serve llm --trace` with
   `tools/generation_parse/corpus.py trace`.
 
 The recorded and traced cases are the subset that covers every dialect,

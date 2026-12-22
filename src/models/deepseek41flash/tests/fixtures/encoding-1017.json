@@ -1,5 +1,5 @@
 {
-  "schema": "gufo.ds41-chat-goldens.v1",
+  "schema": "bainova.ds41-chat-goldens.v1",
   "source": "deepseek-ai/DeepSeek-V4.1-Flash-1017 encoding/encoding.py",
   "encoding_sha256": "13231c592e958fb39e2af6001dae69d90e7a36b265702b9b390236fb387599e2",
   "conventions": "deepseek-recipe: request tools in a leading system message; developer is system",

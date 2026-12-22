@@ -4,7 +4,7 @@
 
 use crate::error::{Error, Result, fail};
 use crate::fs;
-use gufo_http_client::{Abort, Hooks, Method, Request};
+use bainova_http_client::{Abort, Hooks, Method, Request};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -88,13 +88,13 @@ pub fn file_url(endpoint: &[u8], repo: &[u8], revision: &[u8], path: &[u8]) -> V
 pub fn get(url: &[u8], limit: u64, user_cache: Option<&Path>) -> Result<Vec<u8>> {
     let token = token(user_cache)?;
     let authorization = [&b"Bearer "[..], &token].concat();
-    let mut headers: Vec<(&[u8], &[u8])> = vec![(b"User-Agent", b"gufo-model")];
+    let mut headers: Vec<(&[u8], &[u8])> = vec![(b"User-Agent", b"bainova-model")];
     if !token.is_empty() {
         headers.push((b"Authorization", &authorization));
     }
     let failed = |reason: &[u8]| fail(&[b"cannot read ", url, b": ", reason]);
     let Ok(text) = std::str::from_utf8(url) else {
-        return Err(failed(gufo_http_client::Error::InvalidRequest.to_string().as_bytes()));
+        return Err(failed(bainova_http_client::Error::InvalidRequest.to_string().as_bytes()));
     };
     let request = Request {
         method: Method::Get,
@@ -120,7 +120,7 @@ pub fn get(url: &[u8], limit: u64, user_cache: Option<&Path>) -> Result<Vec<u8>>
         Ok(())
     };
     let hooks = Hooks { head: None, body: &mut sink, allow: None, cancelled: None };
-    match gufo_http_client::fetch(&request, hooks) {
+    match bainova_http_client::fetch(&request, hooks) {
         Ok(status) if status >= 400 => Err(failed(format!("HTTP {status}").as_bytes())),
         Ok(_) => Ok(body),
         Err(_) if memory => Err(Error::NoMemory),

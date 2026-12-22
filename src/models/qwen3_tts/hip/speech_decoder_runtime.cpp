@@ -14,10 +14,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
-#include <gufo/ext/experimental/arch.hpp>
-#include <gufo/ext/experimental/rocblas_gemm.hpp>
-#include <gufo/ext/experimental/weight_upload.hpp>
-#include <gufo/ext/mapped_prefetch.hpp>
+#include <bainova/ext/experimental/arch.hpp>
+#include <bainova/ext/experimental/rocblas_gemm.hpp>
+#include <bainova/ext/experimental/weight_upload.hpp>
+#include <bainova/ext/mapped_prefetch.hpp>
 #include <initializer_list>
 #include <limits>
 #include <memory>
@@ -32,7 +32,7 @@
 #include "src/models/qwen3_tts/hip/speech_decoder_ops.hpp"
 #include "src/models/qwen3_tts/loader.hpp"
 
-namespace gufo::models::qwen3_tts::hip {
+namespace bainova::models::qwen3_tts::hip {
 namespace {
 
 using Clock = std::chrono::steady_clock;
@@ -190,7 +190,7 @@ private:
     const bool copied = [&] {
       std::string error;
       auto upload =
-          gufo::hip::WeightUpload::Create(model.WeightUploadRegions(), &error);
+          bainova::hip::WeightUpload::Create(model.WeightUploadRegions(), &error);
       return upload && upload->CopyMapped(host_, size_, device_, &error) &&
              upload->Finish(&error);
     }();
@@ -283,7 +283,7 @@ public:
     // with the weights so a streamed tail never allocates or synchronizes.
     const float* accumulation =
         rows == 1 ? zero_beta_input_.get()
-                  : gufo::hip::BetaZeroGemmC(output, output_columns, rows);
+                  : bainova::hip::BetaZeroGemmC(output, output_columns, rows);
     RequireRocblas(
         rocblas_gemm_ex(
             handle_, rocblas_operation_transpose, rocblas_operation_none,
@@ -482,7 +482,7 @@ struct SpeechDecoderHipRuntime::Impl {
     hipDeviceProp_t properties{};
     RequireHip(hipGetDeviceProperties(&properties, device),
                "hipGetDeviceProperties");
-    if (!gufo::hip::IsRdna35(properties.gcnArchName) ||
+    if (!bainova::hip::IsRdna35(properties.gcnArchName) ||
         properties.integrated == 0) {
       throw std::runtime_error(
           "Qwen3-TTS speech decoder supports integrated RDNA 3.5 APUs "
@@ -1393,11 +1393,11 @@ void SpeechDecoderHipRuntime::ReleaseExtraSlots() {
   impl_->extra_histories.clear();
 }
 
-}  // namespace gufo::models::qwen3_tts::hip
+}  // namespace bainova::models::qwen3_tts::hip
 
 #else
 
-namespace gufo::models::qwen3_tts::hip {
+namespace bainova::models::qwen3_tts::hip {
 
 struct SpeechDecoderHipRuntime::Impl {};
 
@@ -1460,6 +1460,6 @@ void SpeechDecoderHipRuntime::ReleaseSlot(std::size_t) {}
 
 void SpeechDecoderHipRuntime::ReleaseExtraSlots() {}
 
-}  // namespace gufo::models::qwen3_tts::hip
+}  // namespace bainova::models::qwen3_tts::hip
 
 #endif

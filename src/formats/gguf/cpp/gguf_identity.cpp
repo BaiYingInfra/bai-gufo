@@ -15,7 +15,7 @@
 #include "src/platform/os/fs.hpp"
 #include "src/platform/os/os_info.hpp"
 
-namespace gufo::core {
+namespace bainova::core {
 namespace {
 
 class FileDescriptor {
@@ -51,7 +51,7 @@ platform::Directory OpenCacheDirectory() {
   if (base.empty())
     return {};
   std::error_code error;
-  base /= "gufo";
+  base /= "bainova";
   std::filesystem::create_directories(base, error);
   if (error)
     return {};
@@ -241,4 +241,4 @@ std::string GgufIdentityHex(const GgufReader& reader) {
   return hash.FinishHex();
 }
 
-}  // namespace gufo::core
+}  // namespace bainova::core

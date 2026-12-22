@@ -31,7 +31,7 @@
 
 namespace {
 
-namespace q = gufo::models::qwen4exp::rocm;
+namespace q = bainova::models::qwen4exp::rocm;
 
 void CheckHip(hipError_t error, const char* operation) {
   if (error != hipSuccess)

@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <string_view>
 
-namespace gufo::server {
+namespace bainova::server {
 namespace {
 // Unicode White_Space and the separators Python's str.strip also removes:
 // what chat templates trim from the ends of message content.
@@ -119,4 +119,4 @@ std::optional<FrontierEnd> FrontierTextEnd(
   }
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server

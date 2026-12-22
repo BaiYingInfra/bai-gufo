@@ -1,5 +1,5 @@
-#ifndef GUFO_CACHE_DISK_CATALOG_HPP_
-#define GUFO_CACHE_DISK_CATALOG_HPP_
+#ifndef BAINOVA_CACHE_DISK_CATALOG_HPP_
+#define BAINOVA_CACHE_DISK_CATALOG_HPP_
 
 #include <array>
 #include <cstddef>
@@ -11,7 +11,7 @@
 
 #include "src/runtime/cache/prefix_index.hpp"
 
-namespace gufo::cache {
+namespace bainova::cache {
 // The entry one EvictOne retired, and the eviction class that selected it.
 struct DiskEviction {
   std::shared_ptr<const DiskDescription> description;
@@ -20,7 +20,7 @@ struct DiskEviction {
   explicit operator bool() const { return description != nullptr; }
 };
 using DiskEvictionVisitor = std::function<void(const DiskEviction&)>;
-#ifdef GUFO_CACHE_TESTING
+#ifdef BAINOVA_CACHE_TESTING
 // One record's ranking inputs and results, for tests that check the ranking
 // against an independent model.
 struct DiskCatalogRankForTesting {
@@ -164,7 +164,7 @@ public:
   [[nodiscard]] std::size_t MetadataBytes() const;
   [[nodiscard]] std::size_t MetadataAllowance() const;
   [[nodiscard]] std::size_t Size() const;
-#ifdef GUFO_CACHE_TESTING
+#ifdef BAINOVA_CACHE_TESTING
   // Ranks every record as EvictOne does and returns them in checkpoint order.
   // Like EvictOne it reconciles first: records the store quarantined become
   // invalid and leave the index. It also replaces the ranking a retirement
@@ -182,5 +182,5 @@ private:
   struct Impl;
   std::unique_ptr<Impl> impl_;
 };
-}  // namespace gufo::cache
+}  // namespace bainova::cache
 #endif

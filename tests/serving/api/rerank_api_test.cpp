@@ -15,24 +15,24 @@
 #include <string_view>
 #include <vector>
 
-#include "gufo/ext/registry.hpp"
-#include "gufo/ext/rerank.hpp"
+#include "bainova/ext/registry.hpp"
+#include "bainova/ext/rerank.hpp"
 #include "src/formats/json/cpp/json.hpp"
 #include "src/serving/embed/rerank_service.hpp"
 
 namespace {
 
-using gufo::ext::EmbeddingPart;
-using gufo::server::HandleRerankApiRequest;
-using gufo::server::HttpRequest;
-using gufo::server::HttpResponse;
-using gufo::server::IsRerankApiPath;
-using gufo::server::RerankInput;
-using gufo::server::RerankRequestOptions;
-using gufo::server::RerankScores;
-using gufo::server::RerankService;
-using gufo::server::RerankServiceOptions;
-using gufo::server::RerankStatus;
+using bainova::ext::EmbeddingPart;
+using bainova::server::HandleRerankApiRequest;
+using bainova::server::HttpRequest;
+using bainova::server::HttpResponse;
+using bainova::server::IsRerankApiPath;
+using bainova::server::RerankInput;
+using bainova::server::RerankRequestOptions;
+using bainova::server::RerankScores;
+using bainova::server::RerankService;
+using bainova::server::RerankServiceOptions;
+using bainova::server::RerankStatus;
 
 [[noreturn]] void Fail(const std::string& message) {
   std::cerr << "FAIL rerank_api_test: " << message << '\n';
@@ -149,9 +149,9 @@ struct Fixture {
   }
 };
 
-gufo::json::Value Parse(const HttpResponse& response) {
+bainova::json::Value Parse(const HttpResponse& response) {
   try {
-    return gufo::json::parse(response.body);
+    return bainova::json::parse(response.body);
   } catch (const std::exception& error) {
     Fail(std::string("response is not JSON: ") + error.what() + ": " +
          response.body);
@@ -554,7 +554,7 @@ void TestUnsupportedPartsAreRejected() {
           200,
       "text still scores");
   const std::string text = fixture.service->RenderMetrics();
-  Check(text.find("gufo_rerank_requests_total{status=\"invalid\"} 1") !=
+  Check(text.find("bainova_rerank_requests_total{status=\"invalid\"} 1") !=
             std::string::npos,
         "counted as invalid: " + text);
 }
@@ -813,14 +813,14 @@ void TestMetrics() {
   const auto has = [&](const std::string& line) {
     return text.find(line) != std::string::npos;
   };
-  Check(has("gufo_rerank_requests_total{status=\"ok\"} 1"),
+  Check(has("bainova_rerank_requests_total{status=\"ok\"} 1"),
         "ok count: " + text);
-  Check(has("gufo_rerank_requests_total{status=\"invalid\"} 1"),
+  Check(has("bainova_rerank_requests_total{status=\"invalid\"} 1"),
         "invalid count");
-  Check(has("gufo_rerank_documents_total 3"), "documents count");
-  Check(has("gufo_rerank_input_tokens_total 7"), "token count");
-  Check(has("gufo_rerank_request_seconds_count 2"), "latency histogram");
-  Check(has("gufo_rerank_requests_in_flight 0"), "in flight");
+  Check(has("bainova_rerank_documents_total 3"), "documents count");
+  Check(has("bainova_rerank_input_tokens_total 7"), "token count");
+  Check(has("bainova_rerank_request_seconds_count 2"), "latency histogram");
+  Check(has("bainova_rerank_requests_in_flight 0"), "in flight");
 }
 
 void TestScoreText() {
@@ -848,26 +848,26 @@ void TestScoreText() {
 
 // A provider registered through the extension API serves requests, and the
 // service passes it the model root and provider options.
-class ProviderRunner final : public gufo::ext::RerankRunner {
+class ProviderRunner final : public bainova::ext::RerankRunner {
 public:
-  gufo::ext::RerankStatus Rerank(
-      const gufo::ext::RerankInput&,
-      std::span<const gufo::ext::RerankInput> documents,
-      const std::function<bool()>&, gufo::ext::RerankScores* out,
-      std::string* error, const gufo::ext::RerankRequestOptions&) override {
+  bainova::ext::RerankStatus Rerank(
+      const bainova::ext::RerankInput&,
+      std::span<const bainova::ext::RerankInput> documents,
+      const std::function<bool()>&, bainova::ext::RerankScores* out,
+      std::string* error, const bainova::ext::RerankRequestOptions&) override {
     for (const auto& document : documents) {
       for (const auto& part : document.content) {
         if (part.type != EmbeddingPart::Type::kText) {
           if (error) {
             *error = "this reranker scores text only, not image parts";
           }
-          return gufo::ext::RerankStatus::kUnsupportedInput;
+          return bainova::ext::RerankStatus::kUnsupportedInput;
         }
       }
       out->scores.push_back(static_cast<float>(Text(document).size()));
       out->token_counts.push_back(1);
     }
-    return gufo::ext::RerankStatus::kOk;
+    return bainova::ext::RerankStatus::kOk;
   }
   std::string ModelId() const override { return "provider-model"; }
 };
@@ -882,8 +882,8 @@ bool ProviderResolve(std::string_view, std::string*) {
   return true;
 }
 
-std::unique_ptr<gufo::ext::RerankRunner> ProviderCreate(
-    const gufo::ext::RerankRunnerOptions& options, std::string* error) {
+std::unique_ptr<bainova::ext::RerankRunner> ProviderCreate(
+    const bainova::ext::RerankRunnerOptions& options, std::string* error) {
   g_provider_root = options.model_root;
   if (options.model_root.ends_with("fail")) {
     *error = "cannot load";
@@ -893,17 +893,17 @@ std::unique_ptr<gufo::ext::RerankRunner> ProviderCreate(
 }
 
 void TestProviderRegistration() {
-  gufo::ext::Registry registry;
+  bainova::ext::Registry registry;
   registry.AddRerankProvider({.id = "test-reranker",
                               .probe = ProviderProbe,
                               .resolve = ProviderResolve,
                               .create_with_options = ProviderCreate});
-  Check(gufo::ext::FindRerankProvider("test-reranker") != nullptr, "find");
-  Check(gufo::ext::FindRerankProvider("other") == nullptr, "find miss");
-  Check(gufo::ext::ProbeRerankProvider("/models/rerank-provider-model") !=
+  Check(bainova::ext::FindRerankProvider("test-reranker") != nullptr, "find");
+  Check(bainova::ext::FindRerankProvider("other") == nullptr, "find miss");
+  Check(bainova::ext::ProbeRerankProvider("/models/rerank-provider-model") !=
             nullptr,
         "probe");
-  Check(gufo::ext::ProbeRerankProvider("/models/elsewhere") == nullptr,
+  Check(bainova::ext::ProbeRerankProvider("/models/elsewhere") == nullptr,
         "probe miss");
   // A second registration of the same id replaces the first.
   registry.AddRerankProvider({.id = "test-reranker",

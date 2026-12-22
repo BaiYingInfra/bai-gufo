@@ -8,8 +8,8 @@ fixed, MOSS-Image-framed prompts and records per token:
 - the same rows after the checkpoint's final norm, and
 - the final norm's effective per-channel scale and epsilon.
 
-tests/models/qwen/hip/text_hidden_states_test.cpp (GUFO_QWEN_HIDDEN_REFERENCE)
-compares Gufo's Qwen adapter with the first and, after applying the norm once
+tests/models/qwen/hip/text_hidden_states_test.cpp (BAINOVA_QWEN_HIDDEN_REFERENCE)
+compares Bainova's Qwen adapter with the first and, after applying the norm once
 itself, with the second. Token IDs are stored, so both sides encode identical
 inputs. No download is implicit: pass local directories. The default float32
 CPU run needs about four bytes of RAM per parameter; --device cuda (ROCm or

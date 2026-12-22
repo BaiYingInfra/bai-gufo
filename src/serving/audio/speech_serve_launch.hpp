@@ -1,7 +1,7 @@
-#ifndef GUFO_SERVING_AUDIO_SPEECH_SERVE_LAUNCH_HPP_
-#define GUFO_SERVING_AUDIO_SPEECH_SERVE_LAUNCH_HPP_
+#ifndef BAINOVA_SERVING_AUDIO_SPEECH_SERVE_LAUNCH_HPP_
+#define BAINOVA_SERVING_AUDIO_SPEECH_SERVE_LAUNCH_HPP_
 
-// `gufo serve` for the speech modality: its configuration and launcher,
+// `bainova serve` for the speech modality: its configuration and launcher,
 // run by `RunServer` (src/serving/launch/serve_launch.hpp).
 #include <cstddef>
 #include <filesystem>
@@ -13,9 +13,9 @@
 
 #include "src/serving/launch/serve_config.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
-/// `gufo serve tts` and `gufo serve asr`.
+/// `bainova serve tts` and `bainova serve asr`.
 struct SpeechServeConfig {
   bool tts = false;
   std::filesystem::path model;
@@ -38,6 +38,6 @@ class ServeLaunchContext;
 std::optional<ServeResult> LaunchSpeechServer(ServeLaunchContext& context,
                                               SpeechServeConfig& config);
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 
-#endif  // GUFO_SERVING_AUDIO_SPEECH_SERVE_LAUNCH_HPP_
+#endif  // BAINOVA_SERVING_AUDIO_SPEECH_SERVE_LAUNCH_HPP_

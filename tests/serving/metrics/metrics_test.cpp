@@ -14,7 +14,7 @@
 #include <thread>
 #include <vector>
 
-namespace metrics = gufo::core::metrics;
+namespace metrics = bainova::core::metrics;
 
 namespace {
 

@@ -3,7 +3,7 @@
 //! draws and raw log probabilities. `src/runtime/sampling/sampling.cpp`
 //! keeps the request state (history, penalty counts, grammar, reasoning
 //! budget, RNG state) and calls the C interface in
-//! `include/gufo/logit_sampler.h`.
+//! `include/bainova/logit_sampler.h`.
 //!
 //! Every result is reproducible bit for bit on a given platform: each sum is
 //! taken in token order, `exp` and `ln` come from the platform math library
@@ -36,10 +36,10 @@ mod types;
 mod workers;
 
 pub use abi::{
-    GufoSamplingAllowed, GufoSamplingAllowsFn, GufoSamplingAppendFn, GufoSamplingMaskFn,
-    GufoSamplingOutput,
+    BainovaSamplingAllowed, BainovaSamplingAllowsFn, BainovaSamplingAppendFn, BainovaSamplingMaskFn,
+    BainovaSamplingOutput,
 };
 pub use types::{
-    GufoSamplingCandidate, GufoSamplingConfig, GufoSamplingLogprob, GufoSamplingPenalty,
-    GufoSamplingProbability, GufoSamplingStatus,
+    BainovaSamplingCandidate, BainovaSamplingConfig, BainovaSamplingLogprob, BainovaSamplingPenalty,
+    BainovaSamplingProbability, BainovaSamplingStatus,
 };

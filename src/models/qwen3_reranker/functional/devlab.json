@@ -31,7 +31,7 @@
           "rerank"
         ],
         "environment": {
-          "GUFO_QWEN3_RERANKER_MODEL": "asset"
+          "BAINOVA_QWEN3_RERANKER_MODEL": "asset"
         }
       }
     }

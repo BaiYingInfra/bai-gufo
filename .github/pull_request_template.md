@@ -25,6 +25,6 @@ reference and matched timings before and after. Delete otherwise. -->
 
 ---
 
-- [ ] A new model goes in an extension, not here ([core or extension](https://github.com/gufo-org/gufo/blob/main/docs/writing-extensions.md#core-or-extension)).
+- [ ] A new model goes in an extension, not here ([core or extension](https://github.com/bainova-org/bainova/blob/main/docs/writing-extensions.md#core-or-extension)).
 - [ ] C++ changes pass `tools/ci/check-format.py`.
-- [ ] If this changes `include/gufo/ext/`, it carries the `ext-api` label and a change record ([AGENTS.md](https://github.com/gufo-org/gufo/blob/main/AGENTS.md)).
+- [ ] If this changes `include/bainova/ext/`, it carries the `ext-api` label and a change record ([AGENTS.md](https://github.com/bainova-org/bainova/blob/main/AGENTS.md)).

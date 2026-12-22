@@ -18,7 +18,7 @@ context (qwen3dec_p.xclbin is the identical program, kept for checks).
 
 Usage: qwen3dec.py <out dir>: writes qwen3dec{,_p}.xclbin,
 qwen3dec{,_p}_dispatch.so (.dll on Windows) and qwen3dec{,_p}_layout.txt
-(gufo::npu::Qwen3Decoder, src/families/qwen/npu/qwen3_decoder.hpp).
+(bainova::npu::Qwen3Decoder, src/families/qwen/npu/qwen3_decoder.hpp).
 """
 import os
 import shutil

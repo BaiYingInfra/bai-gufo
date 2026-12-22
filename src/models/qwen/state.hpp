@@ -1,14 +1,14 @@
-#ifndef GUFO_MODELS_QWEN_STATE_HPP_
-#define GUFO_MODELS_QWEN_STATE_HPP_
+#ifndef BAINOVA_MODELS_QWEN_STATE_HPP_
+#define BAINOVA_MODELS_QWEN_STATE_HPP_
 
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
-#include <gufo/ext/experimental/ggml_dequant.hpp>
-#include <gufo/ext/gguf_reader.hpp>
-#include <gufo/ext/model_config.hpp>
+#include <bainova/ext/experimental/ggml_dequant.hpp>
+#include <bainova/ext/gguf_reader.hpp>
+#include <bainova/ext/model_config.hpp>
 #include <limits>
 #include <memory>
 #include <optional>
@@ -16,7 +16,7 @@
 #include <string>
 #include <vector>
 
-namespace gufo::models {
+namespace bainova::models {
 
 /// Non-owning reference to a mapped tensor. Consumers validate the exact
 /// formats supported for each tensor role.
@@ -33,7 +33,7 @@ struct QwenTensorRef {
   }
 
   [[nodiscard]] std::size_t EncodedSizeBytes() const noexcept {
-    return gufo::core::EncodedSizeBytes(type, num_elements);
+    return bainova::core::EncodedSizeBytes(type, num_elements);
   }
 
   [[nodiscard]] bool FitsAvailableStorage() const noexcept {
@@ -53,7 +53,7 @@ struct QwenTensorRef {
       return f;
     }
     if (type == core::GgmlType::kF16) {
-      return gufo::quant::Fp16ToFloat(
+      return bainova::quant::Fp16ToFloat(
           static_cast<const std::uint16_t*>(data)[index]);
     }
     if (type == core::GgmlType::kQ8_K) {
@@ -61,7 +61,7 @@ struct QwenTensorRef {
       const std::size_t block_idx = index / kBlockSize;
       const std::size_t pos = index % kBlockSize;
       const auto* block =
-          reinterpret_cast<const gufo::quant::block_q8_K*>(data) + block_idx;
+          reinterpret_cast<const bainova::quant::block_q8_K*>(data) + block_idx;
       return block->d * static_cast<float>(block->qs[pos]);
     }
     if (type == core::GgmlType::kQ8_0) {
@@ -70,8 +70,8 @@ struct QwenTensorRef {
       const std::size_t block_idx = index / kBlockSize;
       const std::size_t pos = index % kBlockSize;
       const auto* block =
-          reinterpret_cast<const gufo::quant::block_q8_0*>(data) + block_idx;
-      return gufo::quant::Fp16ToFloat(block->d) *
+          reinterpret_cast<const bainova::quant::block_q8_0*>(data) + block_idx;
+      return bainova::quant::Fp16ToFloat(block->d) *
              static_cast<float>(block->qs[pos]);
     }
     if (type == core::GgmlType::kQ3_K || type == core::GgmlType::kQ4_K ||
@@ -83,25 +83,25 @@ struct QwenTensorRef {
       const std::size_t block_idx = index / kBlockSize;
       const std::size_t pos = index % kBlockSize;
       const std::size_t block_bytes =
-          type == core::GgmlType::kQ3_K   ? sizeof(gufo::quant::block_q3_K)
-          : type == core::GgmlType::kQ4_K ? sizeof(gufo::quant::block_q4_K)
-          : type == core::GgmlType::kQ5_K ? sizeof(gufo::quant::block_q5_K)
-                                          : sizeof(gufo::quant::block_q6_K);
+          type == core::GgmlType::kQ3_K   ? sizeof(bainova::quant::block_q3_K)
+          : type == core::GgmlType::kQ4_K ? sizeof(bainova::quant::block_q4_K)
+          : type == core::GgmlType::kQ5_K ? sizeof(bainova::quant::block_q5_K)
+                                          : sizeof(bainova::quant::block_q6_K);
       const auto* block_ptr =
           static_cast<const std::uint8_t*>(data) + block_idx * block_bytes;
       float block_buf[kBlockSize];
       switch (type) {
         case core::GgmlType::kQ3_K:
-          gufo::quant::DequantizeQ3_K(block_ptr, block_buf, kBlockSize);
+          bainova::quant::DequantizeQ3_K(block_ptr, block_buf, kBlockSize);
           break;
         case core::GgmlType::kQ4_K:
-          gufo::quant::DequantizeQ4_K(block_ptr, block_buf, kBlockSize);
+          bainova::quant::DequantizeQ4_K(block_ptr, block_buf, kBlockSize);
           break;
         case core::GgmlType::kQ5_K:
-          gufo::quant::DequantizeQ5_K(block_ptr, block_buf, kBlockSize);
+          bainova::quant::DequantizeQ5_K(block_ptr, block_buf, kBlockSize);
           break;
         case core::GgmlType::kQ6_K:
-          gufo::quant::DequantizeQ6_K(block_ptr, block_buf, kBlockSize);
+          bainova::quant::DequantizeQ6_K(block_ptr, block_buf, kBlockSize);
           break;
         default:
           break;
@@ -228,6 +228,6 @@ struct QwenScratchArena {
   std::span<float> logits;
 };
 
-}  // namespace gufo::models
+}  // namespace bainova::models
 
-#endif  // GUFO_MODELS_QWEN_STATE_HPP_
+#endif  // BAINOVA_MODELS_QWEN_STATE_HPP_

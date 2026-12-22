@@ -9,7 +9,7 @@
 #include "src/runtime/diagnostics/fingerprint.hpp"
 #include "src/runtime/hip/arch.hpp"
 
-namespace gufo::diagnostics {
+namespace bainova::diagnostics {
 
 namespace {
 
@@ -90,7 +90,7 @@ ValidationResult ValidateArtifactContent(std::string_view content) {
     const auto check_architecture = [&](const json::Value& object) {
       if (object.contains("gpuArchitecture")) {
         const auto arch = String(object, "gpuArchitecture");
-        if (!arch.empty() && !gufo::hip::IsRdna35(arch))
+        if (!arch.empty() && !bainova::hip::IsRdna35(arch))
           fail("Incompatible GPU architecture: " + arch);
       }
     };
@@ -233,4 +233,4 @@ std::string ValidationResult::ToHuman() const {
   return oss.str();
 }
 
-}  // namespace gufo::diagnostics
+}  // namespace bainova::diagnostics

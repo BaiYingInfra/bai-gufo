@@ -1,11 +1,11 @@
-// `gufo serve` delivers the selected text provider's declared options to its
+// `bainova serve` delivers the selected text provider's declared options to its
 // runner factory, after the provider is probed and before the runner exists.
 
 #include <array>
 #include <filesystem>
 #include <fstream>
-#include <gufo/ext/registry.hpp>
-#include <gufo/ext/text.hpp>
+#include <bainova/ext/registry.hpp>
+#include <bainova/ext/text.hpp>
 #include <iostream>
 #include <memory>
 #include <optional>
@@ -23,11 +23,11 @@
 namespace {
 
 int created = 0;
-gufo::ext::ParsedOptions received;
-gufo::ext::TextSpeculativeConfig received_speculative;
+bainova::ext::ParsedOptions received;
+bainova::ext::TextSpeculativeConfig received_speculative;
 
-std::shared_ptr<gufo::ext::TextModelRunner> Create(
-    const gufo::ext::TextRunnerOptions& options, std::string* error) {
+std::shared_ptr<bainova::ext::TextModelRunner> Create(
+    const bainova::ext::TextRunnerOptions& options, std::string* error) {
   ++created;
   received = options.provider_options;
   received_speculative = options.speculative;
@@ -37,7 +37,7 @@ std::shared_ptr<gufo::ext::TextModelRunner> Create(
 
 }  // namespace
 
-void gufo::ext::RegisterBuiltExtensions(gufo::ext::Registry& registry) {
+void bainova::ext::RegisterBuiltExtensions(bainova::ext::Registry& registry) {
   registry.BeginExtension({.name = "fixture", .version = "1", .source = ""});
   registry.AddProvider({
       .id = "serve-text",
@@ -77,39 +77,39 @@ bool Expect(bool condition, std::string_view what) {
 
 // The draft flags of a command line that gave `max_draft_tokens` and
 // `draft_policy`.
-gufo::server::SpeculativeFlags Flags(
+bainova::server::SpeculativeFlags Flags(
     std::optional<std::uint32_t> max_draft_tokens,
     std::optional<std::string> draft_policy = std::nullopt) {
-  gufo::server::SpeculativeFlags flags;
+  bainova::server::SpeculativeFlags flags;
   flags.max_draft_tokens = max_draft_tokens;
   flags.draft_policy = std::move(draft_policy);
   return flags;
 }
 
 // Loads `model` with the resolver, given the provider option `tokens` and
-// the draft `speculative` flags the `gufo serve` command line (Rust) hands
+// the draft `speculative` flags the `bainova serve` command line (Rust) hands
 // over.
-bool Load(const gufo::ext::Registry& registry, const std::string& model,
+bool Load(const bainova::ext::Registry& registry, const std::string& model,
           std::vector<std::string> tokens,
-          const gufo::server::SpeculativeFlags& speculative,
+          const bainova::server::SpeculativeFlags& speculative,
           std::string* error) {
-  gufo::cli::ProviderOptions provider_options(registry, "serve");
+  bainova::cli::ProviderOptions provider_options(registry, "serve");
   provider_options.SetTokens(std::move(tokens));
   provider_options.Parse();
   created = 0;
   received.clear();
-  gufo::server::InferenceBackend backend;
+  bainova::server::InferenceBackend backend;
   return backend.load(
       model, error, 0, 1, {},
-      {.backend = gufo::ext::TextSpeculativeBackend::kDFlash}, {}, {}, {},
+      {.backend = bainova::ext::TextSpeculativeBackend::kDFlash}, {}, {}, {},
       false,
-      [&](const gufo::ext::TextProvider& provider,
-          const gufo::core::GgufReader*, gufo::ext::TextRunnerOptions* options,
+      [&](const bainova::ext::TextProvider& provider,
+          const bainova::core::GgufReader*, bainova::ext::TextRunnerOptions* options,
           std::string* message) {
         try {
           options->provider_options = provider_options.Select(provider.id);
-          gufo::server::ApplySpeculativeSettings(
-              gufo::server::ResolveSpeculativeSettings(provider, "dflash2",
+          bainova::server::ApplySpeculativeSettings(
+              bainova::server::ResolveSpeculativeSettings(provider, "dflash2",
                                                        speculative),
               &options->speculative);
           return true;
@@ -123,12 +123,12 @@ bool Load(const gufo::ext::Registry& registry, const std::string& model,
 }  // namespace
 
 int main() {
-  gufo::ext::Registry registry;
-  gufo::ext::RegisterBuiltExtensions(registry);
+  bainova::ext::Registry registry;
+  bainova::ext::RegisterBuiltExtensions(registry);
   const auto path = std::filesystem::temp_directory_path() /
-                    ("gufo-serve-options-" +
-                     std::to_string(gufo::platform::ProcessId()) + ".gguf");
-  gufo::test_fixture::GgufBuilder builder;
+                    ("bainova-serve-options-" +
+                     std::to_string(bainova::platform::ProcessId()) + ".gguf");
+  bainova::test_fixture::GgufBuilder builder;
   builder.AddMetadataString("general.architecture", "serve-text");
   const auto bytes = builder.Build(0);
   {
@@ -136,7 +136,7 @@ int main() {
     file.write(reinterpret_cast<const char*>(bytes.data()), bytes.size());
   }
   const auto model = path.string();
-  using gufo::ext::FindOption;
+  using bainova::ext::FindOption;
   bool ok = true;
   std::string error;
 
@@ -159,13 +159,13 @@ int main() {
                    received_speculative.max_draft_tokens == 15 &&
                    received_speculative.draft_policy == "fixed" &&
                    received_speculative.dflash_policy ==
-                       gufo::ext::TextDFlashDraftPolicy::kFixed,
+                       bainova::ext::TextDFlashDraftPolicy::kFixed,
                "the factory must receive the provider's draft defaults");
   ok &= Expect(!Load(registry, model, {}, Flags(9, "adaptive"), &error) &&
                    created == 1 && received_speculative.max_draft_tokens == 9 &&
                    received_speculative.draft_policy == "adaptive" &&
                    received_speculative.dflash_policy ==
-                       gufo::ext::TextDFlashDraftPolicy::kAdaptive,
+                       bainova::ext::TextDFlashDraftPolicy::kAdaptive,
                "explicit draft settings must win over the defaults");
   ok &= Expect(
       !Load(registry, model, {}, Flags(std::nullopt, "unknown"), &error) &&

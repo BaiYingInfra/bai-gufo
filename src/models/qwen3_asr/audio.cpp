@@ -17,9 +17,9 @@
 #include <utility>
 #include <vector>
 
-#include "gufo/ext/audio.hpp"
+#include "bainova/ext/audio.hpp"
 
-namespace gufo::models::qwen3_asr {
+namespace bainova::models::qwen3_asr {
 namespace {
 
 constexpr std::uint64_t kMaximumSeconds = static_cast<std::uint64_t>(30U) * 60U;
@@ -507,4 +507,4 @@ std::vector<AudioChunk> SplitAudio(std::span<const float> waveform,
   return chunks;
 }
 
-}  // namespace gufo::models::qwen3_asr
+}  // namespace bainova::models::qwen3_asr

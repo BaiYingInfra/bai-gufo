@@ -12,7 +12,7 @@
 #include "src/families/qwen/kernels/attention_decode_split_k.hpp"
 #include "src/families/qwen/kernels/ops/attention.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 
 __global__ void WriteKVCacheKernel(
     const float* __restrict__ k, const float* __restrict__ v,
@@ -936,5 +936,5 @@ void LaunchCausalDecodeAttention(
   }
 }
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 #endif  // defined(ENGINE_ENABLE_HIP)

@@ -1,7 +1,7 @@
-#ifndef GUFO_SERVING_TEXT_TEXT_SERVE_LAUNCH_HPP_
-#define GUFO_SERVING_TEXT_TEXT_SERVE_LAUNCH_HPP_
+#ifndef BAINOVA_SERVING_TEXT_TEXT_SERVE_LAUNCH_HPP_
+#define BAINOVA_SERVING_TEXT_TEXT_SERVE_LAUNCH_HPP_
 
-// `gufo serve` for the text modality: its configuration and launcher,
+// `bainova serve` for the text modality: its configuration and launcher,
 // run by `RunServer` (src/serving/launch/serve_launch.hpp).
 #include <cstddef>
 #include <cstdint>
@@ -15,9 +15,9 @@
 #include "src/serving/launch/serve_config.hpp"
 #include "src/serving/text/inference_backend.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
-/// `gufo serve llm`.
+/// `bainova serve llm`.
 struct TextServeConfig {
   std::string model;
   ext::TextLoraOptions lora;
@@ -75,6 +75,6 @@ class ServeLaunchContext;
 std::optional<ServeResult> LaunchTextServer(ServeLaunchContext& context,
                                             TextServeConfig& config);
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 
-#endif  // GUFO_SERVING_TEXT_TEXT_SERVE_LAUNCH_HPP_
+#endif  // BAINOVA_SERVING_TEXT_TEXT_SERVE_LAUNCH_HPP_

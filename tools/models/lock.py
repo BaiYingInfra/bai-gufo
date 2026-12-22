@@ -4,7 +4,7 @@
 An extension's extension.json declares each model's components: a pinned
 Hugging Face revision plus include/exclude globs. This tool resolves those
 globs against the repository tree at that revision and records every file's
-path, size and SHA-256 in models.lock.json next to extension.json. `gufo model
+path, size and SHA-256 in models.lock.json next to extension.json. `bainova model
 install` trusts only the lock.
 
     python3 tools/models/lock.py src/models/<extension>      # write the lock
@@ -46,7 +46,7 @@ def token():
 
 
 def request(url):
-    headers = {"User-Agent": "gufo-model-lock"}
+    headers = {"User-Agent": "bainova-model-lock"}
     if token():
         headers["Authorization"] = "Bearer " + token()
     return urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60)

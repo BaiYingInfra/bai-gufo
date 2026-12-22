@@ -1,5 +1,5 @@
-#ifndef GUFO_MODELS_EMBEDDING_GEMMA2_TENSOR_HPP_
-#define GUFO_MODELS_EMBEDDING_GEMMA2_TENSOR_HPP_
+#ifndef BAINOVA_MODELS_EMBEDDING_GEMMA2_TENSOR_HPP_
+#define BAINOVA_MODELS_EMBEDDING_GEMMA2_TENSOR_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -9,7 +9,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace gufo::models::embedding_gemma2 {
+namespace bainova::models::embedding_gemma2 {
 
 enum class DType : std::uint8_t {
   kF32,
@@ -40,6 +40,6 @@ private:
   std::unordered_map<std::string, Tensor> tensors_;
 };
 
-}  // namespace gufo::models::embedding_gemma2
+}  // namespace bainova::models::embedding_gemma2
 
-#endif  // GUFO_MODELS_EMBEDDING_GEMMA2_TENSOR_HPP_
+#endif  // BAINOVA_MODELS_EMBEDDING_GEMMA2_TENSOR_HPP_

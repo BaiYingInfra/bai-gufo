@@ -81,9 +81,9 @@ std::vector<float> Run(const Shape& shape, const std::vector<float>& q,
     v[i] = __float2half(-9.0F);
   }
   const std::size_t row_scratch =
-      gufo::hip::detail::DecodeAttentionScratchElements(shape.heads, kHeadDim);
-  gufo::test::DeviceBuffer<__half> d_k(k.size()), d_v(v.size());
-  gufo::test::DeviceBuffer<float> d_q(positions * attn_width),
+      bainova::hip::detail::DecodeAttentionScratchElements(shape.heads, kHeadDim);
+  bainova::test::DeviceBuffer<__half> d_k(k.size()), d_v(v.size());
+  bainova::test::DeviceBuffer<float> d_q(positions * attn_width),
       d_gate(positions * attn_width), d_out(positions * attn_width),
       d_scratch(positions * row_scratch);
   HIP_CHECK(hipMemcpy(d_k.data(), k.data(), k.size() * sizeof(__half),
@@ -96,7 +96,7 @@ std::vector<float> Run(const Shape& shape, const std::vector<float>& q,
   HIP_CHECK(hipMemcpy(d_gate.data(), gate.data(),
                       positions * attn_width * sizeof(float),
                       hipMemcpyHostToDevice));
-  if (!gufo::hip::LaunchQwenWmmaDecodeAttention(
+  if (!bainova::hip::LaunchQwenWmmaDecodeAttention(
           d_q.data(), d_gate.data(), d_k.data(), d_v.data(), d_out.data(), 0,
           start_pos, positions, context, shape.heads, shape.kv_heads, kHeadDim,
           nullptr, {d_scratch.data(), positions * row_scratch}))
@@ -219,9 +219,9 @@ void RunCase(const Shape& shape, std::uint32_t start_pos,
 int main() {
 #if defined(ENGINE_ENABLE_HIP)
   const int device_status =
-      gufo::test::GateHipDevice(gufo::test::HipDeviceRequirement::kOptional,
+      bainova::test::GateHipDevice(bainova::test::HipDeviceRequirement::kOptional,
                                 "Qwen WMMA decode attention ops test");
-  if (device_status != gufo::test::kHipTestSuccess) {
+  if (device_status != bainova::test::kHipTestSuccess) {
     return device_status;
   }
   for (const Shape shape : {Shape{24, 4}, Shape{16, 2}}) {

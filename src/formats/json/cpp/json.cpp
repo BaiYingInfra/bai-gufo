@@ -1,6 +1,6 @@
 #include "src/formats/json/cpp/json.hpp"
 
-#include <gufo/json.h>
+#include <bainova/json.h>
 
 #include <cassert>
 #include <cstddef>
@@ -14,7 +14,7 @@
 
 #include "src/platform/ffi/cpp/rust_callback.hpp"
 
-namespace gufo::json {
+namespace bainova::json {
 namespace detail {
 
 // Builds the Value tree in place. A key appends a member to the current
@@ -27,7 +27,7 @@ struct Parser {
   std::string reason;
   core::ffi::CallbackFailure failure;
 
-  static std::string_view Text(const GufoJsonEvent& event) {
+  static std::string_view Text(const BainovaJsonEvent& event) {
     return {reinterpret_cast<const char*>(event.text), event.len};
   }
 
@@ -44,39 +44,39 @@ struct Parser {
     return parent.arr_.emplace_back();
   }
 
-  void Take(const GufoJsonEvent& event) {
+  void Take(const BainovaJsonEvent& event) {
     switch (event.kind) {
-      case GUFO_JSON_NULL:
+      case BAINOVA_JSON_NULL:
         Next();
         return;
-      case GUFO_JSON_FALSE:
-      case GUFO_JSON_TRUE: {
+      case BAINOVA_JSON_FALSE:
+      case BAINOVA_JSON_TRUE: {
         Value& value = Next();
         value.type_ = Value::Type::kBool;
-        value.bool_ = event.kind == GUFO_JSON_TRUE;
+        value.bool_ = event.kind == BAINOVA_JSON_TRUE;
         return;
       }
-      case GUFO_JSON_NUMBER: {
+      case BAINOVA_JSON_NUMBER: {
         Value& value = Next();
         value.type_ = Value::Type::kNumber;
         value.num_ = event.number;
         value.str_ = Text(event);
         return;
       }
-      case GUFO_JSON_STRING: {
+      case BAINOVA_JSON_STRING: {
         Value& value = Next();
         value.type_ = Value::Type::kString;
         value.str_ = Text(event);
         return;
       }
-      case GUFO_JSON_KEY:
+      case BAINOVA_JSON_KEY:
         assert(current && current->type_ == Value::Type::kObject);
         current->obj_.emplace_back(std::string(Text(event)), Value());
         return;
-      case GUFO_JSON_BEGIN_ARRAY:
-      case GUFO_JSON_BEGIN_OBJECT: {
+      case BAINOVA_JSON_BEGIN_ARRAY:
+      case BAINOVA_JSON_BEGIN_OBJECT: {
         Value& value = Next();
-        value.type_ = event.kind == GUFO_JSON_BEGIN_ARRAY
+        value.type_ = event.kind == BAINOVA_JSON_BEGIN_ARRAY
                           ? Value::Type::kArray
                           : Value::Type::kObject;
         if (current)
@@ -84,7 +84,7 @@ struct Parser {
         current = &value;
         return;
       }
-      case GUFO_JSON_END:
+      case BAINOVA_JSON_END:
         assert(current);
         if (parents.empty()) {
           current = nullptr;
@@ -102,9 +102,9 @@ struct Parser {
 
 Value parse(std::string_view text) {
   detail::Parser parser;
-  const auto status = gufo_json_parse(
+  const auto status = bainova_json_parse(
       reinterpret_cast<const std::uint8_t*>(text.data()), text.size(),
-      [](void* context, const GufoJsonEvent* event) noexcept -> int {
+      [](void* context, const BainovaJsonEvent* event) noexcept -> int {
         auto& parser = *static_cast<detail::Parser*>(context);
         return parser.failure.Guard(1, [&] {
           parser.Take(*event);
@@ -120,18 +120,18 @@ Value parse(std::string_view text) {
       &parser);
   parser.failure.Rethrow();
   switch (status) {
-    case GUFO_JSON_COMPLETE:
+    case BAINOVA_JSON_COMPLETE:
       assert(!parser.current);
       return std::move(parser.root);
-    case GUFO_JSON_REJECTED:
+    case BAINOVA_JSON_REJECTED:
       throw std::runtime_error("JSON parse error: " + parser.reason);
-    case GUFO_JSON_NO_MEMORY:
+    case BAINOVA_JSON_NO_MEMORY:
       throw std::bad_alloc();
-    case GUFO_JSON_STOPPED:
-    case GUFO_JSON_INTERNAL:
+    case BAINOVA_JSON_STOPPED:
+    case BAINOVA_JSON_INTERNAL:
       break;
   }
   throw std::logic_error("JSON parser failed");
 }
 
-}  // namespace gufo::json
+}  // namespace bainova::json

@@ -10,7 +10,7 @@
 
 #include "src/models/qwen/hip/executor.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 namespace {
 
 using speculative::ISpeculativeTargetExecutor;
@@ -212,6 +212,6 @@ CreateQwenGpuSpeculativeVerifier(QwenGpuExecutor& target_executor,
       draft_backend, options);
 }
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 
 #endif  // defined(ENGINE_ENABLE_HIP)

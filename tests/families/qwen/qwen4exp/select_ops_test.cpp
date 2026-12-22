@@ -20,7 +20,7 @@
 #include "src/families/qwen/qwen4exp_model/rope_scaling.hpp"
 #include "src/families/qwen/qwen4exp_model/weights.hpp"
 
-namespace q = gufo::models::qwen4exp::rocm;
+namespace q = bainova::models::qwen4exp::rocm;
 namespace {
 
 // The model's indexer: 4 heads of 128, 4-token blocks, a 2048-token budget.
@@ -338,8 +338,8 @@ void CheckPooling(unsigned start, unsigned capacity, float factor = 1.0F) {
   constexpr float theta = 1000000.0F, eps = 1e-6F;
   const auto yarn =
       factor == 1.0F
-          ? gufo::models::qwen4exp::YarnRope{}
-          : gufo::models::qwen4exp::MakeYarnRope(
+          ? bainova::models::qwen4exp::YarnRope{}
+          : bainova::models::qwen4exp::MakeYarnRope(
                 {.factor = factor, .original_context = 262144}, rotary, theta);
   const auto raw = MakeValues((start + tokens) * kDim, 0x31415926U, 1.0F);
   const auto gamma = MakeValues(kDim, 0x27182818U, 1.0F);

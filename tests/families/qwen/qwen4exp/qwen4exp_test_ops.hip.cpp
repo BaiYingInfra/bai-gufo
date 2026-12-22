@@ -9,7 +9,7 @@
 #include "src/families/qwen/hip_common/rope.hpp"
 #include "src/families/qwen/qwen4exp_kernels/qwen4exp_default_ops.hip.hpp"
 
-namespace gufo::models::qwen4exp::rocm::testing {
+namespace bainova::models::qwen4exp::rocm::testing {
 namespace {
 
 __global__ void RopeSinCosCompareKernel(const float* values,
@@ -67,4 +67,4 @@ std::size_t RopeSinCosMismatches(const float* values, std::size_t count) {
   return mismatches;
 }
 
-}  // namespace gufo::models::qwen4exp::rocm::testing
+}  // namespace bainova::models::qwen4exp::rocm::testing

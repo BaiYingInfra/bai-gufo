@@ -3,7 +3,7 @@
 //! is needed to distinguish a string such as 42 from the JSON number 42.
 
 use crate::config::Error;
-use gufo_json::Value;
+use bainova_json::Value;
 
 /// The value a local JSON pointer (`#` or `#/...`) names, as
 /// `JsonConstraint::ResolveReference` reads it; `None` when it is not one or
@@ -253,7 +253,7 @@ fn string_only_at(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use gufo_json::{Limits, parse_value};
+    use bainova_json::{Limits, parse_value};
 
     fn json(text: &str) -> Value {
         parse_value(text.as_bytes(), Limits::NONE).unwrap()

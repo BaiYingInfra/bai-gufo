@@ -9,8 +9,8 @@
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
-#include <gufo/ext/component_cache_resources.hpp>
-#include <gufo/ext/experimental/device_lora.hpp>
+#include <bainova/ext/component_cache_resources.hpp>
+#include <bainova/ext/experimental/device_lora.hpp>
 #include <iostream>
 
 #include "src/models/inkling2/cache_adapter.hpp"
@@ -23,14 +23,14 @@
 #include "tests/support/lora_nonfinite.hpp"
 #include "tests/support/temporary_directory.hpp"
 
-namespace gufo::models::inkling2 {
+namespace bainova::models::inkling2 {
 struct LoraTestAccess {
   static auto& Plan(Session& s) { return *s.lora_; }
 };
-}  // namespace gufo::models::inkling2
+}  // namespace bainova::models::inkling2
 
 namespace {
-using namespace gufo;
+using namespace bainova;
 using models::inkling2::Engine;
 using test::DeviceBuffer;
 using Selection = std::shared_ptr<const ext::TextLoraSelection>;
@@ -368,7 +368,7 @@ void Sessions(Engine& engine, Selection active, const Adapter& embed,
         check = bad ? test::PoisonLogit<1> : test::PoisonLogit<0>;
         engine.DecodeBatch(lanes, std::array{23, 23}, failures);
       }
-      check = ::gufo::hip::CheckLoraLogits;
+      check = ::bainova::hip::CheckLoraLogits;
       Check(failures[bad] && !failures[1 - bad],
             "nonfinite row affected a peer");
       engine.DecodeBatch(std::array{lanes[1 - bad]}, std::array{42});
@@ -791,13 +791,13 @@ void RunnerBatches(const std::shared_ptr<const core::GgufReader>& reader,
 }
 }  // namespace
 int main(int argc, char** argv) try {
-  const char* model = argc > 1 ? argv[1] : std::getenv("GUFO_INKLING2_MODEL");
+  const char* model = argc > 1 ? argv[1] : std::getenv("BAINOVA_INKLING2_MODEL");
   if (!model) {
     std::cerr
-        << "Set GUFO_INKLING2_MODEL to run the external-weight LoRA oracle.\n";
+        << "Set BAINOVA_INKLING2_MODEL to run the external-weight LoRA oracle.\n";
     return 77;
   }
-  TemporaryDirectory temporary("gufo-inkling2-text-lora");
+  TemporaryDirectory temporary("bainova-inkling2-text-lora");
   const auto dir = argc > 2 ? std::filesystem::path(argv[2]) : temporary.path();
   std::filesystem::create_directories(dir);
   const auto a = dir / "fixture49.gguf", b = dir / "fixture-mixed.gguf",

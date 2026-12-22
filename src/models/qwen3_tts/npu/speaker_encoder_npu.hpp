@@ -1,5 +1,5 @@
-#ifndef GUFO_MODELS_QWEN3_TTS_NPU_SPEAKER_ENCODER_NPU_HPP_
-#define GUFO_MODELS_QWEN3_TTS_NPU_SPEAKER_ENCODER_NPU_HPP_
+#ifndef BAINOVA_MODELS_QWEN3_TTS_NPU_SPEAKER_ENCODER_NPU_HPP_
+#define BAINOVA_MODELS_QWEN3_TTS_NPU_SPEAKER_ENCODER_NPU_HPP_
 
 // The Base model's ECAPA speaker encoder for `serve tts --npu`, on the CPU
 // with the GPU path's BF16 rounding points. It runs once per reference
@@ -10,7 +10,7 @@
 
 #include "src/models/qwen3_tts/hip/speaker_encoder_runtime.hpp"
 
-namespace gufo::models::qwen3_tts::npu {
+namespace bainova::models::qwen3_tts::npu {
 
 class SpeakerEncoderNpuRuntime : public hip::SpeakerEncoderBackend {
 public:
@@ -29,6 +29,6 @@ private:
   std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace gufo::models::qwen3_tts::npu
+}  // namespace bainova::models::qwen3_tts::npu
 
-#endif  // GUFO_MODELS_QWEN3_TTS_NPU_SPEAKER_ENCODER_NPU_HPP_
+#endif  // BAINOVA_MODELS_QWEN3_TTS_NPU_SPEAKER_ENCODER_NPU_HPP_

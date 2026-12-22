@@ -1,5 +1,5 @@
-#ifndef GUFO_SERVER_RERANK_SERVICE_HPP_
-#define GUFO_SERVER_RERANK_SERVICE_HPP_
+#ifndef BAINOVA_SERVER_RERANK_SERVICE_HPP_
+#define BAINOVA_SERVER_RERANK_SERVICE_HPP_
 
 #include <cstddef>
 #include <filesystem>
@@ -10,9 +10,9 @@
 #include <string_view>
 #include <vector>
 
-#include "gufo/ext/rerank.hpp"
+#include "bainova/ext/rerank.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
 class RerankRequestScope;
 
@@ -88,6 +88,6 @@ private:
   std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 
-#endif  // GUFO_SERVER_RERANK_SERVICE_HPP_
+#endif  // BAINOVA_SERVER_RERANK_SERVICE_HPP_

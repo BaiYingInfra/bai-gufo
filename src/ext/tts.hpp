@@ -9,9 +9,9 @@
 #include <string_view>
 #include <vector>
 
-#include "gufo/ext/options.hpp"
+#include "bainova/ext/options.hpp"
 
-namespace gufo::ext {
+namespace bainova::ext {
 
 enum class TtsVariant : std::uint8_t {
   kBase,
@@ -177,7 +177,7 @@ struct TtsRunnerOptions {
   ParsedOptions provider_options{};
 };
 
-/// `gufo speak`: synthesis (mode "tts"), or an answer to a written or spoken
+/// `bainova speak`: synthesis (mode "tts"), or an answer to a written or spoken
 /// message in interleaved text and speech ("chat") or in text ("text").
 struct SpeakOptions {
   std::string model;
@@ -231,4 +231,4 @@ void RegisterTtsProvider(TtsProvider provider);
 const TtsProvider* FindTtsProvider(std::string_view id);
 const TtsProvider* ProbeTtsProvider(std::string_view model_root);
 
-}  // namespace gufo::ext
+}  // namespace bainova::ext

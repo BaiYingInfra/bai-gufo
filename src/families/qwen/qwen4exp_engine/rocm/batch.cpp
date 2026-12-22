@@ -2,7 +2,7 @@
 #include <array>
 #include <bit>
 #include <cstring>
-#include <gufo/ext/experimental/managed_alloc.hpp>
+#include <bainova/ext/experimental/managed_alloc.hpp>
 #include <stdexcept>
 
 #include "src/families/qwen/draft_vocab/draft_vocab.hpp"
@@ -11,7 +11,7 @@
 #include "src/families/qwen/qwen4exp_engine/rocm/kernels.hpp"
 #include "src/families/qwen/qwen4exp_mmq/qwen4exp_mmq.h"
 
-namespace gufo::models::qwen4exp::rocm {
+namespace bainova::models::qwen4exp::rocm {
 namespace {
 
 constexpr std::uint32_t kBatchSessions = 8;
@@ -1599,4 +1599,4 @@ bool Executor::SelectBatchLogits(std::uint32_t offset, std::uint32_t rows,
   return true;
 }
 
-}  // namespace gufo::models::qwen4exp::rocm
+}  // namespace bainova::models::qwen4exp::rocm

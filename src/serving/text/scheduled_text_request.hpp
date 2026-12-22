@@ -10,7 +10,7 @@
 #include "src/serving/text/stop_sequences.hpp"
 #include "src/serving/text/text_generation_scheduler.hpp"
 
-namespace gufo::server::detail {
+namespace bainova::server::detail {
 
 inline constexpr std::size_t kNoSession =
     std::numeric_limits<std::size_t>::max();
@@ -216,4 +216,4 @@ struct ScheduledRequest {
   }
 };
 
-}  // namespace gufo::server::detail
+}  // namespace bainova::server::detail

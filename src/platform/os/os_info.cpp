@@ -22,7 +22,7 @@
 #include <unistd.h>
 #endif
 
-namespace gufo::platform {
+namespace bainova::platform {
 
 std::size_t PageSizeBytes() {
 #if defined(_WIN32)
@@ -257,4 +257,4 @@ bool FillRandomBytes(std::span<std::uint8_t> out) noexcept {
 #endif
 }
 
-}  // namespace gufo::platform
+}  // namespace bainova::platform

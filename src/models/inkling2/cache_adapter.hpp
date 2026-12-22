@@ -1,10 +1,10 @@
-// Gufo component-cache adapter for Inkling 2 Mini: checkpoint
+// Bainova component-cache adapter for Inkling 2 Mini: checkpoint
 // capture and restore of a session's state (see state_layout.hpp for the
 // component layout).
 #pragma once
 
 #include <atomic>
-#include <gufo/ext/adapter.hpp>
+#include <bainova/ext/adapter.hpp>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -13,11 +13,11 @@
 #include "src/models/inkling2/engine.hpp"
 #include "src/models/inkling2/state_layout.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 class TransferStream;
 }
 
-namespace gufo::models::inkling2 {
+namespace bainova::models::inkling2 {
 
 class Inkling2CacheAdapter;
 
@@ -155,4 +155,4 @@ private:
   std::size_t plan_step_;
 };
 
-}  // namespace gufo::models::inkling2
+}  // namespace bainova::models::inkling2

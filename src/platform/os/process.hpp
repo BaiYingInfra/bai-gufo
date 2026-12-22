@@ -1,5 +1,5 @@
-#ifndef GUFO_CORE_PLATFORM_PROCESS_HPP_
-#define GUFO_CORE_PLATFORM_PROCESS_HPP_
+#ifndef BAINOVA_CORE_PLATFORM_PROCESS_HPP_
+#define BAINOVA_CORE_PLATFORM_PROCESS_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -10,14 +10,14 @@
 #include <string_view>
 #include <vector>
 
-namespace gufo::platform {
+namespace bainova::platform {
 
-#ifndef GUFO_FFMPEG_EXECUTABLE
-#define GUFO_FFMPEG_EXECUTABLE "ffmpeg"
+#ifndef BAINOVA_FFMPEG_EXECUTABLE
+#define BAINOVA_FFMPEG_EXECUTABLE "ffmpeg"
 #endif
 
-#ifndef GUFO_FFPROBE_EXECUTABLE
-#define GUFO_FFPROBE_EXECUTABLE "ffprobe"
+#ifndef BAINOVA_FFPROBE_EXECUTABLE
+#define BAINOVA_FFPROBE_EXECUTABLE "ffprobe"
 #endif
 
 [[nodiscard]] const char* FfmpegProgram();
@@ -61,6 +61,6 @@ struct MuxProcessTelemetry {
     int sample_rate, const std::function<bool()>& is_cancelled,
     MuxProcessTelemetry* telemetry, std::string* error = nullptr);
 
-}  // namespace gufo::platform
+}  // namespace bainova::platform
 
-#endif  // GUFO_CORE_PLATFORM_PROCESS_HPP_
+#endif  // BAINOVA_CORE_PLATFORM_PROCESS_HPP_

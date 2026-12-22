@@ -1,5 +1,5 @@
-#ifndef GUFO_TESTS_QWEN38_FLASH_NEXT_MTP_REPLAY_HPP_
-#define GUFO_TESTS_QWEN38_FLASH_NEXT_MTP_REPLAY_HPP_
+#ifndef BAINOVA_TESTS_QWEN38_FLASH_NEXT_MTP_REPLAY_HPP_
+#define BAINOVA_TESTS_QWEN38_FLASH_NEXT_MTP_REPLAY_HPP_
 
 #include <cstdint>
 #include <stdexcept>
@@ -8,7 +8,7 @@
 
 #include "src/families/qwen/qwen4exp_engine/engine.hpp"
 
-namespace gufo::test {
+namespace bainova::test {
 
 struct MtpReplay {
   std::vector<std::int32_t> tokens;
@@ -42,6 +42,6 @@ inline MtpReplay DecodeMtpReplay(models::qwen4exp::Session& session,
   return result;
 }
 
-}  // namespace gufo::test
+}  // namespace bainova::test
 
 #endif

@@ -16,7 +16,7 @@
 #include "mmproj_gguf.hpp"
 #include "vision_encoder.hpp"
 
-namespace gufo::models::inkling2::vision {
+namespace bainova::models::inkling2::vision {
 namespace {
 
 constexpr int kT_F32 = 0, kT_F16 = 1, kT_Q8 = 8, kT_BF16 = 30;
@@ -1590,4 +1590,4 @@ bool VisionEncoder::Impl::EncodeFast(hipStream_t s, int iw, int ih,
   return true;
 }
 
-}  // namespace gufo::models::inkling2::vision
+}  // namespace bainova::models::inkling2::vision

@@ -1,32 +1,32 @@
-//! `gufo serve image` (`ImageServeConfig`).
+//! `bainova serve image` (`ImageServeConfig`).
 
 use super::{
-    Command, GufoCliServePair, GufoCliUnsigned, Outcome, ServedNames, add_served_model_names,
+    Command, BainovaCliServePair, BainovaCliUnsigned, Outcome, ServedNames, add_served_model_names,
     pairs, parse_modality, split_name_value, texts, unsigned,
 };
-use crate::abi::GufoCliBytes;
+use crate::abi::BainovaCliBytes;
 use crate::parser::{self, Kind, Parser};
 use crate::provider::Declared;
 
 /// `--lora-default NAME:SCALE`.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GufoCliServeLoraDefault {
-    pub name: GufoCliBytes,
+pub struct BainovaCliServeLoraDefault {
+    pub name: BainovaCliBytes,
     pub scale: f32,
 }
 
 #[repr(C)]
-pub struct GufoCliServeImage {
-    pub model: GufoCliBytes,
-    pub served_model_names: *const GufoCliBytes,
+pub struct BainovaCliServeImage {
+    pub model: BainovaCliBytes,
+    pub served_model_names: *const BainovaCliBytes,
     pub served_model_name_count: usize,
     /// `--lora NAME=PATH`, in command-line order.
-    pub loras: *const GufoCliServePair,
+    pub loras: *const BainovaCliServePair,
     pub lora_count: usize,
-    pub lora_defaults: *const GufoCliServeLoraDefault,
+    pub lora_defaults: *const BainovaCliServeLoraDefault,
     pub lora_default_count: usize,
-    pub steps_default: GufoCliUnsigned,
+    pub steps_default: BainovaCliUnsigned,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -38,28 +38,28 @@ pub(crate) struct Config {
     pub steps_default: Option<u64>,
 }
 
-/// The arrays a `GufoCliServeImage` points into.
+/// The arrays a `BainovaCliServeImage` points into.
 pub(crate) struct Ffi {
-    _names: Vec<GufoCliBytes>,
-    _loras: Vec<GufoCliServePair>,
-    _defaults: Vec<GufoCliServeLoraDefault>,
+    _names: Vec<BainovaCliBytes>,
+    _loras: Vec<BainovaCliServePair>,
+    _defaults: Vec<BainovaCliServeLoraDefault>,
 }
 
 impl Config {
     /// The C mirror, valid while `self` and the returned `Ffi` live.
-    pub(crate) fn ffi(&self) -> (GufoCliServeImage, Ffi) {
+    pub(crate) fn ffi(&self) -> (BainovaCliServeImage, Ffi) {
         let names = texts(&self.served_model_names);
         let loras = pairs(&self.loras);
         let defaults: Vec<_> = self
             .lora_defaults
             .iter()
-            .map(|(name, scale)| GufoCliServeLoraDefault {
-                name: GufoCliBytes::new(name),
+            .map(|(name, scale)| BainovaCliServeLoraDefault {
+                name: BainovaCliBytes::new(name),
                 scale: *scale,
             })
             .collect();
-        let config = GufoCliServeImage {
-            model: GufoCliBytes::new(&self.model),
+        let config = BainovaCliServeImage {
+            model: BainovaCliBytes::new(&self.model),
             served_model_names: names.as_ptr(),
             served_model_name_count: names.len(),
             loras: loras.as_ptr(),
@@ -84,7 +84,7 @@ pub(crate) struct Options {
 impl Command for Options {
     fn new(_: &[u8]) -> Self {
         let mut parser = Parser::new(
-            b"gufo serve image",
+            b"bainova serve image",
             b"Serve image generation and editing (Qwen-Image-2.1 or an image extension provider).",
         );
         let model = parser.add(

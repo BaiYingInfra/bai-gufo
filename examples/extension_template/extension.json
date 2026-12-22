@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "api_version": ">= 0.3.0",
   "entry": "template_model_register",
-  "registration_target": "gufo_template_model",
+  "registration_target": "bainova_template_model",
   "depends": [],
   "platforms": [
     "linux",
@@ -20,13 +20,13 @@
       "model_ids": [
         "template-model"
       ],
-      "target": "gufo_template_model",
+      "target": "bainova_template_model",
       "entry": "template_model_provider_register"
     }
   ],
   "options": [],
   "targets": {
-    "gufo_template_model": {
+    "bainova_template_model": {
       "requires": []
     }
   },

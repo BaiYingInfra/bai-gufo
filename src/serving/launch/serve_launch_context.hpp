@@ -1,5 +1,5 @@
-#ifndef GUFO_SERVING_LAUNCH_SERVE_LAUNCH_CONTEXT_HPP_
-#define GUFO_SERVING_LAUNCH_SERVE_LAUNCH_CONTEXT_HPP_
+#ifndef BAINOVA_SERVING_LAUNCH_SERVE_LAUNCH_CONTEXT_HPP_
+#define BAINOVA_SERVING_LAUNCH_SERVE_LAUNCH_CONTEXT_HPP_
 
 // What a modality launcher (src/serving/<context>/*_serve_launch.cpp)
 // receives from `RunServer`: the registry, the shared server options, the
@@ -11,11 +11,11 @@
 #include <string_view>
 #include <vector>
 
-#include "gufo/ext/options.hpp"
-#include "gufo/ext/registry.hpp"
+#include "bainova/ext/options.hpp"
+#include "bainova/ext/registry.hpp"
 #include "src/serving/launch/serve_config.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
 class AsrService;
 class DecisionService;
@@ -88,6 +88,6 @@ inline std::vector<std::string> ModelAliases(
   return {names.begin() + 1, names.end()};
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 
-#endif  // GUFO_SERVING_LAUNCH_SERVE_LAUNCH_CONTEXT_HPP_
+#endif  // BAINOVA_SERVING_LAUNCH_SERVE_LAUNCH_CONTEXT_HPP_

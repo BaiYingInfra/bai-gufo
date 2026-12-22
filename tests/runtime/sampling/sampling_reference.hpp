@@ -26,7 +26,7 @@
 
 #include "src/runtime/sampling/sampling.hpp"
 
-namespace gufo::sampling::reference {
+namespace bainova::sampling::reference {
 
 using sampling::LogitCandidate;
 using sampling::Probability;
@@ -104,4 +104,4 @@ using Allows = std::function<bool(TokenId)>;
     std::span<const float> logits, std::span<const TokenId> ids,
     std::span<const std::uint8_t> mask);
 
-}  // namespace gufo::sampling::reference
+}  // namespace bainova::sampling::reference

@@ -1,10 +1,10 @@
-#ifndef GUFO_MODELS_QWEN_MTP_REFERENCE_HPP_
-#define GUFO_MODELS_QWEN_MTP_REFERENCE_HPP_
+#ifndef BAINOVA_MODELS_QWEN_MTP_REFERENCE_HPP_
+#define BAINOVA_MODELS_QWEN_MTP_REFERENCE_HPP_
 
 #include <cstddef>
 #include <cstdint>
-#include <gufo/ext/families/qwen/text/tokenizer.hpp>
-#include <gufo/ext/gguf_reader.hpp>
+#include <bainova/ext/families/qwen/text/tokenizer.hpp>
+#include <bainova/ext/gguf_reader.hpp>
 #include <memory>
 #include <optional>
 #include <span>
@@ -14,7 +14,7 @@
 #include "src/models/qwen/ssm.hpp"
 #include "src/models/qwen/state.hpp"
 
-namespace gufo::speculative {
+namespace bainova::speculative {
 
 struct QwenMtpWeights {
   core::ModelConfig config;
@@ -79,6 +79,6 @@ private:
   std::vector<float> feedback_hidden_;
 };
 
-}  // namespace gufo::speculative
+}  // namespace bainova::speculative
 
-#endif  // GUFO_MODELS_QWEN_MTP_REFERENCE_HPP_
+#endif  // BAINOVA_MODELS_QWEN_MTP_REFERENCE_HPP_

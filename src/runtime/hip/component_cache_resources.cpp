@@ -26,7 +26,7 @@
 #include "src/runtime/mem/remap_barrier.hpp"
 #include "src/runtime/mem/shared_rows.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 
 std::unique_ptr<cache::ComponentCacheResources>
 CreateHipComponentCacheResources(std::unique_ptr<cache::Adapter> adapter,
@@ -529,4 +529,4 @@ CreateHipComponentCacheResources(std::unique_ptr<cache::Adapter> adapter,
   };
   return result;
 }
-}  // namespace gufo::hip
+}  // namespace bainova::hip

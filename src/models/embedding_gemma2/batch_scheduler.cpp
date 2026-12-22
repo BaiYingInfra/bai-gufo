@@ -6,7 +6,7 @@
 #include <optional>
 #include <utility>
 
-namespace gufo::models::embedding_gemma2 {
+namespace bainova::models::embedding_gemma2 {
 namespace {
 
 /// Runs `work`, and turns an exception into a false return with its message.
@@ -248,4 +248,4 @@ void BatchScheduler::RunNextBatch(std::unique_lock<std::mutex>& lock) {
   changed_.notify_all();
 }
 
-}  // namespace gufo::models::embedding_gemma2
+}  // namespace bainova::models::embedding_gemma2

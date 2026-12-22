@@ -9,7 +9,7 @@
 
 #include "src/platform/os/env.hpp"
 
-namespace gufo::diagnostics {
+namespace bainova::diagnostics {
 namespace {
 
 constexpr const char* kQueueCapEnvironment = "GPU_MAX_HW_QUEUES";
@@ -189,4 +189,4 @@ std::string DescribeQueuePressure(const QueuePlan& plan) {
   return message;
 }
 
-}  // namespace gufo::diagnostics
+}  // namespace bainova::diagnostics

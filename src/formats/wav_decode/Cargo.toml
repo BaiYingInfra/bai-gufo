@@ -1,5 +1,5 @@
 [package]
-name = "gufo-wav-decode"
+name = "bainova-wav-decode"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

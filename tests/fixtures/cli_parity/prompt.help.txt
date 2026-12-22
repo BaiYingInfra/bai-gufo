@@ -1,6 +1,6 @@
 Execute one prompt request and exit.
 
-Usage: gufo prompt [OPTIONS] [PROMPT]...
+Usage: bainova prompt [OPTIONS] [PROMPT]...
 
 Arguments:
   [PROMPT]...  Prompt words, joined to --prompt with spaces

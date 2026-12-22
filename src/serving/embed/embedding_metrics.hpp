@@ -1,5 +1,5 @@
-#ifndef GUFO_SERVER_EMBEDDING_METRICS_HPP_
-#define GUFO_SERVER_EMBEDDING_METRICS_HPP_
+#ifndef BAINOVA_SERVER_EMBEDDING_METRICS_HPP_
+#define BAINOVA_SERVER_EMBEDDING_METRICS_HPP_
 
 #include <array>
 #include <chrono>
@@ -7,10 +7,10 @@
 #include <numeric>
 #include <span>
 
-#include "gufo/ext/embeddings.hpp"
+#include "bainova/ext/embeddings.hpp"
 #include "src/serving/metrics/cpp/metrics.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
 struct EmbeddingMetrics {
   EmbeddingMetrics();
@@ -67,10 +67,10 @@ struct EmbeddingMetrics {
 
 inline EmbeddingMetrics::EmbeddingMetrics() {
   using namespace core::metrics;
-  device_lost = registry.Add<Counter>("gufo_device_lost_total",
+  device_lost = registry.Add<Counter>("bainova_device_lost_total",
                                       "Confirmed GPU context losses");
   const auto requests = registry.AddFamily<Counter>(
-      "gufo_embedding_requests_total",
+      "bainova_embedding_requests_total",
       "Embedding requests by outcome, where invalid means the service "
       "rejected the request as malformed or too long");
   ok = requests.Add({{"status", "ok"}});
@@ -79,7 +79,7 @@ inline EmbeddingMetrics::EmbeddingMetrics() {
   invalid = requests.Add({{"status", "invalid"}});
   lost = requests.Add({{"status", "device_lost"}});
   const auto parts = registry.AddFamily<Counter>(
-      "gufo_embedding_inputs_total",
+      "bainova_embedding_inputs_total",
       "Embedding input parts received, by modality, including parts the "
       "service later rejects");
   text_inputs = parts.Add({{"modality", "text"}});
@@ -87,26 +87,26 @@ inline EmbeddingMetrics::EmbeddingMetrics() {
   audio_inputs = parts.Add({{"modality", "audio"}});
   video_inputs = parts.Add({{"modality", "video"}});
   input_tokens = registry.Add<Counter>(
-      "gufo_embedding_input_tokens_total",
+      "bainova_embedding_input_tokens_total",
       "Tokens embedded by successful requests, after truncation");
   static constexpr std::array<double, 12> kRequestSeconds = {
       0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0, 30.0};
   request_seconds = registry.Add<Histogram>(
-      "gufo_embedding_request_seconds",
+      "bainova_embedding_request_seconds",
       "Time from admission to the end of an embedding request",
       kRequestSeconds);
-  // As gufo_request_queue_seconds: a request can wait behind long batches.
+  // As bainova_request_queue_seconds: a request can wait behind long batches.
   static constexpr std::array<double, 16> kQueueSeconds = {
       0.001, 0.01, 0.05, 0.1,  0.25,  0.5,   1.0,   2.5,
       5.0,   10.0, 30.0, 60.0, 120.0, 300.0, 600.0, 1200.0};
   queue_seconds = registry.Add<Histogram>(
-      "gufo_embedding_queue_seconds",
+      "bainova_embedding_queue_seconds",
       "Seconds an embedding request spent blocked behind other requests "
       "inside the runner, summed over every wait including those between its "
       "batches; observed only when the runner reports it",
       kQueueSeconds);
   in_flight =
-      registry.Add<IntGauge>("gufo_embedding_requests_in_flight",
+      registry.Add<IntGauge>("bainova_embedding_requests_in_flight",
                              "Embedding requests admitted and not finished");
 }
 
@@ -147,6 +147,6 @@ private:
   ext::EmbeddingStatus status_{ext::EmbeddingStatus::kFailed};
 };
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 
-#endif  // GUFO_SERVER_EMBEDDING_METRICS_HPP_
+#endif  // BAINOVA_SERVER_EMBEDDING_METRICS_HPP_

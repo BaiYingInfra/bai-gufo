@@ -6,7 +6,7 @@ use crate::args::Call;
 use crate::args::json_out::arguments_json;
 use crate::config::Error;
 use crate::events::{Event, Sink};
-use gufo_json::Numbers;
+use bainova_json::Numbers;
 
 #[derive(Debug)]
 struct Sent {

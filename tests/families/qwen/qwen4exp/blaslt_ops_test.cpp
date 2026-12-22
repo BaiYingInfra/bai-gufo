@@ -43,7 +43,7 @@ struct Buffer {
 
 int main() {
   try {
-    using gufo::models::qwen4exp::rocm::BlasLt;
+    using bainova::models::qwen4exp::rocm::BlasLt;
     std::string error;
     auto warmed = BlasLt::Create(nullptr, &error);
     Require(warmed != nullptr, error);

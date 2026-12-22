@@ -2,8 +2,8 @@
 
 `records(path)` yields the raw records with the stdlib only; `read_trace(path)`
 returns the seeded snapshot and the prepares as numpy arrays. Version 2 files
-start with the magic b"GUFOXTRC" and a uint32 version; version 1 files (the
-deepseek41 extension's DS41_EXPERT_TRACE before the store moved into Gufo)
+start with the magic b"NOVAXTRC" and a uint32 version; version 1 files (the
+deepseek41 extension's DS41_EXPERT_TRACE before the store moved into Bainova)
 start with the snapshot record. The format is in README.md.
 """
 from dataclasses import dataclass, field
@@ -11,7 +11,7 @@ from pathlib import Path
 import struct
 import sys
 
-MAGIC = b"GUFOXTRC"
+MAGIC = b"NOVAXTRC"
 VERSION = 2
 NO = 0xFFFFFFFF
 # Version 1 traces record neither the chunk size nor the policy: these are

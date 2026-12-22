@@ -21,7 +21,7 @@
 
 #include "src/platform/npu/npu.hpp"
 
-namespace gufo::npu {
+namespace bainova::npu {
 
 class Qwen3Decoder {
 public:
@@ -92,4 +92,4 @@ private:
   std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace gufo::npu
+}  // namespace bainova::npu

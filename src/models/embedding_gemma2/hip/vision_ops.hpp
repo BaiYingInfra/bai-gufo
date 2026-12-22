@@ -1,11 +1,11 @@
-#ifndef GUFO_MODELS_EMBEDDING_GEMMA2_HIP_VISION_OPS_HPP_
-#define GUFO_MODELS_EMBEDDING_GEMMA2_HIP_VISION_OPS_HPP_
+#ifndef BAINOVA_MODELS_EMBEDDING_GEMMA2_HIP_VISION_OPS_HPP_
+#define BAINOVA_MODELS_EMBEDDING_GEMMA2_HIP_VISION_OPS_HPP_
 #include <hip/hip_runtime.h>
 
 #include <cstddef>
 #include <cstdint>
 
-namespace gufo::models::embedding_gemma2::hip {
+namespace bainova::models::embedding_gemma2::hip {
 // Fixed released vision geometry: 768 channels, 12 heads of 64 channels,
 // row-major patches, no padded keys. Void buffers and weights are BF16;
 // the residual stream and GEMM outputs stay float32.
@@ -29,5 +29,5 @@ void LaunchVisionPool(const float* state, void* pooled, std::uint32_t rows,
 /// Replace text placeholder rows in both the residual and PLE input copy.
 void LaunchVisionInsert(const float* features, float* state, void* embeddings,
                         std::size_t tokens, hipStream_t stream);
-}  // namespace gufo::models::embedding_gemma2::hip
+}  // namespace bainova::models::embedding_gemma2::hip
 #endif

@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 
-from gufo.control_tokens import kEndOfText, kImEnd, kImStart  # noqa: E402
+from bainova.control_tokens import kEndOfText, kImEnd, kImStart  # noqa: E402
 
 from metrics import validate_tool_events
 from transports import streaming_modes
@@ -813,7 +813,7 @@ def check_unfinished_inline_then_call(client, model, checks, chat_result):
 # the model runs away into a repetition loop (1024 tokens, finish=length, ~47s)
 # instead of stopping, so the case reports a model runaway rather than a framing
 # failure. The property it was meant to prove is pinned deterministically instead:
-# the gufo-generation-parse quote tests scan a 12000 byte bracket-dense line in
+# the bainova-generation-parse quote tests scan a 12000 byte bracket-dense line in
 # one pass, and openai_chat_test streams bracket-dense content through the
 # parser.
 def check_tool_reasoning(client, model, checks, chat_result, sampling_preset=None):
@@ -832,8 +832,8 @@ def check_tool_reasoning(client, model, checks, chat_result, sampling_preset=Non
         details = usage.get("input_tokens_details", usage.get("prompt_tokens_details"))
         tokens = usage.get("input_tokens", usage.get("prompt_tokens"))
         assert details["cached_tokens"] == 0, usage
-        if "gufo" in usage:
-            assert usage["gufo"]["prefill_tokens"] == tokens, usage
+        if "bainova" in usage:
+            assert usage["bainova"]["prefill_tokens"] == tokens, usage
 
     for strict in (True, False):
         parameters = deepcopy(schema)

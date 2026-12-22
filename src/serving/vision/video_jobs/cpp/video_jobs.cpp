@@ -1,9 +1,9 @@
-// The C++ side of the video job service (include/gufo/video_jobs.h): the
+// The C++ side of the video job service (include/bainova/video_jobs.h): the
 // MiniMax H3 provider and runner, and each job's prompt and parameters,
 // which the Rust service holds as an opaque payload.
 #include "src/serving/vision/video_jobs/cpp/video_jobs.hpp"
 
-#include <gufo/video_jobs.h>
+#include <bainova/video_jobs.h>
 
 #include <algorithm>
 #include <array>
@@ -19,7 +19,7 @@
 #include "src/platform/ffi/cpp/rust_callback.hpp"
 #include "src/runtime/logging/logging.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 namespace {
 
 std::optional<int> ResolveDurationFrames(std::string_view seconds) {
@@ -94,15 +94,15 @@ struct Payload {
   VideoJobRequest request;
 };
 
-GufoVideoJobsBytes Bytes(std::string_view text) {
+BainovaVideoJobsBytes Bytes(std::string_view text) {
   return {reinterpret_cast<const std::uint8_t*>(text.data()), text.size()};
 }
 
-GufoVideoJobsBytes Bytes(std::span<const std::uint8_t> bytes) {
+BainovaVideoJobsBytes Bytes(std::span<const std::uint8_t> bytes) {
   return {bytes.data(), bytes.size()};
 }
 
-std::string_view Text(GufoVideoJobsBytes bytes) {
+std::string_view Text(BainovaVideoJobsBytes bytes) {
   return bytes.len == 0
              ? std::string_view()
              : std::string_view(reinterpret_cast<const char*>(bytes.data),
@@ -110,7 +110,7 @@ std::string_view Text(GufoVideoJobsBytes bytes) {
 }
 
 // Paths cross as their encoded bytes: native on POSIX, UTF-8 on Windows.
-std::filesystem::path PathOf(GufoVideoJobsBytes bytes) {
+std::filesystem::path PathOf(BainovaVideoJobsBytes bytes) {
   const std::string_view text = Text(bytes);
   return std::filesystem::path(std::u8string(
       reinterpret_cast<const char8_t*>(text.data()), text.size()));
@@ -121,7 +121,7 @@ std::string PathBytes(const std::filesystem::path& path) {
   return {reinterpret_cast<const char*>(text.data()), text.size()};
 }
 
-void Write(GufoVideoJobsBytesFn write, void* context, std::string_view text) {
+void Write(BainovaVideoJobsBytesFn write, void* context, std::string_view text) {
   write(context, reinterpret_cast<const std::uint8_t*>(text.data()),
         text.size());
 }
@@ -172,23 +172,23 @@ void CopyText(void* context, const std::uint8_t* data,
   });
 }
 
-VideoJobStatus StatusOf(GufoVideoJobStatus status) {
+VideoJobStatus StatusOf(BainovaVideoJobStatus status) {
   switch (status) {
-    case GUFO_VIDEO_JOB_QUEUED:
+    case BAINOVA_VIDEO_JOB_QUEUED:
       return VideoJobStatus::kQueued;
-    case GUFO_VIDEO_JOB_IN_PROGRESS:
+    case BAINOVA_VIDEO_JOB_IN_PROGRESS:
       return VideoJobStatus::kInProgress;
-    case GUFO_VIDEO_JOB_COMPLETED:
+    case BAINOVA_VIDEO_JOB_COMPLETED:
       return VideoJobStatus::kCompleted;
-    case GUFO_VIDEO_JOB_FAILED:
+    case BAINOVA_VIDEO_JOB_FAILED:
       return VideoJobStatus::kFailed;
-    case GUFO_VIDEO_JOB_CANCELLED:
+    case BAINOVA_VIDEO_JOB_CANCELLED:
       return VideoJobStatus::kCancelled;
   }
   return VideoJobStatus::kFailed;
 }
 
-void CopyJob(void* context, const GufoVideoJobSnapshot* job) noexcept {
+void CopyJob(void* context, const BainovaVideoJobSnapshot* job) noexcept {
   Guarded([&] {
     *static_cast<std::optional<VideoJobSnapshot>*>(context) = VideoJobSnapshot{
         .id = std::string(Text(job->id)),
@@ -209,8 +209,8 @@ void CopyJob(void* context, const GufoVideoJobSnapshot* job) noexcept {
   });
 }
 
-void CopyContent(void* context, GufoVideoJobsBytes path,
-                 GufoVideoJobsBytes media_type, std::uint64_t bytes) noexcept {
+void CopyContent(void* context, BainovaVideoJobsBytes path,
+                 BainovaVideoJobsBytes media_type, std::uint64_t bytes) noexcept {
   Guarded([&] {
     *static_cast<std::optional<VideoJobContent>*>(context) = VideoJobContent{
         .path = PathOf(path),
@@ -220,27 +220,27 @@ void CopyContent(void* context, GufoVideoJobsBytes path,
   });
 }
 
-VideoJobResult ResultOf(GufoVideoJobResult result) {
+VideoJobResult ResultOf(BainovaVideoJobResult result) {
   switch (result) {
-    case GUFO_VIDEO_JOB_OK:
+    case BAINOVA_VIDEO_JOB_OK:
       return VideoJobResult::kOk;
-    case GUFO_VIDEO_JOB_INVALID:
+    case BAINOVA_VIDEO_JOB_INVALID:
       return VideoJobResult::kInvalid;
-    case GUFO_VIDEO_JOB_QUEUE_FULL:
+    case BAINOVA_VIDEO_JOB_QUEUE_FULL:
       return VideoJobResult::kQueueFull;
-    case GUFO_VIDEO_JOB_NOT_FOUND:
+    case BAINOVA_VIDEO_JOB_NOT_FOUND:
       return VideoJobResult::kNotFound;
-    case GUFO_VIDEO_JOB_NOT_READY:
+    case BAINOVA_VIDEO_JOB_NOT_READY:
       return VideoJobResult::kNotReady;
-    case GUFO_VIDEO_JOB_IO_ERROR:
-    case GUFO_VIDEO_JOB_INTERNAL:
+    case BAINOVA_VIDEO_JOB_IO_ERROR:
+    case BAINOVA_VIDEO_JOB_INTERNAL:
       break;
   }
   return VideoJobResult::kIoError;
 }
 
-std::string ErrorOf(GufoVideoJobResult result, std::string error) {
-  if (result == GUFO_VIDEO_JOB_INTERNAL && error.empty()) {
+std::string ErrorOf(BainovaVideoJobResult result, std::string error) {
+  if (result == BAINOVA_VIDEO_JOB_INTERNAL && error.empty()) {
     return "video job service failed";
   }
   return error;
@@ -266,7 +266,7 @@ std::string_view ToString(VideoJobStatus status) noexcept {
 
 struct VideoJobService::Impl {
   explicit Impl(VideoJobServiceOptions supplied);
-  ~Impl() { gufo_video_jobs_free(jobs); }
+  ~Impl() { bainova_video_jobs_free(jobs); }
 
   Impl(const Impl&) = delete;
   Impl& operator=(const Impl&) = delete;
@@ -282,7 +282,7 @@ struct VideoJobService::Impl {
     });
   }
 
-  static bool NewId(void* context, GufoVideoJobsBytesFn write,
+  static bool NewId(void* context, BainovaVideoJobsBytesFn write,
                     void* write_ctx) noexcept {
     return Guarded(false, [&] {
       Write(write, write_ctx, Of(context).options.id_factory());
@@ -290,23 +290,23 @@ struct VideoJobService::Impl {
     });
   }
 
-  static GufoVideoJobDuration DurationFrames(void* /*context*/,
+  static BainovaVideoJobDuration DurationFrames(void* /*context*/,
                                              const std::uint8_t* seconds,
                                              std::size_t seconds_len,
                                              std::int32_t* frames) noexcept {
-    return Guarded(GUFO_VIDEO_JOB_DURATION_FAILED, [&] {
+    return Guarded(BAINOVA_VIDEO_JOB_DURATION_FAILED, [&] {
       const auto resolved =
           ResolveDurationFrames(Text({.data = seconds, .len = seconds_len}));
       if (!resolved) {
-        return GUFO_VIDEO_JOB_DURATION_UNKNOWN;
+        return BAINOVA_VIDEO_JOB_DURATION_UNKNOWN;
       }
       *frames = *resolved;
-      return GUFO_VIDEO_JOB_DURATION_KNOWN;
+      return BAINOVA_VIDEO_JOB_DURATION_KNOWN;
     });
   }
 
   static bool ParametersJson(void* /*context*/, void* opaque,
-                             GufoVideoJobsBytesFn write,
+                             BainovaVideoJobsBytesFn write,
                              void* write_ctx) noexcept {
     return Guarded(false, [&] {
       const VideoJobRequest& request = static_cast<Payload*>(opaque)->request;
@@ -323,16 +323,16 @@ struct VideoJobService::Impl {
 
   static void Progress(std::string_view phase, int completed, int total,
                        void* opaque) {
-    const auto* generation = static_cast<const GufoVideoJobGeneration*>(opaque);
+    const auto* generation = static_cast<const BainovaVideoJobGeneration*>(opaque);
     generation->progress(generation->job,
                          reinterpret_cast<const std::uint8_t*>(phase.data()),
                          phase.size(), completed, total);
   }
 
   static bool Generate(void* context, void* opaque,
-                       const GufoVideoJobGeneration* generation,
-                       GufoVideoJobsBytesFn telemetry_write,
-                       void* telemetry_ctx, GufoVideoJobsBytesFn set_error,
+                       const BainovaVideoJobGeneration* generation,
+                       BainovaVideoJobsBytesFn telemetry_write,
+                       void* telemetry_ctx, BainovaVideoJobsBytesFn set_error,
                        void* error_ctx) noexcept {
     return Guarded(false, [&] {
       Impl& impl = Of(context);
@@ -357,7 +357,7 @@ struct VideoJobService::Impl {
         success = impl.options.runner(
             request,
             [generation] { return generation->cancelled(generation->job); },
-            Progress, const_cast<GufoVideoJobGeneration*>(generation),
+            Progress, const_cast<BainovaVideoJobGeneration*>(generation),
             &telemetry, &error);
       } catch (const std::exception& exception) {
         error = exception.what();
@@ -392,11 +392,11 @@ struct VideoJobService::Impl {
     }
   }
 
-  static void Log(void* /*context*/, GufoVideoJobLogLevel level,
+  static void Log(void* /*context*/, BainovaVideoJobLogLevel level,
                   const std::uint8_t* text, std::size_t len,
                   bool memory) noexcept {
     Guarded([&] {
-      const LogLevel logger_level = level == GUFO_VIDEO_JOB_LOG_ERROR
+      const LogLevel logger_level = level == BAINOVA_VIDEO_JOB_LOG_ERROR
                                         ? LogLevel::kError
                                         : LogLevel::kInfo;
       if (!Logger::Enabled(logger_level)) {
@@ -412,7 +412,7 @@ struct VideoJobService::Impl {
 
   VideoJobServiceOptions options;
   std::string initialization_error;
-  GufoVideoJobs* jobs{nullptr};
+  BainovaVideoJobs* jobs{nullptr};
 };
 
 VideoJobService::Impl::Impl(VideoJobServiceOptions supplied)
@@ -471,7 +471,7 @@ VideoJobService::Impl::Impl(VideoJobServiceOptions supplied)
       return;
     }
   }
-  const GufoVideoJobsHost host{
+  const BainovaVideoJobsHost host{
       .context = this,
       .now = Now,
       .new_id = NewId,
@@ -482,7 +482,7 @@ VideoJobService::Impl::Impl(VideoJobServiceOptions supplied)
       .log = Log,
   };
   const std::string storage_root = PathBytes(options.storage_root);
-  const GufoVideoJobsOptions service_options{
+  const BainovaVideoJobsOptions service_options{
       .storage_root = Bytes(storage_root),
       .queue_capacity = options.queue_capacity,
       .artifact_ttl_seconds =
@@ -490,11 +490,11 @@ VideoJobService::Impl::Impl(VideoJobServiceOptions supplied)
   };
   std::string error;
   const CallScope scope;
-  jobs = gufo_video_jobs_new(&service_options, &host, CopyText, &error);
+  jobs = bainova_video_jobs_new(&service_options, &host, CopyText, &error);
   try {
     scope.Rethrow();
   } catch (...) {
-    gufo_video_jobs_free(jobs);
+    bainova_video_jobs_free(jobs);
     jobs = nullptr;
     throw;
   }
@@ -519,7 +519,7 @@ std::string VideoJobService::initialization_error() const {
 }
 
 bool VideoJobService::serves_model(std::string_view name) const {
-  return gufo_video_jobs_known_model(
+  return bainova_video_jobs_known_model(
              reinterpret_cast<const std::uint8_t*>(name.data()), name.size()) ||
          std::find(impl_->options.model_aliases.begin(),
                    impl_->options.model_aliases.end(),
@@ -527,7 +527,7 @@ bool VideoJobService::serves_model(std::string_view name) const {
 }
 
 std::string VideoJobService::normalize_model(std::string_view name) const {
-  if (gufo_video_jobs_known_model(
+  if (bainova_video_jobs_known_model(
           reinterpret_cast<const std::uint8_t*>(name.data()), name.size()))
     return std::string(name);
   return serves_model(name) ? "minimax-h3" : std::string(name);
@@ -562,7 +562,7 @@ VideoJobCreateResult VideoJobService::Create(const VideoJobRequest& request) {
   }};
   const VideoJobRequest& owned = payload->request;
   const ext::VideoParameters& parameters = owned.parameters;
-  const GufoVideoJobRequest c_request{
+  const BainovaVideoJobRequest c_request{
       .model = Bytes(owned.model),
       .size = Bytes(owned.size),
       .seconds = Bytes(owned.seconds),
@@ -591,10 +591,10 @@ VideoJobCreateResult VideoJobService::Create(const VideoJobRequest& request) {
   };
   std::optional<VideoJobSnapshot> job;
   std::string error;
-  const GufoVideoJobResult result = gufo_video_jobs_create(
+  const BainovaVideoJobResult result = bainova_video_jobs_create(
       impl_->jobs, &c_request, CopyJob, &job, CopyText, &error);
   scope.Rethrow();
-  if (result != GUFO_VIDEO_JOB_OK) {
+  if (result != BAINOVA_VIDEO_JOB_OK) {
     job.reset();
   }
   return {.result = ResultOf(result),
@@ -612,11 +612,11 @@ VideoJobLookupResult VideoJobService::Get(std::string_view id) {
   std::optional<VideoJobSnapshot> job;
   std::string error;
   const CallScope scope;
-  const GufoVideoJobResult result = gufo_video_jobs_get(
+  const BainovaVideoJobResult result = bainova_video_jobs_get(
       impl_->jobs, reinterpret_cast<const std::uint8_t*>(id.data()), id.size(),
       CopyJob, &job, CopyText, &error);
   scope.Rethrow();
-  if (result != GUFO_VIDEO_JOB_OK) {
+  if (result != BAINOVA_VIDEO_JOB_OK) {
     job.reset();
   }
   return {.result = ResultOf(result),
@@ -634,11 +634,11 @@ VideoJobContentResult VideoJobService::Content(std::string_view id) {
   std::optional<VideoJobContent> content;
   std::string error;
   const CallScope scope;
-  const GufoVideoJobResult result = gufo_video_jobs_content(
+  const BainovaVideoJobResult result = bainova_video_jobs_content(
       impl_->jobs, reinterpret_cast<const std::uint8_t*>(id.data()), id.size(),
       CopyContent, &content, CopyText, &error);
   scope.Rethrow();
-  if (result != GUFO_VIDEO_JOB_OK) {
+  if (result != BAINOVA_VIDEO_JOB_OK) {
     content.reset();
   }
   return {.result = ResultOf(result),
@@ -656,11 +656,11 @@ VideoJobLookupResult VideoJobService::Delete(std::string_view id) {
   std::optional<VideoJobSnapshot> job;
   std::string error;
   const CallScope scope;
-  const GufoVideoJobResult result = gufo_video_jobs_delete(
+  const BainovaVideoJobResult result = bainova_video_jobs_delete(
       impl_->jobs, reinterpret_cast<const std::uint8_t*>(id.data()), id.size(),
       CopyJob, &job, CopyText, &error);
   scope.Rethrow();
-  if (result != GUFO_VIDEO_JOB_OK) {
+  if (result != BAINOVA_VIDEO_JOB_OK) {
     job.reset();
   }
   return {.result = ResultOf(result),
@@ -668,4 +668,4 @@ VideoJobLookupResult VideoJobService::Delete(std::string_view id) {
           .error = ErrorOf(result, std::move(error))};
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server

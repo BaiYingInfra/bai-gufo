@@ -26,11 +26,11 @@ const SSE_PING: &[u8] = b": ping\n\n";
 
 /// Shared cancellation flag. The transport and its observers own Arc refs.
 #[derive(Default)]
-pub struct GufoHttpCancel {
+pub struct BainovaHttpCancel {
     cancelled: AtomicBool,
 }
 
-impl GufoHttpCancel {
+impl BainovaHttpCancel {
     pub(crate) fn cancel(&self) {
         self.cancelled.store(true, Ordering::Release);
     }
@@ -88,7 +88,7 @@ pub(crate) enum ResponseBody {
         heartbeat: Option<Pin<Box<Sleep>>>,
         heartbeat_interval: Duration,
         on_heartbeat: Arc<Mutex<Option<HeartbeatCallback>>>,
-        cancel: Arc<GufoHttpCancel>,
+        cancel: Arc<BainovaHttpCancel>,
         done: bool,
         yielded_chunk: bool,
         pending_abort: bool,
@@ -210,25 +210,25 @@ impl Body for ResponseBody {
 }
 
 /// Per-request responder passed to the C++ handler on a blocking thread.
-pub struct GufoHttpResponder {
+pub struct BainovaHttpResponder {
     tx: Option<oneshot::Sender<Response<ResponseBody>>>,
     upgrade: Option<OnUpgrade>,
     runtime: Handle,
     shutdown: watch::Receiver<bool>,
-    cancel: Arc<GufoHttpCancel>,
+    cancel: Arc<BainovaHttpCancel>,
     is_head: bool,
     force_close: bool,
     sse_heartbeat_interval: Duration,
 }
 
-impl GufoHttpResponder {
+impl BainovaHttpResponder {
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn new(
         tx: oneshot::Sender<Response<ResponseBody>>,
         upgrade: Option<OnUpgrade>,
         runtime: Handle,
         shutdown: watch::Receiver<bool>,
-        cancel: Arc<GufoHttpCancel>,
+        cancel: Arc<BainovaHttpCancel>,
         is_head: bool,
         force_close: bool,
         sse_heartbeat_interval: Duration,
@@ -303,7 +303,7 @@ impl GufoHttpResponder {
         is_sse: bool,
         defer_headers: bool,
         on_heartbeat: Option<HeartbeatCallback>,
-    ) -> Option<GufoHttpStream> {
+    ) -> Option<BainovaHttpStream> {
         let tx = self.tx.take()?;
         let (chunk_tx, chunk_rx) = mpsc::channel(STREAM_CHANNEL_CAPACITY);
         let heartbeat_interval = if is_sse && !self.sse_heartbeat_interval.is_zero() {
@@ -323,7 +323,7 @@ impl GufoHttpResponder {
             cancel: Arc::clone(&self.cancel),
         };
 
-        let mut stream = GufoHttpStream {
+        let mut stream = BainovaHttpStream {
             responder_tx: Some(tx),
             pending_head: Some(pending_head),
             chunk_tx,
@@ -390,12 +390,12 @@ struct PendingStreamHead {
     chunk_rx: Option<mpsc::Receiver<StreamItem>>,
     heartbeat_interval: Duration,
     on_heartbeat: Arc<Mutex<Option<HeartbeatCallback>>>,
-    cancel: Arc<GufoHttpCancel>,
+    cancel: Arc<BainovaHttpCancel>,
 }
 
 /// Active streaming response handle owned by the C++ handler during
 /// `streaming_body`.
-pub struct GufoHttpStream {
+pub struct BainovaHttpStream {
     responder_tx: Option<oneshot::Sender<Response<ResponseBody>>>,
     pending_head: Option<PendingStreamHead>,
     chunk_tx: mpsc::Sender<StreamItem>,
@@ -404,7 +404,7 @@ pub struct GufoHttpStream {
     connected: bool,
 }
 
-impl Drop for GufoHttpStream {
+impl Drop for BainovaHttpStream {
     fn drop(&mut self) {
         if let Ok(mut guard) = self.on_heartbeat.lock() {
             *guard = None;
@@ -412,7 +412,7 @@ impl Drop for GufoHttpStream {
     }
 }
 
-impl GufoHttpStream {
+impl BainovaHttpStream {
     fn commit_headers(&mut self) {
         if self.started {
             return;
@@ -502,7 +502,7 @@ impl GufoHttpStream {
         self.connected
     }
 
-    pub(crate) fn abort_deferred(mut self, responder: &mut GufoHttpResponder) {
+    pub(crate) fn abort_deferred(mut self, responder: &mut BainovaHttpResponder) {
         if !self.started
             && let Some(tx) = self.responder_tx.take()
         {

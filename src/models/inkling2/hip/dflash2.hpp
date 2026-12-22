@@ -7,7 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace gufo::models::inkling2::d2 {
+namespace bainova::models::inkling2::d2 {
 
 inline constexpr int kEmbd = 2304, kQ = 4096, kKV = 1024, kHead = 128,
                      kHeads = 32, kKvHeads = 8, kFf = 6912, kBlock = 8,
@@ -176,4 +176,4 @@ void Q8ToQ2K(hipStream_t s, const void* src, int rows, int k, void* dst);
 /// dst[i] = float(src[i]), i < n.
 void ToFloat(hipStream_t s, const _Float16* src, std::size_t n, float* dst);
 
-}  // namespace gufo::models::inkling2::d2
+}  // namespace bainova::models::inkling2::d2

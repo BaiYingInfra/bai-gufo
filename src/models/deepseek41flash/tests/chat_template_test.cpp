@@ -5,9 +5,9 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
-#include <gufo/ext/gguf_reader.hpp>
-#include <gufo/ext/json.hpp>
-#include <gufo/ext/platform/os_info.hpp>
+#include <bainova/ext/gguf_reader.hpp>
+#include <bainova/ext/json.hpp>
+#include <bainova/ext/platform/os_info.hpp>
 #include <iostream>
 #include <iterator>
 #include <span>
@@ -21,12 +21,12 @@
 
 namespace {
 
-using gufo::ReasoningEffort;
-using gufo::models::deepseek_v41_flash::ChatMessage;
-using gufo::models::deepseek_v41_flash::ChatTemplateOptions;
-using gufo::models::deepseek_v41_flash::ChatTool;
+using bainova::ReasoningEffort;
+using bainova::models::deepseek_v41_flash::ChatMessage;
+using bainova::models::deepseek_v41_flash::ChatTemplateOptions;
+using bainova::models::deepseek_v41_flash::ChatTool;
 
-ReasoningEffort ParseEffort(const gufo::json::Value* effort) {
+ReasoningEffort ParseEffort(const bainova::json::Value* effort) {
   if (effort == nullptr || !effort->is_string())
     return ReasoningEffort::kHigh;
   if (effort->str() == "low")
@@ -36,7 +36,7 @@ ReasoningEffort ParseEffort(const gufo::json::Value* effort) {
   return ReasoningEffort::kHigh;
 }
 
-std::vector<ChatMessage> ParseMessages(const gufo::json::Value& messages) {
+std::vector<ChatMessage> ParseMessages(const bainova::json::Value& messages) {
   std::vector<ChatMessage> parsed;
   for (const auto& message : messages.items()) {
     ChatMessage& out = parsed.emplace_back();
@@ -67,7 +67,7 @@ std::vector<ChatMessage> ParseMessages(const gufo::json::Value& messages) {
 }
 
 // A tensorless GGUF v3 holding string metadata only.
-std::unique_ptr<gufo::core::GgufReader> MetadataGguf(
+std::unique_ptr<bainova::core::GgufReader> MetadataGguf(
     const std::vector<std::pair<std::string, std::string>>& strings) {
   std::string bytes = "GGUF";
   const auto put = [&](std::uint64_t value, int size) {
@@ -89,10 +89,10 @@ std::unique_ptr<gufo::core::GgufReader> MetadataGguf(
   bytes.resize((bytes.size() + 31) / 32 * 32, '\0');
   const auto path = std::filesystem::temp_directory_path() /
                     ("ds41_template_test_" +
-                     std::to_string(gufo::platform::ProcessId()) + ".gguf");
+                     std::to_string(bainova::platform::ProcessId()) + ".gguf");
   std::ofstream(path, std::ios::binary).write(bytes.data(), bytes.size());
   std::string error;
-  auto reader = gufo::core::GgufReader::OpenFile(path, &error);
+  auto reader = bainova::core::GgufReader::OpenFile(path, &error);
   std::filesystem::remove(path);
   if (!reader)
     std::cerr << "test GGUF: " << error << '\n';
@@ -102,7 +102,7 @@ std::unique_ptr<gufo::core::GgufReader> MetadataGguf(
 // Prompts always render with the compiled formatter: another embedded
 // template only warns, another architecture is rejected.
 int CheckArtifactTemplates() {
-  namespace ds41 = gufo::models::deepseek_v41_flash;
+  namespace ds41 = bainova::models::deepseek_v41_flash;
   int failures = 0;
   const auto check = [&](const char* name,
                          std::vector<std::pair<std::string, std::string>> kv,
@@ -129,7 +129,7 @@ int CheckArtifactTemplates() {
   return failures;
 }
 
-using gufo::models::deepseek_v41_flash::ContentSpan;
+using bainova::models::deepseek_v41_flash::ContentSpan;
 
 // The control tokens the rendered-chat tokenizer reads from `text`, with
 // their offsets, as its scan does: a spelling that overlaps request text
@@ -185,7 +185,7 @@ int CheckStablePrefix(std::span<const ChatMessage> messages,
                       std::span<const ChatTool> tools,
                       const ChatTemplateOptions& options,
                       const std::string& name) {
-  namespace ds41 = gufo::models::deepseek_v41_flash;
+  namespace ds41 = bainova::models::deepseek_v41_flash;
   std::vector<ContentSpan> spans;
   ds41::StablePrefix stable;
   const std::string text =
@@ -244,7 +244,7 @@ bool Ordered(std::span<const ContentSpan> spans, std::size_t size) {
 // Control-token spellings in every request field stay request text: the
 // prompt reads the same control tokens as with harmless text.
 int CheckSpelledControls() {
-  namespace ds41 = gufo::models::deepseek_v41_flash;
+  namespace ds41 = bainova::models::deepseek_v41_flash;
   const auto build = [](const std::string& x) {
     std::vector<ChatMessage> messages(6);
     messages[0].role = "system";
@@ -306,16 +306,16 @@ int CheckSpelledControls() {
 }  // namespace
 
 int main() {
-  std::ifstream file(gufo::testing::SourcePath(GUFO_DS41_CHAT_GOLDENS),
+  std::ifstream file(bainova::testing::SourcePath(BAINOVA_DS41_CHAT_GOLDENS),
                      std::ios::binary);
   if (!file) {
-    std::cerr << "cannot open " << GUFO_DS41_CHAT_GOLDENS << "\n";
+    std::cerr << "cannot open " << BAINOVA_DS41_CHAT_GOLDENS << "\n";
     return 1;
   }
   const std::string text{std::istreambuf_iterator<char>(file), {}};
-  const auto fixture = gufo::json::parse(text);
+  const auto fixture = bainova::json::parse(text);
   if (fixture.member_str("encoding_sha256") !=
-      gufo::models::deepseek_v41_flash::EncoderReferenceSha256()) {
+      bainova::models::deepseek_v41_flash::EncoderReferenceSha256()) {
     std::cerr << "fixture was generated from a different encoder\n";
     return 1;
   }
@@ -335,12 +335,12 @@ int main() {
         .tools_present = !tools.empty(),
     };
     const std::string rendered =
-        gufo::models::deepseek_v41_flash::RenderChat(messages, tools, options);
+        bainova::models::deepseek_v41_flash::RenderChat(messages, tools, options);
     const std::string expected = golden.member_str("expected");
     ++cases;
     // The template's own control tokens lie outside the request text.
     std::vector<ContentSpan> spans;
-    (void)gufo::models::deepseek_v41_flash::RenderChat(messages, tools, options,
+    (void)bainova::models::deepseek_v41_flash::RenderChat(messages, tools, options,
                                                        &spans);
     if (!Ordered(spans, expected.size()) ||
         Controls(expected, spans) != Controls(expected, {})) {
@@ -376,9 +376,9 @@ int main() {
     message.role = "user";
     message.content = "hi";
     (reasoning ? message.reasoning_content : message.content)
-        .append(gufo::models::deepseek_v41_flash::kImagePlaceholder);
+        .append(bainova::models::deepseek_v41_flash::kImagePlaceholder);
     try {
-      (void)gufo::models::deepseek_v41_flash::RenderChat(std::span(&message, 1),
+      (void)bainova::models::deepseek_v41_flash::RenderChat(std::span(&message, 1),
                                                          ChatTemplateOptions{});
       std::cerr << "placeholder text was not rejected\n";
       ++failures;

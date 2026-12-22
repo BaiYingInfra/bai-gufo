@@ -1,6 +1,6 @@
-//! The OpenAI-compatible client of `gufo eval`, over `gufo-http-client`.
+//! The OpenAI-compatible client of `bainova eval`, over `bainova-http-client`.
 
-use gufo_http_client::{Abort, Head, Hooks, Method, Request, fetch};
+use bainova_http_client::{Abort, Head, Hooks, Method, Request, fetch};
 use std::time::{Duration, Instant};
 
 /// The most a response body may hold.
@@ -57,7 +57,7 @@ impl HttpClient {
     /// The settings of one request, for the request and its tests.
     pub(crate) fn settings(&self, method: Method) -> (Vec<(&'static str, String)>, Duration) {
         let mut headers = vec![
-            ("User-Agent", "gufo-eval/1".to_owned()),
+            ("User-Agent", "bainova-eval/1".to_owned()),
             ("Accept", "application/json".to_owned()),
         ];
         if method == Method::Post {

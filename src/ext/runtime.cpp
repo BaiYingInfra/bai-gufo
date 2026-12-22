@@ -2,17 +2,17 @@
 #include <stdexcept>
 #include <utility>
 
-#include "gufo/ext/asr.hpp"
-#include "gufo/ext/decision.hpp"
-#include "gufo/ext/host.hpp"
-#include "gufo/ext/image.hpp"
-#include "gufo/ext/registry.hpp"
-#include "gufo/ext/text.hpp"
-#include "gufo/ext/tts.hpp"
-#include "gufo/ext/version.hpp"
-#include "gufo/ext/video.hpp"
+#include "bainova/ext/asr.hpp"
+#include "bainova/ext/decision.hpp"
+#include "bainova/ext/host.hpp"
+#include "bainova/ext/image.hpp"
+#include "bainova/ext/registry.hpp"
+#include "bainova/ext/text.hpp"
+#include "bainova/ext/tts.hpp"
+#include "bainova/ext/version.hpp"
+#include "bainova/ext/video.hpp"
 
-namespace gufo::ext {
+namespace bainova::ext {
 std::string_view RuntimeApiVersion() {
   return kApiVersion;
 }
@@ -98,7 +98,7 @@ std::string Registry::ExcludedKeyDiagnostic(std::string_view key) const {
       if (!message.empty())
         message += "; ";
       message += "built without extension " + extension.extension.name + " (" +
-                 extension.reason + "); rebuild with -DGUFO_EXTENSIONS=" +
+                 extension.reason + "); rebuild with -DBAINOVA_EXTENSIONS=" +
                  extension.extension.name + " and its declared dependencies";
     }
   }
@@ -371,4 +371,4 @@ const ModelSource* FindModelSource(std::string_view owner) {
   }
   return nullptr;
 }
-}  // namespace gufo::ext
+}  // namespace bainova::ext

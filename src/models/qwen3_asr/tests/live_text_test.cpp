@@ -5,7 +5,7 @@
 #include <string>
 #include <string_view>
 
-namespace qwen3_asr = gufo::models::qwen3_asr;
+namespace qwen3_asr = bainova::models::qwen3_asr;
 
 namespace {
 

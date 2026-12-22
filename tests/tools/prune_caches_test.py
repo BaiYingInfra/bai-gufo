@@ -146,8 +146,8 @@ class RetryTest(unittest.TestCase):
 class SelectionTest(unittest.TestCase):
     def test_budget_evicts_large_idle_entries_before_tiny_ones(self):
         nix = [entry(100 + i, "refs/pull/8/merge", f"{i:032d}.narinfo-x", 0.01, 30) for i in range(500)]
-        big = entry(1, "refs/pull/8/merge", "gufo-ccache-v1-a-12345678-1", 300, 10)
-        main = entry(2, "refs/heads/main", "gufo-therock-v2-x", 900, 40)
+        big = entry(1, "refs/pull/8/merge", "bainova-ccache-v1-a-12345678-1", 300, 10)
+        main = entry(2, "refs/heads/main", "bainova-therock-v2-x", 900, 40)
         p = pruner(api(StubGh([]))[0], budget=1000 * MIB)
         chosen = p.over_budget(nix + [big, main])
         self.assertEqual([e["id"] for e in chosen], [1])
@@ -158,9 +158,9 @@ class SelectionTest(unittest.TestCase):
         self.assertEqual(pruner(api(StubGh([]))[0], budget=0).over_budget([recent, main]), [])
 
     def test_superseded_keeps_the_newest_run(self):
-        rows = [entry(1, "refs/pull/8/merge", "gufo-rust-v1-x-45000000001-1", 10),
-                entry(2, "refs/pull/8/merge", "gufo-rust-v1-x-45000000002-1", 10),
-                entry(3, "refs/heads/main", "gufo-rust-v1-x-45000000000-1", 10)]
+        rows = [entry(1, "refs/pull/8/merge", "bainova-rust-v1-x-45000000001-1", 10),
+                entry(2, "refs/pull/8/merge", "bainova-rust-v1-x-45000000002-1", 10),
+                entry(3, "refs/heads/main", "bainova-rust-v1-x-45000000000-1", 10)]
         self.assertEqual([e["id"] for e in pruner(api(StubGh([]))[0]).superseded(rows)], [1])
 
     def test_delete_cap_stops_with_a_warning(self):

@@ -1,10 +1,10 @@
-#ifndef GUFO_CORE_HIP_ARCH_HPP_
-#define GUFO_CORE_HIP_ARCH_HPP_
+#ifndef BAINOVA_CORE_HIP_ARCH_HPP_
+#define BAINOVA_CORE_HIP_ARCH_HPP_
 
 #include <string>
 #include <string_view>
 
-namespace gufo::hip {
+namespace bainova::hip {
 
 // RDNA 3.5 integrated APUs.
 //
@@ -84,6 +84,6 @@ inline constexpr std::string_view kGfx1151 = "gfx1151";
   return {};
 }
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 
-#endif  // GUFO_CORE_HIP_ARCH_HPP_
+#endif  // BAINOVA_CORE_HIP_ARCH_HPP_

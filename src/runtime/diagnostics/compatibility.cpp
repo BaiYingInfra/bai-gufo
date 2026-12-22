@@ -5,7 +5,7 @@
 
 #include "src/runtime/hip/arch.hpp"
 
-namespace gufo::diagnostics {
+namespace bainova::diagnostics {
 
 namespace {
 
@@ -58,7 +58,7 @@ CompatibilityReport EvaluateCompatibility(const SystemInventory& inventory,
     } else {
       platform_item.verdict = CompatibilityVerdict::kUnsupported;
       platform_item.remediation_hint =
-          "gufo supports Linux x86-64 and Windows x86-64";
+          "bainova supports Linux x86-64 and Windows x86-64";
       overall = CompatibilityVerdict::kUnsupported;
     }
     report.items.push_back(std::move(platform_item));
@@ -71,13 +71,13 @@ CompatibilityReport EvaluateCompatibility(const SystemInventory& inventory,
     gpu_item.detected_value = inventory.gpu.architecture;
     gpu_item.required_value = "gfx1151 or gfx1150";
     gpu_item.evidence = inventory.gpu.source;
-    if (gufo::hip::IsRdna35(inventory.gpu.architecture)) {
+    if (bainova::hip::IsRdna35(inventory.gpu.architecture)) {
       gpu_item.verdict = CompatibilityVerdict::kSupported;
       gpu_item.remediation_hint = "None";
     } else {
       gpu_item.verdict = CompatibilityVerdict::kUnsupported;
       gpu_item.remediation_hint =
-          "gufo requires an AMD RDNA 3.5 integrated GPU: gfx1151 (Strix "
+          "bainova requires an AMD RDNA 3.5 integrated GPU: gfx1151 (Strix "
           "Halo, Radeon 8060S/8050S) or gfx1150 (Strix Point, Radeon 890M). "
           "Detected: " +
           inventory.gpu.architecture;
@@ -166,4 +166,4 @@ std::string CompatibilityReport::ToHuman() const {
   return oss.str();
 }
 
-}  // namespace gufo::diagnostics
+}  // namespace bainova::diagnostics

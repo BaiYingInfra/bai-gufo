@@ -12,7 +12,7 @@
 #include <chrono>
 #include <cstdio>
 #include <fstream>
-#include <gufo/ext/image.hpp>
+#include <bainova/ext/image.hpp>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -20,7 +20,7 @@
 #include "vision/encoder.hpp"
 #include "vision/prompt.hpp"
 
-namespace vision = gufo::models::deepseek_v41_flash::vision;
+namespace vision = bainova::models::deepseek_v41_flash::vision;
 
 int main(int argc, char** argv) {
   std::string image_path, pixels_path, mmproj, output;
@@ -49,7 +49,7 @@ int main(int argc, char** argv) {
   }
   try {
     const auto decoded =
-        gufo::core::DecodeImage(gufo::core::ReadImageFile(image_path));
+        bainova::core::DecodeImage(bainova::core::ReadImageFile(image_path));
     const auto grid = vision::PlanGrid(decoded.width, decoded.height);
     const auto padded = vision::PadImage(decoded, grid);
     std::printf(

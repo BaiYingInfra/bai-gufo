@@ -1,5 +1,5 @@
-#ifndef GUFO_CORE_QUANT_GGML_DEQUANT_HPP_
-#define GUFO_CORE_QUANT_GGML_DEQUANT_HPP_
+#ifndef BAINOVA_CORE_QUANT_GGML_DEQUANT_HPP_
+#define BAINOVA_CORE_QUANT_GGML_DEQUANT_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -8,7 +8,7 @@
 
 #include "src/formats/gguf/cpp/gguf_reader.hpp"
 
-namespace gufo::quant {
+namespace bainova::quant {
 
 // Canonical quantized block layouts. These are the authoritative field
 // layouts for the dequant/dot paths. Relocated verbatim from the internal
@@ -188,6 +188,6 @@ void DequantizeIQ1_M(const void* src, float* dst, std::size_t k);
 float DotProductQ8_0(const void* row_data, std::span<const float> vec,
                      std::size_t k);
 
-}  // namespace gufo::quant
+}  // namespace bainova::quant
 
-#endif  // GUFO_CORE_QUANT_GGML_DEQUANT_HPP_
+#endif  // BAINOVA_CORE_QUANT_GGML_DEQUANT_HPP_

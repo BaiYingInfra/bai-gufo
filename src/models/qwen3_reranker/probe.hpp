@@ -4,7 +4,7 @@
 #include <string>
 #include <string_view>
 
-namespace gufo::models::qwen3_reranker {
+namespace bainova::models::qwen3_reranker {
 
 // True when `model_root` is an official Qwen3-Reranker checkpoint this model
 // runs: config.json names Qwen3ForCausalLM, the reranker chat template
@@ -17,4 +17,4 @@ bool ProbeQwen3Reranker(std::string_view model_root);
 // unsupported item.
 bool ResolveQwen3Reranker(std::string_view model_root, std::string* error);
 
-}  // namespace gufo::models::qwen3_reranker
+}  // namespace bainova::models::qwen3_reranker

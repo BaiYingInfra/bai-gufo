@@ -1,12 +1,12 @@
-// Compares the Rust JSON writer in src/formats/json (through gufo_json_dump)
+// Compares the Rust JSON writer in src/formats/json (through bainova_json_dump)
 // with json::Value::dump and tojson in both number modes: the same bytes for
-// every text gufo::json::parse accepts, and the same rejection otherwise. The
+// every text bainova::json::parse accepts, and the same rejection otherwise. The
 // texts are grids of numbers and strings, generated documents and their
 // seeded mutations. Any difference fails; the writers have no known ones for
 // parsed values. (C++ values built in code may hold invalid UTF-8, which a
 // Rust String cannot.)
 
-#include <gufo/json.h>
+#include <bainova/json.h>
 
 #include <array>
 #include <bit>
@@ -28,7 +28,7 @@
 
 namespace {
 
-namespace json = gufo::json;
+namespace json = bainova::json;
 using Random = std::mt19937_64;
 
 [[noreturn]] void Fail(const std::string& message) {
@@ -53,7 +53,7 @@ std::string Escape(std::string_view text) {
 }
 
 struct Written {
-  GufoJsonParse status = GUFO_JSON_INTERNAL;
+  BainovaJsonParse status = BAINOVA_JSON_INTERNAL;
   std::string text, error;
 };
 
@@ -67,9 +67,9 @@ Written RustDump(std::string_view text, std::uint32_t flags) {
   // Both callbacks share the context; only one of them is called.
   std::string sink;
   written.status =
-      gufo_json_dump(reinterpret_cast<const std::uint8_t*>(text.data()),
+      bainova_json_dump(reinterpret_cast<const std::uint8_t*>(text.data()),
                      text.size(), flags, keep, keep, &sink);
-  (written.status == GUFO_JSON_COMPLETE ? written.text : written.error) =
+  (written.status == BAINOVA_JSON_COMPLETE ? written.text : written.error) =
       std::move(sink);
   return written;
 }
@@ -79,8 +79,8 @@ struct Totals {
 };
 
 constexpr std::array<std::uint32_t, 4> kFlags = {
-    0, GUFO_JSON_DUMP_AS_PARSED, GUFO_JSON_DUMP_SPACED,
-    GUFO_JSON_DUMP_AS_PARSED | GUFO_JSON_DUMP_SPACED};
+    0, BAINOVA_JSON_DUMP_AS_PARSED, BAINOVA_JSON_DUMP_SPACED,
+    BAINOVA_JSON_DUMP_AS_PARSED | BAINOVA_JSON_DUMP_SPACED};
 
 void Compare(Totals& totals, std::string_view text) {
   ++totals.compared;
@@ -94,20 +94,20 @@ void Compare(Totals& totals, std::string_view text) {
   for (const auto flags : kFlags) {
     const auto got = RustDump(text, flags);
     if (!error.empty()) {
-      if (got.status != GUFO_JSON_REJECTED ||
+      if (got.status != BAINOVA_JSON_REJECTED ||
           "JSON parse error: " + got.error != error)
         Fail("\"" + Escape(text) + "\": C++ rejected it with \"" + error +
              "\", Rust gave status " + std::to_string(got.status) + " \"" +
              Escape(got.error) + "\"");
       return;
     }
-    const auto numbers = (flags & GUFO_JSON_DUMP_AS_PARSED) != 0
+    const auto numbers = (flags & BAINOVA_JSON_DUMP_AS_PARSED) != 0
                              ? json::Value::Numbers::kAsParsed
                              : json::Value::Numbers::kCanonical;
-    const auto want = (flags & GUFO_JSON_DUMP_SPACED) != 0
+    const auto want = (flags & BAINOVA_JSON_DUMP_SPACED) != 0
                           ? value.tojson(numbers)
                           : value.dump(numbers);
-    if (got.status != GUFO_JSON_COMPLETE || got.text != want)
+    if (got.status != BAINOVA_JSON_COMPLETE || got.text != want)
       Fail("\"" + Escape(text) + "\" with flags " + std::to_string(flags) +
            ": expected \"" + Escape(want) + "\", got status " +
            std::to_string(got.status) + " \"" + Escape(got.text) + "\"");

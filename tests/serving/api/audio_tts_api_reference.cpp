@@ -20,7 +20,7 @@
 #include "src/serving/audio/audio_buffer.hpp"
 #include "src/serving/audio/audio_stream.hpp"
 
-namespace gufo::server::audio_tts_api_reference {
+namespace bainova::server::audio_tts_api_reference {
 namespace {
 
 constexpr std::string_view kSpeechPath = "/v1/audio/speech";
@@ -436,7 +436,7 @@ HttpResponse Speech(const HttpRequest& request, TtsService& service,
     response.headers = {
         {"Content-Type", sse ? "text/event-stream" : "audio/pcm"},
         {"Cache-Control", "no-cache"},
-        {"X-Gufo-TTS-Backend", service.backend_name()}};
+        {"X-Bainova-TTS-Backend", service.backend_name()}};
     response.stream_log = log;
     response
         .streaming_body = [&service, synthesis = std::move(synthesis),
@@ -526,9 +526,9 @@ HttpResponse Speech(const HttpRequest& request, TtsService& service,
       .headers =
           {
               {"Content-Type", "audio/wav"},
-              {"X-Gufo-Schema", std::string(kAudioTtsApiSchema)},
-              {"X-Gufo-TTS-Backend", service.backend_name()},
-              {"X-Gufo-Codec-Steps",
+              {"X-Bainova-Schema", std::string(kAudioTtsApiSchema)},
+              {"X-Bainova-TTS-Backend", service.backend_name()},
+              {"X-Bainova-Codec-Steps",
                std::to_string(result.codes.size() /
                               std::max<std::uint32_t>(1, result.code_groups))},
           },
@@ -567,4 +567,4 @@ HttpResponse HandleAudioTtsApiRequest(const HttpRequest& request,
                "method_not_allowed");
 }
 
-}  // namespace gufo::server::audio_tts_api_reference
+}  // namespace bainova::server::audio_tts_api_reference

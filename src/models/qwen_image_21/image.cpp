@@ -1,15 +1,15 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <gufo/ext/image.hpp>
-#include <gufo/ext/sha256.hpp>
+#include <bainova/ext/image.hpp>
+#include <bainova/ext/sha256.hpp>
 #include <limits>
 #include <numbers>
 #include <stdexcept>
 
 #include "src/models/qwen_image_21/model.hpp"
 
-namespace gufo::models::qwen_image_21 {
+namespace bainova::models::qwen_image_21 {
 namespace {
 
 void CheckImage(const Image& image) {
@@ -298,4 +298,4 @@ std::vector<float> SamplingConfig::DenoiseSigmas(int requested, double strength,
   return StrengthTail(Sigmas(requested, image_tokens), strength);
 }
 
-}  // namespace gufo::models::qwen_image_21
+}  // namespace bainova::models::qwen_image_21

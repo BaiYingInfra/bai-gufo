@@ -193,8 +193,8 @@ class GenerateInfrastructureTest(unittest.TestCase):
             self.assertIn("full_test", checks_cmake)
             self.assertIn("full_custom", checks_cmake)
             self.assertNotIn("full_ignored", checks_cmake)
-            self.assertIn("list(REMOVE_ITEM gufo_pr_tests\n  full_custom)", checks_cmake)
-            self.assertIn('list(APPEND gufo_pr_tests\n  "^custom.*")', checks_cmake)
+            self.assertIn("list(REMOVE_ITEM bainova_pr_tests\n  full_custom)", checks_cmake)
+            self.assertIn('list(APPEND bainova_pr_tests\n  "^custom.*")', checks_cmake)
 
             # Generate check-docs.py
             docs_py = GEN.generate_check_docs(root, manifests)
@@ -250,7 +250,7 @@ class GenerateInfrastructureTest(unittest.TestCase):
             (root / "tests/functional/devlab.core.json").write_text(
                 json.dumps(
                     {
-                        "schema": "gufo-devlab-suite-v1",
+                        "schema": "bainova-devlab-suite-v1",
                         "disabled": [],
                         "representatives": {},
                         "assets": {},
@@ -263,7 +263,7 @@ class GenerateInfrastructureTest(unittest.TestCase):
             (root / "tests/functional/impact.core.json").write_text(
                 json.dumps(
                     {
-                        "schema": "gufo-functional-impact-rules-v1",
+                        "schema": "bainova-functional-impact-rules-v1",
                         "policy": {},
                         "behaviors": {},
                         "profiles": {},

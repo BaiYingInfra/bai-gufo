@@ -1,8 +1,8 @@
 //! Decodes `POST /v1/embeddings`, `/embeddings` and `/embedding` bodies into
 //! the inputs and options C++ embeds, with the checks, check order and error
 //! messages of the C++ decoder it replaces (`Embed` in
-//! src/serving/api/embeddings_api.cpp at Gufo 0.37). See
-//! include/gufo/embedding_request.h.
+//! src/serving/api/embeddings_api.cpp at Bainova 0.37). See
+//! include/bainova/embedding_request.h.
 #![deny(unsafe_code)]
 #![deny(clippy::undocumented_unsafe_blocks)]
 
@@ -12,9 +12,9 @@ mod options;
 
 use error::bad_request;
 pub use error::{Failure, Outcome, Rejection};
-use gufo_ffi::{guard_or, pointer};
-use gufo_json::access::non_null;
-use gufo_json::{Limits, Value, ValueError, parse_value};
+use bainova_ffi::{guard_or, pointer};
+use bainova_json::access::non_null;
+use bainova_json::{Limits, Value, ValueError, parse_value};
 use input::Draft;
 pub use input::looks_like_audio;
 use std::ffi::{c_int, c_void};
@@ -26,7 +26,7 @@ pub const MAX_IMAGE_SOFT_TOKENS: usize = 1120;
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum GufoEmbeddingDecode {
+pub enum BainovaEmbeddingDecode {
     Accepted = 0,
     Rejected = 1,
     NoMemory = 2,
@@ -36,7 +36,7 @@ pub enum GufoEmbeddingDecode {
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum GufoEmbeddingPart {
+pub enum BainovaEmbeddingPart {
     Text = 0,
     Image = 1,
     Audio = 2,
@@ -46,7 +46,7 @@ pub enum GufoEmbeddingPart {
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
-pub struct GufoEmbeddingOptions {
+pub struct BainovaEmbeddingOptions {
     pub native: u8,
     pub base64: u8,
     pub truncate: u8,
@@ -62,12 +62,12 @@ pub struct GufoEmbeddingOptions {
 type Bytes = *const u8;
 
 #[repr(C)]
-pub struct GufoEmbeddingHost {
+pub struct BainovaEmbeddingHost {
     pub serves_model: Option<unsafe extern "C" fn(*mut c_void, Bytes, usize) -> c_int>,
     pub prompt:
         Option<unsafe extern "C" fn(*mut c_void, Bytes, usize, *mut Bytes, *mut usize) -> c_int>,
     pub input: Option<unsafe extern "C" fn(*mut c_void) -> c_int>,
-    pub part: Option<unsafe extern "C" fn(*mut c_void, GufoEmbeddingPart, Bytes, usize) -> c_int>,
+    pub part: Option<unsafe extern "C" fn(*mut c_void, BainovaEmbeddingPart, Bytes, usize) -> c_int>,
     pub reject: Option<unsafe extern "C" fn(*mut c_void, i32, Bytes, usize, Bytes, usize)>,
 }
 
@@ -79,7 +79,7 @@ pub trait Host {
     /// Starts the next input.
     fn input(&mut self) -> Outcome<()>;
     /// Appends a part to the current input.
-    fn part(&mut self, kind: GufoEmbeddingPart, value: &[u8]) -> Outcome<()>;
+    fn part(&mut self, kind: BainovaEmbeddingPart, value: &[u8]) -> Outcome<()>;
 }
 
 /// `json::parse(body)` as `Embed` caught it: every failure is a 400
@@ -101,9 +101,9 @@ fn parse(body: &[u8]) -> Outcome<Value> {
 pub fn decode(
     body: &[u8],
     default_prompt: &[u8],
-    mut options: GufoEmbeddingOptions,
+    mut options: BainovaEmbeddingOptions,
     host: &mut impl Host,
-) -> Outcome<GufoEmbeddingOptions> {
+) -> Outcome<BainovaEmbeddingOptions> {
     let root = parse(body)?;
     if !matches!(root, Value::Object(_)) {
         return bad_request("invalid_request_body", "request body must be a JSON object");
@@ -149,16 +149,16 @@ struct Callbacks {
     serves_model: unsafe extern "C" fn(*mut c_void, Bytes, usize) -> c_int,
     prompt: unsafe extern "C" fn(*mut c_void, Bytes, usize, *mut Bytes, *mut usize) -> c_int,
     input: unsafe extern "C" fn(*mut c_void) -> c_int,
-    part: unsafe extern "C" fn(*mut c_void, GufoEmbeddingPart, Bytes, usize) -> c_int,
+    part: unsafe extern "C" fn(*mut c_void, BainovaEmbeddingPart, Bytes, usize) -> c_int,
     reject: unsafe extern "C" fn(*mut c_void, i32, Bytes, usize, Bytes, usize),
 }
 
-// SAFETY (every call below): the caller of `gufo_embedding_decode` allows
+// SAFETY (every call below): the caller of `bainova_embedding_decode` allows
 // calling its callbacks with `context` until it returns, and each byte range
 // passed outlives the call.
 #[allow(unsafe_code)]
 impl Callbacks {
-    fn new(host: &GufoEmbeddingHost, context: *mut c_void) -> Option<Self> {
+    fn new(host: &BainovaEmbeddingHost, context: *mut c_void) -> Option<Self> {
         Some(Self {
             context,
             serves_model: host.serves_model?,
@@ -206,7 +206,7 @@ impl Host for Callbacks {
             1 => {
                 // SAFETY: the host returned `len` bytes valid until the
                 // decode returns.
-                let prefix = unsafe { gufo_ffi::input(data, len) }.ok_or(Failure::Internal)?;
+                let prefix = unsafe { bainova_ffi::input(data, len) }.ok_or(Failure::Internal)?;
                 let mut copy = Vec::new();
                 copy.try_reserve_exact(prefix.len())?;
                 copy.extend_from_slice(prefix);
@@ -224,7 +224,7 @@ impl Host for Callbacks {
         }
     }
 
-    fn part(&mut self, kind: GufoEmbeddingPart, value: &[u8]) -> Outcome<()> {
+    fn part(&mut self, kind: BainovaEmbeddingPart, value: &[u8]) -> Outcome<()> {
         // SAFETY: see the impl.
         match unsafe { (self.part)(self.context, kind, pointer(value), value.len()) } {
             0 => Ok(()),
@@ -234,7 +234,7 @@ impl Host for Callbacks {
 }
 
 /// Decodes `body` and emits the inputs to `host`, or rejects it. See
-/// include/gufo/embedding_request.h.
+/// include/bainova/embedding_request.h.
 ///
 /// # Safety
 /// Each byte range points to its length in readable bytes, unchanged during
@@ -242,19 +242,19 @@ impl Host for Callbacks {
 /// each callback may be called with `context` until this returns.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gufo_embedding_decode(
+pub unsafe extern "C" fn bainova_embedding_decode(
     body: *const u8,
     len: usize,
     default_prompt_name: *const u8,
     default_prompt_name_len: usize,
-    options: *mut GufoEmbeddingOptions,
-    host: *const GufoEmbeddingHost,
+    options: *mut BainovaEmbeddingOptions,
+    host: *const BainovaEmbeddingHost,
     context: *mut c_void,
-) -> GufoEmbeddingDecode {
-    guard_or(GufoEmbeddingDecode::Internal, || {
+) -> BainovaEmbeddingDecode {
+    guard_or(BainovaEmbeddingDecode::Internal, || {
         // SAFETY: the caller guarantees both byte ranges.
-        let (Some(body), Some(default_prompt)) = (unsafe { gufo_ffi::input(body, len) }, unsafe {
-            gufo_ffi::input(default_prompt_name, default_prompt_name_len)
+        let (Some(body), Some(default_prompt)) = (unsafe { bainova_ffi::input(body, len) }, unsafe {
+            bainova_ffi::input(default_prompt_name, default_prompt_name_len)
         }) else {
             return None;
         };
@@ -267,15 +267,15 @@ pub unsafe extern "C" fn gufo_embedding_decode(
         Some(match decode(body, default_prompt, *options, &mut callbacks) {
             Ok(decoded) => {
                 *options = decoded;
-                GufoEmbeddingDecode::Accepted
+                BainovaEmbeddingDecode::Accepted
             }
             Err(Failure::Rejected(rejection)) => {
                 callbacks.reject(&rejection);
-                GufoEmbeddingDecode::Rejected
+                BainovaEmbeddingDecode::Rejected
             }
-            Err(Failure::NoMemory) => GufoEmbeddingDecode::NoMemory,
-            Err(Failure::Stopped) => GufoEmbeddingDecode::Stopped,
-            Err(Failure::Internal) => GufoEmbeddingDecode::Internal,
+            Err(Failure::NoMemory) => BainovaEmbeddingDecode::NoMemory,
+            Err(Failure::Stopped) => BainovaEmbeddingDecode::Stopped,
+            Err(Failure::Internal) => BainovaEmbeddingDecode::Internal,
         })
     })
 }

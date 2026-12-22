@@ -19,13 +19,13 @@ void Expect(bool condition, const char* message) {
 }  // namespace
 
 int main() {
-  using gufo::hip::AdmissionFreeBytes;
-  using gufo::hip::DxgiNodeFromMask;
-  using gufo::platform::GpuLocalBudget;
+  using bainova::hip::AdmissionFreeBytes;
+  using bainova::hip::DxgiNodeFromMask;
+  using bainova::platform::GpuLocalBudget;
   constexpr std::uint64_t kGiB = 1ull << 30;
   constexpr std::uint64_t kMax = std::numeric_limits<std::uint64_t>::max();
   // The admission margin: 5.5 GiB of host RAM.
-  constexpr std::uint64_t kMargin = gufo::hip::kAdmissionHostMarginBytes;
+  constexpr std::uint64_t kMargin = bainova::hip::kAdmissionHostMarginBytes;
   static_assert(kMargin == 5 * kGiB + kGiB / 2);
   // 23 GiB of budget left, as measured when a 262144-token Flash-Next
   // session was refused on a Strix Halo.

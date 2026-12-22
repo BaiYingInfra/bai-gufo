@@ -28,7 +28,7 @@ class ReviewRiskTest(unittest.TestCase):
         self.assertEqual(RISK.component("src/cli/serve/serve.cpp"), "src/cli/serve")
         self.assertEqual(RISK.component("src/cli/main.cpp"), "src/cli")
         self.assertEqual(RISK.component("src/models/qwen/hip/x.hip"), "src/models/qwen")
-        self.assertEqual(RISK.component("include/gufo/ext/registry.hpp"), "include/gufo/ext")
+        self.assertEqual(RISK.component("include/bainova/ext/registry.hpp"), "include/bainova/ext")
         self.assertIsNone(RISK.component("tests/runtime/cache/store_test.cpp"))
 
     def test_code_excludes_tests_and_test_registration(self):
@@ -70,8 +70,8 @@ class ReviewRiskTest(unittest.TestCase):
         crates = RISK.touched_crates(["src/protocol/chat_request/src/lib.rs",
                                       "src/runtime/constraint/json_schema/src/lib.rs",
                                       "src/runtime/cache/store.cpp"], ROOT)
-        self.assertEqual(crates, {"src/protocol/chat_request": {"gufo-chat-request"},
-                                  "src/runtime/constraint": {"gufo-json-schema"}})
+        self.assertEqual(crates, {"src/protocol/chat_request": {"bainova-chat-request"},
+                                  "src/runtime/constraint": {"bainova-json-schema"}})
 
     def test_include_graph_reaches_models(self):
         users = RISK.include_graph(ROOT)["src/runtime/hip"]

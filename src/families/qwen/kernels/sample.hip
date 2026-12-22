@@ -12,7 +12,7 @@
 #include "src/runtime/hip/hip_utils.hpp"
 #include "src/families/qwen/kernels/ops/token.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 namespace {
 
 constexpr std::size_t kSamplingThreads = 256;
@@ -1428,5 +1428,5 @@ void LaunchGPUSpeculativeSampling(
       residual_uniform);
 }
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 #endif

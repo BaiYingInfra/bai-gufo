@@ -17,11 +17,11 @@
 #include <dlfcn.h>
 #endif
 
-namespace gufo::platform {
+namespace bainova::platform {
 void* LoadModule(const std::filesystem::path& path) {
 #ifdef _WIN32
   // The module's own directory, then the executable's: the HIP runtime and
-  // the other DLLs gufo ships sit beside it.
+  // the other DLLs bainova ships sit beside it.
   void* module = LoadLibraryExW(
       std::filesystem::absolute(path).c_str(), nullptr,
       LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_APPLICATION_DIR |
@@ -77,4 +77,4 @@ void* ModuleSymbol(void* module, const char* name) {
   return dlsym(module, name);
 #endif
 }
-}  // namespace gufo::platform
+}  // namespace bainova::platform

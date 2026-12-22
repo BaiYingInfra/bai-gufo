@@ -66,7 +66,7 @@ def check_dependencies(manifests: List[Dict[str, Any]]) -> None:
     """Reject in-tree `depends` that name no in-tree extension, or form a cycle.
 
     CMake checks the same at configure time, but only for selected manifests;
-    this covers every in-tree manifest. Gufo's tree must build on its own, so
+    this covers every in-tree manifest. Bainova's tree must build on its own, so
     an in-tree extension never depends on an external one.
     """
     graph = {m["name"]: m.get("depends", []) for m in manifests}
@@ -161,9 +161,9 @@ def generate_checks_cmake(root: Path, manifests: List[Dict[str, Any]]) -> str:
         append_lines.append("  " + " ".join(current_line))
 
     overrides_block = (
-        "list(REMOVE_ITEM gufo_pr_tests\n"
+        "list(REMOVE_ITEM bainova_pr_tests\n"
         + "\n".join(remove_lines)
-        + ")\nlist(APPEND gufo_pr_tests\n"
+        + ")\nlist(APPEND bainova_pr_tests\n"
         + "\n".join(append_lines)
         + ")"
     )

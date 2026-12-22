@@ -19,11 +19,11 @@
 
 namespace {
 
-using gufo::mem::kPageBytes;
-using gufo::mem::SessionState;
-using gufo::mem::StateBytes;
-using gufo::mem::StateDeclaration;
-using gufo::mem::StateLedger;
+using bainova::mem::kPageBytes;
+using bainova::mem::SessionState;
+using bainova::mem::StateBytes;
+using bainova::mem::StateDeclaration;
+using bainova::mem::StateLedger;
 
 void Check(hipError_t status, const char* what) {
   if (status != hipSuccess) {
@@ -63,7 +63,7 @@ std::uint32_t NonZero(const void* data, std::size_t bytes) {
 }
 
 void TestKinds() {
-  const bool demand = gufo::mem::DemandMapped();
+  const bool demand = bainova::mem::DemandMapped();
   const auto before = StateLedger::Process().Totals();
   StateDeclaration declaration(32);
   // K/V-like rows: two planes, 3 MiB each.
@@ -157,6 +157,6 @@ int main() {
   TestNoContext();
   TestRepeatedSessions();
   std::printf("mem_session_state_test: ok (demand_mapped=%d)\n",
-              gufo::mem::DemandMapped() ? 1 : 0);
+              bainova::mem::DemandMapped() ? 1 : 0);
   return 0;
 }

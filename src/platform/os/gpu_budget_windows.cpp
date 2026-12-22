@@ -9,7 +9,7 @@
 
 #include <cstring>
 
-namespace gufo::platform {
+namespace bainova::platform {
 namespace {
 
 using CreateDxgiFactoryFn = HRESULT(WINAPI*)(REFIID, void**);
@@ -55,4 +55,4 @@ std::optional<GpuLocalBudget> QueryGpuLocalBudget(
                         .usage_bytes = info.CurrentUsage};
 }
 
-}  // namespace gufo::platform
+}  // namespace bainova::platform

@@ -15,7 +15,7 @@ end=21251231235959Z
 key() { openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out "$1"; }
 key "$work/ca.key"
 key server.key
-openssl req -x509 -new -key "$work/ca.key" -subj "/CN=Gufo test CA" -not_after $end \
+openssl req -x509 -new -key "$work/ca.key" -subj "/CN=Bainova test CA" -not_after $end \
   -addext "basicConstraints=critical,CA:TRUE" -addext "keyUsage=critical,keyCertSign" -out ca.pem
 leaf() {
   local out=$1 cn=$2 san=$3

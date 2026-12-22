@@ -4,7 +4,7 @@
 
 #include "src/families/qwen/control_tokens/control_tokens.hpp"
 
-namespace gufo::minimax_h3 {
+namespace bainova::minimax_h3 {
 namespace {
 
 void SetError(std::string* error, std::string message) {
@@ -122,4 +122,4 @@ std::uint64_t PromptEncoderLiveRegisteredHostBytes() noexcept {
 }
 #endif
 
-}  // namespace gufo::minimax_h3
+}  // namespace bainova::minimax_h3

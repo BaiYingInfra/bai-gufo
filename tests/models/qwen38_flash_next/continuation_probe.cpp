@@ -11,8 +11,8 @@
 #include "src/runtime/hip/committed_backing.hpp"
 #include "tests/models/qwen38_flash_next/flash_next_options.hpp"
 
-namespace cache = gufo::cache;
-namespace qfn = gufo::models::qwen4exp;
+namespace cache = bainova::cache;
+namespace qfn = bainova::models::qwen4exp;
 namespace {
 using Clock = std::chrono::steady_clock;
 void Require(bool ok, const std::string& error) {
@@ -98,8 +98,8 @@ int main(int argc, char** argv) {
                          &error);
     Require(bool(model), error);
     const auto session_mode = mode == "mtp"
-                                  ? gufo::core::SessionMode::kSpeculative
-                                  : gufo::core::SessionMode::kAutoregressive;
+                                  ? bainova::core::SessionMode::kSpeculative
+                                  : bainova::core::SessionMode::kAutoregressive;
     qfn::ContinuationAdapter adapter(model, session_mode, slot_context,
                                      {'p', 'r', 'o', 'b', 'e'});
     std::vector<Guard> guards(count);
@@ -114,9 +114,9 @@ int main(int argc, char** argv) {
     cache::ResourceLedger ledger(
         {capacity + metadata, capacity + metadata, 0, capacity});
     const auto commit_start = Clock::now();
-    gufo::hip::CommittedBackingPool backing(
+    bainova::hip::CommittedBackingPool backing(
         ledger, {capacity + metadata, block_bytes, metadata});
-    gufo::hip::TransferPool streams(2);
+    bainova::hip::TransferPool streams(2);
     std::cout << "capacity," << mode << ",context," << slot_context
               << ",sessions," << count << ",resident_bytes,"
               << model->ResidentBytes() << ",live_allocated_bytes," << allocated
@@ -140,13 +140,13 @@ int main(int argc, char** argv) {
     }
     auto& source = adapter.GetSession(*slots[0]);
     if (!round_trip) {
-      std::vector<gufo::sampling::SamplerState> samplers;
+      std::vector<bainova::sampling::SamplerState> samplers;
       samplers.reserve(count);
       for (auto& slot : slots) {
         const auto tokens = adapter.GetSession(*slot).Tokens();
         samplers.emplace_back(
-            gufo::sampling::SamplingConfig{.temperature = 0.0F},
-            std::vector<gufo::sampling::TokenId>(tokens.begin(), tokens.end()));
+            bainova::sampling::SamplingConfig{.temperature = 0.0F},
+            std::vector<bainova::sampling::TokenId>(tokens.begin(), tokens.end()));
       }
       std::vector<qfn::Session::DecodeResult> results(count);
       std::vector<qfn::Session::DecodeRequest> requests;
@@ -183,7 +183,7 @@ int main(int argc, char** argv) {
     if (!round_trip)
       return 0;
     const auto positions = adapter.Positions(*slots[0]);
-    std::vector<gufo::hip::BackingBlock> blocks;
+    std::vector<bainova::hip::BackingBlock> blocks;
     std::vector<Piece> pieces;
     std::size_t cursor = block_bytes;
     std::size_t private_bytes = 0, row_bytes = 0;
@@ -272,10 +272,10 @@ int main(int argc, char** argv) {
               "restored device component differs");
     }
     const auto initial = source.Tokens();
-    const std::vector<gufo::sampling::TokenId> history(initial.begin(),
+    const std::vector<bainova::sampling::TokenId> history(initial.begin(),
                                                        initial.end());
-    gufo::sampling::SamplerState first_sampler({.temperature = 0.0F}, history);
-    gufo::sampling::SamplerState second_sampler({.temperature = 0.0F}, history);
+    bainova::sampling::SamplerState first_sampler({.temperature = 0.0F}, history);
+    bainova::sampling::SamplerState second_sampler({.temperature = 0.0F}, history);
     qfn::Session::DecodeResult first_step, second_step;
     Require(source.DecodeStep(16, first_sampler, &first_step, &error, false),
             error);

@@ -3,7 +3,7 @@
 #include <exception>
 #include <utility>
 
-namespace gufo::core::ffi {
+namespace bainova::core::ffi {
 
 // A noexcept C callback records the first exception here, then the caller
 // rethrows it after Rust returns. Never unwind a C++ exception through Rust.
@@ -53,4 +53,4 @@ void Call(void* context, F&& body) noexcept {
   state.failure.Guard([&] { std::forward<F>(body)(state); });
 }
 
-}  // namespace gufo::core::ffi
+}  // namespace bainova::core::ffi

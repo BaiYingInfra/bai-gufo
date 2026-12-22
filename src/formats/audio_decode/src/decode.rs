@@ -1,5 +1,5 @@
 //! Encoded audio to interleaved float samples. `Formats::PcmWav` reads WAV
-//! strictly through gufo-wav-decode; `Formats::All` reads WAV (integer PCM,
+//! strictly through bainova-wav-decode; `Formats::All` reads WAV (integer PCM,
 //! float, A-law, µ-law, IMA and Microsoft ADPCM), FLAC, MPEG audio layers I
 //! to III and Ogg or WebM Vorbis through symphonia, which converts integer
 //! samples to floats with the same power-of-two scale as libsndfile, and Ogg
@@ -116,14 +116,14 @@ fn decode_pcm_wav(
     stop: &mut dyn FnMut() -> bool,
     sink: &mut dyn FnMut(&Info, &[f32]) -> bool,
 ) -> Result<Info, Error> {
-    let wav_limits = gufo_wav_decode::Limits {
+    let wav_limits = bainova_wav_decode::Limits {
         max_channels: limits.max_channels,
         min_sample_rate: limits.min_sample_rate,
         max_sample_rate: limits.max_sample_rate,
         max_seconds: limits.max_seconds,
         max_pcm_bits: limits.max_pcm_bits,
     };
-    let wav = gufo_wav_decode::parse(bytes, &wav_limits).map_err(wav_error)?;
+    let wav = bainova_wav_decode::parse(bytes, &wav_limits).map_err(wav_error)?;
     let info = Info { sample_rate: wav.sample_rate, channels: wav.channels, frames: wav.frames };
     let total = wav.samples();
     let mut block = vec![0.0f32; total.min(WAV_BLOCK_FRAMES * wav.channels as usize)];
@@ -142,8 +142,8 @@ fn decode_pcm_wav(
     Ok(info)
 }
 
-fn wav_error(error: gufo_wav_decode::Error) -> Error {
-    use gufo_wav_decode::Error as Wav;
+fn wav_error(error: bainova_wav_decode::Error) -> Error {
+    use bainova_wav_decode::Error as Wav;
     match error {
         Wav::NotRiff => Error::Unrecognized,
         Wav::Truncated => Error::Truncated,

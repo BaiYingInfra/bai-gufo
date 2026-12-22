@@ -1,5 +1,5 @@
 // server::RunServer's usage errors: every one is reported before a model
-// loads, with the exit status and message `gufo serve` has always used.
+// loads, with the exit status and message `bainova serve` has always used.
 // Host-only: the registry is empty and no path names a real model.
 #include "src/serving/launch/serve_launch.hpp"
 
@@ -10,11 +10,11 @@
 #include <string_view>
 #include <utility>
 
-#include "gufo/ext/registry.hpp"
+#include "bainova/ext/registry.hpp"
 #include "src/serving/launch/provider_option_selection.hpp"
 
 namespace {
-using namespace gufo;
+using namespace bainova;
 
 void Require(bool condition, std::string_view message) {
   if (!condition)

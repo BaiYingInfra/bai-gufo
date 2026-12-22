@@ -1,6 +1,6 @@
 Start the MiniMax H3 text-to-video HTTP generation server.
 
-Usage: gufo serve video [OPTIONS]
+Usage: bainova serve video [OPTIONS]
 
 Options:
   -h, --help  Print help

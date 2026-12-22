@@ -1,8 +1,8 @@
 // Request adapters on the target: registration, a session's installed
 // selection and the draft policies kept apart per selection.
 #include <cstdint>
-#include <gufo/ext/experimental/device_lora.hpp>
-#include <gufo/ext/experimental/text_lora.hpp>
+#include <bainova/ext/experimental/device_lora.hpp>
+#include <bainova/ext/experimental/text_lora.hpp>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -14,7 +14,7 @@
 #include "src/families/qwen/qwen4exp_model/model_traits.hpp"
 #include "src/families/qwen/qwen4exp_model/weights.hpp"
 
-namespace gufo::models::qwen4exp {
+namespace bainova::models::qwen4exp {
 
 bool Model::SupportsTextLora() const noexcept {
   return builtin_traversal_ && !weights_->hadamard_folded &&
@@ -109,4 +109,4 @@ Dflash2Rate& Session::D2Rate() {
   return session_->lora_ ? d2_adapted_->For(LoraIdentity())->rate : d2_rate_;
 }
 
-}  // namespace gufo::models::qwen4exp
+}  // namespace bainova::models::qwen4exp

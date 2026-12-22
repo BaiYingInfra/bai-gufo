@@ -1,5 +1,5 @@
-#ifndef GUFO_MODELS_EMBEDDING_GEMMA2_HIP_ENCODER_RUNTIME_HPP_
-#define GUFO_MODELS_EMBEDDING_GEMMA2_HIP_ENCODER_RUNTIME_HPP_
+#ifndef BAINOVA_MODELS_EMBEDDING_GEMMA2_HIP_ENCODER_RUNTIME_HPP_
+#define BAINOVA_MODELS_EMBEDDING_GEMMA2_HIP_ENCODER_RUNTIME_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -11,7 +11,7 @@
 #include "batch_scheduler.hpp"
 #include "config.hpp"
 
-namespace gufo::models::embedding_gemma2::hip {
+namespace bainova::models::embedding_gemma2::hip {
 
 /// The model's context window. Longer sequences are refused, not truncated.
 inline constexpr std::size_t kMaxSequenceTokens = 8192;
@@ -75,6 +75,6 @@ private:
   std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace gufo::models::embedding_gemma2::hip
+}  // namespace bainova::models::embedding_gemma2::hip
 
-#endif  // GUFO_MODELS_EMBEDDING_GEMMA2_HIP_ENCODER_RUNTIME_HPP_
+#endif  // BAINOVA_MODELS_EMBEDDING_GEMMA2_HIP_ENCODER_RUNTIME_HPP_

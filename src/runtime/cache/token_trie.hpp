@@ -1,5 +1,5 @@
-#ifndef GUFO_CACHE_TOKEN_TRIE_HPP_
-#define GUFO_CACHE_TOKEN_TRIE_HPP_
+#ifndef BAINOVA_CACHE_TOKEN_TRIE_HPP_
+#define BAINOVA_CACHE_TOKEN_TRIE_HPP_
 
 #include <algorithm>
 #include <cstddef>
@@ -14,7 +14,7 @@
 #include "src/runtime/cache/ledger.hpp"
 #include "src/runtime/cache/types.hpp"
 
-namespace gufo::cache {
+namespace bainova::cache {
 // A compressed token trie whose nodes, edges and splits are charged to the
 // ledger as kMetadata. Internal to the cache: not part of the extension API.
 // A node holds `Records` (anything with empty()); Prune keeps a node while
@@ -257,5 +257,5 @@ private:
     return edge;
   }
 };
-}  // namespace gufo::cache
+}  // namespace bainova::cache
 #endif

@@ -1,12 +1,12 @@
-#ifndef GUFO_CACHE_PREFETCH_CURSOR_HPP_
-#define GUFO_CACHE_PREFETCH_CURSOR_HPP_
+#ifndef BAINOVA_CACHE_PREFETCH_CURSOR_HPP_
+#define BAINOVA_CACHE_PREFETCH_CURSOR_HPP_
 
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <span>
 
-namespace gufo::cache::detail {
+namespace bainova::cache::detail {
 
 // Scheduling state protected by the prefetcher's mutex. Offsets contains one
 // cumulative byte position per file and the total size after the last file.
@@ -31,6 +31,6 @@ private:
   std::size_t next_{}, reader_{};
 };
 
-}  // namespace gufo::cache::detail
+}  // namespace bainova::cache::detail
 
-#endif  // GUFO_CACHE_PREFETCH_CURSOR_HPP_
+#endif  // BAINOVA_CACHE_PREFETCH_CURSOR_HPP_

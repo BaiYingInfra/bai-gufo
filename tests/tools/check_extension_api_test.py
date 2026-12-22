@@ -16,7 +16,7 @@ spec.loader.exec_module(api)
 
 class ApiPolicyTests(unittest.TestCase):
     def fixture(self):
-        return {api.SURFACE: "include/gufo/ext/version.hpp\nsrc/runtime/cache/forward.hpp\n",
+        return {api.SURFACE: "include/bainova/ext/version.hpp\nsrc/runtime/cache/forward.hpp\n",
                 api.SERIES: json.dumps({"major": 0, "minor": 1, "revision_base": 0}),
                 "src/runtime/cache/forward.hpp": "struct State { int bytes; };"}
 
@@ -39,20 +39,20 @@ class ApiPolicyTests(unittest.TestCase):
 
     def test_deleted_and_cmake_contracts(self):
         old = self.fixture(); new = old.copy(); del new["src/runtime/cache/forward.hpp"]
-        new[api.SURFACE] = "include/gufo/ext/version.hpp\n"
+        new[api.SURFACE] = "include/bainova/ext/version.hpp\n"
         errors = api.check_diff(lambda p: old.get(p, ""), lambda p: new.get(p, ""), [])
         self.assertEqual(len(errors), 4)
         self.assertTrue(any("ext-api" in e for e in errors))
         records = {f"{api.RECORDS}/0.1/test-change.md": "Describe the API change.\n"}
         self.assertEqual(api.check_diff(lambda p: old.get(p, ""), lambda p: new.get(p, ""), ["ext-api"], {}, records), [])
-        new = old.copy(); new["cmake/GufoExtension.cmake"] = "function(new_contract)\nendfunction()"
+        new = old.copy(); new["cmake/BainovaExtension.cmake"] = "function(new_contract)\nendfunction()"
         self.assertTrue(api.check_diff(lambda p: old.get(p, ""), lambda p: new.get(p, ""), []))
 
     def test_transitive_addition_requires_policy(self):
         old = self.fixture(); new = old.copy()
-        new[api.SURFACE] += "include/gufo/ext/platform/fs.hpp\nsrc/platform/os/fs.hpp\n"
-        new["include/gufo/ext/platform/fs.hpp"] = '#pragma once\n#include "src/platform/os/fs.hpp"\n'
-        new["src/platform/os/fs.hpp"] = 'namespace gufo::platform { bool Exists(const char*); }\n'
+        new[api.SURFACE] += "include/bainova/ext/platform/fs.hpp\nsrc/platform/os/fs.hpp\n"
+        new["include/bainova/ext/platform/fs.hpp"] = '#pragma once\n#include "src/platform/os/fs.hpp"\n'
+        new["src/platform/os/fs.hpp"] = 'namespace bainova::platform { bool Exists(const char*); }\n'
         errors = api.check_diff(lambda p: old.get(p, ""), lambda p: new.get(p, ""), [])
         self.assertEqual(len(errors), 4)
         records = {f"{api.RECORDS}/0.1/test-change.md": "Describe the API change.\n"}
@@ -60,11 +60,11 @@ class ApiPolicyTests(unittest.TestCase):
 
     def test_subdirectories_declaration_modification_requires_policy(self):
         old = self.fixture()
-        old[api.SURFACE] += "include/gufo/ext/experimental/hip_utils.hpp\nsrc/runtime/hip/hip_utils.hpp\n"
-        old["include/gufo/ext/experimental/hip_utils.hpp"] = '#pragma once\n#include "src/runtime/hip/hip_utils.hpp"\n'
-        old["src/runtime/hip/hip_utils.hpp"] = 'namespace gufo::hip { void Sync(); }\n'
+        old[api.SURFACE] += "include/bainova/ext/experimental/hip_utils.hpp\nsrc/runtime/hip/hip_utils.hpp\n"
+        old["include/bainova/ext/experimental/hip_utils.hpp"] = '#pragma once\n#include "src/runtime/hip/hip_utils.hpp"\n'
+        old["src/runtime/hip/hip_utils.hpp"] = 'namespace bainova::hip { void Sync(); }\n'
         new = old.copy()
-        new["src/runtime/hip/hip_utils.hpp"] = 'namespace gufo::hip { void Sync(int stream); }\n'
+        new["src/runtime/hip/hip_utils.hpp"] = 'namespace bainova::hip { void Sync(int stream); }\n'
         errors = api.check_diff(lambda p: old.get(p, ""), lambda p: new.get(p, ""), [])
         self.assertEqual(len(errors), 4)
         records = {f"{api.RECORDS}/0.1/test-change.md": "Describe the API change.\n"}
@@ -207,8 +207,8 @@ class ApiPolicyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             (root / "cmake").mkdir()
-            (root / "include/gufo/ext").mkdir(parents=True)
-            for name in ("GufoExtensionVersion.cmake", "GufoExtensionVersion.hpp.in"):
+            (root / "include/bainova/ext").mkdir(parents=True)
+            for name in ("BainovaExtensionVersion.cmake", "BainovaExtensionVersion.hpp.in"):
                 shutil.copyfile(ROOT / "cmake" / name, root / "cmake" / name)
             (root / api.SERIES).write_text(json.dumps({"major": 0, "minor": 1, "revision_base": 9}))
             records = root / api.RECORDS / "0.1"
@@ -219,17 +219,17 @@ class ApiPolicyTests(unittest.TestCase):
             (root / "CMakeLists.txt").write_text('''cmake_minimum_required(VERSION 3.21)
 project(api_identity LANGUAGES CXX)
 add_subdirectory(nested)
-include(cmake/GufoExtensionVersion.cmake)
-configure_file(cmake/GufoExtensionVersion.hpp.in version.hpp @ONLY)
+include(cmake/BainovaExtensionVersion.cmake)
+configure_file(cmake/BainovaExtensionVersion.hpp.in version.hpp @ONLY)
 add_executable(identity main.cpp)
 target_compile_features(identity PRIVATE cxx_std_20)
 target_include_directories(identity PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 ''')
             (root / "main.cpp").write_text('#include "version.hpp"\n#include <iostream>\n'
-                                           'int main() { std::cout << gufo::ext::kApiVersion; }\n')
+                                           'int main() { std::cout << bainova::ext::kApiVersion; }\n')
             (root / "nested").mkdir()
             (root / "nested/CMakeLists.txt").write_text(
-                'include("${CMAKE_CURRENT_SOURCE_DIR}/../cmake/GufoExtensionVersion.cmake")\n')
+                'include("${CMAKE_CURRENT_SOURCE_DIR}/../cmake/BainovaExtensionVersion.cmake")\n')
             build = root / "build"
             result = subprocess.run(["cmake", "-S", str(root), "-B", str(build), "-GNinja"],
                                     capture_output=True, text=True)
@@ -247,7 +247,7 @@ target_include_directories(identity PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
     def test_changelog_keeps_all_series_and_historical_entries(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            (root / "include/gufo/ext").mkdir(parents=True)
+            (root / "include/bainova/ext").mkdir(parents=True)
             (root / api.SERIES).write_text(json.dumps({"major": 0, "minor": 2, "revision_base": 0}))
             for series, body in (("0.1", "First series change"), ("0.2", "Current series change")):
                 directory = root / api.RECORDS / series
@@ -262,43 +262,43 @@ target_include_directories(identity PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 
     def test_transitive_forward_closure(self):
         with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp); (root / "include/gufo/ext").mkdir(parents=True); (root / "src/runtime/cache").mkdir(parents=True)
-            (root / "include/gufo/ext/api.hpp").write_text('#include "src/runtime/cache/forward.hpp"\n')
+            root = Path(temp); (root / "include/bainova/ext").mkdir(parents=True); (root / "src/runtime/cache").mkdir(parents=True)
+            (root / "include/bainova/ext/api.hpp").write_text('#include "src/runtime/cache/forward.hpp"\n')
             (root / "src/runtime/cache/forward.hpp").write_text('#include "detail.hpp"\n')
             (root / "src/runtime/cache/detail.hpp").write_text('struct State {};')
-            self.assertEqual(api.closure(root), ["include/gufo/ext/api.hpp", "src/runtime/cache/detail.hpp", "src/runtime/cache/forward.hpp"])
+            self.assertEqual(api.closure(root), ["include/bainova/ext/api.hpp", "src/runtime/cache/detail.hpp", "src/runtime/cache/forward.hpp"])
 
     def test_transitive_forward_closure_with_subdirectories(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            (root / "include/gufo/ext/platform").mkdir(parents=True)
-            (root / "include/gufo/ext/experimental").mkdir(parents=True)
+            (root / "include/bainova/ext/platform").mkdir(parents=True)
+            (root / "include/bainova/ext/experimental").mkdir(parents=True)
             (root / "src/platform/os").mkdir(parents=True)
             (root / "src/runtime/hip/detail").mkdir(parents=True)
-            (root / "include/gufo/ext/platform/fs.hpp").write_text('#include "src/platform/os/fs.hpp"\n')
-            (root / "src/platform/os/fs.hpp").write_text('namespace gufo::platform {}\n')
-            (root / "include/gufo/ext/experimental/hip_utils.hpp").write_text('#include "src/runtime/hip/hip_utils.hpp"\n')
+            (root / "include/bainova/ext/platform/fs.hpp").write_text('#include "src/platform/os/fs.hpp"\n')
+            (root / "src/platform/os/fs.hpp").write_text('namespace bainova::platform {}\n')
+            (root / "include/bainova/ext/experimental/hip_utils.hpp").write_text('#include "src/runtime/hip/hip_utils.hpp"\n')
             (root / "src/runtime/hip/hip_utils.hpp").write_text('#include "detail/dispatch.hpp"\n')
-            (root / "src/runtime/hip/detail/dispatch.hpp").write_text('namespace gufo::hip {}\n')
+            (root / "src/runtime/hip/detail/dispatch.hpp").write_text('namespace bainova::hip {}\n')
             self.assertEqual(api.closure(root), [
-                "include/gufo/ext/experimental/hip_utils.hpp",
-                "include/gufo/ext/platform/fs.hpp",
+                "include/bainova/ext/experimental/hip_utils.hpp",
+                "include/bainova/ext/platform/fs.hpp",
                 "src/platform/os/fs.hpp",
                 "src/runtime/hip/detail/dispatch.hpp",
                 "src/runtime/hip/hip_utils.hpp",
             ])
 
     def no_promise_fixture(self):
-        surface = ["include/gufo/ext/experimental/x.hpp", "include/gufo/ext/families/qwen/t.hpp",
-                   "include/gufo/ext/v.hpp", "src/core/only.hpp", "src/core/shared.hpp"]
-        free = ["include/gufo/ext/experimental/x.hpp", "include/gufo/ext/families/qwen/t.hpp",
+        surface = ["include/bainova/ext/experimental/x.hpp", "include/bainova/ext/families/qwen/t.hpp",
+                   "include/bainova/ext/v.hpp", "src/core/only.hpp", "src/core/shared.hpp"]
+        free = ["include/bainova/ext/experimental/x.hpp", "include/bainova/ext/families/qwen/t.hpp",
                 "src/core/only.hpp"]
         return {api.SURFACE: "# generated\n" + "".join(p + "\n" for p in surface),
                 api.NO_PROMISE: "# generated\n" + "".join(p + "\n" for p in free),
                 api.SERIES: json.dumps({"major": 0, "minor": 1, "revision_base": 0}),
-                "include/gufo/ext/experimental/x.hpp": '#include "src/core/only.hpp"\n#include "src/core/shared.hpp"\n',
-                "include/gufo/ext/families/qwen/t.hpp": '#include "src/core/only.hpp"\n',
-                "include/gufo/ext/v.hpp": '#include "src/core/shared.hpp"\n',
+                "include/bainova/ext/experimental/x.hpp": '#include "src/core/only.hpp"\n#include "src/core/shared.hpp"\n',
+                "include/bainova/ext/families/qwen/t.hpp": '#include "src/core/only.hpp"\n',
+                "include/bainova/ext/v.hpp": '#include "src/core/shared.hpp"\n',
                 "src/core/only.hpp": "struct Only { int x; };",
                 "src/core/shared.hpp": "struct Shared { int x; };"}
 
@@ -313,8 +313,8 @@ target_include_directories(identity PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
     def test_no_promise_path_changes_need_no_record(self):
         def edit(files):
             files["src/core/only.hpp"] = "struct Only { long x; };"
-            files["include/gufo/ext/experimental/x.hpp"] += "int added();\n"
-            files["include/gufo/ext/families/qwen/t.hpp"] += "int added();\n"
+            files["include/bainova/ext/experimental/x.hpp"] += "int added();\n"
+            files["include/bainova/ext/families/qwen/t.hpp"] += "int added();\n"
         self.assertEqual(self.diff_errors(edit), [])
 
     def test_no_promise_paths_added_and_removed_need_no_record(self):
@@ -322,7 +322,7 @@ target_include_directories(identity PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
             files[api.SURFACE] += "src/core/new_only.hpp\n"
             files[api.NO_PROMISE] += "src/core/new_only.hpp\n"
             files["src/core/new_only.hpp"] = "struct New {};"
-            files["include/gufo/ext/experimental/x.hpp"] += '#include "src/core/new_only.hpp"\n'
+            files["include/bainova/ext/experimental/x.hpp"] += '#include "src/core/new_only.hpp"\n'
         self.assertEqual(self.diff_errors(edit), [])
 
     def test_shared_path_change_needs_record(self):
@@ -332,7 +332,7 @@ target_include_directories(identity PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 
     def test_versioned_header_change_needs_record(self):
         def edit(files):
-            files["include/gufo/ext/v.hpp"] += "int added();\n"
+            files["include/bainova/ext/v.hpp"] += "int added();\n"
         self.assertGated(self.diff_errors(edit))
         records = {f"{api.RECORDS}/0.1/test-change.md": "Describe the API change.\n"}
         old = self.no_promise_fixture(); new = old.copy(); edit(new)
@@ -341,7 +341,7 @@ target_include_directories(identity PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 
     def test_promoting_a_no_promise_path_needs_record(self):
         def edit(files):
-            files["include/gufo/ext/v.hpp"] += '#include "src/core/only.hpp"\n'
+            files["include/bainova/ext/v.hpp"] += '#include "src/core/only.hpp"\n'
             files[api.NO_PROMISE] = files[api.NO_PROMISE].replace("src/core/only.hpp\n", "")
         self.assertGated(self.diff_errors(edit))
 
@@ -352,8 +352,8 @@ target_include_directories(identity PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
                 if path.endswith(".hpp"):
                     (root / path).parent.mkdir(parents=True, exist_ok=True)
                     (root / path).write_text(text)
-            self.assertEqual(api.no_promise(root), ["include/gufo/ext/experimental/x.hpp",
-                                                    "include/gufo/ext/families/qwen/t.hpp",
+            self.assertEqual(api.no_promise(root), ["include/bainova/ext/experimental/x.hpp",
+                                                    "include/bainova/ext/families/qwen/t.hpp",
                                                     "src/core/only.hpp"])
 
     def layer_fixture(self, files, sources=None):
@@ -370,15 +370,15 @@ target_include_directories(identity PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
                 api.MODEL_SOURCES = saved
 
     def test_family_layers(self):
-        family = "include/gufo/ext/families/qwen"
+        family = "include/bainova/ext/families/qwen"
         files = {
             f"{family}/text/tokenizer.hpp": '#include "src/families/qwen/text/tokenizer.hpp"\n',
-            "src/families/qwen/text/tokenizer.hpp": "namespace gufo::tokenization {}\n",
-            f"{family}/models/a/model.hpp": '#include "gufo/ext/families/qwen/text/tokenizer.hpp"\n',
+            "src/families/qwen/text/tokenizer.hpp": "namespace bainova::tokenization {}\n",
+            f"{family}/models/a/model.hpp": '#include "bainova/ext/families/qwen/text/tokenizer.hpp"\n',
             f"{family}/models/b/model.hpp": '#include "../a/model.hpp"\n',
             f"{family}/vision/prompt.hpp": '#include "src/families/qwen/vision/prompt.hpp"\n',
             "src/families/qwen/vision/prompt.hpp":
-                '#include "gufo/ext/families/qwen/models/a/model.hpp"\n#include "src/models/qwen/runner.hpp"\n',
+                '#include "bainova/ext/families/qwen/models/a/model.hpp"\n#include "src/models/qwen/runner.hpp"\n',
             "src/models/qwen/runner.hpp": "",
         }
         self.assertEqual(self.layer_fixture(files), [
@@ -387,11 +387,11 @@ target_include_directories(identity PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
             f"{family}/vision/prompt.hpp: the qwen family layer reaches model header src/models/qwen/runner.hpp",
         ])
         files["src/families/qwen/vision/prompt.hpp"] = '#include "src/families/qwen/text/tokenizer.hpp"\n'
-        files[f"{family}/models/b/model.hpp"] = '#include "gufo/ext/families/qwen/vision/prompt.hpp"\n'
+        files[f"{family}/models/b/model.hpp"] = '#include "bainova/ext/families/qwen/vision/prompt.hpp"\n'
         self.assertEqual(self.layer_fixture(files), [])
 
     def test_family_layer_models_and_sources(self):
-        root = "include/gufo/ext/families"
+        root = "include/bainova/ext/families"
         model = f"{root}/qwen/models/a/model.hpp"
         reach = {model: '#include "src/models/qwen38_flash_next/engine.hpp"\n',
                  "src/models/qwen38_flash_next/engine.hpp": ""}
@@ -400,7 +400,7 @@ target_include_directories(identity PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
             "declared source directory (MODEL_SOURCES)"])
         self.assertEqual(self.layer_fixture(reach, {("qwen", "a"): "src/models/qwen38_flash_next"}), [])
         self.assertEqual(len(self.layer_fixture(reach, {("qwen", "b"): "src/models/qwen38_flash_next"})), 1)
-        cross = {model: '#include "gufo/ext/families/gemma/models/a/model.hpp"\n',
+        cross = {model: '#include "bainova/ext/families/gemma/models/a/model.hpp"\n',
                  f"{root}/gemma/models/a/model.hpp": ""}
         self.assertEqual(self.layer_fixture(cross), [
             f"{model}: model qwen/a reaches another model's header {root}/gemma/models/a/model.hpp"])
@@ -410,7 +410,7 @@ target_include_directories(identity PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
             f"{root}/qwen/text/t.hpp: the qwen family layer reaches model header src/families/qwen/models/x.hpp"])
 
     def test_family_layer_misplaced_headers(self):
-        root = "include/gufo/ext/families"
+        root = "include/bainova/ext/families"
         self.assertEqual(self.layer_fixture({f"{root}/common.hpp": ""}), [
             f"{root}/common.hpp: a family header belongs in families/<family>/"])
         self.assertEqual(self.layer_fixture({f"{root}/qwen/models/m.hpp": ""}), [
@@ -422,7 +422,7 @@ target_include_directories(identity PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
                 'auto s = "#include \\"f.hpp\\"";\n')
         self.assertEqual(list(api.includes(text)),
                          [(True, "a.hpp"), (False, "d.hpp"), (True, "e.hpp"), (None, "H")])
-        family = "include/gufo/ext/families/qwen/text/t.hpp"
+        family = "include/bainova/ext/families/qwen/text/t.hpp"
         self.assertEqual(self.layer_fixture({family: '#include "src/models/qwen/generated.hpp"\n#include <vector>\n'}),
                          [f'{family}: unresolved include "src/models/qwen/generated.hpp"'])
         self.assertEqual(self.layer_fixture({family: '#define H "x.hpp"\n#include H\n'}),

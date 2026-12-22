@@ -1,5 +1,5 @@
-#ifndef GUFO_SERVER_RERANK_METRICS_HPP_
-#define GUFO_SERVER_RERANK_METRICS_HPP_
+#ifndef BAINOVA_SERVER_RERANK_METRICS_HPP_
+#define BAINOVA_SERVER_RERANK_METRICS_HPP_
 
 #include <array>
 #include <chrono>
@@ -7,10 +7,10 @@
 #include <cstdint>
 #include <numeric>
 
-#include "gufo/ext/rerank.hpp"
+#include "bainova/ext/rerank.hpp"
 #include "src/serving/metrics/cpp/metrics.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
 struct RerankMetrics {
   RerankMetrics();
@@ -48,10 +48,10 @@ struct RerankMetrics {
 
 inline RerankMetrics::RerankMetrics() {
   using namespace core::metrics;
-  device_lost = registry.Add<Counter>("gufo_device_lost_total",
+  device_lost = registry.Add<Counter>("bainova_device_lost_total",
                                       "Confirmed GPU context losses");
   const auto requests = registry.AddFamily<Counter>(
-      "gufo_rerank_requests_total",
+      "bainova_rerank_requests_total",
       "Rerank requests by outcome, where invalid means the runner rejected "
       "the request as malformed or too long");
   ok = requests.Add({{"status", "ok"}});
@@ -60,18 +60,18 @@ inline RerankMetrics::RerankMetrics() {
   invalid = requests.Add({{"status", "invalid"}});
   lost = requests.Add({{"status", "device_lost"}});
   documents = registry.Add<Counter>(
-      "gufo_rerank_documents_total",
+      "bainova_rerank_documents_total",
       "Documents received by the service, including those later rejected");
   input_tokens = registry.Add<Counter>(
-      "gufo_rerank_input_tokens_total",
+      "bainova_rerank_input_tokens_total",
       "Tokens evaluated by successful requests, after truncation");
   static constexpr std::array<double, 12> kRequestSeconds = {
       0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0, 30.0};
   request_seconds = registry.Add<Histogram>(
-      "gufo_rerank_request_seconds",
+      "bainova_rerank_request_seconds",
       "Time from admission to the end of a rerank request", kRequestSeconds);
   in_flight =
-      registry.Add<IntGauge>("gufo_rerank_requests_in_flight",
+      registry.Add<IntGauge>("bainova_rerank_requests_in_flight",
                              "Rerank requests admitted and not finished");
 }
 
@@ -108,6 +108,6 @@ private:
   ext::RerankStatus status_{ext::RerankStatus::kFailed};
 };
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 
-#endif  // GUFO_SERVER_RERANK_METRICS_HPP_
+#endif  // BAINOVA_SERVER_RERANK_METRICS_HPP_

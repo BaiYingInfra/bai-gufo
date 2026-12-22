@@ -17,8 +17,8 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
-#include <gufo/ext/experimental/weight_upload.hpp>
-#include <gufo/ext/mapped_prefetch.hpp>
+#include <bainova/ext/experimental/weight_upload.hpp>
+#include <bainova/ext/mapped_prefetch.hpp>
 #include <limits>
 #include <memory>
 #include <optional>
@@ -35,7 +35,7 @@
 #include "src/models/qwen3_tts/hip/talker_ops.hpp"
 #include "src/models/qwen3_tts/loader.hpp"
 
-namespace gufo::models::qwen3_tts::hip {
+namespace bainova::models::qwen3_tts::hip {
 namespace {
 
 void SetError(std::string* error, std::string message) {
@@ -201,7 +201,7 @@ private:
     const bool copied = [&] {
       std::string error;
       auto upload =
-          gufo::hip::WeightUpload::Create(model.WeightUploadRegions(), &error);
+          bainova::hip::WeightUpload::Create(model.WeightUploadRegions(), &error);
       return upload && upload->CopyMapped(host_, size_, device_, &error) &&
              upload->Finish(&error);
     }();
@@ -659,7 +659,7 @@ struct TalkerHipRuntime::Impl {
       for (std::size_t offset = 0; offset < vocab_size;
            offset += chunk_capacity) {
         const std::size_t count = std::min(chunk_capacity, vocab_size - offset);
-        gufo::hip::LaunchHipblasGEMMBF16(
+        bainova::hip::LaunchHipblasGEMMBF16(
             blas, predictor_projection,
             src_bf16 + (offset * talker.hidden_size), normalized.get(), count,
             predictor.hidden_size, talker.hidden_size, stream);
@@ -704,7 +704,7 @@ struct TalkerHipRuntime::Impl {
                            columns, stream)) {
       return;
     }
-    gufo::hip::LaunchHipblasGEMMBF16(blas, weights, inputs_bfloat16, output,
+    bainova::hip::LaunchHipblasGEMMBF16(blas, weights, inputs_bfloat16, output,
                                      batch, rows, columns, stream);
   }
 
@@ -740,7 +740,7 @@ struct TalkerHipRuntime::Impl {
       float* chunk_out = output + (offset * rows);
       if (!LaunchBfloat16Gemv(weights, chunk_in, chunk_out, chunk, rows,
                               columns, stream)) {
-        gufo::hip::LaunchHipblasGEMMBF16(blas, weights, chunk_in, chunk_out,
+        bainova::hip::LaunchHipblasGEMMBF16(blas, weights, chunk_in, chunk_out,
                                          chunk, rows, columns, stream);
       }
       offset += chunk;
@@ -1045,10 +1045,10 @@ struct TalkerHipRuntime::Impl {
                               token_ids.size() * sizeof(std::uint32_t),
                               hipMemcpyHostToDevice, stream),
                "hipMemcpyAsync text token ids");
-    gufo::hip::LaunchBatchedEmbeddingLookup(
+    bainova::hip::LaunchBatchedEmbeddingLookup(
         text_embedding, core::GgmlType::kBF16, prompt_ids.get(), hidden.get(),
         token_ids.size(), config.text_hidden_size, stream);
-    gufo::hip::LaunchFloatToBfloat16(hidden.get(), bfloat16_scratch.get(),
+    bainova::hip::LaunchFloatToBfloat16(hidden.get(), bfloat16_scratch.get(),
                                      elements, stream);
     Gemm(text_projection_fc1, bfloat16_scratch.get(), normalized.get(),
          token_ids.size(), config.text_hidden_size, config.text_hidden_size);
@@ -1086,7 +1086,7 @@ struct TalkerHipRuntime::Impl {
                               token_ids.size() * sizeof(std::uint32_t),
                               hipMemcpyHostToDevice, stream),
                "hipMemcpyAsync codec token ids");
-    gufo::hip::LaunchBatchedEmbeddingLookup(
+    bainova::hip::LaunchBatchedEmbeddingLookup(
         codec_embedding, core::GgmlType::kBF16, prompt_ids.get(), hidden.get(),
         token_ids.size(), config.hidden_size, stream);
     std::vector<float> result(token_ids.size() * config.hidden_size);
@@ -1106,7 +1106,7 @@ struct TalkerHipRuntime::Impl {
     if (rows == 0 || rows > talker.num_code_groups) {
       throw std::length_error("Qwen3-TTS predictor input shape is invalid");
     }
-    gufo::hip::LaunchFloatToBfloat16(input, bfloat16_scratch.get(),
+    bainova::hip::LaunchFloatToBfloat16(input, bfloat16_scratch.get(),
                                      rows * talker.hidden_size, stream);
     GemvDecode(predictor_projection, bfloat16_scratch.get(), output, rows,
                predictor.hidden_size, talker.hidden_size);
@@ -1372,7 +1372,7 @@ struct TalkerHipRuntime::Impl {
       throw std::runtime_error("Qwen3-TTS sampler received nonfinite logits");
     }
     for (std::size_t group = 1; group < talker.num_code_groups; ++group) {
-      (*out_codes)[group] = gufo::hip::CheckedSampleToken((*out_codes)[group],
+      (*out_codes)[group] = bainova::hip::CheckedSampleToken((*out_codes)[group],
                                                           predictor.vocab_size);
     }
   }
@@ -1412,7 +1412,7 @@ struct TalkerHipRuntime::Impl {
       return SampleCodec(candidate_scratch, predictor_top_k, predictor_top_p,
                          predictor_temperature, sampling_rng);
     }
-    gufo::hip::LaunchGPUArgmax(logits.get(), predictor_token.get(),
+    bainova::hip::LaunchGPUArgmax(logits.get(), predictor_token.get(),
                                config.vocab_size, stream);
     std::uint32_t token = 0;
     RequireHip(hipMemcpyAsync(&token, predictor_token.get(), sizeof(token),
@@ -1420,7 +1420,7 @@ struct TalkerHipRuntime::Impl {
                "hipMemcpyAsync predictor token");
     RequireHip(hipStreamSynchronize(stream), "hipStreamSynchronize predictor");
     RequireHip(hipGetLastError(), "Qwen3-TTS code predictor");
-    return gufo::hip::CheckedSampleToken(token, config.vocab_size);
+    return bainova::hip::CheckedSampleToken(token, config.vocab_size);
   }
 
   void LaunchTalkerTokenIndirectBody(std::size_t shared_capacity) {
@@ -2199,7 +2199,7 @@ bool TalkerHipRuntime::PredictFrame(
                        talker.hidden_size * sizeof(float),
                        hipMemcpyHostToDevice, impl_->stream),
         "hipMemcpyAsync predictor talker hidden");
-    gufo::hip::LaunchEmbeddingLookup(
+    bainova::hip::LaunchEmbeddingLookup(
         impl_->codec_embedding, core::GgmlType::kBF16, first_code,
         impl_->attention_output.get() + talker.hidden_size, talker.hidden_size,
         impl_->stream);
@@ -2232,7 +2232,7 @@ bool TalkerHipRuntime::PredictFrame(
     }
     output->codes.push_back(code);
     for (std::size_t head = 1; head < impl_->predictor_heads.size(); ++head) {
-      gufo::hip::LaunchEmbeddingLookup(
+      bainova::hip::LaunchEmbeddingLookup(
           impl_->predictor_embeddings[head - 1], core::GgmlType::kBF16,
           reference_codes.empty() ? code : reference_codes[head],
           impl_->attention_output.get(), talker.hidden_size, impl_->stream);
@@ -3196,11 +3196,11 @@ bool TalkerHipRuntime::DecodeCodeFramesBatch(
   }
 }
 
-}  // namespace gufo::models::qwen3_tts::hip
+}  // namespace bainova::models::qwen3_tts::hip
 
 #else
 
-namespace gufo::models::qwen3_tts::hip {
+namespace bainova::models::qwen3_tts::hip {
 
 struct TalkerHipRuntime::Impl {};
 
@@ -3380,6 +3380,6 @@ bool TalkerHipRuntime::DecodeCodeFramesBatch(
   return false;
 }
 
-}  // namespace gufo::models::qwen3_tts::hip
+}  // namespace bainova::models::qwen3_tts::hip
 
 #endif  // defined(ENGINE_ENABLE_HIP)

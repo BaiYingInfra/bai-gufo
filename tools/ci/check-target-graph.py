@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """Check the CMake link graph written by cmake/TargetGraph.cmake.
 
-gufo_serving holds the scheduler, runner pool, component text cache and
-InferenceBackend in gufo_serving, and gufo_http stays a separate consumer.
+bainova_serving holds the scheduler, runner pool, component text cache and
+InferenceBackend in bainova_serving, and bainova_http stays a separate consumer.
 Extensions, the runtime and the cache reach execution through neutral
-contracts, so no target at or below gufo_ext_runtime may depend on gufo_serving
-or gufo_http, directly or through an intermediate library.
+contracts, so no target at or below bainova_ext_runtime may depend on bainova_serving
+or bainova_http, directly or through an intermediate library.
 
 The report is generated during CMake generation, so this check sees the same
 edges the linker does. A protected target missing from the report is a failure:
 that is how a newly declared library with no coverage gets caught. The only
 libraries a configuration may leave out are the HIP tiers of a HIP-off build
-("absent") and the libraries of extensions GUFO_EXTENSIONS excludes
+("absent") and the libraries of extensions BAINOVA_EXTENSIONS excludes
 ("unselected").
 """
 
@@ -21,25 +21,25 @@ import sys
 from pathlib import Path
 
 PROTECTED = (
-    "gufo_platform",
-    "gufo_logging",
-    "gufo_hip_host",
-    "gufo_cache",
-    "gufo_cache_hip",
-    "gufo_core",
-    "gufo_ext_runtime",
-    "gufo_ext_core",
-    "gufo_ext_cache",
-    "gufo_ext_hip",
-    "gufo_qwen_family",
+    "bainova_platform",
+    "bainova_logging",
+    "bainova_hip_host",
+    "bainova_cache",
+    "bainova_cache_hip",
+    "bainova_core",
+    "bainova_ext_runtime",
+    "bainova_ext_core",
+    "bainova_ext_cache",
+    "bainova_ext_hip",
+    "bainova_qwen_family",
 )
 
 
-FORBIDDEN = {"gufo_serving", "gufo_http"}
-HIP_ONLY = {"gufo_hip_host", "gufo_cache_hip", "gufo_ext_hip",
-            "gufo_qwen_kernels",
-            "gufo_qwen_qwen4exp_engine", "gufo_qwen_qwen4exp_kernels",
-            "gufo_qwen_qwen4exp_mmq"}
+FORBIDDEN = {"bainova_serving", "bainova_http"}
+HIP_ONLY = {"bainova_hip_host", "bainova_cache_hip", "bainova_ext_hip",
+            "bainova_qwen_kernels",
+            "bainova_qwen_qwen4exp_engine", "bainova_qwen_qwen4exp_kernels",
+            "bainova_qwen_qwen4exp_mmq"}
 
 
 def library_manifests(root):
@@ -106,7 +106,7 @@ def violations(report, protected, extension_libraries=()):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--report", type=Path, required=True,
-                        help="JSON written by gufo_write_link_graph()")
+                        help="JSON written by bainova_write_link_graph()")
     parser.add_argument("--root", type=Path, help="Repository root for manifests")
     parser.add_argument("--show", action="store_true", help="Print the whole graph")
     args = parser.parse_args()
@@ -127,7 +127,7 @@ def main():
     problems = violations(report, protected, extension_libraries)
     if problems:
         print("[check-target-graph] LINK GRAPH INVALID (nothing below "
-              "gufo_ext_runtime may depend on the serving or HTTP tiers):")
+              "bainova_ext_runtime may depend on the serving or HTTP tiers):")
         for problem in problems:
             print(f"  {problem}")
         return 1

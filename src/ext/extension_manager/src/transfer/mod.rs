@@ -1,6 +1,6 @@
 //! The network and Git work of the commands, which C++ ran through host
 //! callbacks before (src/cli/model/download.cpp, src/cli/extension/host.cpp
-//! and registry.cpp at gufo-org/gufo#1580): the extension registry download,
+//! and registry.cpp at bainova-org/bainova#1580): the extension registry download,
 //! the registry metadata, the Hugging Face API and file reads, the ranged
 //! model download and SHA-256.
 

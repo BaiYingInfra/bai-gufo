@@ -8,7 +8,7 @@
 
 #include "src/runtime/sched/cancellable_gate.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 namespace {
 
 constexpr std::uint32_t kMaximumSampleRate = 192000;
@@ -249,4 +249,4 @@ bool TtsService::Synthesize(const ext::SynthesisRequest& request,
   return run();
 }
 
-}  // namespace gufo::server
+}  // namespace bainova::server

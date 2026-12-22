@@ -3,7 +3,7 @@
 #include <cstdio>
 #include <exception>
 
-namespace gufo::loom {
+namespace bainova::loom {
 
 // ------------------------------------------------------- chat requests ---
 
@@ -140,7 +140,7 @@ std::string ChatBody(const std::string& model, const ext::ChatRequest& request,
         definition["type"] = "function";
         definition["function"] = std::move(function);
       }
-      // "strict" is Gufo's to enforce (the host grammar over the returned
+      // "strict" is Bainova's to enforce (the host grammar over the returned
       // logits); Loom's chat parser (hrx-system v0.1.0) refuses strict=true
       // outright ("strict constrained tool sampling is not implemented"), so
       // the rendered prompt carries it off.
@@ -196,7 +196,7 @@ std::string SamplingBody(const std::string& model,
   return body.dump();
 }
 
-// Tool calls as Gufo's JSON dialect reads them.
+// Tool calls as Bainova's JSON dialect reads them.
 std::string ToolMarkup(std::string_view calls_json) {
   if (calls_json.empty())
     return {};
@@ -221,4 +221,4 @@ std::string ToolMarkup(std::string_view calls_json) {
   return markup;
 }
 
-}  // namespace gufo::loom
+}  // namespace bainova::loom

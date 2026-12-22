@@ -6,8 +6,8 @@
 #include <chrono>
 #include <cmath>
 #include <fstream>
-#include <gufo/ext/platform/os_info.hpp>
-#include <gufo/ext/sha256.hpp>
+#include <bainova/ext/platform/os_info.hpp>
+#include <bainova/ext/sha256.hpp>
 #include <iomanip>
 #include <sstream>
 #include <system_error>
@@ -18,7 +18,7 @@
 #include "src/models/minimax_h3/sampling.hpp"
 #include "src/models/minimax_h3/tokenizer.hpp"
 
-namespace gufo::minimax_h3 {
+namespace bainova::minimax_h3 {
 
 std::optional<int> ResolveDurationFrames(std::string_view seconds,
                                          std::string* error) {
@@ -137,7 +137,7 @@ bool WriteAtomic(const std::filesystem::path& path, std::string_view contents,
                         filesystem_error.message());
     return false;
   }
-  const std::filesystem::path partial = path.string() + ".gufo-partial-" +
+  const std::filesystem::path partial = path.string() + ".bainova-partial-" +
                                         std::to_string(platform::ProcessId()) +
                                         "-" + std::to_string(NextOutputNonce());
   {
@@ -198,7 +198,7 @@ bool WriteFramesAtomic(const std::filesystem::path& directory,
     return false;
   }
   const std::filesystem::path partial =
-      parent / (directory.filename().string() + ".gufo-partial-" +
+      parent / (directory.filename().string() + ".bainova-partial-" +
                 std::to_string(platform::ProcessId()) + "-" +
                 std::to_string(NextOutputNonce()));
   std::filesystem::remove_all(partial, filesystem_error);
@@ -294,7 +294,7 @@ bool WriteLatentsAtomic(const std::filesystem::path& directory,
     return false;
   }
   const std::filesystem::path partial =
-      parent / (directory.filename().string() + ".gufo-partial-" +
+      parent / (directory.filename().string() + ".bainova-partial-" +
                 std::to_string(platform::ProcessId()) + "-" +
                 std::to_string(NextOutputNonce()));
   std::filesystem::remove_all(partial, filesystem_error);
@@ -328,7 +328,7 @@ bool WriteLatentsAtomic(const std::filesystem::path& directory,
   }
   std::ostringstream manifest;
   manifest << "{\n"
-           << "  \"schema\": \"gufo.minimax-h3-final-latents.v1\",\n"
+           << "  \"schema\": \"bainova.minimax-h3-final-latents.v1\",\n"
            << "  \"video\": {\"dtype\": \"F32\", \"shape\": ["
            << kH3VideoLatentChannels << ", "
            << geometry.temporal.video_latent_frames << ", "
@@ -991,7 +991,7 @@ std::string GenerationTelemetryJson(const GenerationTelemetry& telemetry) {
   }
   std::ostringstream output;
   output << std::fixed << std::setprecision(3) << "{\n"
-         << "  \"schema\": \"gufo.minimax-h3-generation-telemetry.v1\",\n"
+         << "  \"schema\": \"bainova.minimax-h3-generation-telemetry.v1\",\n"
          << "  \"prompt_tokens\": " << telemetry.prompt_tokens << ",\n"
          << "  \"internal_width\": " << telemetry.internal_width << ",\n"
          << "  \"internal_height\": " << telemetry.internal_height << ",\n"
@@ -1137,4 +1137,4 @@ std::string GenerationTelemetryJson(const GenerationTelemetry& telemetry) {
   return output.str();
 }
 
-}  // namespace gufo::minimax_h3
+}  // namespace bainova::minimax_h3

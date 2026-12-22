@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace gufo::models::qwen3_reranker::k {
+namespace bainova::models::qwen3_reranker::k {
 
 constexpr int kHidden = 1024;
 constexpr int kHeads = 16;
@@ -133,4 +133,4 @@ void Head(float* resid, const std::int32_t* rows_map, const float* delta,
           float* margin, float* hidden_out, int pairs, float eps,
           hipStream_t stream);
 
-}  // namespace gufo::models::qwen3_reranker::k
+}  // namespace bainova::models::qwen3_reranker::k

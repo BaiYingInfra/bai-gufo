@@ -1,5 +1,5 @@
-#ifndef GUFO_CORE_JSON_HPP_
-#define GUFO_CORE_JSON_HPP_
+#ifndef BAINOVA_CORE_JSON_HPP_
+#define BAINOVA_CORE_JSON_HPP_
 
 #include <charconv>
 #include <cmath>
@@ -17,7 +17,7 @@
 #include <utility>
 #include <vector>
 
-namespace gufo::json {
+namespace bainova::json {
 
 namespace detail {
 struct Parser;
@@ -343,6 +343,6 @@ private:
 /// in src/formats/json.
 [[nodiscard]] Value parse(std::string_view text);
 
-}  // namespace gufo::json
+}  // namespace bainova::json
 
-#endif  // GUFO_CORE_JSON_HPP_
+#endif  // BAINOVA_CORE_JSON_HPP_

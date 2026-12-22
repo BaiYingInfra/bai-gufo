@@ -52,8 +52,8 @@
 #include "src/runtime/sampling/sampling.hpp"
 #include "tests/models/qwen38_flash_next/flash_next_options.hpp"
 
-namespace fn = gufo::ext::qwen::qwen4exp;
-namespace qfn = gufo::models::qwen4exp;
+namespace fn = bainova::ext::qwen::qwen4exp;
+namespace qfn = bainova::models::qwen4exp;
 
 namespace {
 
@@ -68,7 +68,7 @@ void Require(bool ok, const std::string& what) {
 
 /// The format_state of a tagged tensor: its GGUF encoding.
 struct Format {
-  gufo::core::GgmlType type;
+  bainova::core::GgmlType type;
 };
 
 struct Counters {
@@ -90,16 +90,16 @@ struct Counters {
 enum class Mode { kNeutral, kRouting };
 
 /// The GGUF PLE row formats, decoded the way NgramTable decodes them.
-qfn::NgramRowDecoder GgufRows(gufo::core::GgmlType type, std::uint32_t dim,
+qfn::NgramRowDecoder GgufRows(bainova::core::GgmlType type, std::uint32_t dim,
                               std::atomic<int>& rows) {
   return [type, dim, &rows](const std::uint8_t* src, std::uint32_t row,
                             float* dst) {
     (void)row;
     rows.fetch_add(1, std::memory_order_relaxed);
-    if (type == gufo::core::GgmlType::kIQ4_NL) {
-      gufo::quant::DequantizeIQ4_NL(src, dst, dim);
-    } else if (type == gufo::core::GgmlType::kQ8_0) {
-      gufo::quant::DequantizeQ8_0(src, dst, dim);
+    if (type == bainova::core::GgmlType::kIQ4_NL) {
+      bainova::quant::DequantizeIQ4_NL(src, dst, dim);
+    } else if (type == bainova::core::GgmlType::kQ8_0) {
+      bainova::quant::DequantizeQ8_0(src, dst, dim);
     } else {
       for (std::uint32_t i = 0; i < dim; ++i) {
         std::uint16_t bits = 0;
@@ -168,7 +168,7 @@ public:
                std::string* error) override {
     return inner_->BindMtp(trunk, mtp, error);
   }
-  std::unique_ptr<gufo::tokenization::QwenTokenizer> Tokenizer(
+  std::unique_ptr<bainova::tokenization::QwenTokenizer> Tokenizer(
       const qfn::Config& config, std::string* error) override {
     return inner_->Tokenizer(config, error);
   }
@@ -182,7 +182,7 @@ public:
         w.config.ple_head_dim, t.RowBytes(),
         GgufRows(t.type, w.config.ple_head_dim, c_.ngram_rows), error);
   }
-  [[nodiscard]] std::span<const gufo::core::GgufMappedRegion> Regions(
+  [[nodiscard]] std::span<const bainova::core::GgufMappedRegion> Regions(
       bool mtp) const override {
     return inner_->Regions(mtp);
   }
@@ -236,7 +236,7 @@ public:
   [[nodiscard]] std::string Identity() const override {
     // Disk cache identities are SHA-256 hex digests.
     const std::string seed = "stage-seam-trunk";
-    return gufo::crypto::Sha256Hex(
+    return bainova::crypto::Sha256Hex(
         {reinterpret_cast<const std::uint8_t*>(seed.data()), seed.size()});
   }
   [[nodiscard]] std::string DraftIdentity() const override {
@@ -248,7 +248,7 @@ public:
     ++c_.native_context_reads;
     if (native_override_ != 0)
       return native_override_;
-    auto reader = gufo::core::GgufReader::OpenFile(path, nullptr);
+    auto reader = bainova::core::GgufReader::OpenFile(path, nullptr);
     return reader ? reader->GetMetadataUint32("qwen4exp.context_length")
                         .value_or(0)
                   : 0;
@@ -410,7 +410,7 @@ Result Run(const std::string& path, const std::string& mtp,
   Result r;
   {
     auto session = model->CreateSession(
-        gufo::core::SessionMode::kAutoregressive, kContext, &error);
+        bainova::core::SessionMode::kAutoregressive, kContext, &error);
     Require(session != nullptr, error);
     Require(session->Sync(prompt, &error), error);
     r.prefill.assign(session->Logits().begin(), session->Logits().end());
@@ -426,12 +426,12 @@ Result Run(const std::string& path, const std::string& mtp,
     }
   }
   {
-    auto session = model->CreateSession(gufo::core::SessionMode::kSpeculative,
+    auto session = model->CreateSession(bainova::core::SessionMode::kSpeculative,
                                         kContext, &error);
     Require(session != nullptr, error);
     Require(session->Sync(prompt, &error), error);
-    gufo::sampling::SamplerState sampler(
-        {}, std::vector<gufo::sampling::TokenId>(prompt.begin(), prompt.end()));
+    bainova::sampling::SamplerState sampler(
+        {}, std::vector<bainova::sampling::TokenId>(prompt.begin(), prompt.end()));
     while (r.mtp_tokens.size() < kMtpTokens) {
       qfn::Session::DecodeResult step;
       Require(session->DecodeStep(kMtpTokens - r.mtp_tokens.size(), sampler,
@@ -496,18 +496,18 @@ int main() {
                                                  &own, &error) &&
                   own.model == loaded.ArtifactIdentity() &&
                   own.draft ==
-                      gufo::crypto::Sha256Hex(
+                      bainova::crypto::Sha256Hex(
                           {reinterpret_cast<const std::uint8_t*>(seed.data()),
                            seed.size()}) &&
                   own.model_scheme == fn::kWeightSourceIdentityScheme,
               "identity,own_draft_derived");
         qfn::Qwen4expCacheIdentities separate;
-        auto draft = gufo::core::GgufReader::OpenFile(head, nullptr);
+        auto draft = bainova::core::GgufReader::OpenFile(head, nullptr);
         check(draft &&
                   qfn::ResolveWeightSourceIdentities(loaded, true, false, head,
                                                      &separate, &error) &&
-                  separate.draft == gufo::core::GgufIdentityHex(*draft) &&
-                  separate.draft_scheme == gufo::ext::kGgufIdentityScheme,
+                  separate.draft == bainova::core::GgufIdentityHex(*draft) &&
+                  separate.draft_scheme == bainova::ext::kGgufIdentityScheme,
               "identity,separate_gguf_draft");
         qfn::Qwen4expCacheIdentities malformed{"not-a-digest"};
         check(!qfn::ResolveWeightSourceIdentities(loaded, false, true, model,
@@ -588,12 +588,12 @@ int main() {
       auto source = std::make_unique<TaggingSource>(Mode::kNeutral, c);
       source->mtp_ = head;
       source->native_override_ = 131072;
-      gufo::ext::TextRunnerOptions options;
+      bainova::ext::TextRunnerOptions options;
       options.model_path = model;
       options.max_context = kContext;
       std::string error;
       const auto runner =
-          gufo::models::qwen38_flash_next::CreateQwenFlashNextTextRunner(
+          bainova::models::qwen38_flash_next::CreateQwenFlashNextTextRunner(
               options, nullptr, std::move(source), &error);
       check(runner == nullptr && c.native_context_reads == 1 &&
                 error.find("native context") != std::string::npos,
@@ -607,14 +607,14 @@ int main() {
       source->mtp_ = head;
       // A separate GGUF draft with no DraftIdentity: its GGUF identity.
       source->draft_identity_.clear();
-      gufo::ext::TextRunnerOptions options;
+      bainova::ext::TextRunnerOptions options;
       options.model_path = model;
       options.max_context = kContext;
-      options.speculative.backend = gufo::ext::TextSpeculativeBackend::kMtp;
+      options.speculative.backend = bainova::ext::TextSpeculativeBackend::kMtp;
       options.disk_cache.directory = "/nonexistent/stage-seam-cache";
       std::string error;
       const auto runner =
-          gufo::models::qwen38_flash_next::CreateQwenFlashNextTextRunner(
+          bainova::models::qwen38_flash_next::CreateQwenFlashNextTextRunner(
               options, nullptr, std::move(source), &error);
       check(runner != nullptr && c.uploads == 1 && c.draft_heads == 1 &&
                 c.native_context_reads == 1,

@@ -6,7 +6,7 @@
 
 #include "src/platform/crypto/sha256.hpp"
 
-namespace gufo::diagnostics {
+namespace bainova::diagnostics {
 
 namespace {
 
@@ -116,4 +116,4 @@ std::string MachineFingerprint::ToHuman() const {
   return oss.str();
 }
 
-}  // namespace gufo::diagnostics
+}  // namespace bainova::diagnostics

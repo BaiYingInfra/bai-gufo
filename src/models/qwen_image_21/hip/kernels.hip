@@ -13,11 +13,11 @@
 #include <tuple>
 #include <utility>
 
-#include <gufo/ext/experimental/weight_upload.hpp>
+#include <bainova/ext/experimental/weight_upload.hpp>
 #include "src/models/qwen_image_21/hip/bf16.hpp"
 #include "src/models/qwen_image_21/hip/runtime.hpp"
 
-namespace gufo::models::qwen_image_21::hip {
+namespace bainova::models::qwen_image_21::hip {
 namespace {
 
 using B = hip_bfloat16;
@@ -915,7 +915,7 @@ bool Runtime::UploadGroup(std::string_view prefix) {
   std::string error;
   // Destroy the uploader before staged on every exit, including allocation
   // failures, so no worker can write to a destination returned to the pool.
-  auto uploader = gufo::hip::WeightUpload::Create(weights_.Files(), &error);
+  auto uploader = bainova::hip::WeightUpload::Create(weights_.Files(), &error);
   if (!uploader)
     return false;
   // Pool blocks handed out below may still be read by queued kernels, and the
@@ -1670,4 +1670,4 @@ void Runtime::Synchronize() {
   Check(hipStreamSynchronize(stream_));
 }
 
-}  // namespace gufo::models::qwen_image_21::hip
+}  // namespace bainova::models::qwen_image_21::hip

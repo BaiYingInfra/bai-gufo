@@ -1,7 +1,7 @@
-#ifndef GUFO_CORE_HIP_REMAP_BARRIER_DEVICE_HPP_
-#define GUFO_CORE_HIP_REMAP_BARRIER_DEVICE_HPP_
+#ifndef BAINOVA_CORE_HIP_REMAP_BARRIER_DEVICE_HPP_
+#define BAINOVA_CORE_HIP_REMAP_BARRIER_DEVICE_HPP_
 
-namespace gufo::mem {
+namespace bainova::mem {
 
 /// Lets mem::RemapBarrier wait for the whole device (hipDeviceSynchronize)
 /// and flush its translations (FlushTranslations()) before a remapped
@@ -30,6 +30,6 @@ void InstallRemapBarrierDevice() noexcept;
 /// the runtime serves the block; mem_remap_barrier_device_test checks it.
 bool FlushTranslations() noexcept;
 
-}  // namespace gufo::mem
+}  // namespace bainova::mem
 
-#endif  // GUFO_CORE_HIP_REMAP_BARRIER_DEVICE_HPP_
+#endif  // BAINOVA_CORE_HIP_REMAP_BARRIER_DEVICE_HPP_

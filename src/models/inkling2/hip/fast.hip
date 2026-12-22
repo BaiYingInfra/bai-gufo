@@ -11,7 +11,7 @@
 
 #include "src/models/inkling2/hip/fast.hpp"
 
-namespace gufo::models::inkling2::fast {
+namespace bainova::models::inkling2::fast {
 namespace {
 
 constexpr int WS = 32;
@@ -6798,4 +6798,4 @@ void SkinnyPrefill(hipStream_t s, const float* x, int ldx, const float* w,
   Chk("skinny_prefill");
 }
 
-}  // namespace gufo::models::inkling2::fast
+}  // namespace bainova::models::inkling2::fast

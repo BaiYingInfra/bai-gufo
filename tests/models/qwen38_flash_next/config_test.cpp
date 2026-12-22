@@ -15,7 +15,7 @@
 #include "src/families/qwen/qwen4exp_model/weights.hpp"
 #include "src/models/qwen38_flash_next/traits.hpp"
 
-namespace qfn = gufo::models::qwen4exp;
+namespace qfn = bainova::models::qwen4exp;
 
 namespace {
 
@@ -121,7 +121,7 @@ std::optional<qfn::Config> Parse(const Metadata& fields, bool trunk = true) {
   bytes.resize((bytes.size() + 31) / 32 * 32);
   std::string error;
   const auto reader =
-      gufo::core::GgufReader::OpenMemory(bytes.data(), bytes.size(), &error);
+      bainova::core::GgufReader::OpenMemory(bytes.data(), bytes.size(), &error);
   assert(reader && error.empty());
   const auto result = qfn::Config::FromGguf(*reader, trunk, &error);
   assert(result.has_value() == error.empty());
@@ -304,12 +304,12 @@ void CheckValidated() {
   const auto other = qfn::Config::Validated(wrong, true, &error);
   Require(other && other->MatchGeometry() == qfn::kQwen4_35B_A3BGeometry,
           "Validated must keep another known kernel geometry");
-  Require(!gufo::models::qwen38_flash_next::Traits().AcceptsConfig(*other,
+  Require(!bainova::models::qwen38_flash_next::Traits().AcceptsConfig(*other,
                                                                    &error) &&
               error == "unsupported Qwen3.8-Flash-Next kernel geometry",
           "Flash-Next must refuse another model's kernel geometry");
   error.clear();
-  Require(gufo::models::qwen38_flash_next::Traits().AcceptsConfig(*parsed,
+  Require(bainova::models::qwen38_flash_next::Traits().AcceptsConfig(*parsed,
                                                                   &error) &&
               error.empty(),
           "Flash-Next must accept its own kernel geometry");

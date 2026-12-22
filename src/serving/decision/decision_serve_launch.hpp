@@ -1,7 +1,7 @@
-#ifndef GUFO_SERVING_DECISION_DECISION_SERVE_LAUNCH_HPP_
-#define GUFO_SERVING_DECISION_DECISION_SERVE_LAUNCH_HPP_
+#ifndef BAINOVA_SERVING_DECISION_DECISION_SERVE_LAUNCH_HPP_
+#define BAINOVA_SERVING_DECISION_DECISION_SERVE_LAUNCH_HPP_
 
-// `gufo serve` for the decision modality: its configuration and launcher,
+// `bainova serve` for the decision modality: its configuration and launcher,
 // run by `RunServer` (src/serving/launch/serve_launch.hpp).
 #include <cstddef>
 #include <filesystem>
@@ -11,9 +11,9 @@
 
 #include "src/serving/launch/serve_config.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
-/// `gufo serve decision`.
+/// `bainova serve decision`.
 struct DecisionServeConfig {
   std::filesystem::path model;
   std::filesystem::path mmproj;
@@ -29,6 +29,6 @@ class ServeLaunchContext;
 std::optional<ServeResult> LaunchDecisionServer(ServeLaunchContext& context,
                                                 DecisionServeConfig& config);
 
-}  // namespace gufo::server
+}  // namespace bainova::server
 
-#endif  // GUFO_SERVING_DECISION_DECISION_SERVE_LAUNCH_HPP_
+#endif  // BAINOVA_SERVING_DECISION_DECISION_SERVE_LAUNCH_HPP_

@@ -1,5 +1,5 @@
-#ifndef GUFO_CORE_JSON_CONSTRAINT_HPP_
-#define GUFO_CORE_JSON_CONSTRAINT_HPP_
+#ifndef BAINOVA_CORE_JSON_CONSTRAINT_HPP_
+#define BAINOVA_CORE_JSON_CONSTRAINT_HPP_
 
 #include <bitset>
 #include <cstdint>
@@ -17,7 +17,7 @@
 #include "src/formats/json/cpp/json.hpp"
 #include "src/runtime/constraint/json_schema_lexeme.hpp"
 
-namespace gufo::sampling {
+namespace bainova::sampling {
 
 // Byte grammar: token boundaries may split UTF-8 characters and JSON escapes.
 // Programs and vocabulary tries are immutable and shared; stacks belong to a
@@ -331,6 +331,6 @@ private:
   mutable std::map<JsonConstraint::State, CacheSlot> masks_;
 };
 
-}  // namespace gufo::sampling
+}  // namespace bainova::sampling
 
 #endif

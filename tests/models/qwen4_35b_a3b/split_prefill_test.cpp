@@ -18,7 +18,7 @@
 #include "src/models/qwen4_35b_a3b/kernels/rocm/model_ops.hpp"
 #include "src/models/qwen4_35b_a3b/traits.hpp"
 
-namespace q = gufo::models::qwen4exp;
+namespace q = bainova::models::qwen4exp;
 
 namespace {
 
@@ -43,8 +43,8 @@ int main(int argc, char** argv) {
   }
   q::ModelOptions options;
   options.max_context = kContext;
-  options.traits = &gufo::models::qwen4_35b_a3b::Traits();
-  options.ops = &gufo::models::qwen4_35b_a3b::rocm::Ops();
+  options.traits = &bainova::models::qwen4_35b_a3b::Traits();
+  options.ops = &bainova::models::qwen4_35b_a3b::rocm::Ops();
   std::string error;
   auto model = q::Model::Load(path, options, &error);
   if (!model) {
@@ -59,7 +59,7 @@ int main(int argc, char** argv) {
         "You are reviewing a short story about a lighthouse keeper who finds "
         "a message in a bottle. Summarize the plot in three sentences."}) {
     const auto prompt = model->Tokenize(text);
-    auto whole = model->CreateSession(gufo::core::SessionMode::kAutoregressive,
+    auto whole = model->CreateSession(bainova::core::SessionMode::kAutoregressive,
                                       kContext, &error);
     if (!whole || !whole->Sync(prompt, &error)) {
       std::cerr << "sync: " << error << '\n';
@@ -71,7 +71,7 @@ int main(int argc, char** argv) {
     std::size_t differing = 0;
     for (std::size_t split = 1; split < prompt.size(); ++split) {
       auto session = model->CreateSession(
-          gufo::core::SessionMode::kAutoregressive, kContext, &error);
+          bainova::core::SessionMode::kAutoregressive, kContext, &error);
       if (!session || !session->Sync(std::span(prompt).first(split), &error) ||
           !session->Sync(prompt, &error)) {
         std::cerr << "split sync: " << error << '\n';

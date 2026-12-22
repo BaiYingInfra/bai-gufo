@@ -6,7 +6,7 @@
 
 #include "src/runtime/mem/ledger.hpp"
 
-namespace gufo::mem {
+namespace bainova::mem {
 
 namespace {
 
@@ -92,4 +92,4 @@ std::size_t StateDeclaration::ContextBytes(StateBytes count) const noexcept {
   return bytes;
 }
 
-}  // namespace gufo::mem
+}  // namespace bainova::mem

@@ -15,12 +15,12 @@
 
 namespace {
 
-using gufo::minimax_h3::CancellationToken;
-using gufo::minimax_h3::MediaMuxTelemetry;
-using gufo::minimax_h3::MediaProbe;
-using gufo::minimax_h3::MediaVideoOptions;
-using gufo::minimax_h3::ProbeMediaFile;
-using gufo::minimax_h3::WriteSynchronizedMp4;
+using bainova::minimax_h3::CancellationToken;
+using bainova::minimax_h3::MediaMuxTelemetry;
+using bainova::minimax_h3::MediaProbe;
+using bainova::minimax_h3::MediaVideoOptions;
+using bainova::minimax_h3::ProbeMediaFile;
+using bainova::minimax_h3::WriteSynchronizedMp4;
 
 [[noreturn]] void Fail(const std::string& message) {
   std::cerr << "FAIL minimax_h3_media_test: " << message << '\n';
@@ -74,7 +74,7 @@ bool HasSentinel(const std::filesystem::path& path) {
 }
 
 bool HasPartialFor(const std::filesystem::path& path) {
-  const std::string prefix = path.filename().string() + ".gufo-partial-";
+  const std::string prefix = path.filename().string() + ".bainova-partial-";
   for (const std::filesystem::directory_entry& entry :
        std::filesystem::directory_iterator(path.parent_path())) {
     if (entry.path().filename().string().starts_with(prefix)) {
@@ -94,15 +94,15 @@ int main() {
   constexpr int kOutputHeight = 48;
   constexpr int kSamples = 29600;
   const std::filesystem::path output =
-      std::filesystem::temp_directory_path() / "gufo-h3-media-test.mp4";
+      std::filesystem::temp_directory_path() / "bainova-h3-media-test.mp4";
   const std::filesystem::path cancelled_output =
       std::filesystem::temp_directory_path() /
-      "gufo-h3-media-cancelled-test.mp4";
+      "bainova-h3-media-cancelled-test.mp4";
   const std::filesystem::path error_output =
-      std::filesystem::temp_directory_path() / "gufo-h3-media-error-test.mp4";
+      std::filesystem::temp_directory_path() / "bainova-h3-media-error-test.mp4";
   const std::filesystem::path probe_error_output =
       std::filesystem::temp_directory_path() /
-      "gufo-h3-media-probe-error-test.mp4";
+      "bainova-h3-media-probe-error-test.mp4";
   std::error_code ignored;
   std::filesystem::remove(output, ignored);
   std::filesystem::remove(cancelled_output, ignored);
@@ -184,35 +184,35 @@ int main() {
   }
   std::filesystem::remove(cancelled_output, ignored);
 
-  const char* saved = std::getenv("GUFO_FFMPEG");
+  const char* saved = std::getenv("BAINOVA_FFMPEG");
   const std::string saved_value = saved == nullptr ? "" : saved;
   WriteSentinel(error_output);
-  gufo::platform::SetEnv("GUFO_FFMPEG", "/bin/false");
+  bainova::platform::SetEnv("BAINOVA_FFMPEG", "/bin/false");
   const bool error_result = WriteSynchronizedMp4(
       error_output, frames, kFrames, kWidth, kHeight, 24, pcm, kSamples, 2,
       32000, nullptr, &telemetry, &error);
   if (saved == nullptr) {
-    gufo::platform::UnsetEnv("GUFO_FFMPEG");
+    bainova::platform::UnsetEnv("BAINOVA_FFMPEG");
   } else {
-    gufo::platform::SetEnv("GUFO_FFMPEG", saved_value);
+    bainova::platform::SetEnv("BAINOVA_FFMPEG", saved_value);
   }
   if (error_result || !HasSentinel(error_output) ||
       HasPartialFor(error_output)) {
     Fail("FFmpeg child error did not preserve the prior output");
   }
 
-  const char* saved_probe = std::getenv("GUFO_FFPROBE");
+  const char* saved_probe = std::getenv("BAINOVA_FFPROBE");
   const std::string saved_probe_value =
       saved_probe == nullptr ? "" : saved_probe;
   WriteSentinel(probe_error_output);
-  gufo::platform::SetEnv("GUFO_FFPROBE", "/bin/false");
+  bainova::platform::SetEnv("BAINOVA_FFPROBE", "/bin/false");
   const bool probe_error_result = WriteSynchronizedMp4(
       probe_error_output, frames, kFrames, kWidth, kHeight, 24, pcm, kSamples,
       2, 32000, nullptr, &telemetry, &error);
   if (saved_probe == nullptr) {
-    gufo::platform::UnsetEnv("GUFO_FFPROBE");
+    bainova::platform::UnsetEnv("BAINOVA_FFPROBE");
   } else {
-    gufo::platform::SetEnv("GUFO_FFPROBE", saved_probe_value);
+    bainova::platform::SetEnv("BAINOVA_FFPROBE", saved_probe_value);
   }
   if (probe_error_result || !HasSentinel(probe_error_output) ||
       HasPartialFor(probe_error_output)) {

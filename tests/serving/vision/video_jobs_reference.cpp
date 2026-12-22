@@ -31,7 +31,7 @@
 #include "src/platform/os/os_info.hpp"
 #include "src/runtime/logging/logging.hpp"
 
-namespace gufo::server::video_jobs_reference {
+namespace bainova::server::video_jobs_reference {
 namespace {
 
 std::optional<int> ResolveDurationFrames(std::string_view seconds,
@@ -212,7 +212,7 @@ bool WriteAtomic(const std::filesystem::path& path, std::string_view contents,
     }
     return false;
   }
-  const std::filesystem::path partial = path.string() + ".gufo-partial-" +
+  const std::filesystem::path partial = path.string() + ".bainova-partial-" +
                                         std::to_string(platform::ProcessId()) +
                                         "-" + std::to_string(NextFileNonce());
   {
@@ -242,8 +242,8 @@ bool WriteAtomic(const std::filesystem::path& path, std::string_view contents,
 // Persisted job.json schema. v2 (issue #177) adds an optional "keyframes"
 // provenance object; RecoverJobs() still accepts v1 so pre-keyframe completed
 // jobs resurrect unchanged.
-constexpr std::string_view kVideoJobSchema = "gufo.video-job.v2";
-constexpr std::string_view kLegacyVideoJobSchema = "gufo.video-job.v1";
+constexpr std::string_view kVideoJobSchema = "bainova.video-job.v2";
+constexpr std::string_view kLegacyVideoJobSchema = "bainova.video-job.v1";
 constexpr std::string_view kFirstFrameFileName = "first_frame.img";
 constexpr std::string_view kLastFrameFileName = "last_frame.img";
 
@@ -524,7 +524,7 @@ struct VideoJobService::Impl {
         if (filesystem_error) {
           break;
         }
-        if (child.path().filename().string().find(".gufo-partial-") !=
+        if (child.path().filename().string().find(".bainova-partial-") !=
             std::string::npos) {
           std::filesystem::remove_all(child.path(), filesystem_error);
           filesystem_error.clear();
@@ -1150,4 +1150,4 @@ VideoJobLookupResult VideoJobService::Delete(std::string_view id) {
       .result = VideoJobResult::kOk, .job = std::move(snapshot), .error = {}};
 }
 
-}  // namespace gufo::server::video_jobs_reference
+}  // namespace bainova::server::video_jobs_reference

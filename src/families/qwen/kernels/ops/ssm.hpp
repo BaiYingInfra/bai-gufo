@@ -1,5 +1,5 @@
-#ifndef GUFO_MODELS_QWEN_HIP_OPS_SSM_HPP_
-#define GUFO_MODELS_QWEN_HIP_OPS_SSM_HPP_
+#ifndef BAINOVA_MODELS_QWEN_HIP_OPS_SSM_HPP_
+#define BAINOVA_MODELS_QWEN_HIP_OPS_SSM_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -11,7 +11,7 @@
 #if defined(ENGINE_ENABLE_HIP)
 #include <hip/hip_runtime.h>
 
-namespace gufo::hip {
+namespace bainova::hip {
 
 /// Replay slots an ordinary verification needs. A ring may hold more (a power
 /// of two): a wide single-session verification captures every one of its rows.
@@ -164,8 +164,8 @@ void LaunchBatchedSSMConvRecurrenceRowSplit(
     QwenRecurrentStateStorage state_storage = QwenRecurrentStateStorage::kFp32,
     void* fp16_out = nullptr);
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 
 #endif  // defined(ENGINE_ENABLE_HIP)
 
-#endif  // GUFO_MODELS_QWEN_HIP_OPS_SSM_HPP_
+#endif  // BAINOVA_MODELS_QWEN_HIP_OPS_SSM_HPP_

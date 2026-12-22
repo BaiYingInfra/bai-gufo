@@ -16,13 +16,13 @@
 #include <utility>
 #include <vector>
 
-#include "gufo/ext/component_cache_resources.hpp"
-#include "gufo/ext/experimental/admission_query.hpp"
-#include "gufo/ext/experimental/device_lora.hpp"
-#include "gufo/ext/gguf_identity.hpp"
-#include "gufo/ext/host.hpp"
-#include "gufo/ext/host_budget.hpp"
-#include "gufo/ext/sha256.hpp"
+#include "bainova/ext/component_cache_resources.hpp"
+#include "bainova/ext/experimental/admission_query.hpp"
+#include "bainova/ext/experimental/device_lora.hpp"
+#include "bainova/ext/gguf_identity.hpp"
+#include "bainova/ext/host.hpp"
+#include "bainova/ext/host_budget.hpp"
+#include "bainova/ext/sha256.hpp"
 #include "src/families/qwen/control_tokens/control_tokens.hpp"
 #include "src/families/qwen/qwen4exp_engine/continuation_adapter.hpp"
 #include "src/families/qwen/qwen4exp_engine/continuation_identity.hpp"
@@ -41,10 +41,10 @@
 #include "src/families/qwen/vision/image_cache.hpp"
 #include "src/families/qwen/vision/prompt.hpp"
 
-namespace gufo::models::qwen4exp {
+namespace bainova::models::qwen4exp {
 namespace {
 
-using namespace gufo::ext;
+using namespace bainova::ext;
 
 using Qwen4expModel = models::qwen4exp::Model;
 using Qwen4expSession = models::qwen4exp::Session;
@@ -104,7 +104,7 @@ tokenization::ChatTemplateOptions QwenChatOptions(
     tokenization::QwenChatDialect dialect) {
   auto options = tokenization::ResolveQwenChatOptions(
       request.reasoning, request.add_vision_id, dialect);
-  // gufo #285: the rendered prompt may be as long as the context can hold.
+  // bainova #285: the rendered prompt may be as long as the context can hold.
   options.max_output_bytes =
       tokenization::RenderedPromptBoundBytes(max_context);
   return options;
@@ -419,15 +419,15 @@ public:
   }
 
   [[nodiscard]] TextRunnerResourceClaim ResourceClaim() const override {
-    const auto mode = speculative_ ? gufo::core::SessionMode::kSpeculative
-                                   : gufo::core::SessionMode::kAutoregressive;
+    const auto mode = speculative_ ? bainova::core::SessionMode::kSpeculative
+                                   : bainova::core::SessionMode::kAutoregressive;
     const auto session_bytes = model_->SessionBytes(mode, max_context_);
     std::optional<std::size_t> capacity;
-    if (const auto memory = gufo::hip::QueryAdmissionMemory()) {
+    if (const auto memory = bainova::hip::QueryAdmissionMemory()) {
       const auto deferred = model_->DeferredScratchBytes();
       capacity =
           memory->free_bytes > deferred ? memory->free_bytes - deferred : 0;
-      gufo::hip::LogStateCapacity(*memory, *capacity, session_bytes, deferred);
+      bainova::hip::LogStateCapacity(*memory, *capacity, session_bytes, deferred);
     }
     // Admission charges complete snapshot payloads. Flash-Next can retain
     // mutable state and protected K/V rows in private device storage.
@@ -870,7 +870,7 @@ public:
         mem::MemGetInfo(&free_bytes, &total_bytes) != hipSuccess)
       return;
     sessions = std::max<std::size_t>(sessions, 1);
-    const auto mode = gufo::core::SessionMode::kSpeculative;
+    const auto mode = bainova::core::SessionMode::kSpeculative;
     const auto fit = [&](std::uint32_t rows) {
       model_->LimitCopyRows(rows);
       const std::size_t deferred = model_->DeferredScratchBytes();
@@ -1217,6 +1217,6 @@ std::shared_ptr<ext::TextModelRunner> CreateQwen4expTextRunner(
       error);
 }
 
-}  // namespace gufo::models::qwen4exp
+}  // namespace bainova::models::qwen4exp
 
 #endif  // ENGINE_ENABLE_HIP

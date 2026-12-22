@@ -1,16 +1,16 @@
-#ifndef GUFO_SERVER_WEBSOCKET_UPGRADE_HPP_
-#define GUFO_SERVER_WEBSOCKET_UPGRADE_HPP_
+#ifndef BAINOVA_SERVER_WEBSOCKET_UPGRADE_HPP_
+#define BAINOVA_SERVER_WEBSOCKET_UPGRADE_HPP_
 
 #include <functional>
 
 #include "src/protocol/websocket/cpp/websocket.hpp"
 #include "src/serving/api/api_routes.hpp"
 
-namespace gufo::server {
+namespace bainova::server {
 
 bool IsWebSocketUpgrade(const HttpRequest& request);
 HttpResponse UpgradeWebSocket(const HttpRequest& request,
                               std::function<void(WebSocket&)> handler);
 
-}  // namespace gufo::server
-#endif  // GUFO_SERVER_WEBSOCKET_UPGRADE_HPP_
+}  // namespace bainova::server
+#endif  // BAINOVA_SERVER_WEBSOCKET_UPGRADE_HPP_

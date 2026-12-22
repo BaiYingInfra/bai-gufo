@@ -16,8 +16,8 @@
 #include "src/families/qwen/vision/prompt.hpp"
 
 namespace {
-using namespace gufo::models::qwen::vision;
-using ImageDetail = gufo::tokenization::ChatMessage::ImageDetail;
+using namespace bainova::models::qwen::vision;
+using ImageDetail = bainova::tokenization::ChatMessage::ImageDetail;
 constexpr auto kAuto = ImageDetail::kAuto;
 
 std::shared_ptr<const std::vector<std::uint8_t>> Encoded(
@@ -93,7 +93,7 @@ void TestReuseAndEviction() {
 void TestConcurrentMisses() {
   ImageCache cache;
   const auto bytes = Encoded(57);
-  std::array<std::shared_ptr<const gufo::core::Image>, 8> results;
+  std::array<std::shared_ptr<const bainova::core::Image>, 8> results;
   std::barrier start(8);
   std::vector<std::thread> workers;
   for (std::size_t i = 0; i < results.size(); ++i) {
@@ -128,7 +128,7 @@ void EqualPrompts(const Prompt& a, const Prompt& b) {
 }
 
 auto MakeTokenizer() {
-  using namespace gufo::tokenization;
+  using namespace bainova::tokenization;
   std::vector<std::string> vocab;
   for (int i = 0; i < 256; ++i)
     vocab.emplace_back(1, static_cast<char>(i));
@@ -145,7 +145,7 @@ auto MakeTokenizer() {
 }
 
 void TestPromptIdentities() {
-  using namespace gufo::tokenization;
+  using namespace bainova::tokenization;
   const auto tokenizer = MakeTokenizer();
   const auto red = Encoded(17, 48, 32);
   const auto blue = Encoded(42);
@@ -210,7 +210,7 @@ void TestPromptIdentities() {
 // #1539: a re-tokenized replay before an image moves it. One more text token
 // before the second image moves it as Prepare places it, identity included.
 void TestRealign() {
-  using namespace gufo::tokenization;
+  using namespace bainova::tokenization;
   const auto tokenizer = MakeTokenizer();
   ChatTemplateOptions options;
   options.enable_thinking = false;
@@ -250,7 +250,7 @@ void TestRealign() {
 }
 
 void TestQwen4ReorderedToolImages() {
-  using namespace gufo::tokenization;
+  using namespace bainova::tokenization;
   const auto tokenizer = MakeTokenizer();
   ChatTemplateOptions options;
   options.dialect = QwenChatDialect::kQwen4;
@@ -291,7 +291,7 @@ void TestDetailKeysCache() {
 }
 
 void TestDetailPrompts() {
-  using namespace gufo::tokenization;
+  using namespace bainova::tokenization;
   const auto tokenizer = MakeTokenizer();
   ChatTemplateOptions options;
   options.enable_thinking = false;

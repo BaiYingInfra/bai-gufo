@@ -12,7 +12,7 @@
 #include <utility>
 #include <vector>
 
-#include "gufo/cli.h"
+#include "bainova/cli.h"
 #include "src/cli/banner.hpp"
 #include "src/cli/bench/bench.hpp"
 #include "src/cli/cli_host.hpp"
@@ -27,30 +27,30 @@
 #include "src/ext/extension_host/extension_host.hpp"
 #include "src/serving/launch/serve_launch.hpp"
 
-#ifndef GUFO_RELEASE_VERSION
-#define GUFO_RELEASE_VERSION "development"
+#ifndef BAINOVA_RELEASE_VERSION
+#define BAINOVA_RELEASE_VERSION "development"
 #endif
-#ifndef GUFO_REVISION
-#define GUFO_REVISION "unknown"
+#ifndef BAINOVA_REVISION
+#define BAINOVA_REVISION "unknown"
 #endif
-#ifndef GUFO_EVAL_SOURCE_DATA
-#define GUFO_EVAL_SOURCE_DATA ""
+#ifndef BAINOVA_EVAL_SOURCE_DATA
+#define BAINOVA_EVAL_SOURCE_DATA ""
 #endif
-#ifndef GUFO_EVAL_INSTALLED_DATA
-#define GUFO_EVAL_INSTALLED_DATA ""
+#ifndef BAINOVA_EVAL_INSTALLED_DATA
+#define BAINOVA_EVAL_INSTALLED_DATA ""
 #endif
 
 // The dispatcher is Rust (src/cli/dispatch); this file hands it the C++
-// commands and the extension host. See include/gufo/cli.h.
+// commands and the extension host. See include/bainova/cli.h.
 
 namespace {
 
-constexpr std::string_view kGufoReleaseVersion = GUFO_RELEASE_VERSION;
-constexpr std::string_view kGufoRevision = GUFO_REVISION;
-constexpr std::string_view kEvalSourceData = GUFO_EVAL_SOURCE_DATA;
-constexpr std::string_view kEvalInstalledData = GUFO_EVAL_INSTALLED_DATA;
+constexpr std::string_view kBainovaReleaseVersion = BAINOVA_RELEASE_VERSION;
+constexpr std::string_view kBainovaRevision = BAINOVA_REVISION;
+constexpr std::string_view kEvalSourceData = BAINOVA_EVAL_SOURCE_DATA;
+constexpr std::string_view kEvalInstalledData = BAINOVA_EVAL_INSTALLED_DATA;
 
-GufoCliBytes Bytes(std::string_view text) {
+BainovaCliBytes Bytes(std::string_view text) {
   return {reinterpret_cast<const std::uint8_t*>(text.data()), text.size()};
 }
 
@@ -58,7 +58,7 @@ GufoCliBytes Bytes(std::string_view text) {
 // extension crate read UTF-8: arguments cross as UTF-8 and C++ commands get
 // them back in the native encoding. On POSIX both conversions keep the bytes.
 std::string Utf8(const char* arg) {
-  return gufo::ext::extension_host::PathBytes(std::filesystem::path(arg));
+  return bainova::ext::extension_host::PathBytes(std::filesystem::path(arg));
 }
 
 std::vector<const char*> Pointers(const std::vector<std::string>& strings) {
@@ -69,104 +69,104 @@ std::vector<const char*> Pointers(const std::vector<std::string>& strings) {
   return pointers;
 }
 
-using gufo::cli::Native;
-using gufo::cli::PathOf;
-using gufo::cli::Strings;
+using bainova::cli::Native;
+using bainova::cli::PathOf;
+using bainova::cli::Strings;
 
 // Rust writes to the same streams after the callback returns.
 void Flush() {
-  gufo::cli::FlushOutput();
+  bainova::cli::FlushOutput();
 }
 
 // A command exception escapes a callback as it escaped `main` before:
 // noexcept turns it into std::terminate instead of unwinding through Rust.
 
-std::int32_t Diagnose(const GufoCliDiagnoseRequest* request) noexcept {
-  const int code = gufo::cli::RunDiagnose({
+std::int32_t Diagnose(const BainovaCliDiagnoseRequest* request) noexcept {
+  const int code = bainova::cli::RunDiagnose({
       .json = request->json,
       .fingerprint = request->fingerprint,
-      .validate_artifact = gufo::cli::Native(request->validate_artifact),
-      .benchmark = gufo::cli::Native(request->benchmark),
-      .backends = gufo::cli::Native(request->backends),
+      .validate_artifact = bainova::cli::Native(request->validate_artifact),
+      .benchmark = bainova::cli::Native(request->benchmark),
+      .backends = bainova::cli::Native(request->backends),
       .warmup = request->warmup,
       .repetitions = request->repetitions,
       .duration_ms = request->duration_ms,
-      .working_set_mib = gufo::cli::Native(request->working_set_mib),
-      .output = gufo::cli::Native(request->output),
-      .section = gufo::cli::Native(request->section),
+      .working_set_mib = bainova::cli::Native(request->working_set_mib),
+      .output = bainova::cli::Native(request->output),
+      .section = bainova::cli::Native(request->section),
   });
   Flush();
   return code;
 }
 
-void PrintBanner(const GufoCliBytes* options, std::size_t count) noexcept {
+void PrintBanner(const BainovaCliBytes* options, std::size_t count) noexcept {
   const auto strings = Strings(options, count);
   const auto pointers = Pointers(strings);
-  gufo::cli::PrintStartupBanner(kGufoReleaseVersion, pointers);
+  bainova::cli::PrintStartupBanner(kBainovaReleaseVersion, pointers);
   Flush();
 }
 
 void PrintExtensionDiagnostics() noexcept {
-  std::cout << gufo::cli::ExtensionDiagnostics(false);
+  std::cout << bainova::cli::ExtensionDiagnostics(false);
   Flush();
 }
 
 void DisableExtensionModules() noexcept {
-  gufo::ext::extension_host::DisableModules();
+  bainova::ext::extension_host::DisableModules();
 }
 
 void PrepareServe() noexcept {
-  gufo::server::PrepareServeProcess();
+  bainova::server::PrepareServeProcess();
   Flush();
 }
 
-// A serving exception escapes as it escaped `gufo serve` before: noexcept
+// A serving exception escapes as it escaped `bainova serve` before: noexcept
 // turns it into std::terminate, which the serve process handlers report.
-std::int32_t Serve(GufoCliRegistry* registry,
-                   const GufoCliServeRequest* request,
+std::int32_t Serve(BainovaCliRegistry* registry,
+                   const BainovaCliServeRequest* request,
                    bool* print_usage) noexcept {
-  const auto result = gufo::server::RunServer(
-      registry->registry, gufo::cli::ServeConfigOf(*request));
+  const auto result = bainova::server::RunServer(
+      registry->registry, bainova::cli::ServeConfigOf(*request));
   *print_usage = result.print_usage;
   Flush();
   return result.exit_code;
 }
 
-std::int32_t Prompt(GufoCliRegistry* registry,
-                    const GufoCliTextRequest* request,
+std::int32_t Prompt(BainovaCliRegistry* registry,
+                    const BainovaCliTextRequest* request,
                     bool* print_usage) noexcept {
-  const int code = gufo::cli::RunPrompt(
-      registry->registry, gufo::cli::TextCommandLineOf(*request), print_usage);
+  const int code = bainova::cli::RunPrompt(
+      registry->registry, bainova::cli::TextCommandLineOf(*request), print_usage);
   Flush();
   return code;
 }
 
-std::int32_t Chat(GufoCliRegistry* registry, const GufoCliTextRequest* request,
+std::int32_t Chat(BainovaCliRegistry* registry, const BainovaCliTextRequest* request,
                   bool* print_usage) noexcept {
-  const int code = gufo::cli::RunChat(
-      registry->registry, gufo::cli::TextCommandLineOf(*request), print_usage);
+  const int code = bainova::cli::RunChat(
+      registry->registry, bainova::cli::TextCommandLineOf(*request), print_usage);
   Flush();
   return code;
 }
 
-std::int32_t Bench(GufoCliRegistry* registry,
-                   const GufoCliBenchRequest* request,
+std::int32_t Bench(BainovaCliRegistry* registry,
+                   const BainovaCliBenchRequest* request,
                    bool* print_usage) noexcept {
-  const int code = gufo::cli::RunBench(
-      registry->registry, gufo::cli::BenchCommandLineOf(*request), print_usage);
+  const int code = bainova::cli::RunBench(
+      registry->registry, bainova::cli::BenchCommandLineOf(*request), print_usage);
   Flush();
   return code;
 }
 
 std::int32_t Probe() noexcept {
-  const int code = gufo::cli::RunProbe();
+  const int code = bainova::cli::RunProbe();
   Flush();
   return code;
 }
 
-std::int32_t Decide(GufoCliRegistry* registry,
-                    const GufoCliDecideRequest* request) noexcept {
-  const int code = gufo::cli::RunDecide(
+std::int32_t Decide(BainovaCliRegistry* registry,
+                    const BainovaCliDecideRequest* request) noexcept {
+  const int code = bainova::cli::RunDecide(
       registry->registry,
       {.model = PathOf(request->model),
        .mmproj = PathOf(request->mmproj),
@@ -179,9 +179,9 @@ std::int32_t Decide(GufoCliRegistry* registry,
   return code;
 }
 
-std::int32_t Transcribe(GufoCliRegistry* registry,
-                        const GufoCliTranscribeRequest* request) noexcept {
-  const int code = gufo::cli::RunTranscribe(
+std::int32_t Transcribe(BainovaCliRegistry* registry,
+                        const BainovaCliTranscribeRequest* request) noexcept {
+  const int code = bainova::cli::RunTranscribe(
       registry->registry,
       {.model = PathOf(request->model),
        .mmproj = PathOf(request->mmproj),
@@ -201,8 +201,8 @@ std::int32_t Transcribe(GufoCliRegistry* registry,
   return code;
 }
 
-std::int32_t Speak(const GufoCliSpeakRequest* request) noexcept {
-  gufo::ext::SpeakOptions options;
+std::int32_t Speak(const BainovaCliSpeakRequest* request) noexcept {
+  bainova::ext::SpeakOptions options;
   options.model = Native(request->model);
   options.projector_path = Native(request->mmproj);
   options.text = Native(request->text);
@@ -220,20 +220,20 @@ std::int32_t Speak(const GufoCliSpeakRequest* request) noexcept {
   options.seed = request->seed;
   options.temperature = request->temperature;
   options.top_k = request->top_k;
-  const int code = gufo::cli::RunSpeak(
+  const int code = bainova::cli::RunSpeak(
       std::move(options),
       Strings(request->positionals, request->positional_count));
   Flush();
   return code;
 }
 
-std::optional<int> Override(GufoCliVideoOverride value) {
+std::optional<int> Override(BainovaCliVideoOverride value) {
   return value.set ? std::optional<int>(value.value) : std::nullopt;
 }
 
-std::int32_t Video(const GufoCliVideoRequest* request,
+std::int32_t Video(const BainovaCliVideoRequest* request,
                    bool* print_usage) noexcept {
-  auto arguments = gufo::cli::DefaultVideoArguments();
+  auto arguments = bainova::cli::DefaultVideoArguments();
   auto& [options, overrides] = arguments;
   auto& video = options.request;
   video.model_root = PathOf(request->model);
@@ -263,7 +263,7 @@ std::int32_t Video(const GufoCliVideoRequest* request,
   overrides.reuse = Override(request->reuse);
   overrides.no_audio = request->no_audio;
   overrides.no_mux = request->no_mux;
-  const int code = gufo::cli::RunVideo(std::move(arguments), print_usage);
+  const int code = bainova::cli::RunVideo(std::move(arguments), print_usage);
   Flush();
   return code;
 }
@@ -275,15 +275,15 @@ int main(int argc, char* argv[]) {
   utf8.reserve(static_cast<std::size_t>(argc));
   for (const char* arg : std::span(argv, static_cast<std::size_t>(argc)))
     utf8.push_back(Utf8(arg));
-  std::vector<GufoCliBytes> args;
+  std::vector<BainovaCliBytes> args;
   args.reserve(utf8.size());
   for (const auto& arg : utf8)
     args.push_back(Bytes(arg));
-  const gufo::ext::extension_host::Config extension_config;
-  const gufo::ext::extension_host::Host extension_host(extension_config);
-  const GufoCliHost host{
-      .release_version = Bytes(kGufoReleaseVersion),
-      .revision = Bytes(kGufoRevision),
+  const bainova::ext::extension_host::Config extension_config;
+  const bainova::ext::extension_host::Host extension_host(extension_config);
+  const BainovaCliHost host{
+      .release_version = Bytes(kBainovaReleaseVersion),
+      .revision = Bytes(kBainovaRevision),
       .eval_source_data = Bytes(kEvalSourceData),
       .eval_installed_data = Bytes(kEvalInstalledData),
       .print_banner = PrintBanner,
@@ -296,18 +296,18 @@ int main(int argc, char* argv[]) {
       .extension_config = extension_config.get(),
       .extension_host = extension_host.get(),
       .disable_extension_modules = DisableExtensionModules,
-      .open_registry = gufo::cli::OpenRegistry,
-      .close_registry = gufo::cli::CloseRegistry,
-      .provider_options = gufo::cli::ListProviderOptions,
-      .parse_float = gufo::cli::ParseFloat,
+      .open_registry = bainova::cli::OpenRegistry,
+      .close_registry = bainova::cli::CloseRegistry,
+      .provider_options = bainova::cli::ListProviderOptions,
+      .parse_float = bainova::cli::ParseFloat,
       .decide = Decide,
       .transcribe = Transcribe,
       .speak = Speak,
       .video = Video,
-      .parse_float_chars = gufo::cli::ParseFloatChars,
+      .parse_float_chars = bainova::cli::ParseFloatChars,
       .prepare_serve_process = PrepareServe,
       .serve = Serve,
   };
   Flush();
-  return gufo_cli_main(args.data(), args.size(), &host);
+  return bainova_cli_main(args.data(), args.size(), &host);
 }

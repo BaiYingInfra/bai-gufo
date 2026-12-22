@@ -1,5 +1,5 @@
-#ifndef GUFO_MODELS_MINIMAX_H3_VIDEO_VAE_ENCODER_HPP_
-#define GUFO_MODELS_MINIMAX_H3_VIDEO_VAE_ENCODER_HPP_
+#ifndef BAINOVA_MODELS_MINIMAX_H3_VIDEO_VAE_ENCODER_HPP_
+#define BAINOVA_MODELS_MINIMAX_H3_VIDEO_VAE_ENCODER_HPP_
 
 #include <array>
 #include <cstddef>
@@ -14,7 +14,7 @@
 #include "src/models/minimax_h3/runtime.hpp"
 #include "src/models/minimax_h3/video_vae.hpp"
 
-namespace gufo::minimax_h3 {
+namespace bainova::minimax_h3 {
 
 // Geometry of the released VisualVAE encoder, read literally from
 // FL2VA/video_vae/source/config.json (ch 128, ch_mult [1,2,2,4,4,8],
@@ -142,6 +142,6 @@ private:
   std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace gufo::minimax_h3
+}  // namespace bainova::minimax_h3
 
-#endif  // GUFO_MODELS_MINIMAX_H3_VIDEO_VAE_ENCODER_HPP_
+#endif  // BAINOVA_MODELS_MINIMAX_H3_VIDEO_VAE_ENCODER_HPP_

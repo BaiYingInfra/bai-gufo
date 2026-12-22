@@ -1,5 +1,5 @@
-#ifndef GUFO_MODELS_QWEN3_TTS_AUDIO_HPP_
-#define GUFO_MODELS_QWEN3_TTS_AUDIO_HPP_
+#ifndef BAINOVA_MODELS_QWEN3_TTS_AUDIO_HPP_
+#define BAINOVA_MODELS_QWEN3_TTS_AUDIO_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -10,7 +10,7 @@
 
 #include "src/ext/tts.hpp"
 
-namespace gufo::models::qwen3_tts {
+namespace bainova::models::qwen3_tts {
 
 using AudioBuffer = ext::TtsAudioBuffer;
 
@@ -20,6 +20,6 @@ using AudioBuffer = ext::TtsAudioBuffer;
 [[nodiscard]] std::vector<float> ResampleMono(const AudioBuffer& audio,
                                               std::uint32_t output_sample_rate);
 
-}  // namespace gufo::models::qwen3_tts
+}  // namespace bainova::models::qwen3_tts
 
-#endif  // GUFO_MODELS_QWEN3_TTS_AUDIO_HPP_
+#endif  // BAINOVA_MODELS_QWEN3_TTS_AUDIO_HPP_

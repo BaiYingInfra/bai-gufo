@@ -1,9 +1,9 @@
-#ifndef GUFO_MODELS_QWEN3_ASR_NPU_RUNTIME_HPP_
-#define GUFO_MODELS_QWEN3_ASR_NPU_RUNTIME_HPP_
+#ifndef BAINOVA_MODELS_QWEN3_ASR_NPU_RUNTIME_HPP_
+#define BAINOVA_MODELS_QWEN3_ASR_NPU_RUNTIME_HPP_
 
 // Qwen3-ASR on the XDNA NPU (`--npu`). Matrix products run on the NPU:
-// gufo::npu::BfpGemm for the many-row audio encoder and the decoder prefill,
-// gufo::npu::Q8Gemm (BF16 weights quantized to Q8_0 at load) for the decode
+// bainova::npu::BfpGemm for the many-row audio encoder and the decoder prefill,
+// bainova::npu::Q8Gemm (BF16 weights quantized to Q8_0 at load) for the decode
 // steps and the LM head. Convolutions' patches, norms, rotary embeddings,
 // attention and sampling run on the CPU. The GPU is not used.
 
@@ -17,7 +17,7 @@
 
 #include "src/models/qwen3_asr/transcription.hpp"
 
-namespace gufo::models::qwen3_asr::npu {
+namespace bainova::models::qwen3_asr::npu {
 
 class Runtime {
 public:
@@ -51,6 +51,6 @@ private:
   std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace gufo::models::qwen3_asr::npu
+}  // namespace bainova::models::qwen3_asr::npu
 
-#endif  // GUFO_MODELS_QWEN3_ASR_NPU_RUNTIME_HPP_
+#endif  // BAINOVA_MODELS_QWEN3_ASR_NPU_RUNTIME_HPP_

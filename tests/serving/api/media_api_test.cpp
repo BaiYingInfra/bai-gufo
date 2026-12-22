@@ -24,9 +24,9 @@
 #include <utility>
 #include <vector>
 
-#include "gufo/ext/experimental/audio_generation.hpp"
-#include "gufo/ext/experimental/frame_postprocess.hpp"
-#include "gufo/ext/experimental/object_generation.hpp"
+#include "bainova/ext/experimental/audio_generation.hpp"
+#include "bainova/ext/experimental/frame_postprocess.hpp"
+#include "bainova/ext/experimental/object_generation.hpp"
 #include "src/formats/base64/cpp/base64.hpp"
 #include "src/formats/image/image.hpp"
 #include "src/formats/json/cpp/json.hpp"
@@ -36,16 +36,16 @@
 
 namespace {
 
-namespace json = gufo::json;
-namespace experimental = gufo::ext::experimental;
-using gufo::ext::ImageBuffer;
-using gufo::server::HttpRequest;
-using gufo::server::HttpResponse;
-using gufo::server::MediaService;
-using gufo::server::MediaServiceOptions;
-using gufo::server::MediaVideoDecodeOptions;
-using gufo::server::MediaVideoInfo;
-using gufo::server::MediaVideoIo;
+namespace json = bainova::json;
+namespace experimental = bainova::ext::experimental;
+using bainova::ext::ImageBuffer;
+using bainova::server::HttpRequest;
+using bainova::server::HttpResponse;
+using bainova::server::MediaService;
+using bainova::server::MediaServiceOptions;
+using bainova::server::MediaVideoDecodeOptions;
+using bainova::server::MediaVideoInfo;
+using bainova::server::MediaVideoIo;
 
 int g_checks = 0;
 // Job roots, removed when the suite passes.
@@ -65,7 +65,7 @@ void Check(bool condition, const std::string& message) {
 std::filesystem::path TempRoot(std::string_view name) {
   auto root =
       std::filesystem::temp_directory_path() /
-      ("gufo-media-api-test-" +
+      ("bainova-media-api-test-" +
        std::to_string(
            std::chrono::steady_clock::now().time_since_epoch().count()) +
        "-" + std::string(name));
@@ -177,7 +177,7 @@ struct Gate {
   bool released{false};
   bool entered{false};
 
-  bool Pass(const gufo::ext::CancellationCheck& cancelled) {
+  bool Pass(const bainova::ext::CancellationCheck& cancelled) {
     std::unique_lock lock(mutex);
     entered = true;
     changed.notify_all();
@@ -215,7 +215,7 @@ public:
       std::make_shared<std::atomic<bool>>(false);
 
   bool Generate(const experimental::AudioGenerationRequest& request,
-                const gufo::ext::CancellationCheck& is_cancelled,
+                const bainova::ext::CancellationCheck& is_cancelled,
                 const experimental::MediaProgress& progress,
                 experimental::AudioGenerationResult* result,
                 std::string* error) override {
@@ -281,8 +281,8 @@ public:
       std::make_shared<std::vector<std::vector<float>>>();
   std::shared_ptr<std::vector<std::pair<int, int>>> prepared =
       std::make_shared<std::vector<std::pair<int, int>>>();
-  std::shared_ptr<gufo::ext::ParsedOptions> last_options =
-      std::make_shared<gufo::ext::ParsedOptions>();
+  std::shared_ptr<bainova::ext::ParsedOptions> last_options =
+      std::make_shared<bainova::ext::ParsedOptions>();
 
   experimental::FramePostprocessCapabilities Capabilities() const override {
     return {.upscale_factors = {2, 4},
@@ -291,19 +291,19 @@ public:
             .max_input_width = 64,
             .max_input_height = 64,
             .request_options = {{.name = "denoise",
-                                 .type = gufo::ext::OptionType::kNumber,
+                                 .type = bainova::ext::OptionType::kNumber,
                                  .commands = {},
                                  .help = "Denoise strength"}}};
   }
-  bool Prepare(int width, int height, const gufo::ext::ParsedOptions& options,
+  bool Prepare(int width, int height, const bainova::ext::ParsedOptions& options,
                std::string*) override {
     prepared->emplace_back(width, height);
     *last_options = options;
     return true;
   }
   bool Upscale(const ImageBuffer& input, int factor,
-               const gufo::ext::ParsedOptions&,
-               const gufo::ext::CancellationCheck&, ImageBuffer* output,
+               const bainova::ext::ParsedOptions&,
+               const bainova::ext::CancellationCheck&, ImageBuffer* output,
                std::string*) override {
     output->width = input.width * factor;
     output->height = input.height * factor;
@@ -313,8 +313,8 @@ public:
     return true;
   }
   bool Interpolate(const ImageBuffer& first, const ImageBuffer& second,
-                   std::span<const float> t, const gufo::ext::ParsedOptions&,
-                   const gufo::ext::CancellationCheck&,
+                   std::span<const float> t, const bainova::ext::ParsedOptions&,
+                   const bainova::ext::CancellationCheck&,
                    std::vector<ImageBuffer>* output, std::string*) override {
     times->emplace_back(t.begin(), t.end());
     for (const float time : t) {
@@ -334,7 +334,7 @@ public:
 class FakeObjectRunner final : public experimental::ObjectGenerationRunner {
 public:
   bool Generate(const experimental::ObjectGenerationRequest& request,
-                const gufo::ext::CancellationCheck&,
+                const bainova::ext::CancellationCheck&,
                 const experimental::MediaProgress& progress,
                 experimental::ObjectGenerationResult* result,
                 std::string*) override {
@@ -376,7 +376,7 @@ HttpRequest Request(
 
 // Runs the handler and collects a streamed body, as the server would send it.
 HttpResponse Handle(const HttpRequest& request, MediaService& service) {
-  auto response = gufo::server::HandleMediaApiRequest(request, service);
+  auto response = bainova::server::HandleMediaApiRequest(request, service);
   if (response.streaming_body) {
     response.streaming_body([&response](std::string_view chunk) {
       response.body.append(chunk);
@@ -442,7 +442,7 @@ json::Value WaitJob(MediaService& service, const std::string& path,
 
 std::string DataUrl(std::string_view type, std::string_view bytes) {
   return "data:" + std::string(type) + ";base64," +
-         gufo::core::EncodeBase64(bytes);
+         bainova::core::EncodeBase64(bytes);
 }
 
 std::string PngDataUrl(int width, int height, std::uint8_t value) {
@@ -451,7 +451,7 @@ std::string PngDataUrl(int width, int height, std::uint8_t value) {
   for (std::size_t i = 3; i < rgba.size(); i += 4)
     rgba[i] = 255;
   const auto png =
-      gufo::core::EncodePngRgba(static_cast<std::uint32_t>(width),
+      bainova::core::EncodePngRgba(static_cast<std::uint32_t>(width),
                                 static_cast<std::uint32_t>(height), rgba);
   return DataUrl(
       "image/png",
@@ -496,11 +496,11 @@ experimental::AudioGenerationCapabilities MusicCapabilities() {
   caps.duration = experimental::AudioDurationControl::kExact;
   caps.max_seconds = 30.0;
   caps.request_options = {{.name = "temperature",
-                           .type = gufo::ext::OptionType::kNumber,
+                           .type = bainova::ext::OptionType::kNumber,
                            .commands = {},
                            .help = "Sampling temperature"},
                           {.name = "stages",
-                           .type = gufo::ext::OptionType::kInteger,
+                           .type = bainova::ext::OptionType::kInteger,
                            .commands = {},
                            .help = ""}};
   return caps;
@@ -588,7 +588,7 @@ void TestSchedule() {
 }
 
 void TestPaths() {
-  using gufo::server::IsMediaApiPath;
+  using bainova::server::IsMediaApiPath;
   Check(IsMediaApiPath("/v1/audio/music"), "music path");
   Check(IsMediaApiPath("/v1/audio/music/audio_1/content"), "music job path");
   Check(IsMediaApiPath("/v1/images/upscale"), "image upscale path");
@@ -604,15 +604,15 @@ void TestRootLock() {
   // live store on the same root must refuse to start instead.
   const auto root = TempRoot("root-lock");
   std::string free_error;
-  Check(gufo::server::CheckMediaJobRoot(root, &free_error),
+  Check(bainova::server::CheckMediaJobRoot(root, &free_error),
         "a free root passes the launch check: " + free_error);
-  gufo::server::MediaJobStore first({.root = root});
+  bainova::server::MediaJobStore first({.root = root});
   Check(first.ready(), "first store starts: " + first.initialization_error());
   std::string busy;
-  Check(!gufo::server::CheckMediaJobRoot(root, &busy) &&
+  Check(!bainova::server::CheckMediaJobRoot(root, &busy) &&
             busy.find("in use") != std::string::npos,
         "launchers see a held root before loading: " + busy);
-  gufo::server::MediaJobStore second({.root = root});
+  bainova::server::MediaJobStore second({.root = root});
   Check(!second.ready() &&
             second.initialization_error().find("in use") != std::string::npos,
         "second store on the same root refuses: " +
@@ -636,7 +636,7 @@ void TestUnreadableRootEntry() {
   bool ready = false;
   std::string message;
   try {
-    gufo::server::MediaJobStore store({.root = root});
+    bainova::server::MediaJobStore store({.root = root});
     ready = store.ready();
     message = store.initialization_error();
   } catch (const std::exception& exception) {
@@ -652,7 +652,7 @@ void TestMusicModelJson() {
   auto& service = *fixture.service;
   Check(service.model_id() == "fake-music", "runner model ID");
   Check(service.serves_model("music-alias"), "alias");
-  const auto model = gufo::server::MediaModelJson(service);
+  const auto model = bainova::server::MediaModelJson(service);
   Check(model.find("experimental")->as_bool(), "experimental flag");
   const auto& fields = *model.find("fields");
   Check(fields.member_str("prompt") == "required", "prompt required");
@@ -674,7 +674,7 @@ void TestMusicMapping() {
       R"({"model":"music-alias","prompt":"indie pop","lyrics":"[Verse]\nla",
           "language":"en","bpm":120,"key":"C major","beats_per_bar":4,
           "duration":2,"seed":42,"steps":8,
-          "gufo":{"temperature":0.7,"stages":2}})",
+          "bainova":{"temperature":0.7,"stages":2}})",
       /*wait=*/true);
   Check(response.status == 200,
         "Prefer: wait returns the content: " + response.body.substr(0, 200));
@@ -705,9 +705,9 @@ void TestMusicMapping() {
   Check(seen.duration_seconds == 2.0 && seen.seed == 42u && seen.steps == 8,
         "duration, seed and steps");
   Check(!seen.video.has_value(), "no video");
-  Check(*gufo::ext::FindOption<double>(seen.options, "temperature") == 0.7,
+  Check(*bainova::ext::FindOption<double>(seen.options, "temperature") == 0.7,
         "number option");
-  Check(*gufo::ext::FindOption<std::int64_t>(seen.options, "stages") == 2,
+  Check(*bainova::ext::FindOption<std::int64_t>(seen.options, "stages") == 2,
         "integer option");
   // The job record carries the result metadata and the score file.
   const std::string id = Header(response, "Location")
@@ -716,10 +716,10 @@ void TestMusicMapping() {
   Check(job.member_str("status") == "completed", "completed");
   Check(job.member_str("object") == "audio.music", "object name");
   Check(job.find("progress")->as_double() == 100, "progress 100");
-  const auto& gufo = *job.find("gufo");
-  Check(gufo.member_str("finish") == "truncated", "truncated finish");
-  Check(gufo.find("seed")->as_double() == 42, "seed reported");
-  Check(gufo.find("telemetry")->find("steps_run")->as_double() == 3,
+  const auto& bainova = *job.find("bainova");
+  Check(bainova.member_str("finish") == "truncated", "truncated finish");
+  Check(bainova.find("seed")->as_double() == 42, "seed reported");
+  Check(bainova.find("telemetry")->find("steps_run")->as_double() == 3,
         "telemetry");
   const auto score = Get(service, "/v1/audio/music/" + id + "/score");
   Check(score.status == 200 && score.body.starts_with("X:1"), "score file");
@@ -794,12 +794,12 @@ void TestMusicRejections() {
               "negative seed");
   ExpectError(post(R"({"prompt":"p","duration":1,"seed":1.5})"), 400, "seed",
               "fractional seed");
-  ExpectError(post(R"({"prompt":"p","duration":1,"gufo":{"top_k":5}})"), 400,
-              "gufo.top_k", "undeclared provider option");
-  ExpectError(post(R"({"prompt":"p","duration":1,"gufo":{"stages":1.5}})"), 400,
-              "gufo.stages", "option type");
-  ExpectError(post(R"({"prompt":"p","duration":1,"gufo":3})"), 400, "gufo",
-              "gufo object");
+  ExpectError(post(R"({"prompt":"p","duration":1,"bainova":{"top_k":5}})"), 400,
+              "bainova.top_k", "undeclared provider option");
+  ExpectError(post(R"({"prompt":"p","duration":1,"bainova":{"stages":1.5}})"), 400,
+              "bainova.stages", "option type");
+  ExpectError(post(R"({"prompt":"p","duration":1,"bainova":3})"), 400, "bainova",
+              "bainova object");
   ExpectError(post(R"({"prompt":"p","duration":1,"response_format":"mp3"})"),
               400, "response_format", "response format");
   ExpectError(post(R"({"prompt":"p","duration":1,"response_format":"mp4"})"),
@@ -849,13 +849,13 @@ void TestMultipart() {
   experimental::MediaAudio reference{.sample_rate = 8000,
                                      .channels = 1,
                                      .samples = std::vector<float>(800, 0.5F)};
-  const std::string wav = gufo::server::EncodeMediaWav(reference);
+  const std::string wav = bainova::server::EncodeMediaWav(reference);
   const auto response = Handle(
       Request("POST", "/v1/audio/music",
               Multipart({{"prompt", "jazz"},
                          {"duration", "1.5"},
                          {"plan_only", "false"},
-                         {"gufo", R"({"temperature":1})"}},
+                         {"bainova", R"({"temperature":1})"}},
                         {{"reference_audio", wav}}),
               "multipart/form-data; boundary=XyZ", {{"Prefer", "wait=30"}}),
       service);
@@ -880,21 +880,21 @@ void TestMultipart() {
   // Options sent as a file part are read, not dropped.
   ExpectError(Handle(Request("POST", "/v1/audio/music",
                              Multipart({{"prompt", "p"}, {"duration", "1"}},
-                                       {{"gufo", R"({"top_k":5})"}}),
+                                       {{"bainova", R"({"top_k":5})"}}),
                              "multipart/form-data; boundary=XyZ"),
                      service),
-              400, "gufo.top_k", "undeclared option in a gufo file part");
+              400, "bainova.top_k", "undeclared option in a bainova file part");
   const auto file_options =
       Handle(Request("POST", "/v1/audio/music",
                      Multipart({{"prompt", "p"}, {"duration", "1"}},
-                               {{"gufo", R"({"temperature":0.25})"}}),
+                               {{"bainova", R"({"temperature":0.25})"}}),
                      "multipart/form-data; boundary=XyZ", {{"Prefer", "wait"}}),
              service);
   Check(
       file_options.status == 200 &&
-          *gufo::ext::FindOption<double>(fixture.runner->seen->back().options,
+          *bainova::ext::FindOption<double>(fixture.runner->seen->back().options,
                                          "temperature") == 0.25,
-      "gufo file part reaches the runner: " + file_options.body.substr(0, 200));
+      "bainova file part reaches the runner: " + file_options.body.substr(0, 200));
 }
 
 void TestJobLifecycle() {
@@ -1085,18 +1085,18 @@ void TestImageUpscale() {
   auto& service = *fixture.service;
   const auto response = Post(service, "/v1/images/upscale",
                              R"({"image":")" + PngDataUrl(3, 2, 90) +
-                                 R"(","scale":4,"gufo":{"denoise":0.5}})");
+                                 R"(","scale":4,"bainova":{"denoise":0.5}})");
   Check(response.status == 200, "image upscale: " + response.body);
   const auto body = Json(response);
   const std::string b64 =
       body.find("data")->items().front().member_str("b64_json");
   std::vector<std::uint8_t> png;
-  Check(gufo::core::DecodeBase64(b64, {}, png) == gufo::core::Base64Status::kOk,
+  Check(bainova::core::DecodeBase64(b64, {}, png) == bainova::core::Base64Status::kOk,
         "base64 PNG");
-  const auto image = gufo::core::DecodeImageRgba(png);
+  const auto image = bainova::core::DecodeImageRgba(png);
   Check(image.width == 12 && image.height == 8, "4x size");
   Check(image.rgba[0] == 90, "pixels from the runner");
-  Check(*gufo::ext::FindOption<double>(*fixture.runner->last_options,
+  Check(*bainova::ext::FindOption<double>(*fixture.runner->last_options,
                                        "denoise") == 0.5,
         "request option reached the runner");
   const auto multipart = Handle(
@@ -1106,7 +1106,7 @@ void TestImageUpscale() {
                                               const auto url =
                                                   PngDataUrl(1, 1, 5);
                                               std::string bytes;
-                                              (void)gufo::core::DecodeBase64(
+                                              (void)bainova::core::DecodeBase64(
                                                   url.substr(url.find(',') + 1),
                                                   {}, bytes);
                                               return bytes;
@@ -1131,8 +1131,8 @@ void TestImageUpscale() {
               400, "response_format", "url response");
   ExpectError(Post(service, "/v1/images/upscale",
                    R"({"image":")" + PngDataUrl(2, 2, 1) +
-                       R"(","gufo":{"denoise":"high"}})"),
-              400, "gufo.denoise", "option type");
+                       R"(","bainova":{"denoise":"high"}})"),
+              400, "bainova.denoise", "option type");
   ExpectError(Post(service, "/v1/audio/music", "{}"), 503, "",
               "audio route on a frame model");
 }
@@ -1148,7 +1148,7 @@ void TestImageUpscaleWaitIsCancellable() {
   auto finished = std::make_shared<std::atomic<bool>>(false);
   std::thread([&service, input, finished] {
     try {
-      (void)gufo::server::UpscaleImage(service, input, 2, {},
+      (void)bainova::server::UpscaleImage(service, input, 2, {},
                                        [] { return true; });
     } catch (const std::runtime_error&) {
     }
@@ -1198,7 +1198,7 @@ void TestVideoUpscaleAndInterpolate() {
                    Header(doubled, "Location")
                        .substr(std::string("/v1/videos/interpolate/").size())));
   Check(job.member_str("object") == "video.interpolation", "object name");
-  Check(job.find("gufo")->find("frames")->as_double() == 5, "frame count");
+  Check(job.find("bainova")->find("frames")->as_double() == 5, "frame count");
   // A multiplier splits each pair at several times.
   fixture.runner->times->clear();
   const auto tripled = Post(
@@ -1264,7 +1264,7 @@ void TestVideoUpscaleAndInterpolate() {
   for (const auto& entry :
        std::filesystem::directory_iterator(failed_directory))
     left.push_back(entry.path().filename().string());
-  Check(left == std::vector<std::string>{".gufo-media-job"},
+  Check(left == std::vector<std::string>{".bainova-media-job"},
         "failed job directory holds only its marker, " +
             std::to_string(left.size()) + " entries");
   // A completed job keeps only what it published.
@@ -1273,7 +1273,7 @@ void TestVideoUpscaleAndInterpolate() {
        std::filesystem::directory_iterator(fixture.root / upscale_id))
     kept.push_back(entry.path().filename().string());
   std::sort(kept.begin(), kept.end());
-  Check(kept == std::vector<std::string>{".gufo-media-job", "content"},
+  Check(kept == std::vector<std::string>{".bainova-media-job", "content"},
         "completed job directory holds its marker and content, " +
             std::to_string(kept.size()) + " entries");
 }
@@ -1299,7 +1299,7 @@ void TestObjects() {
   Check(id.starts_with("object_"), "object job ID");
   const auto job = WaitJob(service, "/v1/3d/generations", id);
   Check(job.member_str("status") == "completed", "3d completed");
-  Check(job.find("gufo")->member_str("format") == "glb", "default format");
+  Check(job.find("bainova")->member_str("format") == "glb", "default format");
   const auto content = Get(service, "/v1/3d/generations/" + id + "/content");
   Check(content.status == 200 &&
             Header(content, "Content-Type") == "model/gltf-binary" &&
@@ -1323,7 +1323,7 @@ void TestObjects() {
                    R"({"response_format":"usdz","image":")" +
                        PngDataUrl(1, 1, 1) + R"("})"),
               400, "response_format", "undeclared format");
-  const auto model = gufo::server::MediaModelJson(service);
+  const auto model = bainova::server::MediaModelJson(service);
   Check(model.find("fields")->member_str("image") == "required",
         "3d fields listed");
 }

@@ -1,5 +1,5 @@
 use super::*;
-use gufo_json::{Limits, Value, parse_value};
+use bainova_json::{Limits, Value, parse_value};
 use std::path::PathBuf;
 
 fn multiple_choice(answer: &str, choices: usize) -> EvalCase {

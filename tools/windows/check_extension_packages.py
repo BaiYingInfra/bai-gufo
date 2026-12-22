@@ -2,7 +2,7 @@
 """Check selected extension Windows dependencies before vcpkg's project hook.
 
 Metadata declares ports/features; it does not install them. A custom vcpkg
-manifest may be supplied for an external extension without editing Gufo's.
+manifest may be supplied for an external extension without editing Bainova's.
 """
 import argparse
 import json

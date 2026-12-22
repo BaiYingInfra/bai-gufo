@@ -1,5 +1,5 @@
-#ifndef GUFO_TESTS_SUPPORT_MODEL_API_TEST_SUPPORT_HPP_
-#define GUFO_TESTS_SUPPORT_MODEL_API_TEST_SUPPORT_HPP_
+#ifndef BAINOVA_TESTS_SUPPORT_MODEL_API_TEST_SUPPORT_HPP_
+#define BAINOVA_TESTS_SUPPORT_MODEL_API_TEST_SUPPORT_HPP_
 
 // In-tree test support fixtures for model API tests.
 // Wraps HTTP and serving internals so model test sources do not include
@@ -17,11 +17,11 @@
 #include "src/serving/audio/tts_service.hpp"
 #include "src/serving/embed/embedding_service.hpp"
 
-namespace gufo::test {
+namespace bainova::test {
 
-// Test support marker function verifying link against gufo_test_support.
+// Test support marker function verifying link against bainova_test_support.
 const char* ModelApiTestSupportVersion();
 
-}  // namespace gufo::test
+}  // namespace bainova::test
 
-#endif  // GUFO_TESTS_SUPPORT_MODEL_API_TEST_SUPPORT_HPP_
+#endif  // BAINOVA_TESTS_SUPPORT_MODEL_API_TEST_SUPPORT_HPP_

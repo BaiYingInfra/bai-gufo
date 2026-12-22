@@ -1,5 +1,5 @@
-#ifndef GUFO_CORE_HIP_STATE_REGION_HPP_
-#define GUFO_CORE_HIP_STATE_REGION_HPP_
+#ifndef BAINOVA_CORE_HIP_STATE_REGION_HPP_
+#define BAINOVA_CORE_HIP_STATE_REGION_HPP_
 
 #include <hip/hip_runtime.h>
 
@@ -15,7 +15,7 @@
 
 #include "src/runtime/mem/account.hpp"
 
-namespace gufo::mem {
+namespace bainova::mem {
 
 class PagePool;
 class SharedPage;
@@ -203,6 +203,6 @@ private:
   std::atomic<std::size_t> mapped_bytes_{0};
 };
 
-}  // namespace gufo::mem
+}  // namespace bainova::mem
 
-#endif  // GUFO_CORE_HIP_STATE_REGION_HPP_
+#endif  // BAINOVA_CORE_HIP_STATE_REGION_HPP_

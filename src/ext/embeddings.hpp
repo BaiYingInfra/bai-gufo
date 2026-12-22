@@ -9,9 +9,9 @@
 #include <string_view>
 #include <vector>
 
-#include "gufo/ext/options.hpp"
+#include "bainova/ext/options.hpp"
 
-namespace gufo::ext {
+namespace bainova::ext {
 
 /// Embeddings for one request, in input order. Each vector is the model's
 /// full-width, L2-normalized output.
@@ -128,4 +128,4 @@ void RegisterEmbeddingProvider(EmbeddingProvider provider);
 const EmbeddingProvider* FindEmbeddingProvider(std::string_view id);
 const EmbeddingProvider* ProbeEmbeddingProvider(std::string_view model_root);
 
-}  // namespace gufo::ext
+}  // namespace bainova::ext

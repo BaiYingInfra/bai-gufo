@@ -6,7 +6,7 @@
 #include "src/families/qwen/qwen4exp_engine/rocm/executor.hpp"
 #include "src/families/qwen/qwen4exp_engine/rocm/kernels.hpp"
 
-namespace gufo::ext::qwen::qwen4exp {
+namespace bainova::ext::qwen::qwen4exp {
 namespace {
 
 using models::qwen4exp::rocm::DeviceLayer;
@@ -238,4 +238,4 @@ void DefaultStages::MoeEpilogue(const StageContext& ctx,
   impl_->executor->MoeEpilogueRows(out, ctx.n_tokens, half_down);
 }
 
-}  // namespace gufo::ext::qwen::qwen4exp
+}  // namespace bainova::ext::qwen::qwen4exp

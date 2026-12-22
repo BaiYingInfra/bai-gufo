@@ -6,12 +6,12 @@ originally under `ggml/src/ggml-cuda/`: the matrix-vector products (`mmvq`),
 their dot products (`vecdotq`) and the Q8_1 activation quantization. The
 batched tile kernels (`mmq`) are not imported; batched projections run on the
 model's FP16 kernels in `kernels/rocm/`. `vendors/hip.h`
-takes the SWAR `__vcmpne4` and wrapping `__vsub4` of llama.cpp #27962 as Gufo
+takes the SWAR `__vcmpne4` and wrapping `__vsub4` of llama.cpp #27962 as Bainova
 #1295 ported them; `ds41_mmq_check_sign_helpers` (run by `deepseek41flash.mmq_typed`)
 checks them against CUDA's definitions and against the saturating subtraction
 over every value the IQ loaders pass.
 
-Gufo builds this directory with HIP for AMD `gfx1151`. Device headers use
+Bainova builds this directory with HIP for AMD `gfx1151`. Device headers use
 `.hip.hpp`; translation units use `.hip.cpp`. The adapter calls HIP/hipBLAS
 directly and uses `ds41_ggml_hip_*` symbols to remain separate from Qwen's
 matrix backend. There is no CUDA build or CUDA-to-HIP API alias layer.

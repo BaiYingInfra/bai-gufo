@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace gufo::hip {
+namespace bainova::hip {
 /// Largest rank `LaunchLowRankAdd` accepts.
 inline constexpr std::uint32_t kLowRankMaxRank = 64;
 
@@ -62,4 +62,4 @@ void LaunchEmbeddingLowRankAdd(const int* ids, const float* a, const float* b,
 void CheckLoraLogits(const float* logits, std::uint32_t* tokens,
                      std::size_t rows, std::size_t vocab, hipStream_t stream);
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip

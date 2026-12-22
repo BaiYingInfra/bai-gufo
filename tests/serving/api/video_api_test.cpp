@@ -7,7 +7,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
-#include <gufo/ext/registry.hpp>
+#include <bainova/ext/registry.hpp>
 #include <iomanip>
 #include <iostream>
 #include <mutex>
@@ -25,14 +25,14 @@
 
 namespace {
 
-using gufo::ext::VideoProgress;
-using gufo::ext::VideoRequest;
-using gufo::ext::VideoTelemetry;
-using gufo::server::HandleVideoApiRequest;
-using gufo::server::HttpRequest;
-using gufo::server::HttpResponse;
-using gufo::server::VideoJobService;
-using gufo::server::VideoJobServiceOptions;
+using bainova::ext::VideoProgress;
+using bainova::ext::VideoRequest;
+using bainova::ext::VideoTelemetry;
+using bainova::server::HandleVideoApiRequest;
+using bainova::server::HttpRequest;
+using bainova::server::HttpResponse;
+using bainova::server::VideoJobService;
+using bainova::server::VideoJobServiceOptions;
 
 [[noreturn]] void Fail(const std::string& message) {
   std::cerr << "FAIL video_api_test: " << message << '\n';
@@ -58,7 +58,7 @@ public:
   explicit FakeRunner(bool blocked = false) : blocked_(blocked) {}
 
   bool Run(const VideoRequest& request,
-           const gufo::ext::CancellationCheck& cancellation,
+           const bainova::ext::CancellationCheck& cancellation,
            VideoProgress progress, void* progress_opaque, VideoTelemetry*,
            std::string* error) {
     {
@@ -143,7 +143,7 @@ VideoJobServiceOptions Options(const std::filesystem::path& root,
       .now = [] { return 1000; },
       .runner =
           [runner](const VideoRequest& request,
-                   const gufo::ext::CancellationCheck& cancellation,
+                   const bainova::ext::CancellationCheck& cancellation,
                    VideoProgress progress, void* progress_opaque,
                    VideoTelemetry* telemetry, std::string* error) {
             return runner->Run(request, cancellation, progress, progress_opaque,
@@ -192,7 +192,7 @@ std::string Multipart(
 }
 
 std::string CreatedId(const HttpResponse& response) {
-  const auto body = gufo::json::parse(response.body);
+  const auto body = bainova::json::parse(response.body);
   return body.member_str("id");
 }
 
@@ -216,7 +216,7 @@ void TestLifecycleAndRange(const std::filesystem::path& root) {
   Check(service.ready(), service.initialization_error());
 
   const std::string request =
-      R"({"model":"minimax-h3-dev","prompt":"private fox prompt","size":"256x256","seconds":"1","gufo":{"seed":7,"frames":22,"output_format":"ppm","selected_frame":4}})";
+      R"({"model":"minimax-h3-dev","prompt":"private fox prompt","size":"256x256","seconds":"1","bainova":{"seed":7,"frames":22,"output_format":"ppm","selected_frame":4}})";
   const HttpResponse created = Send(service, "POST", "/v1/videos", request, {},
                                     "application/json; charset=utf-8");
   Check(created.status == 202 &&
@@ -355,7 +355,7 @@ std::string StagedSha256(const std::filesystem::path& path) {
   std::ifstream file(path, std::ios::binary);
   const std::string contents((std::istreambuf_iterator<char>(file)),
                              std::istreambuf_iterator<char>());
-  return gufo::crypto::Sha256Hex(std::span<const std::uint8_t>(
+  return bainova::crypto::Sha256Hex(std::span<const std::uint8_t>(
       reinterpret_cast<const std::uint8_t*>(contents.data()), contents.size()));
 }
 
@@ -365,11 +365,11 @@ void TestKeyframeAnchors(const std::filesystem::path& root) {
   Check(service.ready(), service.initialization_error());
   const std::vector<std::uint8_t> png =
       HexToBytes(std::string_view(kTestPngHex, sizeof(kTestPngHex) - 1));
-  const std::string png_sha = gufo::crypto::Sha256Hex(
+  const std::string png_sha = bainova::crypto::Sha256Hex(
       std::span<const std::uint8_t>(png.data(), png.size()));
 
   const std::string created_body =
-      R"({"model":"minimax-h3-dev","prompt":"anchor adherence","size":"256x256","seconds":"1","gufo":{"output_format":"ppm"},"first_frame":"data:image/png;base64,)" +
+      R"({"model":"minimax-h3-dev","prompt":"anchor adherence","size":"256x256","seconds":"1","bainova":{"output_format":"ppm"},"first_frame":"data:image/png;base64,)" +
       Base64Encode(png) + R"("})";
   const HttpResponse created =
       Send(service, "POST", "/v1/videos", created_body, {}, "application/json");
@@ -402,16 +402,16 @@ void TestKeyframeAnchors(const std::filesystem::path& root) {
         "DELETE sweeps staged anchors with the job directory");
 
   const std::string multipart =
-      MultipartWithFile("gufo-keyframe-boundary",
+      MultipartWithFile("bainova-keyframe-boundary",
                         {{"model", "minimax-h3-dev"},
                          {"prompt", "multipart anchor"},
                          {"size", "256x256"},
                          {"seconds", "1"},
-                         {"gufo", R"({"output_format":"ppm"})"}},
+                         {"bainova", R"({"output_format":"ppm"})"}},
                         "last_frame", "scene.png", png);
   const HttpResponse uploaded =
       Send(service, "POST", "/v1/videos", multipart, {},
-           "multipart/form-data; boundary=gufo-keyframe-boundary");
+           "multipart/form-data; boundary=bainova-keyframe-boundary");
   Check(uploaded.status == 202, "multipart keyframe file part is accepted");
   runner.WaitForCalls(2);
   const VideoRequest from_upload = runner.latest();
@@ -504,20 +504,20 @@ void TestValidation(const std::filesystem::path& root) {
 
   const HttpResponse bad_output = Send(
       service, "POST", "/v1/videos",
-      R"({"model":"minimax-h3","prompt":"x","size":"512x512","seconds":"1","gufo":{"preset":"dev","output_format":"mp4"}})");
+      R"({"model":"minimax-h3","prompt":"x","size":"512x512","seconds":"1","bainova":{"preset":"dev","output_format":"mp4"}})");
   Check(bad_output.status == 400,
         "development preset cannot silently produce MP4");
 
   const HttpResponse mismatch = Send(
       service, "POST", "/v1/videos",
-      R"({"model":"minimax-h3-fast","prompt":"x","size":"512x512","seconds":"1","gufo":{"preset":"exact"}})");
+      R"({"model":"minimax-h3-fast","prompt":"x","size":"512x512","seconds":"1","bainova":{"preset":"exact"}})");
   Check(mismatch.status == 400 &&
             mismatch.body.find("preset_model_mismatch") != std::string::npos,
         "model aliases cannot drift from the frozen preset");
 
   const HttpResponse too_short = Send(
       service, "POST", "/v1/videos",
-      R"({"model":"minimax-h3-dev","prompt":"x","size":"256x256","seconds":"1","gufo":{"frames":5,"output_format":"ppm","selected_frame":4}})");
+      R"({"model":"minimax-h3-dev","prompt":"x","size":"256x256","seconds":"1","bainova":{"frames":5,"output_format":"ppm","selected_frame":4}})");
   Check(too_short.status == 400 &&
             too_short.body.find("invalid_frames") != std::string::npos &&
             too_short.body.find("at least 22 aligned frames") !=
@@ -547,7 +547,7 @@ void TestValidation(const std::filesystem::path& root) {
 
   const HttpResponse malformed_number = Send(
       service, "POST", "/v1/videos",
-      R"({"model":"minimax-h3","prompt":"x","seconds":"1","gufo":{"seed":1e}})");
+      R"({"model":"minimax-h3","prompt":"x","seconds":"1","bainova":{"seed":1e}})");
   Check(malformed_number.status == 400 &&
             malformed_number.body.find("parse_error") != std::string::npos,
         "malformed JSON numbers fail closed");
@@ -563,7 +563,7 @@ void TestValidation(const std::filesystem::path& root) {
   Check(Send(service, "GET", "/v1/videos/../../private").status == 404,
         "path traversal-like IDs fail closed");
 
-  constexpr std::string_view kBoundary = "gufo-openai-video-boundary";
+  constexpr std::string_view kBoundary = "bainova-openai-video-boundary";
   const HttpResponse multipart =
       Send(service, "POST", "/v1/videos",
            Multipart(kBoundary,
@@ -573,7 +573,7 @@ void TestValidation(const std::filesystem::path& root) {
                          {"size", "512x512"},
                          {"seconds", "1"},
                      }),
-           {}, "multipart/form-data; boundary=\"gufo-openai-video-boundary\"");
+           {}, "multipart/form-data; boundary=\"bainova-openai-video-boundary\"");
   Check(multipart.status == 202,
         "OpenAI-style multipart text-to-video request is admitted");
   runner.WaitForCalls(3);
@@ -589,30 +589,30 @@ void TestValidation(const std::filesystem::path& root) {
                          {"prompt", "second"},
                          {"seconds", "1"},
                      }),
-           {}, "multipart/form-data; boundary=gufo-openai-video-boundary");
+           {}, "multipart/form-data; boundary=bainova-openai-video-boundary");
   Check(duplicate.status == 400 &&
             duplicate.body.find("invalid_multipart_form") != std::string::npos,
         "multipart duplicate fields fail closed");
 
   const std::string reference_body =
-      "--gufo-openai-video-boundary\r\n"
+      "--bainova-openai-video-boundary\r\n"
       "Content-Disposition: form-data; name=\"model\"\r\n\r\n"
       "minimax-h3\r\n"
-      "--gufo-openai-video-boundary\r\n"
+      "--bainova-openai-video-boundary\r\n"
       "Content-Disposition: form-data; name=\"prompt\"\r\n\r\n"
       "x\r\n"
-      "--gufo-openai-video-boundary\r\n"
+      "--bainova-openai-video-boundary\r\n"
       "Content-Disposition: form-data; name=\"seconds\"\r\n\r\n"
       "1\r\n"
-      "--gufo-openai-video-boundary\r\n"
+      "--bainova-openai-video-boundary\r\n"
       "Content-Disposition: form-data; name=\"input_reference\"; "
       "filename=\"frame.png\"\r\n"
       "Content-Type: image/png\r\n\r\n"
       "not-an-image\r\n"
-      "--gufo-openai-video-boundary--\r\n";
+      "--bainova-openai-video-boundary--\r\n";
   const HttpResponse multipart_reference =
       Send(service, "POST", "/v1/videos", reference_body, {},
-           "multipart/form-data; boundary=gufo-openai-video-boundary");
+           "multipart/form-data; boundary=bainova-openai-video-boundary");
   Check(multipart_reference.status == 400 &&
             multipart_reference.body.find("unsupported_input_reference") !=
                 std::string::npos,
@@ -671,7 +671,7 @@ void TestDurations(const std::filesystem::path& root) {
   }
   const auto mismatch = Send(
       service, "POST", "/v1/videos",
-      R"({"model":"minimax-h3","prompt":"x","seconds":10,"gufo":{"frames":124}})");
+      R"({"model":"minimax-h3","prompt":"x","seconds":10,"bainova":{"frames":124}})");
   Check(mismatch.status == 400 &&
             mismatch.body.find("invalid_frames") != std::string::npos,
         "explicit frames cannot disagree with duration");
@@ -694,7 +694,7 @@ void TestLongPrompts(const std::filesystem::path& root) {
             {{"model", "minimax-h3"}, {"prompt", prompt}, {"seconds", "1"}});
         content_type = "multipart/form-data; boundary=long-prompt";
       } else {
-        auto json = gufo::json::Value::object();
+        auto json = bainova::json::Value::object();
         json["model"] = "minimax-h3";
         json["prompt"] = prompt;
         json["seconds"] = "1";
@@ -717,7 +717,7 @@ void TestQueueSaturation(const std::filesystem::path& root) {
   FakeRunner runner(true);
   VideoJobService service(Options(root, &runner));
   const std::string body =
-      R"({"model":"minimax-h3","prompt":"x","size":"512x512","seconds":"1","gufo":{"preset":"fast"}})";
+      R"({"model":"minimax-h3","prompt":"x","size":"512x512","seconds":"1","bainova":{"preset":"fast"}})";
   const HttpResponse first = Send(service, "POST", "/v1/videos", body);
   runner.WaitForCalls(1);
   const HttpResponse second = Send(service, "POST", "/v1/videos", body);
@@ -752,17 +752,17 @@ void TestProviderAbsent(const std::filesystem::path& root) {
 
 }  // namespace
 
-void minimax_h3_register(gufo::ext::Registry&);
+void minimax_h3_register(bainova::ext::Registry&);
 
 int main() {
   const std::filesystem::path base =
       std::filesystem::temp_directory_path() /
-      ("gufo-video-api-test-" + std::to_string(gufo::platform::ProcessId()));
+      ("bainova-video-api-test-" + std::to_string(bainova::platform::ProcessId()));
   std::error_code ignored;
   std::filesystem::remove_all(base, ignored);
   std::filesystem::create_directories(base);
   TestProviderAbsent(base / "absent");
-  gufo::ext::Registry registry;
+  bainova::ext::Registry registry;
   minimax_h3_register(registry);
   TestLifecycleAndRange(base / "lifecycle");
   TestKeyframeAnchors(base / "keyframes");

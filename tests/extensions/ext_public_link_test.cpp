@@ -1,19 +1,19 @@
 // An external extension's view of the public link targets: only public headers,
-// and only gufo_ext_runtime with the gufo_ext_* contracts on the link line. A
+// and only bainova_ext_runtime with the bainova_ext_* contracts on the link line. A
 // public service whose implementation drops out of them fails to link here.
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
-#include <gufo/ext/cache.hpp>
-#include <gufo/ext/crypto.hpp>
-#include <gufo/ext/experimental/ggml_dequant.hpp>
-#include <gufo/ext/gguf_identity.hpp>
-#include <gufo/ext/gguf_reader.hpp>
-#include <gufo/ext/image.hpp>
-#include <gufo/ext/json.hpp>
-#include <gufo/ext/safetensors.hpp>
-#include <gufo/ext/sampling.hpp>
-#include <gufo/ext/sha256.hpp>
+#include <bainova/ext/cache.hpp>
+#include <bainova/ext/crypto.hpp>
+#include <bainova/ext/experimental/ggml_dequant.hpp>
+#include <bainova/ext/gguf_identity.hpp>
+#include <bainova/ext/gguf_reader.hpp>
+#include <bainova/ext/image.hpp>
+#include <bainova/ext/json.hpp>
+#include <bainova/ext/safetensors.hpp>
+#include <bainova/ext/sampling.hpp>
+#include <bainova/ext/sha256.hpp>
 #include <iostream>
 #include <span>
 #include <stdexcept>
@@ -23,23 +23,23 @@
 #include <vector>
 
 #if defined(ENGINE_ENABLE_HIP)
-#include <gufo/ext/component_cache_resources.hpp>
-#include <gufo/ext/experimental/host_allocations.hpp>
-#include <gufo/ext/experimental/weight_upload.hpp>
-#include <gufo/ext/transfer_pool.hpp>
+#include <bainova/ext/component_cache_resources.hpp>
+#include <bainova/ext/experimental/host_allocations.hpp>
+#include <bainova/ext/experimental/weight_upload.hpp>
+#include <bainova/ext/transfer_pool.hpp>
 #endif
 
 // Linking the implementation must not publish the private headers behind it.
 #if __has_include("src/runtime/constraint/json_schema_regex.hpp")
 #error "a private header is reachable through the public link targets"
 #endif
-#if __has_include(<gufo/logit_sampler.h>)
+#if __has_include(<bainova/logit_sampler.h>)
 #error "the Rust C interface is reachable through the public link targets"
 #endif
-#if __has_include(<gufo/json.h>)
+#if __has_include(<bainova/json.h>)
 #error "the Rust C interface is reachable through the public link targets"
 #endif
-#if __has_include(<gufo/safetensors.h>)
+#if __has_include(<bainova/safetensors.h>)
 #error "the Rust C interface is reachable through the public link targets"
 #endif
 
@@ -61,7 +61,7 @@ void Referenced(T value) {
 }  // namespace
 
 int main() {
-  using namespace gufo;
+  using namespace bainova;
 
   Check(crypto::Sha256Hex(std::span<const std::uint8_t>{}) ==
             "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",

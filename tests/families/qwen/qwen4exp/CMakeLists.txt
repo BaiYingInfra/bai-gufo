@@ -10,7 +10,7 @@ add_custom_target(qwen4exp_tests)
 
 add_executable(qwen4exp_runner_options_test runner_options_test.cpp)
 target_include_directories(qwen4exp_runner_options_test PRIVATE ${PROJECT_SOURCE_DIR})
-target_link_libraries(qwen4exp_runner_options_test PRIVATE gufo_qwen_qwen4exp_engine_host)
+target_link_libraries(qwen4exp_runner_options_test PRIVATE bainova_qwen_qwen4exp_engine_host)
 add_test(NAME qwen4exp.runner_options COMMAND qwen4exp_runner_options_test)
 set_tests_properties(qwen4exp.runner_options PROPERTIES
   LABELS "qwen4exp;families;qwen;cpu")
@@ -18,7 +18,7 @@ add_dependencies(qwen4exp_tests qwen4exp_runner_options_test)
 
 add_executable(qwen4exp_weight_source_test weight_source_test.cpp)
 target_include_directories(qwen4exp_weight_source_test PRIVATE ${PROJECT_SOURCE_DIR})
-target_link_libraries(qwen4exp_weight_source_test PRIVATE gufo_qwen_qwen4exp_engine_host)
+target_link_libraries(qwen4exp_weight_source_test PRIVATE bainova_qwen_qwen4exp_engine_host)
 add_test(NAME qwen4exp.weight_source COMMAND qwen4exp_weight_source_test)
 set_tests_properties(qwen4exp.weight_source PROPERTIES
   LABELS "qwen4exp;families;qwen;cpu")
@@ -26,7 +26,7 @@ add_dependencies(qwen4exp_tests qwen4exp_weight_source_test)
 
 add_executable(qwen4exp_continuation_layout_test continuation_layout_test.cpp)
 target_include_directories(qwen4exp_continuation_layout_test PRIVATE ${PROJECT_SOURCE_DIR})
-target_link_libraries(qwen4exp_continuation_layout_test PRIVATE gufo_qwen_qwen4exp_engine_host)
+target_link_libraries(qwen4exp_continuation_layout_test PRIVATE bainova_qwen_qwen4exp_engine_host)
 add_test(NAME qwen4exp.continuation_layout COMMAND qwen4exp_continuation_layout_test)
 set_tests_properties(qwen4exp.continuation_layout PROPERTIES
   LABELS "qwen4exp;families;qwen;cpu")
@@ -34,7 +34,7 @@ add_dependencies(qwen4exp_tests qwen4exp_continuation_layout_test)
 
 add_executable(qwen4exp_ngram_test ngram_test.cpp)
 target_include_directories(qwen4exp_ngram_test PRIVATE ${PROJECT_SOURCE_DIR})
-target_link_libraries(qwen4exp_ngram_test PRIVATE gufo_qwen_qwen4exp_model)
+target_link_libraries(qwen4exp_ngram_test PRIVATE bainova_qwen_qwen4exp_model)
 add_test(NAME qwen4exp.ngram COMMAND qwen4exp_ngram_test)
 set_tests_properties(qwen4exp.ngram PROPERTIES
   LABELS "qwen4exp;families;qwen;cpu")
@@ -42,7 +42,7 @@ add_dependencies(qwen4exp_tests qwen4exp_ngram_test)
 
 add_executable(qwen4exp_script_extension_test script_extension_test.cpp)
 target_include_directories(qwen4exp_script_extension_test PRIVATE ${PROJECT_SOURCE_DIR})
-target_link_libraries(qwen4exp_script_extension_test PRIVATE gufo_qwen_qwen4exp_model)
+target_link_libraries(qwen4exp_script_extension_test PRIVATE bainova_qwen_qwen4exp_model)
 add_test(NAME qwen4exp.script_extension COMMAND qwen4exp_script_extension_test)
 set_tests_properties(qwen4exp.script_extension PROPERTIES
   LABELS "qwen4exp;families;qwen;cpu")
@@ -50,7 +50,7 @@ add_dependencies(qwen4exp_tests qwen4exp_script_extension_test)
 
 add_executable(qwen4exp_dflash2_policy_test dflash2_policy_test.cpp)
 target_include_directories(qwen4exp_dflash2_policy_test PRIVATE ${PROJECT_SOURCE_DIR})
-target_link_libraries(qwen4exp_dflash2_policy_test PRIVATE gufo_qwen_qwen4exp_engine_host)
+target_link_libraries(qwen4exp_dflash2_policy_test PRIVATE bainova_qwen_qwen4exp_engine_host)
 add_test(NAME qwen4exp.dflash2_policy COMMAND qwen4exp_dflash2_policy_test)
 set_tests_properties(qwen4exp.dflash2_policy PROPERTIES
   LABELS "qwen4exp;families;qwen;cpu")
@@ -58,7 +58,7 @@ add_dependencies(qwen4exp_tests qwen4exp_dflash2_policy_test)
 
 add_executable(qwen4exp_rope_scaling_test rope_scaling_test.cpp)
 target_include_directories(qwen4exp_rope_scaling_test PRIVATE ${PROJECT_SOURCE_DIR})
-target_link_libraries(qwen4exp_rope_scaling_test PRIVATE gufo_qwen_qwen4exp_engine_host)
+target_link_libraries(qwen4exp_rope_scaling_test PRIVATE bainova_qwen_qwen4exp_engine_host)
 add_test(NAME qwen4exp.rope_scaling COMMAND qwen4exp_rope_scaling_test)
 set_tests_properties(qwen4exp.rope_scaling PROPERTIES
   LABELS "qwen4exp;families;qwen;cpu")
@@ -69,7 +69,7 @@ add_dependencies(qwen4exp_tests qwen4exp_rope_scaling_test)
 
 add_executable(qwen4exp_rope_scaling_oracle_test rope_scaling_oracle_test.cpp)
 target_include_directories(qwen4exp_rope_scaling_oracle_test PRIVATE ${PROJECT_SOURCE_DIR})
-target_link_libraries(qwen4exp_rope_scaling_oracle_test PRIVATE gufo_qwen_qwen4exp_reference)
+target_link_libraries(qwen4exp_rope_scaling_oracle_test PRIVATE bainova_qwen_qwen4exp_reference)
 add_test(NAME qwen4exp.rope_scaling_oracle COMMAND qwen4exp_rope_scaling_oracle_test)
 set_tests_properties(qwen4exp.rope_scaling_oracle PROPERTIES
   LABELS "qwen4exp;families;qwen;cpu")
@@ -77,7 +77,7 @@ add_dependencies(qwen4exp_tests qwen4exp_rope_scaling_oracle_test)
 
 add_executable(qwen4exp_prompt_lookup_test prompt_lookup_test.cpp)
 target_include_directories(qwen4exp_prompt_lookup_test PRIVATE ${PROJECT_SOURCE_DIR})
-target_link_libraries(qwen4exp_prompt_lookup_test PRIVATE gufo_core)
+target_link_libraries(qwen4exp_prompt_lookup_test PRIVATE bainova_core)
 add_test(NAME qwen4exp.prompt_lookup COMMAND qwen4exp_prompt_lookup_test)
 set_tests_properties(qwen4exp.prompt_lookup PROPERTIES
   LABELS "qwen4exp;families;qwen;cpu")
@@ -86,7 +86,7 @@ add_dependencies(qwen4exp_tests qwen4exp_prompt_lookup_test)
 # TP=2 weight partition and RDMA GID selection (HIP-free).
 add_executable(qwen4exp_tp_partition_test tp_partition_test.cpp)
 target_include_directories(qwen4exp_tp_partition_test PRIVATE ${PROJECT_SOURCE_DIR})
-target_link_libraries(qwen4exp_tp_partition_test PRIVATE gufo_qwen_qwen4exp_engine_host)
+target_link_libraries(qwen4exp_tp_partition_test PRIVATE bainova_qwen_qwen4exp_engine_host)
 add_test(NAME qwen4exp.tp_partition COMMAND qwen4exp_tp_partition_test)
 set_tests_properties(qwen4exp.tp_partition PROPERTIES
   LABELS "qwen4exp;families;qwen;cpu")
@@ -94,7 +94,7 @@ add_dependencies(qwen4exp_tests qwen4exp_tp_partition_test)
 
 add_executable(qwen4exp_rdma_gid_test rdma_gid_test.cpp)
 target_include_directories(qwen4exp_rdma_gid_test PRIVATE ${PROJECT_SOURCE_DIR})
-target_link_libraries(qwen4exp_rdma_gid_test PRIVATE gufo_qwen_qwen4exp_engine_host)
+target_link_libraries(qwen4exp_rdma_gid_test PRIVATE bainova_qwen_qwen4exp_engine_host)
 add_test(NAME qwen4exp.rdma_gid COMMAND qwen4exp_rdma_gid_test)
 set_tests_properties(qwen4exp.rdma_gid PROPERTIES
   LABELS "qwen4exp;families;qwen;cpu")
@@ -103,18 +103,18 @@ add_dependencies(qwen4exp_tests qwen4exp_rdma_gid_test)
 # The F32 oracle alone, under each model's name (reference_probe).
 set_source_files_properties(reference_probe.cpp PROPERTIES COMPILE_OPTIONS "-O2")
 
-if (TARGET gufo_qwen38_flash_next)
+if (TARGET bainova_qwen38_flash_next)
   add_executable(qwen38_flash_next_reference_probe EXCLUDE_FROM_ALL reference_probe.cpp)
   target_include_directories(qwen38_flash_next_reference_probe PRIVATE ${PROJECT_SOURCE_DIR})
   target_link_libraries(qwen38_flash_next_reference_probe PRIVATE
-    gufo_qwen_qwen4exp_reference gufo::qwen_family)
+    bainova_qwen_qwen4exp_reference bainova::qwen_family)
 endif()
 
-if (TARGET gufo_qwen4_35b_a3b)
+if (TARGET bainova_qwen4_35b_a3b)
   add_executable(qwen4_35b_a3b_reference_probe EXCLUDE_FROM_ALL reference_probe.cpp)
   target_include_directories(qwen4_35b_a3b_reference_probe PRIVATE ${PROJECT_SOURCE_DIR})
   target_link_libraries(qwen4_35b_a3b_reference_probe PRIVATE
-    gufo_qwen_qwen4exp_reference gufo::qwen_family)
+    bainova_qwen_qwen4exp_reference bainova::qwen_family)
 endif()
 
 
@@ -127,13 +127,13 @@ add_library(qwen4exp_test_ops STATIC EXCLUDE_FROM_ALL qwen4exp_test_ops.hip.cpp)
 set_source_files_properties(qwen4exp_test_ops.hip.cpp PROPERTIES LANGUAGE HIP)
 target_include_directories(qwen4exp_test_ops PUBLIC ${PROJECT_SOURCE_DIR})
 target_compile_options(qwen4exp_test_ops PRIVATE
-  $<$<COMPILE_LANGUAGE:HIP>:${GUFO_CLANG_OPTION}-O3;${GUFO_CLANG_OPTION}-ffast-math;${GUFO_CLANG_OPTION}-fno-finite-math-only;-Wno-unused-command-line-argument>)
+  $<$<COMPILE_LANGUAGE:HIP>:${BAINOVA_CLANG_OPTION}-O3;${BAINOVA_CLANG_OPTION}-ffast-math;${BAINOVA_CLANG_OPTION}-fno-finite-math-only;-Wno-unused-command-line-argument>)
 target_link_libraries(qwen4exp_test_ops PUBLIC
-  gufo_qwen_qwen4exp_kernels hip::host)
+  bainova_qwen_qwen4exp_kernels hip::host)
 
 add_library(qwen4exp_test_hip INTERFACE)
 target_link_libraries(qwen4exp_test_hip INTERFACE
-  gufo_qwen_qwen4exp_engine qwen4exp_test_ops gufo_logging hip::host)
+  bainova_qwen_qwen4exp_engine qwen4exp_test_ops bainova_logging hip::host)
 
 add_executable(qwen4exp_mtp_ops_test mtp_ops_test.cpp)
 target_include_directories(qwen4exp_mtp_ops_test PRIVATE ${PROJECT_SOURCE_DIR})
@@ -275,7 +275,7 @@ set_tests_properties(qwen4exp.invalid_expert_routing PROPERTIES
   LABELS "qwen4exp;families;qwen;hip;gpu;rdna35")
 # The rope phase and RMS checks compare against the scalar CPU oracle.
 target_link_libraries(qwen4exp_attention_ops_test PRIVATE
-  gufo_qwen_qwen4exp_reference)
+  bainova_qwen_qwen4exp_reference)
 
 
 add_executable(qwen4exp_dense_gemm_bench EXCLUDE_FROM_ALL dense_gemm_bench.cpp)
@@ -300,27 +300,27 @@ target_link_libraries(qwen4exp_routed_gemm_bench PRIVATE qwen4exp_test_hip)
 # gpu_probe under each model's name: logits against the F32 oracle, MTP audits
 # and cost calibration, launched through the model's own Ops().
 
-if (TARGET gufo_qwen38_flash_next_hip)
+if (TARGET bainova_qwen38_flash_next_hip)
   add_executable(qwen38_flash_next_gpu_probe EXCLUDE_FROM_ALL gpu_probe.cpp mtp_audit.cpp)
   target_compile_definitions(qwen38_flash_next_gpu_probe PRIVATE
     "QWEN4EXP_PROBE_MODEL_OPS=\"src/models/qwen38_flash_next/kernels/rocm/model_ops.hpp\""
     "QWEN4EXP_PROBE_MODEL_TRAITS=\"src/models/qwen38_flash_next/traits.hpp\""
-    "QWEN4EXP_PROBE_MODEL_NS=gufo::models::qwen38_flash_next")
+    "QWEN4EXP_PROBE_MODEL_NS=bainova::models::qwen38_flash_next")
   target_link_libraries(qwen38_flash_next_gpu_probe PRIVATE
-    gufo_qwen_qwen4exp_reference gufo_qwen38_flash_next_hip qwen4exp_test_hip)
+    bainova_qwen_qwen4exp_reference bainova_qwen38_flash_next_hip qwen4exp_test_hip)
 endif()
 
 # CTest reads QWEN38_FLASH_NEXT_MODEL and QWEN38_FLASH_NEXT_MTP_MODEL.
 # It skips without either. _DFLASH_MODEL and _TEXT_LORA are optional.
-if (TARGET gufo_qwen38_flash_next_hip)
+if (TARGET bainova_qwen38_flash_next_hip)
   add_executable(qwen38_flash_next_text_lora_test EXCLUDE_FROM_ALL text_lora_test.cpp)
   target_compile_definitions(qwen38_flash_next_text_lora_test PRIVATE
     "QWEN4EXP_TEST_MODEL_OPS=\"src/models/qwen38_flash_next/kernels/rocm/model_ops.hpp\""
     "QWEN4EXP_TEST_MODEL_TRAITS=\"src/models/qwen38_flash_next/traits.hpp\""
-    "QWEN4EXP_TEST_MODEL_NS=gufo::models::qwen38_flash_next"
+    "QWEN4EXP_TEST_MODEL_NS=bainova::models::qwen38_flash_next"
     "QWEN4EXP_TEST_MODEL_ENV=\"QWEN38_FLASH_NEXT\"")
   target_link_libraries(qwen38_flash_next_text_lora_test PRIVATE
-    gufo_qwen_qwen4exp_reference gufo_qwen38_flash_next_hip qwen4exp_test_hip)
+    bainova_qwen_qwen4exp_reference bainova_qwen38_flash_next_hip qwen4exp_test_hip)
   add_test(NAME qwen38_flash_next.text_lora COMMAND qwen38_flash_next_text_lora_test)
   set_tests_properties(qwen38_flash_next.text_lora PROPERTIES
     LABELS "qwen38_flash_next;qwen4exp;hip;gpu;gfx1151;external-model"
@@ -328,29 +328,29 @@ if (TARGET gufo_qwen38_flash_next_hip)
 endif()
 
 # CTest reads QWEN4_35B_A3B_MODEL and QWEN4_35B_A3B_MTP_MODEL. Set both
-# to the first shard for the built-in MTP head. _DFLASH_MODEL (gufo-org's
+# to the first shard for the built-in MTP head. _DFLASH_MODEL (bainova-org's
 # Q4_K_M drafter) and _TEXT_LORA are optional. Build the test by name.
-if (TARGET gufo_qwen4_35b_a3b_hip)
+if (TARGET bainova_qwen4_35b_a3b_hip)
   add_executable(qwen4_35b_a3b_text_lora_test EXCLUDE_FROM_ALL text_lora_test.cpp)
   target_compile_definitions(qwen4_35b_a3b_text_lora_test PRIVATE
     "QWEN4EXP_TEST_MODEL_OPS=\"src/models/qwen4_35b_a3b/kernels/rocm/model_ops.hpp\""
     "QWEN4EXP_TEST_MODEL_TRAITS=\"src/models/qwen4_35b_a3b/traits.hpp\""
-    "QWEN4EXP_TEST_MODEL_NS=gufo::models::qwen4_35b_a3b"
+    "QWEN4EXP_TEST_MODEL_NS=bainova::models::qwen4_35b_a3b"
     "QWEN4EXP_TEST_MODEL_ENV=\"QWEN4_35B_A3B\"")
   target_link_libraries(qwen4_35b_a3b_text_lora_test PRIVATE
-    gufo_qwen_qwen4exp_reference gufo_qwen4_35b_a3b_hip qwen4exp_test_hip)
+    bainova_qwen_qwen4exp_reference bainova_qwen4_35b_a3b_hip qwen4exp_test_hip)
   add_test(NAME qwen4_35b_a3b.text_lora COMMAND qwen4_35b_a3b_text_lora_test)
   set_tests_properties(qwen4_35b_a3b.text_lora PROPERTIES
     LABELS "qwen4_35b_a3b;qwen4exp;hip;gpu;gfx1151;external-model"
     SKIP_RETURN_CODE 77 RUN_SERIAL TRUE TIMEOUT 3600)
 endif()
 
-if (TARGET gufo_qwen4_35b_a3b_hip)
+if (TARGET bainova_qwen4_35b_a3b_hip)
   add_executable(qwen4_35b_a3b_gpu_probe EXCLUDE_FROM_ALL gpu_probe.cpp mtp_audit.cpp)
   target_compile_definitions(qwen4_35b_a3b_gpu_probe PRIVATE
     "QWEN4EXP_PROBE_MODEL_OPS=\"src/models/qwen4_35b_a3b/kernels/rocm/model_ops.hpp\""
     "QWEN4EXP_PROBE_MODEL_TRAITS=\"src/models/qwen4_35b_a3b/traits.hpp\""
-    "QWEN4EXP_PROBE_MODEL_NS=gufo::models::qwen4_35b_a3b")
+    "QWEN4EXP_PROBE_MODEL_NS=bainova::models::qwen4_35b_a3b")
   target_link_libraries(qwen4_35b_a3b_gpu_probe PRIVATE
-    gufo_qwen_qwen4exp_reference gufo_qwen4_35b_a3b_hip qwen4exp_test_hip)
+    bainova_qwen_qwen4exp_reference bainova_qwen4_35b_a3b_hip qwen4exp_test_hip)
 endif()

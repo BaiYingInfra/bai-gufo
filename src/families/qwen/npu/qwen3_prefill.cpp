@@ -22,7 +22,7 @@
 // query head 2 (j / 4 + 4 p) + j % 4 for j % 4 < 2 and a zero row otherwise;
 // its gates are zero (sigmoid(0) = 1/2, so o_proj doubles), and o_proj reads
 // pass 1's heads before pass 0's.
-namespace gufo::npu {
+namespace bainova::npu {
 namespace {
 
 constexpr int kRecordH = 2048;
@@ -359,4 +359,4 @@ void Qwen3Prefill::Kv(int l, int n, float* k, float* v) const {
   });
 }
 
-}  // namespace gufo::npu
+}  // namespace bainova::npu

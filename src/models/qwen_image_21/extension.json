@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "api_version": ">= 0.3.0",
   "entry": "qwen_image_21_register",
-  "registration_target": "gufo_qwen_image_21",
+  "registration_target": "bainova_qwen_image_21",
   "depends": [],
   "platforms": [
     "linux",
@@ -21,7 +21,7 @@
       "model_ids": [
         "qwen-image-2.1"
       ],
-      "target": "gufo_qwen_image_21_hip",
+      "target": "bainova_qwen_image_21_hip",
       "entry": "qwen_image_21_provider_register"
     }
   ],
@@ -67,10 +67,10 @@
     }
   ],
   "targets": {
-    "gufo_qwen_image_21": {
+    "bainova_qwen_image_21": {
       "requires": []
     },
-    "gufo_qwen_image_21_hip": {
+    "bainova_qwen_image_21_hip": {
       "requires": [
         "hip"
       ]

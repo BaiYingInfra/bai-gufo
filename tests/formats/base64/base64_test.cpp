@@ -11,8 +11,8 @@
 #include "src/serving/audio/audio_buffer.hpp"
 #include "src/serving/audio/audio_stream.hpp"
 
-namespace core = gufo::core;
-namespace server = gufo::server;
+namespace core = bainova::core;
+namespace server = bainova::server;
 
 void Require(bool value) {
   if (!value)

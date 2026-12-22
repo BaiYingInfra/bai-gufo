@@ -1,10 +1,10 @@
-//! The `#[repr(C)]` mirrors of include/gufo/extension_manager.h.
+//! The `#[repr(C)]` mirrors of include/bainova/extension_manager.h.
 
 use std::ffi::{c_int, c_void};
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum GufoExtensionStatus {
+pub enum BainovaExtensionStatus {
     Ok = 0,
     /// The message sink has the text.
     Rejected = 1,
@@ -23,42 +23,42 @@ pub const HOST_STOPPED: c_int = 2;
 /// `ask`: standard input is not a terminal.
 pub const HOST_NO_TERMINAL: c_int = 3;
 
-pub use gufo_ffi::Text as GufoExtensionBytes;
+pub use bainova_ffi::Text as BainovaExtensionBytes;
 
 pub type Sink = unsafe extern "C" fn(context: *mut c_void, data: *const u8, len: usize);
-pub type GufoExtensionSink = Option<Sink>;
+pub type BainovaExtensionSink = Option<Sink>;
 pub type Each = unsafe extern "C" fn(
     context: *mut c_void,
-    name: GufoExtensionBytes,
-    version: GufoExtensionBytes,
+    name: BainovaExtensionBytes,
+    version: BainovaExtensionBytes,
 ) -> c_int;
 
 #[repr(C)]
-pub struct GufoExtensionConfig {
-    pub build_id: GufoExtensionBytes,
-    pub api_version: GufoExtensionBytes,
-    pub os_name: GufoExtensionBytes,
-    pub module_suffix: GufoExtensionBytes,
+pub struct BainovaExtensionConfig {
+    pub build_id: BainovaExtensionBytes,
+    pub api_version: BainovaExtensionBytes,
+    pub os_name: BainovaExtensionBytes,
+    pub module_suffix: BainovaExtensionBytes,
     /// Empty when unknown.
-    pub user_data_directory: GufoExtensionBytes,
-    pub builtin_models: GufoExtensionBytes,
+    pub user_data_directory: BainovaExtensionBytes,
+    pub builtin_models: BainovaExtensionBytes,
     /// Empty when unknown.
-    pub user_cache_directory: GufoExtensionBytes,
+    pub user_cache_directory: BainovaExtensionBytes,
 }
 
 type Context = *mut c_void;
-type Bytes = GufoExtensionBytes;
+type Bytes = BainovaExtensionBytes;
 /// A callback that answers through a sink.
-pub type Query = unsafe extern "C" fn(Context, Bytes, GufoExtensionSink, *mut c_void) -> c_int;
+pub type Query = unsafe extern "C" fn(Context, Bytes, BainovaExtensionSink, *mut c_void) -> c_int;
 pub type Unary = unsafe extern "C" fn(Context, Bytes) -> c_int;
 pub type Binary = unsafe extern "C" fn(Context, Bytes, Bytes) -> c_int;
 /// A callback that reports pairs to `each`.
 pub type Pairs = unsafe extern "C" fn(Context, Option<Each>, *mut c_void) -> c_int;
 
 #[repr(C)]
-pub struct GufoExtensionHost {
+pub struct BainovaExtensionHost {
     pub context: Context,
-    pub message: Option<unsafe extern "C" fn(Context, GufoExtensionSink, *mut c_void)>,
+    pub message: Option<unsafe extern "C" fn(Context, BainovaExtensionSink, *mut c_void)>,
     pub write: Option<unsafe extern "C" fn(Context, c_int, Bytes) -> c_int>,
     pub ask: Option<Query>,
     pub set_env: Option<Binary>,
@@ -73,7 +73,7 @@ pub struct GufoExtensionHost {
             *const Bytes,
             usize,
             *mut i32,
-            GufoExtensionSink,
+            BainovaExtensionSink,
             *mut c_void,
         ) -> c_int,
     >,
@@ -91,21 +91,21 @@ pub struct GufoExtensionHost {
 }
 
 #[repr(C)]
-pub struct GufoModelItem {
-    pub repo: GufoExtensionBytes,
-    pub revision: GufoExtensionBytes,
-    pub path: GufoExtensionBytes,
-    pub sha256: GufoExtensionBytes,
+pub struct BainovaModelItem {
+    pub repo: BainovaExtensionBytes,
+    pub revision: BainovaExtensionBytes,
+    pub path: BainovaExtensionBytes,
+    pub sha256: BainovaExtensionBytes,
     pub size: u64,
 }
 
 #[repr(C)]
-pub struct GufoExtensionInstalled {
-    pub name: GufoExtensionBytes,
-    pub version: GufoExtensionBytes,
-    pub kind: GufoExtensionBytes,
-    pub location: GufoExtensionBytes,
-    pub revision: GufoExtensionBytes,
-    pub digest: GufoExtensionBytes,
+pub struct BainovaExtensionInstalled {
+    pub name: BainovaExtensionBytes,
+    pub version: BainovaExtensionBytes,
+    pub kind: BainovaExtensionBytes,
+    pub location: BainovaExtensionBytes,
+    pub revision: BainovaExtensionBytes,
+    pub digest: BainovaExtensionBytes,
     pub replace_builtin: u8,
 }

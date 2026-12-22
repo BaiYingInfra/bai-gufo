@@ -9,7 +9,7 @@
 
 #include "src/runtime/lora/low_rank.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 namespace {
 
 // A wide block shortens the serial loop and reduction of a single row, which
@@ -202,5 +202,5 @@ void LaunchEmbeddingLowRankAdd(const int* ids, const float* a, const float* b,
         ids, a, b, multiplier, y, out, rank);
 }
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 #endif  // defined(ENGINE_ENABLE_HIP)

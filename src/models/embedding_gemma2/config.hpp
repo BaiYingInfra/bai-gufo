@@ -1,12 +1,12 @@
-#ifndef GUFO_MODELS_EMBEDDING_GEMMA2_CONFIG_HPP_
-#define GUFO_MODELS_EMBEDDING_GEMMA2_CONFIG_HPP_
+#ifndef BAINOVA_MODELS_EMBEDDING_GEMMA2_CONFIG_HPP_
+#define BAINOVA_MODELS_EMBEDDING_GEMMA2_CONFIG_HPP_
 
 #include <cstdint>
 #include <optional>
 #include <string>
 #include <vector>
 
-namespace gufo::models::embedding_gemma2 {
+namespace bainova::models::embedding_gemma2 {
 
 /// Square root of the hidden size, rounded to BF16 (sqrt(512) = 22.6274 becomes
 /// 22.625) the way the checkpoint's BF16 execution does. The device kernels
@@ -77,6 +77,6 @@ struct ModelConfig {
 /// instead of running it with the wrong kernels.
 [[nodiscard]] bool IsSupportedModelConfig(const ModelConfig& config);
 
-}  // namespace gufo::models::embedding_gemma2
+}  // namespace bainova::models::embedding_gemma2
 
-#endif  // GUFO_MODELS_EMBEDDING_GEMMA2_CONFIG_HPP_
+#endif  // BAINOVA_MODELS_EMBEDDING_GEMMA2_CONFIG_HPP_

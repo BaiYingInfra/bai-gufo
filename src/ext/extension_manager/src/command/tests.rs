@@ -21,7 +21,7 @@ struct Fixture {
 impl Drop for Fixture {
     fn drop(&mut self) {
         let _ = std::fs::remove_dir_all(&self.root);
-        for name in ["GUFO_EXTENSIONS_DIR", "GUFO_SDK_DIR", "GUFO_EXTENSION_REGISTRY"] {
+        for name in ["BAINOVA_EXTENSIONS_DIR", "BAINOVA_SDK_DIR", "BAINOVA_EXTENSION_REGISTRY"] {
             env::set(name, None);
         }
     }
@@ -45,9 +45,9 @@ fn fixture(name: &str) -> Fixture {
     )
     .unwrap();
     std::fs::write(&registry, br#"{"schema":1,"extensions":{}}"#).unwrap();
-    env::set("GUFO_EXTENSIONS_DIR", Some(&store));
-    env::set("GUFO_SDK_DIR", Some(&sdk));
-    env::set("GUFO_EXTENSION_REGISTRY", Some(&registry));
+    env::set("BAINOVA_EXTENSIONS_DIR", Some(&store));
+    env::set("BAINOVA_SDK_DIR", Some(&sdk));
+    env::set("BAINOVA_EXTENSION_REGISTRY", Some(&registry));
     Fixture { root, store, sdk, registry, _env: guard }
 }
 
@@ -102,11 +102,11 @@ fn usage_and_argument_errors() {
     let _fixture = fixture("usage");
     let mut host = self::host();
     assert_eq!(run(&mut host, &[]), Ok(2));
-    assert!(host.err_text().starts_with("error: 'gufo extension' requires a subcommand"));
+    assert!(host.err_text().starts_with("error: 'bainova extension' requires a subcommand"));
     for help in ["--help", "-h"] {
         let mut host = Script::default();
         assert_eq!(run(&mut host, &[help, "ignored"]), Ok(0));
-        assert!(host.out_text().contains("Usage: gufo extension <COMMAND>"), "{}", host.out_text());
+        assert!(host.out_text().contains("Usage: bainova extension <COMMAND>"), "{}", host.out_text());
         assert!(host.out_text().contains("install"));
     }
     for (args, message) in [
@@ -128,14 +128,14 @@ fn usage_and_argument_errors() {
     for (args, message) in [
         (
             &["install", "update"][..],
-            "'update' is a command: did you mean 'gufo extension update'?",
+            "'update' is a command: did you mean 'bainova extension update'?",
         ),
         (&["update", "missing"], "extension missing is not installed"),
         (&["remove", "missing"], "extension missing is not installed"),
         // A repeated flag is accepted, as before the clap parser.
         (
             &["install", "update", "--yes", "--yes"],
-            "'update' is a command: did you mean 'gufo extension update'?",
+            "'update' is a command: did you mean 'bainova extension update'?",
         ),
     ] {
         let mut host = self::host();
@@ -194,7 +194,7 @@ fn installs_updates_lists_and_removes_a_local_source() {
     assert_eq!(
         configure,
         &format!(
-            "run {} -S {} -B {} -G Unix Makefiles -C {} -DGUFO_EXTENSION_DIRS={} -DGUFO_EXTENSION_MODULES=demo",
+            "run {} -S {} -B {} -G Unix Makefiles -C {} -DBAINOVA_EXTENSION_DIRS={} -DBAINOVA_EXTENSION_MODULES=demo",
             f.root.join("cmake").display(),
             f.sdk.display(),
             f.store.join(".staging/build").display(),
@@ -206,7 +206,7 @@ fn installs_updates_lists_and_removes_a_local_source() {
     assert_eq!(
         host.calls[10],
         format!(
-            "run {} --build {} --target gufo_ext_module_demo",
+            "run {} --build {} --target bainova_ext_module_demo",
             f.root.join("cmake").display(),
             f.store.join(".staging/build").display(),
         )
@@ -243,10 +243,10 @@ fn installs_updates_lists_and_removes_a_local_source() {
 
     let mut host = self::host();
     assert_eq!(run(&mut host, &["update"]), Ok(0), "{}", host.err_text());
-    assert_eq!(host.out_text(), "other 0.2.0 is up to date\nUpdated demo 0.1.0 for this gufo\n");
+    assert_eq!(host.out_text(), "other 0.2.0 is up to date\nUpdated demo 0.1.0 for this bainova\n");
     assert_eq!(std::fs::read(&module).unwrap(), b"module");
     assert!(host.calls.contains(&format!(
-        "run {} --build {} --target gufo_ext_module_demo",
+        "run {} --build {} --target bainova_ext_module_demo",
         f.root.join("cmake").display(),
         f.store.join("demo/build").display(),
     )));
@@ -259,7 +259,7 @@ fn installs_updates_lists_and_removes_a_local_source() {
 
     let mut host = self::host();
     assert_eq!(run(&mut host, &["remove", "demo"]), Ok(0));
-    assert_eq!(host.out_text(), "Removed demo. Running gufo processes keep it until they exit.\n");
+    assert_eq!(host.out_text(), "Removed demo. Running bainova processes keep it until they exit.\n");
     assert!(!f.store.join("demo").exists());
     assert!(text(&f.store.join("installed.json")).contains(r#""name":"other""#));
     assert!(!text(&f.store.join("installed.json")).contains(r#""name":"demo""#));
@@ -282,8 +282,8 @@ fn confirmation_and_refusals_stop_before_the_store() {
     assert!(!f.store.exists());
 
     for (builtin, flag, message) in [
-        ("demo", None, "demo is built into this gufo; pass --replace-builtin to replace it"),
-        ("core", Some("--replace-builtin"), "--replace-builtin: this gufo has no built-in demo"),
+        ("demo", None, "demo is built into this bainova; pass --replace-builtin to replace it"),
+        ("core", Some("--replace-builtin"), "--replace-builtin: this bainova has no built-in demo"),
     ] {
         let mut host = self::host();
         host.builtins = vec![(builtin.into(), "1.0.0".into())];
@@ -443,7 +443,7 @@ fn warns_about_an_installed_release_the_registry_no_longer_lists() {
         br#"{"schema":1,"extensions":[{"name":"demo","version":"0.1.0","source":{"kind":"registry","location":"https://h/demo","revision":"r1"},"digest":"d","replace_builtin":false}]}"#,
     )
     .unwrap();
-    let warning = "Warning: demo 0.1.0 is no longer listed in the extension registry; it stays installed until 'gufo extension remove demo'\n";
+    let warning = "Warning: demo 0.1.0 is no longer listed in the extension registry; it stays installed until 'bainova extension remove demo'\n";
     let index = |revision: &str| {
         format!(
             r#"{{"schema":1,"extensions":{{"demo":{{"source":"https://h/demo","releases":[
@@ -520,7 +520,7 @@ fn list_survives_a_broken_registry_and_manifest() {
     assert_eq!(run(&mut host, &["list"]), Err(Error::Stopped));
     assert!(host.out.is_empty() && host.err.is_empty());
 
-    env::set("GUFO_EXTENSION_REGISTRY", Some(Path::new("https://example.invalid/index.json")));
+    env::set("BAINOVA_EXTENSION_REGISTRY", Some(Path::new("https://example.invalid/index.json")));
     let mut host = self::host();
     host.bodies.insert(
         b"https://example.invalid/index.json".to_vec(),
@@ -532,7 +532,7 @@ fn list_survives_a_broken_registry_and_manifest() {
         "{}",
         host.out_text()
     );
-    env::set("GUFO_EXTENSION_REGISTRY", Some(Path::new("/no/such/index.json")));
+    env::set("BAINOVA_EXTENSION_REGISTRY", Some(Path::new("/no/such/index.json")));
     let mut host = self::host();
     assert_eq!(run(&mut host, &["list", "--json"]), Ok(0));
     assert!(host.out_text().contains(
@@ -559,22 +559,22 @@ fn store_and_sdk_errors_name_their_paths() {
     assert_eq!(run(&mut host, &["install", source.to_str().unwrap(), "--yes"]), Ok(1));
     assert_eq!(
         host.err_text(),
-        format!("Error: the SDK in {} belongs to another gufo build\n", f.sdk.display())
+        format!("Error: the SDK in {} belongs to another bainova build\n", f.sdk.display())
     );
     std::fs::remove_file(f.sdk.join("sdk.json")).unwrap();
     let mut host = self::host();
     assert_eq!(run(&mut host, &["install", source.to_str().unwrap(), "--yes"]), Ok(1));
     assert_eq!(
         host.err_text(),
-        "Error: this gufo has no extension SDK: install it with gufo (lib/gufo/sdk) or set GUFO_SDK_DIR\n"
+        "Error: this bainova has no extension SDK: install it with bainova (lib/bainova/sdk) or set BAINOVA_SDK_DIR\n"
     );
 
-    env::set("GUFO_EXTENSIONS_DIR", None);
+    env::set("BAINOVA_EXTENSIONS_DIR", None);
     let mut host = self::host();
     assert_eq!(run(&mut host, &["remove", "x"]), Ok(1));
     assert_eq!(
         host.err_text(),
-        "Error: cannot determine the user data directory; set GUFO_EXTENSIONS_DIR\n"
+        "Error: cannot determine the user data directory; set BAINOVA_EXTENSIONS_DIR\n"
     );
     let mut with_data = config();
     with_data.user_data_directory = Some(f.root.join("data"));
@@ -582,6 +582,6 @@ fn store_and_sdk_errors_name_their_paths() {
     assert_eq!(super::run(&mut host, &with_data, &[b"list"]), Ok(0));
     assert!(host.out_text().starts_with(&format!(
         "Extensions (installed in {}):\n",
-        f.root.join("data/gufo/extensions").display()
+        f.root.join("data/bainova/extensions").display()
     )));
 }

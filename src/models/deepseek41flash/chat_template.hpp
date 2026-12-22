@@ -1,15 +1,15 @@
-#ifndef GUFO_MODELS_DEEPSEEK_V41_FLASH_CHAT_TEMPLATE_HPP_
-#define GUFO_MODELS_DEEPSEEK_V41_FLASH_CHAT_TEMPLATE_HPP_
+#ifndef BAINOVA_MODELS_DEEPSEEK_V41_FLASH_CHAT_TEMPLATE_HPP_
+#define BAINOVA_MODELS_DEEPSEEK_V41_FLASH_CHAT_TEMPLATE_HPP_
 
 #include <cstddef>
-#include <gufo/ext/gguf_reader.hpp>
-#include <gufo/ext/reasoning.hpp>
+#include <bainova/ext/gguf_reader.hpp>
+#include <bainova/ext/reasoning.hpp>
 #include <span>
 #include <string>
 #include <string_view>
 #include <vector>
 
-namespace gufo::models::deepseek_v41_flash {
+namespace bainova::models::deepseek_v41_flash {
 
 struct ChatMessage {
   struct ToolArgument {
@@ -122,6 +122,6 @@ struct ChatTemplateOptions {
   return "13231c592e958fb39e2af6001dae69d90e7a36b265702b9b390236fb387599e2";
 }
 
-}  // namespace gufo::models::deepseek_v41_flash
+}  // namespace bainova::models::deepseek_v41_flash
 
-#endif  // GUFO_MODELS_DEEPSEEK_V41_FLASH_CHAT_TEMPLATE_HPP_
+#endif  // BAINOVA_MODELS_DEEPSEEK_V41_FLASH_CHAT_TEMPLATE_HPP_

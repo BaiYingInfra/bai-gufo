@@ -94,9 +94,9 @@ std::string Describe(const Outcome& outcome) {
 
 // Throws for anything but pixels or std::invalid_argument.
 Outcome Decode(std::span<const std::uint8_t> jpeg,
-               gufo::core::Image* image = nullptr) {
+               bainova::core::Image* image = nullptr) {
   try {
-    auto decoded = gufo::core::DecodeImage(jpeg);
+    auto decoded = bainova::core::DecodeImage(jpeg);
     const Outcome outcome{true, decoded.width, decoded.height,
                           Digest(decoded.pixels)};
     if (decoded.pixels.size() !=
@@ -131,7 +131,7 @@ private:
 
 Bytes ReadFixture(std::string_view name) {
   const auto path =
-      std::filesystem::path(GUFO_JPEG_FIXTURES) / (std::string(name) + ".jpg");
+      std::filesystem::path(BAINOVA_JPEG_FIXTURES) / (std::string(name) + ".jpg");
   std::ifstream in(path, std::ios::binary);
   if (!in)
     throw std::runtime_error("cannot read " + path.string());
@@ -189,7 +189,7 @@ const Decoded kDecoded[] = {
 void CheckDecoded(Failures& failures) {
   for (const auto& fixture : kDecoded) {
     const std::string name(fixture.name);
-    gufo::core::Image image;
+    bainova::core::Image image;
     failures.Expect(name, Decode(ReadFixture(fixture.name), &image),
                     {true, fixture.width, fixture.height, fixture.digest});
     if (image.width != fixture.width || image.height != fixture.height)
@@ -287,9 +287,9 @@ Bytes Exif(bool little, std::uint16_t orientation) {
 }
 
 // The image as EXIF orientation 1 to 8 displays it.
-gufo::core::Image Orient(const gufo::core::Image& image, unsigned orientation) {
+bainova::core::Image Orient(const bainova::core::Image& image, unsigned orientation) {
   const bool transpose = orientation >= 5;
-  gufo::core::Image result{transpose ? image.height : image.width,
+  bainova::core::Image result{transpose ? image.height : image.width,
                            transpose ? image.width : image.height,
                            Bytes(image.pixels.size())};
   for (std::uint32_t y = 0; y < result.height; ++y) {
@@ -334,14 +334,14 @@ gufo::core::Image Orient(const gufo::core::Image& image, unsigned orientation) {
   return result;
 }
 
-Outcome Of(const gufo::core::Image& image) {
+Outcome Of(const bainova::core::Image& image) {
   return {true, image.width, image.height, Digest(image.pixels)};
 }
 
 // Metadata leaves the pixels alone; EXIF orientation transforms them.
 void CheckMetadata(Failures& failures) {
   const auto base = ReadFixture("ycc420-33x31");
-  gufo::core::Image image;
+  bainova::core::Image image;
   (void)Decode(base, &image);
   const auto plain = Of(image);
   Bytes icc(200, 0x41);
@@ -544,7 +544,7 @@ int RunCorpus(const std::vector<std::filesystem::path>& directories,
   for (const auto& file : files) {
     Bytes jpeg;
     try {
-      jpeg = gufo::core::ReadImageFile(file);
+      jpeg = bainova::core::ReadImageFile(file);
     } catch (const std::exception& error) {
       std::cout << file.string() << "\t-\tskipped: " << error.what() << "\t-\n";
       continue;

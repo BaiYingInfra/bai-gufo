@@ -1,6 +1,6 @@
 #include "src/models/inkling2/text/gguf_meta.hpp"
 
-#include <gufo/ext/gguf_reader.hpp>
+#include <bainova/ext/gguf_reader.hpp>
 #include <limits>
 #include <string_view>
 #include <variant>
@@ -11,7 +11,7 @@ namespace {
 
 // An integer id stored as any GGUF integer type; false when the key is
 // present but not an id.
-bool ReadId(const gufo::core::GgufReader& reader, std::string_view key,
+bool ReadId(const bainova::core::GgufReader& reader, std::string_view key,
             std::optional<std::uint32_t>* out) {
   if (reader.FindMetadata(key) == nullptr)
     return true;
@@ -21,7 +21,7 @@ bool ReadId(const gufo::core::GgufReader& reader, std::string_view key,
 
 }  // namespace
 
-bool ReadTokenizerData(const gufo::core::GgufReader& reader, TokenizerData* out,
+bool ReadTokenizerData(const bainova::core::GgufReader& reader, TokenizerData* out,
                        std::string* error) {
   const auto fail = [&](std::string_view m) {
     if (error != nullptr)
@@ -60,7 +60,7 @@ bool ReadTokenizerData(const gufo::core::GgufReader& reader, TokenizerData* out,
     return fail("bad metadata value for tokenizer.ggml.merges");
   if (const auto* meta = reader.FindMetadata("tokenizer.ggml.token_type")) {
     const auto* v = std::get_if<std::vector<std::int64_t>>(&meta->value);
-    if (meta->type != gufo::core::GgufValueType::kArray || v == nullptr)
+    if (meta->type != bainova::core::GgufValueType::kArray || v == nullptr)
       return fail("bad metadata value for tokenizer.ggml.token_type");
     out->token_types.clear();
     out->token_types.reserve(v->size());
@@ -92,7 +92,7 @@ bool ReadTokenizerDataFromGguf(const std::string& path, TokenizerData* out,
                                std::string* error) {
   std::string why;
   // Unsized tensors (NVFP4 experts) do not matter for the metadata.
-  const auto reader = gufo::core::GgufReader::OpenFile(
+  const auto reader = bainova::core::GgufReader::OpenFile(
       path, &why, {.allow_unsized_tensors = true});
   if (reader == nullptr) {
     if (error != nullptr)

@@ -10,7 +10,7 @@
 #include "src/families/qwen/kernels/deltanet_decode.hpp"
 #include "src/families/qwen/kernels/ops/ssm.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 
 __global__ void CaptureBatchedSsmReplayKernel(
     const float* __restrict__ qkv, const float* __restrict__ alpha,
@@ -306,5 +306,5 @@ void LaunchSSMConvRecurrenceBatch(
     launch_output.template operator()<float, false>();
 }
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 #endif  // defined(ENGINE_ENABLE_HIP)

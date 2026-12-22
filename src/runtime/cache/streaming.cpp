@@ -20,7 +20,7 @@
 #include "src/runtime/cache/prefetch_cursor.hpp"
 #include "src/runtime/cache/slot.hpp"
 
-namespace gufo::cache {
+namespace bainova::cache {
 namespace {
 template<class F>
 struct Finally {
@@ -1777,4 +1777,4 @@ PersistenceQueueStats PersistenceQueue::Stats() const {
   std::lock_guard guard(impl_->mutex);
   return impl_->stats;
 }
-}  // namespace gufo::cache
+}  // namespace bainova::cache

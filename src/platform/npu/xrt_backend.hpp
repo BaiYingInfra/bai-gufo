@@ -1,7 +1,7 @@
-// The boundary between Gufo and the code that calls XRT (xrt_backend.cpp).
+// The boundary between Bainova and the code that calls XRT (xrt_backend.cpp).
 // Linux builds that code as its own module, loaded on first NPU use, so the
 // executable neither needs XRT to start nor searches XRT's library directory
-// for its other libraries. Windows links it into Gufo and delay-loads
+// for its other libraries. Windows links it into Bainova and delay-loads
 // xrt_coreutil.dll instead. Only C types cross: the module has its own copy
 // of the C++ runtime state and never throws across the boundary.
 #pragma once
@@ -11,15 +11,15 @@
 
 extern "C" {
 
-/// Bumped whenever a field changes; Gufo refuses a module of another version.
-#define GUFO_NPU_XRT_VERSION 2u
-/// The one symbol the module exports: `const GufoNpuXrt* (void)`.
-#define GUFO_NPU_XRT_SYMBOL "gufo_npu_xrt"
+/// Bumped whenever a field changes; Bainova refuses a module of another version.
+#define BAINOVA_NPU_XRT_VERSION 2u
+/// The one symbol the module exports: `const BainovaNpuXrt* (void)`.
+#define BAINOVA_NPU_XRT_SYMBOL "bainova_npu_xrt"
 
 /// Handles own their XRT objects; programs, buffers and runs keep their
 /// device open. A call that can fail returns null on success, or an error
 /// message valid until the calling thread's next call.
-struct GufoNpuXrt {
+struct BainovaNpuXrt {
   std::uint32_t version;
 
   const char* (*device_count)(unsigned* count);
@@ -63,6 +63,6 @@ struct GufoNpuXrt {
   int completed_state;
 };
 
-const GufoNpuXrt* gufo_npu_xrt(void);
+const BainovaNpuXrt* bainova_npu_xrt(void);
 
 }  // extern "C"

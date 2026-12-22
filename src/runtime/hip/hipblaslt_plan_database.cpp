@@ -15,7 +15,7 @@
 
 #include "src/platform/os/publish.hpp"
 
-namespace gufo::hip::detail {
+namespace bainova::hip::detail {
 namespace {
 
 struct DatabasePublication {
@@ -338,7 +338,7 @@ std::string ResolveHipblasLtPlanDatabasePath(const std::string& configured_path,
   if (ignore_environment) {
     return {};
   }
-  const char* const from_environment = std::getenv("GUFO_HIPBLASLT_PLAN_CACHE");
+  const char* const from_environment = std::getenv("BAINOVA_HIPBLASLT_PLAN_CACHE");
   return from_environment == nullptr ? std::string{} : from_environment;
 }
 
@@ -353,4 +353,4 @@ const HipblasLtPlanRecord* FindHipblasLtPlanRecord(
   return found == database.records.end() ? nullptr : &*found;
 }
 
-}  // namespace gufo::hip::detail
+}  // namespace bainova::hip::detail

@@ -18,7 +18,7 @@
 #include "src/models/qwen3_tts/npu/speaker_encoder_npu.hpp"
 #include "src/models/qwen3_tts/npu/speech_encoder_npu.hpp"
 
-namespace tts = gufo::models::qwen3_tts;
+namespace tts = bainova::models::qwen3_tts;
 
 int main(int argc, char** argv) {
   if (argc < 2) {

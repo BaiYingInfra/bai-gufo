@@ -91,7 +91,7 @@ impl RowWorkers {
         for _ in 0..count {
             let worker = Arc::clone(&shared);
             let spawned = std::thread::Builder::new()
-                .name("gufo-sampling".into())
+                .name("bainova-sampling".into())
                 .spawn(move || worker.work());
             threads += usize::from(spawned.is_ok());
         }

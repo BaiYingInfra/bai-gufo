@@ -1,11 +1,11 @@
-#ifndef GUFO_CACHE_DEVICE_ARCH_HPP_
-#define GUFO_CACHE_DEVICE_ARCH_HPP_
+#ifndef BAINOVA_CACHE_DEVICE_ARCH_HPP_
+#define BAINOVA_CACHE_DEVICE_ARCH_HPP_
 
 #include <string_view>
 
 #include "src/runtime/cache/identity.hpp"
 
-namespace gufo::cache {
+namespace bainova::cache {
 
 // The architecture as the cache records it: a HIP gcnArchName without its
 // feature suffixes ("gfx1151:xnack-" -> "gfx1151"), or "unknown" when there is
@@ -36,6 +36,6 @@ namespace gufo::cache {
   return identity;
 }
 
-}  // namespace gufo::cache
+}  // namespace bainova::cache
 
 #endif

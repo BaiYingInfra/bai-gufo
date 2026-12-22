@@ -1,5 +1,5 @@
-#ifndef GUFO_MODELS_QWEN_VISION_ENCODER_HPP_
-#define GUFO_MODELS_QWEN_VISION_ENCODER_HPP_
+#ifndef BAINOVA_MODELS_QWEN_VISION_ENCODER_HPP_
+#define BAINOVA_MODELS_QWEN_VISION_ENCODER_HPP_
 
 #include <cstdint>
 #include <filesystem>
@@ -11,7 +11,7 @@
 
 #include "src/formats/image/image.hpp"
 
-namespace gufo::models::qwen::vision {
+namespace bainova::models::qwen::vision {
 
 /// Shared Qwen3.8 ViT operator graph. Each model supplies and validates its
 /// own projector/output width; language-model state never lives here.
@@ -70,5 +70,5 @@ private:
 /// them. Logs `event=vision_prepared`; a null encoder is a no-op.
 void PrepareForServing(const std::shared_ptr<Encoder>& encoder);
 
-}  // namespace gufo::models::qwen::vision
+}  // namespace bainova::models::qwen::vision
 #endif

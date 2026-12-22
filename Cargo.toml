@@ -1,4 +1,4 @@
-# The Rust components. Each one is a crate with a small C ABI; the gufo-rust
+# The Rust components. Each one is a crate with a small C ABI; the bainova-rust
 # crate in src/platform/ffi/rust_bundle links them into the single static library that C++
 # links, so the standard library and shared crates are built once.
 [workspace]

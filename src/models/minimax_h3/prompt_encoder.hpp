@@ -1,5 +1,5 @@
-#ifndef GUFO_MODELS_MINIMAX_H3_PROMPT_ENCODER_HPP_
-#define GUFO_MODELS_MINIMAX_H3_PROMPT_ENCODER_HPP_
+#ifndef BAINOVA_MODELS_MINIMAX_H3_PROMPT_ENCODER_HPP_
+#define BAINOVA_MODELS_MINIMAX_H3_PROMPT_ENCODER_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -13,7 +13,7 @@
 #include "src/models/minimax_h3/tokenizer.hpp"
 #include "src/models/minimax_h3/vision_tower.hpp"
 
-namespace gufo::minimax_h3 {
+namespace bainova::minimax_h3 {
 
 inline constexpr std::size_t kPromptEncoderLayers = 50;
 inline constexpr std::size_t kPromptEncoderHiddenSize = 5120;
@@ -103,6 +103,6 @@ struct KeyframePresentation {
 
 [[nodiscard]] std::uint64_t PromptEncoderLiveRegisteredHostBytes() noexcept;
 
-}  // namespace gufo::minimax_h3
+}  // namespace bainova::minimax_h3
 
-#endif  // GUFO_MODELS_MINIMAX_H3_PROMPT_ENCODER_HPP_
+#endif  // BAINOVA_MODELS_MINIMAX_H3_PROMPT_ENCODER_HPP_

@@ -1,5 +1,5 @@
-#ifndef GUFO_CORE_AUDIO_HPP_
-#define GUFO_CORE_AUDIO_HPP_
+#ifndef BAINOVA_CORE_AUDIO_HPP_
+#define BAINOVA_CORE_AUDIO_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -8,7 +8,7 @@
 #include <stdexcept>
 #include <vector>
 
-namespace gufo::core {
+namespace bainova::core {
 
 // The inputs DecodeAudio accepts.
 enum class AudioFormats : std::uint8_t {
@@ -110,6 +110,6 @@ struct DecodedAudio {
                                           std::uint32_t from_rate,
                                           std::uint32_t to_rate);
 
-}  // namespace gufo::core
+}  // namespace bainova::core
 
-#endif  // GUFO_CORE_AUDIO_HPP_
+#endif  // BAINOVA_CORE_AUDIO_HPP_

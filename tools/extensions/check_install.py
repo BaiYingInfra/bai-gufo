@@ -34,7 +34,7 @@ def validate_provenance(provenance, mode, extensions, require_clean_revision=Fal
         if not isinstance(extension, dict) or not all(extension.get(field) for field in ("name", "version", "source")):
             raise ValueError("incomplete extension provenance")
         names.append(extension["name"])
-        # Only an external extension reports a revision; in-tree ones share Gufo's.
+        # Only an external extension reports a revision; in-tree ones share Bainova's.
         if require_clean_revision and "revision" in extension:
             if extension["revision"] in ("", "unknown"):
                 raise ValueError(f"extension {extension['name']} has no recorded source revision")

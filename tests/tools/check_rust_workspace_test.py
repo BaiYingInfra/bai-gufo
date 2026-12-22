@@ -41,12 +41,12 @@ class RegistrationTest(unittest.TestCase):
 
     def test_unlinked_crate(self):
         path = self.root / 'src/platform/ffi/rust_bundle/Cargo.toml'
-        path.write_text(re.sub(r'^gufo-realtime-voice = .*$', '', path.read_text(), flags=re.M))
+        path.write_text(re.sub(r'^bainova-realtime-voice = .*$', '', path.read_text(), flags=re.M))
         self.assertTrue(any('not linked' in error for error in checker.check(self.root)))
 
     def test_missing_extern(self):
         path = self.root / 'src/platform/ffi/rust_bundle/src/lib.rs'
-        path.write_text(path.read_text().replace('extern crate gufo_http;', ''))
+        path.write_text(path.read_text().replace('extern crate bainova_http;', ''))
         self.assertTrue(any('extern crates differ' in error for error in checker.check(self.root)))
 
     def test_missing_header_directory(self):

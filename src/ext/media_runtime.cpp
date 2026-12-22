@@ -10,7 +10,7 @@
 #include "src/ext/media_support.hpp"
 #include "src/ext/object_generation.hpp"
 
-namespace gufo::ext::experimental {
+namespace bainova::ext::experimental {
 namespace {
 
 template<typename Provider>
@@ -266,4 +266,4 @@ std::vector<FrameScheduleEntry> InterpolationSchedule(std::size_t source_frames,
   return schedule;
 }
 
-}  // namespace gufo::ext::experimental
+}  // namespace bainova::ext::experimental

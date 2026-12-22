@@ -1,9 +1,9 @@
-//! `gufo speak`: the command line; src/cli/speak runs it.
+//! `bainova speak`: the command line; src/cli/speak runs it.
 
 use crate::dispatch::{Host, error, print, usage_error};
 use crate::parser::{Kind, Parser};
 
-/// The parsed command line (`GufoCliSpeakRequest`, `ext::SpeakOptions`).
+/// The parsed command line (`BainovaCliSpeakRequest`, `ext::SpeakOptions`).
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Request {
     pub model: Vec<u8>,
@@ -26,10 +26,10 @@ pub(crate) struct Request {
     pub positionals: Vec<Vec<u8>>,
 }
 
-/// Runs `gufo speak` with the arguments after its name.
+/// Runs `bainova speak` with the arguments after its name.
 pub(crate) fn run(host: &impl Host, args: &[&[u8]]) -> i32 {
     let mut parser = Parser::new(
-        b"gufo speak [OPTIONS] [TEXT]",
+        b"bainova speak [OPTIONS] [TEXT]",
         b"Synthesize speech, or answer a spoken or written message in interleaved text and \
           speech or in text, with a speech model that supports it.",
     );

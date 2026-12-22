@@ -1,4 +1,4 @@
-//! WebSocket session backed by hyper's `Upgraded` stream and `gufo-websocket`'s
+//! WebSocket session backed by hyper's `Upgraded` stream and `bainova-websocket`'s
 //! RFC 6455 frame reader.
 
 use std::collections::VecDeque;
@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
-use gufo_websocket::{Event, Reader};
+use bainova_websocket::{Event, Reader};
 use hyper::upgrade::Upgraded;
 use hyper_util::rt::TokioIo;
 use tokio::io::{AsyncReadExt, AsyncWriteExt, WriteHalf};
@@ -37,19 +37,19 @@ const OPCODE_PONG: u8 = 0x0A;
 type Writer = Arc<AsyncMutex<WriteHalf<TokioIo<Upgraded>>>>;
 
 pub(crate) struct WsHandlerCallback {
-    func: extern "C" fn(*mut std::ffi::c_void, *mut GufoWsSession),
+    func: extern "C" fn(*mut std::ffi::c_void, *mut BainovaWsSession),
     ctx: usize,
 }
 
 impl WsHandlerCallback {
     pub(crate) fn new(
-        func: extern "C" fn(*mut std::ffi::c_void, *mut GufoWsSession),
+        func: extern "C" fn(*mut std::ffi::c_void, *mut BainovaWsSession),
         ctx: *mut std::ffi::c_void,
     ) -> Self {
         Self { func, ctx: ctx as usize }
     }
 
-    fn call(self, session: *mut GufoWsSession) {
+    fn call(self, session: *mut BainovaWsSession) {
         (self.func)(self.ctx as *mut std::ffi::c_void, session);
     }
 }
@@ -104,13 +104,13 @@ impl Shared {
 }
 
 /// Opaque WebSocket session passed to C++ `WebSocket`.
-pub struct GufoWsSession {
+pub struct BainovaWsSession {
     runtime: Handle,
     writer: Writer,
     shared: Arc<Shared>,
 }
 
-impl GufoWsSession {
+impl BainovaWsSession {
     /// Waits for the next client message. Returns `None` once the session has
     /// closed, even with messages still queued, as the C++ transport did.
     pub(crate) fn receive(&self) -> Option<Vec<u8>> {
@@ -334,7 +334,7 @@ pub(crate) fn run_websocket_session(
     });
 
     let mut session =
-        GufoWsSession { runtime: runtime.clone(), writer: Arc::clone(&writer), shared };
+        BainovaWsSession { runtime: runtime.clone(), writer: Arc::clone(&writer), shared };
     handler.call(&mut session);
     session.close(1000);
     watcher.abort();
@@ -364,7 +364,7 @@ mod tests {
 
     extern "C" fn receive_until_closed(
         _context: *mut std::ffi::c_void,
-        session: *mut GufoWsSession,
+        session: *mut BainovaWsSession,
     ) {
         // SAFETY: `run_websocket_session` passes a live session for the call.
         #[allow(unsafe_code)]

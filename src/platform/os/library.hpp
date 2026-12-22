@@ -1,10 +1,10 @@
-#ifndef GUFO_CORE_PLATFORM_LIBRARY_HPP_
-#define GUFO_CORE_PLATFORM_LIBRARY_HPP_
+#ifndef BAINOVA_CORE_PLATFORM_LIBRARY_HPP_
+#define BAINOVA_CORE_PLATFORM_LIBRARY_HPP_
 
 #include <stdexcept>
 #include <string>
 
-namespace gufo::platform {
+namespace bainova::platform {
 class LibraryError : public std::runtime_error {
 public:
   using std::runtime_error::runtime_error;
@@ -23,5 +23,5 @@ public:
 private:
   void* handle_{nullptr};
 };
-}  // namespace gufo::platform
+}  // namespace bainova::platform
 #endif

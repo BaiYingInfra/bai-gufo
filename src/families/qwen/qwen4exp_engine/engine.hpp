@@ -1,13 +1,13 @@
-#ifndef GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_ENGINE_HPP_
-#define GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_ENGINE_HPP_
+#ifndef BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_ENGINE_HPP_
+#define BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_ENGINE_HPP_
 
 #include <cstddef>
 #include <cstdint>
 #include <functional>
-#include <gufo/ext/prompt_lookup.hpp>
-#include <gufo/ext/sampling.hpp>
-#include <gufo/ext/session_mode.hpp>
-#include <gufo/ext/text.hpp>
+#include <bainova/ext/prompt_lookup.hpp>
+#include <bainova/ext/sampling.hpp>
+#include <bainova/ext/session_mode.hpp>
+#include <bainova/ext/text.hpp>
 #include <limits>
 #include <memory>
 #include <mutex>
@@ -30,22 +30,22 @@
 #include "src/families/qwen/vision/encoder.hpp"
 #include "src/families/qwen/vision/prompt.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 class DeviceLoraModel;
 template<typename T>
 class SelectionFeedback;
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 
-namespace gufo::core {
+namespace bainova::core {
 class GgufReader;
 }
 
-namespace gufo::ext::qwen::qwen4exp {
+namespace bainova::ext::qwen::qwen4exp {
 class Stages;
 class WeightSource;
-}  // namespace gufo::ext::qwen::qwen4exp
+}  // namespace bainova::ext::qwen::qwen4exp
 
-namespace gufo::models::qwen4exp {
+namespace bainova::models::qwen4exp {
 
 struct MtpCandidateLogits;
 class ContinuationAdapter;
@@ -92,7 +92,7 @@ struct ModelOptions {
 class Session;
 class SessionSnapshot;
 
-/// Gufo-owned API over the ROCm runtime: one resident model, any number of
+/// Bainova-owned API over the ROCm runtime: one resident model, any number of
 /// sessions with shared projection batches and independent context state.
 class Model final : public std::enable_shared_from_this<Model> {
 public:
@@ -679,6 +679,6 @@ private:
   friend class Session;
 };
 
-}  // namespace gufo::models::qwen4exp
+}  // namespace bainova::models::qwen4exp
 
-#endif  // GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_ENGINE_HPP_
+#endif  // BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_ENGINE_HPP_

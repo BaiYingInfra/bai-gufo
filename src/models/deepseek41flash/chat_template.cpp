@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
-#include <gufo/ext/sha256.hpp>
+#include <bainova/ext/sha256.hpp>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -14,7 +14,7 @@
 
 #include "tool_calls.hpp"
 
-namespace gufo::models::deepseek_v41_flash {
+namespace bainova::models::deepseek_v41_flash {
 namespace {
 
 constexpr std::string_view kBos = "<｜begin▁of▁sentence｜>";
@@ -472,4 +472,4 @@ bool ValidateGgufTemplate(const core::GgufReader& reader,
   return true;
 }
 
-}  // namespace gufo::models::deepseek_v41_flash
+}  // namespace bainova::models::deepseek_v41_flash

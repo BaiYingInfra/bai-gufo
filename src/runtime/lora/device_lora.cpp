@@ -1,14 +1,14 @@
 #include "src/runtime/lora/device_lora.hpp"
 
-#include <gufo/ext/experimental/admission_query.hpp>
-#include <gufo/ext/experimental/hip_utils.hpp>
-#include <gufo/ext/experimental/text_lora.hpp>
-#include <gufo/ext/host_budget.hpp>
-#include <gufo/ext/sha256.hpp>
+#include <bainova/ext/experimental/admission_query.hpp>
+#include <bainova/ext/experimental/hip_utils.hpp>
+#include <bainova/ext/experimental/text_lora.hpp>
+#include <bainova/ext/host_budget.hpp>
+#include <bainova/ext/sha256.hpp>
 
 #include "src/runtime/sampling/sampling.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 DeviceLoraAdapter::~DeviceLoraAdapter() {
   if (storage)
     LogCleanupError(hipFree(storage));
@@ -218,4 +218,4 @@ void DeviceLoraPlan::AddEmbedding(std::size_t site, const int* ids, float* y,
     LaunchEmbeddingLowRankAdd(ids, f.a, f.b, m, y, rows, f.outputs, f.rank,
                               stream);
 }
-}  // namespace gufo::hip
+}  // namespace bainova::hip

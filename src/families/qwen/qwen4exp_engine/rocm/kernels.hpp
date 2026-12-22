@@ -1,12 +1,12 @@
-#ifndef GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_KERNELS_HPP_
-#define GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_KERNELS_HPP_
+#ifndef BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_KERNELS_HPP_
+#define BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_KERNELS_HPP_
 
 #include <hip/hip_fp16.h>
 #include <hip/hip_runtime.h>
 
 #include <cstddef>
 #include <cstdint>
-#include <gufo/ext/sampling.hpp>
+#include <bainova/ext/sampling.hpp>
 
 #include "src/families/qwen/hip_common/rope.hpp"
 #include "src/families/qwen/qwen4exp_kernels/hc_mix.hpp"
@@ -20,7 +20,7 @@
 /// tier. Activations are row-major float32 [tokens][dim] unless noted; every
 /// launch is asynchronous on `stream`. Weights referenced here are device
 /// pointers in their GGUF encoding.
-namespace gufo::models::qwen4exp::rocm {
+namespace bainova::models::qwen4exp::rocm {
 
 /// Stable per-prefix rollback addresses. Growing the depth does not move
 /// existing buffers or invalidate graphs captured for a smaller batch.
@@ -920,6 +920,6 @@ void MtpTopCandidates(const float* logits, std::uint32_t* ids,
                       std::uint32_t* scratch_ids, float* scores,
                       std::uint32_t vocab, hipStream_t stream);
 
-}  // namespace gufo::models::qwen4exp::rocm
+}  // namespace bainova::models::qwen4exp::rocm
 
-#endif  // GUFO_FAMILIES_QWEN_QWEN4EXP_ENGINE_KERNELS_HPP_
+#endif  // BAINOVA_FAMILIES_QWEN_QWEN4EXP_ENGINE_KERNELS_HPP_

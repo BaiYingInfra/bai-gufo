@@ -63,9 +63,9 @@
 #include "src/serving/audio/audio_stream.hpp"
 
 namespace {
-namespace net = gufo::net;
-namespace json = gufo::json;
-using namespace gufo::server;
+namespace net = bainova::net;
+namespace json = bainova::json;
+using namespace bainova::server;
 
 constexpr char kCaseId[] = "GF0019";
 constexpr char kContractSha256[] =
@@ -319,8 +319,8 @@ CaseResult RunCase(const std::string& name,
       .validate_model = false,
       .model_id = "voice",
       .runner =
-          [&harness](const gufo::ext::TranscriptionRequest& request,
-                     const auto&, gufo::ext::TranscriptionResult* out,
+          [&harness](const bainova::ext::TranscriptionRequest& request,
+                     const auto&, bainova::ext::TranscriptionResult* out,
                      std::string*) {
             CapturedRequest capture;
             capture.wav_empty = request.wav.empty();
@@ -579,7 +579,7 @@ int main(int argc, char** argv) {
   check["status"] = std::string(pass ? "pass" : "fail");
   check["contract_sha256"] = std::string(kContractSha256);
   check["executed"] = true;
-  std::printf("GUFO_CHECK %s\n", check.dump().c_str());
+  std::printf("BAINOVA_CHECK %s\n", check.dump().c_str());
   std::fflush(stdout);
   return pass ? 0 : 1;
 }

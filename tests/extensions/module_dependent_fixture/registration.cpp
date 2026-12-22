@@ -1,3 +1,3 @@
-#include "gufo/ext/registry.hpp"
+#include "bainova/ext/registry.hpp"
 
-void module_dependent_fixture_register(gufo::ext::Registry&) {}
+void module_dependent_fixture_register(bainova::ext::Registry&) {}

@@ -1,5 +1,5 @@
-#ifndef GUFO_MODELS_QWEN3_TTS_NPU_CPU_CONV_HPP_
-#define GUFO_MODELS_QWEN3_TTS_NPU_CPU_CONV_HPP_
+#ifndef BAINOVA_MODELS_QWEN3_TTS_NPU_CPU_CONV_HPP_
+#define BAINOVA_MODELS_QWEN3_TTS_NPU_CPU_CONV_HPP_
 
 // Causal 1-D convolutions on the CPU for the Qwen3-TTS NPU runtimes, with
 // time-major activations [time][channels]. Weights are rearranged once at
@@ -11,9 +11,9 @@
 #include <cstdint>
 #include <vector>
 
-#include "gufo/ext/experimental/npu.hpp"
+#include "bainova/ext/experimental/npu.hpp"
 
-namespace gufo::models::qwen3_tts::npu {
+namespace bainova::models::qwen3_tts::npu {
 
 /// A causal convolution: out[t][o] = bias[o] + sum over taps j and inputs i
 /// of x[t - (k - 1) dilation + j dilation][i] w[o][i][j], zeros before t = 0.
@@ -101,7 +101,7 @@ struct CpuConv {
         t = t < 0 ? -t : 2 * n - t - 2;
       return t;
     };
-    gufo::npu::host::ParallelFor(
+    bainova::npu::host::ParallelFor(
         out_length, 4, [&](std::size_t b, std::size_t e) {
           for (std::size_t t = b; t < e; ++t) {
             float* a = y + t * out;
@@ -137,7 +137,7 @@ struct CpuConv {
     const std::size_t out_length = length * stride;
     constexpr std::size_t kBlock = 8;  // output rows sharing a weight row
     const std::size_t blocks = (out_length + kBlock - 1) / kBlock;
-    gufo::npu::host::ParallelFor(
+    bainova::npu::host::ParallelFor(
         blocks, std::max<std::size_t>(1, 16384 / (out * kernel * in / 64 + 1)),
         [&](std::size_t b, std::size_t e) {
           std::vector<float> acc(kBlock * out);
@@ -188,7 +188,7 @@ struct CpuConv {
 inline void DepthwiseConv(const float* x, std::size_t length,
                           std::size_t channels, const float* weight,
                           const float* bias, std::size_t kernel, float* y) {
-  gufo::npu::host::ParallelFor(length, 8, [&](std::size_t b, std::size_t e) {
+  bainova::npu::host::ParallelFor(length, 8, [&](std::size_t b, std::size_t e) {
     for (std::size_t t = b; t < e; ++t)
       for (std::size_t c = 0; c < channels; ++c) {
         float r = bias == nullptr ? 0.0f : bias[c];
@@ -203,6 +203,6 @@ inline void DepthwiseConv(const float* x, std::size_t length,
   });
 }
 
-}  // namespace gufo::models::qwen3_tts::npu
+}  // namespace bainova::models::qwen3_tts::npu
 
-#endif  // GUFO_MODELS_QWEN3_TTS_NPU_CPU_CONV_HPP_
+#endif  // BAINOVA_MODELS_QWEN3_TTS_NPU_CPU_CONV_HPP_

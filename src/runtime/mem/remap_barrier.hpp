@@ -1,11 +1,11 @@
-#ifndef GUFO_MEM_REMAP_BARRIER_HPP_
-#define GUFO_MEM_REMAP_BARRIER_HPP_
+#ifndef BAINOVA_MEM_REMAP_BARRIER_HPP_
+#define BAINOVA_MEM_REMAP_BARRIER_HPP_
 
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
 
-namespace gufo::mem {
+namespace bainova::mem {
 
 /// When a remapped device address reaches its new memory.
 ///
@@ -136,6 +136,6 @@ public:
   DeviceWorkScope& operator=(const DeviceWorkScope&) = delete;
 };
 
-}  // namespace gufo::mem
+}  // namespace bainova::mem
 
-#endif  // GUFO_MEM_REMAP_BARRIER_HPP_
+#endif  // BAINOVA_MEM_REMAP_BARRIER_HPP_

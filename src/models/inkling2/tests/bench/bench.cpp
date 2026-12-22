@@ -33,7 +33,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
-#include <gufo/ext/gguf_reader.hpp>
+#include <bainova/ext/gguf_reader.hpp>
 #include <memory>
 #include <sstream>
 #include <string>
@@ -127,15 +127,15 @@ int main(int argc, char** argv) {
     std::fprintf(stderr, "only %zu tokens\n", ids.size());
     return 1;
   }
-  gufo::core::GgufOpenOptions open;
+  bainova::core::GgufOpenOptions open;
   open.allow_unsized_tensors = true;
-  std::shared_ptr<const gufo::core::GgufReader> reader =
-      gufo::core::GgufReader::OpenFile(model, &err, open);
+  std::shared_ptr<const bainova::core::GgufReader> reader =
+      bainova::core::GgufReader::OpenFile(model, &err, open);
   if (!reader) {
     std::fprintf(stderr, "open: %s\n", err.c_str());
     return 1;
   }
-  auto engine = gufo::models::inkling2::Engine::Create(reader, ctx, &err);
+  auto engine = bainova::models::inkling2::Engine::Create(reader, ctx, &err);
   if (!engine) {
     std::fprintf(stderr, "engine: %s\n", err.c_str());
     return 1;
@@ -407,7 +407,7 @@ int main(int argc, char** argv) {
     return 0;
   }
   // ---- batched decode ----
-  using gufo::models::inkling2::Session;
+  using bainova::models::inkling2::Session;
   auto argmax = [](const std::vector<float>& l) {
     return static_cast<std::int32_t>(std::max_element(l.begin(), l.end()) -
                                      l.begin());

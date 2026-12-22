@@ -4,7 +4,7 @@
   "version": "0.3.6",
   "api_version": ">= 0.3.37",
   "entry": "loom_register",
-  "registration_target": "gufo_loom",
+  "registration_target": "bainova_loom",
   "depends": [],
   "platforms": [
     "linux",
@@ -18,7 +18,7 @@
         "manifest:loom"
       ],
       "model_ids": [],
-      "target": "gufo_loom",
+      "target": "bainova_loom",
       "entry": "loom_text_provider_register",
       "serving": {
         "hip": false
@@ -26,7 +26,7 @@
     }
   ],
   "targets": {
-    "gufo_loom": {
+    "bainova_loom": {
       "requires": []
     }
   },

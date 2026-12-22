@@ -1,6 +1,6 @@
 #include "src/formats/png/cpp/png.hpp"
 
-#include <gufo/png.h>
+#include <bainova/png.h>
 
 #include <array>
 #include <cstring>
@@ -9,18 +9,18 @@
 
 #include "src/platform/ffi/cpp/rust_callback.hpp"
 
-namespace gufo::core {
+namespace bainova::core {
 namespace {
 
-void CheckPng(GufoPngStatus status) {
-  if (status == GUFO_PNG_INVALID)
+void CheckPng(BainovaPngStatus status) {
+  if (status == BAINOVA_PNG_INVALID)
     throw std::invalid_argument("invalid PNG image");
-  if (status != GUFO_PNG_OK)
+  if (status != BAINOVA_PNG_OK)
     throw std::runtime_error("PNG decoder failed");
 }
 
 struct PngDecoderClose {
-  void operator()(GufoPngDecoder* decoder) const { gufo_png_close(decoder); }
+  void operator()(BainovaPngDecoder* decoder) const { bainova_png_close(decoder); }
 };
 
 // Returns the decoded pixels of width * height * channels bytes.
@@ -28,11 +28,11 @@ std::vector<std::uint8_t> DecodePng(std::span<const std::uint8_t> bytes,
                                     std::uint32_t format, std::size_t channels,
                                     std::uint32_t& width,
                                     std::uint32_t& height) {
-  GufoPngDecoder* opened = nullptr;
-  GufoPngDimensions size{};
-  const GufoPngStatus status =
-      gufo_png_open(bytes.data(), bytes.size(), format, &opened, &size);
-  const std::unique_ptr<GufoPngDecoder, PngDecoderClose> decoder(opened);
+  BainovaPngDecoder* opened = nullptr;
+  BainovaPngDimensions size{};
+  const BainovaPngStatus status =
+      bainova_png_open(bytes.data(), bytes.size(), format, &opened, &size);
+  const std::unique_ptr<BainovaPngDecoder, PngDecoderClose> decoder(opened);
   CheckPng(status);
   if (size.width == 0 || size.height == 0 ||
       std::uint64_t{size.width} * size.height > kMaxImagePixels) {
@@ -42,7 +42,7 @@ std::vector<std::uint8_t> DecodePng(std::span<const std::uint8_t> bytes,
   width = size.width;
   height = size.height;
   std::vector<std::uint8_t> pixels(std::size_t{width} * height * channels);
-  CheckPng(gufo_png_decode(decoder.get(), pixels.data(), pixels.size()));
+  CheckPng(bainova_png_decode(decoder.get(), pixels.data(), pixels.size()));
   return pixels;
 }
 
@@ -57,7 +57,7 @@ bool IsPng(std::span<const std::uint8_t> bytes) noexcept {
 
 Image DecodePngRgb(std::span<const std::uint8_t> bytes) {
   Image image;
-  image.pixels = DecodePng(bytes, GUFO_PNG_RGB8, 3, image.width, image.height);
+  image.pixels = DecodePng(bytes, BAINOVA_PNG_RGB8, 3, image.width, image.height);
   return image;
 }
 
@@ -66,7 +66,7 @@ RgbaImage DecodeImageRgba(std::span<const std::uint8_t> bytes) {
   if (IsPng(bytes)) {
     if (bytes.size() > kMaxEncodedImageBytes)
       throw std::invalid_argument("image exceeds encoded byte limit");
-    image.rgba = DecodePng(bytes, GUFO_PNG_RGBA8, 4, image.width, image.height);
+    image.rgba = DecodePng(bytes, BAINOVA_PNG_RGBA8, 4, image.width, image.height);
     return image;
   }
   const auto rgb = DecodeImage(bytes);
@@ -87,7 +87,7 @@ std::vector<std::uint8_t> EncodePngRgba(std::uint32_t width,
     std::vector<std::uint8_t> bytes;
     ffi::CallbackFailure failure;
   } out;
-  const GufoPngStatus status = gufo_png_encode_rgba8(
+  const BainovaPngStatus status = bainova_png_encode_rgba8(
       rgba.data(), rgba.size(), width, height,
       [](void* context, const std::uint8_t* data, std::size_t len) noexcept {
         auto& out = *static_cast<Output*>(context);
@@ -95,9 +95,9 @@ std::vector<std::uint8_t> EncodePngRgba(std::uint32_t width,
       },
       &out);
   out.failure.Rethrow();
-  if (status != GUFO_PNG_OK)
+  if (status != BAINOVA_PNG_OK)
     throw std::runtime_error("cannot encode output PNG");
   return std::move(out.bytes);
 }
 
-}  // namespace gufo::core
+}  // namespace bainova::core

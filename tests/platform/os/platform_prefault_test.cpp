@@ -45,10 +45,10 @@ void CheckReleaseMappedPages() {
   const auto* memory = static_cast<const unsigned char*>(
       ::mmap(nullptr, bytes, PROT_READ, MAP_PRIVATE, ::fileno(file), 0));
   assert(memory != MAP_FAILED);
-  gufo::platform::PrefaultMappedRange(memory, bytes);
+  bainova::platform::PrefaultMappedRange(memory, bytes);
   assert(ResidentKiB(memory) == bytes / 1024);
   // Include the first partial page and the final byte of the mapping.
-  gufo::platform::ReleaseMappedPages(memory + 1, bytes - 1);
+  bainova::platform::ReleaseMappedPages(memory + 1, bytes - 1);
   assert(ResidentKiB(memory) == 0);
   for (std::size_t i = 0; i < bytes; ++i)
     assert(memory[i] == i % 251);
@@ -94,7 +94,7 @@ void CheckReleaseMappedPages(std::size_t page_size) {
   const std::size_t bytes = page_size * 64;
   const auto path =
       std::filesystem::temp_directory_path() /
-      ("gufo_prefault_test_" + std::to_string(GetCurrentProcessId()));
+      ("bainova_prefault_test_" + std::to_string(GetCurrentProcessId()));
   {
     std::ofstream out(path, std::ios::binary);
     for (std::size_t i = 0; i < bytes; ++i)
@@ -111,24 +111,24 @@ void CheckReleaseMappedPages(std::size_t page_size) {
   const auto* memory = static_cast<const unsigned char*>(
       MapViewOfFile(section, FILE_MAP_READ, 0, 0, 0));
   REQUIRE(memory != nullptr);
-  gufo::platform::PrefaultMappedRange(memory, bytes);
+  bainova::platform::PrefaultMappedRange(memory, bytes);
   REQUIRE(ResidentPages(memory, bytes, page_size) == bytes / page_size);
   // Host memory outside the view is never trimmed.
   std::vector<unsigned char> heap(bytes, 1);
-  gufo::platform::ReleaseMappedRange(memory, bytes, heap.data(), heap.size());
+  bainova::platform::ReleaseMappedRange(memory, bytes, heap.data(), heap.size());
   REQUIRE(ResidentPages(memory, bytes, page_size) == bytes / page_size);
   // A range clipped to the view: the first partial page up to the end.
-  gufo::platform::ReleaseMappedRange(memory, bytes, memory + 1, 2 * bytes);
+  bainova::platform::ReleaseMappedRange(memory, bytes, memory + 1, 2 * bytes);
   REQUIRE(ResidentPages(memory, bytes, page_size) == 0);
   for (std::size_t i = 0; i < bytes; ++i)
     REQUIRE(memory[i] == i % 251);
   REQUIRE(ResidentPages(memory, bytes, page_size) == bytes / page_size);
-  gufo::platform::ReleaseMappedPages(memory + 2 * page_size, page_size);
+  bainova::platform::ReleaseMappedPages(memory + 2 * page_size, page_size);
   REQUIRE(ResidentPages(memory, bytes, page_size) == bytes / page_size - 1);
   // A range starting before the view: only its part inside the view.
   const auto* before = reinterpret_cast<const void*>(
       reinterpret_cast<std::uintptr_t>(memory) - page_size);
-  gufo::platform::ReleaseMappedRange(memory, bytes, before, 2 * page_size);
+  bainova::platform::ReleaseMappedRange(memory, bytes, before, 2 * page_size);
   REQUIRE(ResidentPages(memory, bytes, page_size) == bytes / page_size - 2);
   REQUIRE(UnmapViewOfFile(memory));
   REQUIRE(CloseHandle(section));
@@ -139,7 +139,7 @@ void CheckReleaseMappedPages(std::size_t page_size) {
 #endif
 
 int main() {
-  gufo::platform::ReleaseMappedPages(nullptr, 0);
+  bainova::platform::ReleaseMappedPages(nullptr, 0);
 #if !defined(_WIN32)
   CheckReleaseMappedPages();
 #else
@@ -165,7 +165,7 @@ int main() {
   const auto page_size = ::sysconf(_SC_PAGESIZE);
   assert(page_size > 0);
 #endif
-  gufo::platform::PrefaultMappedRange(memory + 1, bytes - 1);
+  bainova::platform::PrefaultMappedRange(memory + 1, bytes - 1);
 #if defined(_WIN32)
   // The fault-injection check below has never run on Windows (the test was
   // POSIX-only). With clang-cl it ends in an access violation instead of
@@ -185,7 +185,7 @@ int main() {
 #endif
   bool failed = false;
   try {
-    gufo::platform::PrefaultMappedRange(memory, bytes);
+    bainova::platform::PrefaultMappedRange(memory, bytes);
   } catch (const std::system_error& error) {
     failed = true;
 #if defined(_WIN32)

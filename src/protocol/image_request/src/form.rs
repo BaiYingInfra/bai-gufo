@@ -3,8 +3,8 @@
 //! the limits of `Multipart` in src/serving/api/image_api.cpp.
 
 use crate::{Failure, Host, Outcome, Source, bad_request, bad_request_with, concat, parse_json};
-use gufo_http::multipart::{self, Field, Limits};
-use gufo_json::Value;
+use bainova_http::multipart::{self, Field, Limits};
+use bainova_json::Value;
 
 const MAX_FIELDS: usize = 32;
 const MAX_IMAGES: usize = 10;

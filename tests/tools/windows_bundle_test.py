@@ -18,10 +18,10 @@ class WindowsBundleTest(unittest.TestCase):
     def test_missing_transitive_openmp_fails_even_if_installed_on_host(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / "gufo.exe").touch()
+            (root / "bainova.exe").touch()
             (root / "rocalution.dll").touch()
             imports = {
-                "gufo.exe": {"rocalution.dll", "kernel32.dll"},
+                "bainova.exe": {"rocalution.dll", "kernel32.dll"},
                 "rocalution.dll": {"libomp140.x86_64.dll"},
                 "LIBOMP140.x86_64.DLL": {"api-ms-win-crt-runtime-l1-1-0.dll"},
             }
@@ -36,10 +36,10 @@ class WindowsBundleTest(unittest.TestCase):
     def test_audio_imports_allow_winmm_but_require_bundled_codecs(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            for name in ("gufo.exe", "sndfile.dll", "out123.dll"):
+            for name in ("bainova.exe", "sndfile.dll", "out123.dll"):
                 (root / name).touch()
             imports = {
-                "gufo.exe": {"sndfile.dll"},
+                "bainova.exe": {"sndfile.dll"},
                 "sndfile.dll": {"libmpg123.dll"},
                 "out123.dll": {"WINMM.DLL"},
                 "libmpg123.dll": {"kernel32.dll"},
@@ -55,10 +55,10 @@ class WindowsBundleTest(unittest.TestCase):
     def test_video_imports_allow_ncrypt_but_require_bundled_codecs(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            for name in ("gufo.exe", "avformat-63.dll"):
+            for name in ("bainova.exe", "avformat-63.dll"):
                 (root / name).touch()
             imports = {
-                "gufo.exe": {"avformat-63.dll"},
+                "bainova.exe": {"avformat-63.dll"},
                 "avformat-63.dll": {"NCRYPT.DLL", "avcodec-63.dll"},
                 "avcodec-63.dll": {"kernel32.dll"},
             }
@@ -73,16 +73,16 @@ class WindowsBundleTest(unittest.TestCase):
     def test_rust_standard_library_imports_are_system_dlls(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / "gufo.exe").touch()
-            imports = {"gufo.exe": {"bcryptprimitives.dll", "USERENV.dll", "kernel32.dll"}}
+            (root / "bainova.exe").touch()
+            imports = {"bainova.exe": {"bcryptprimitives.dll", "USERENV.dll", "kernel32.dll"}}
             with patch.object(bundle, "imported_dlls", side_effect=lambda p: imports[p.name]):
                 self.assertEqual(bundle.check_bundle(root), [])
 
     def test_lazy_video_libraries_are_required_without_pe_imports(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / "gufo.exe").touch()
-            (root / "gufo-video-libraries.txt").write_text("avformat-63.dll\n", encoding="utf-8")
+            (root / "bainova.exe").touch()
+            (root / "bainova-video-libraries.txt").write_text("avformat-63.dll\n", encoding="utf-8")
             with patch.object(bundle, "imported_dlls", return_value={"kernel32.dll"}):
                 self.assertEqual(bundle.check_bundle(root),
                                  ["video runtime requires unbundled avformat-63.dll"])
@@ -106,16 +106,16 @@ class WindowsBundleTest(unittest.TestCase):
         with patch.object(bundle.pefile, "PE") as reader:
             reader.return_value.__enter__.return_value = pe
             with patch.object(pe, "parse_data_directories", create=True):
-                self.assertEqual(bundle.imported_dlls(Path("gufo.exe")), {"kernel32.dll", "missing.dll"})
-                self.assertEqual(bundle.imported_dlls(Path("gufo.exe"), delayed_only=True),
+                self.assertEqual(bundle.imported_dlls(Path("bainova.exe")), {"kernel32.dll", "missing.dll"})
+                self.assertEqual(bundle.imported_dlls(Path("bainova.exe"), delayed_only=True),
                                  {"missing.dll"})
 
     def test_driver_libraries_must_be_delay_loaded_and_not_bundled(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / "gufo.exe").touch()
-            imports = {"gufo.exe": {"xrt_coreutil.dll", "kernel32.dll"}}
-            delayed = {"gufo.exe": set()}
+            (root / "bainova.exe").touch()
+            imports = {"bainova.exe": {"xrt_coreutil.dll", "kernel32.dll"}}
+            delayed = {"bainova.exe": set()}
 
             def fake(path, delayed_only=False):
                 return (delayed if delayed_only else imports)[path.name]
@@ -123,9 +123,9 @@ class WindowsBundleTest(unittest.TestCase):
             with patch.object(bundle, "imported_dlls", side_effect=fake):
                 self.assertEqual(
                     bundle.check_bundle(root),
-                    ["gufo.exe must delay-load driver library xrt_coreutil.dll"],
+                    ["bainova.exe must delay-load driver library xrt_coreutil.dll"],
                 )
-                delayed["gufo.exe"] = {"xrt_coreutil.dll"}
+                delayed["bainova.exe"] = {"xrt_coreutil.dll"}
                 self.assertEqual(bundle.check_bundle(root), [])
                 imports["xrt_coreutil.dll"] = {"kernel32.dll"}
                 (root / "xrt_coreutil.dll").touch()
@@ -137,10 +137,10 @@ class WindowsBundleTest(unittest.TestCase):
     def test_npu_dispatch_libraries_import_system_dlls_only(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / "gufo.exe").touch()
+            (root / "bainova.exe").touch()
             (root / "npu" / "q8gemm").mkdir(parents=True)
             (root / "npu" / "q8gemm" / "q8gemm_dispatch.dll").touch()
-            imports = {"gufo.exe": {"kernel32.dll"}, "q8gemm_dispatch.dll": {"kernel32.dll"}}
+            imports = {"bainova.exe": {"kernel32.dll"}, "q8gemm_dispatch.dll": {"kernel32.dll"}}
             with patch.object(bundle, "imported_dlls", side_effect=lambda p: imports[p.name]):
                 self.assertEqual(bundle.check_bundle(root), [])
                 imports["q8gemm_dispatch.dll"].add("vcruntime140.dll")
@@ -151,7 +151,7 @@ class WindowsBundleTest(unittest.TestCase):
 
     def test_missing_executable_fails(self):
         with tempfile.TemporaryDirectory() as tmp:
-            with self.assertRaisesRegex(ValueError, "missing gufo.exe"):
+            with self.assertRaisesRegex(ValueError, "missing bainova.exe"):
                 bundle.check_bundle(Path(tmp))
 
 

@@ -1,4 +1,4 @@
-// On-device check of gufo::npu::BfpGemm: bf16 x bfp16 products against a
+// On-device check of bainova::npu::BfpGemm: bf16 x bfp16 products against a
 // double reference over shapes that pad rows, inputs and outputs, then the
 // timing of prefill-sized products. Skips (77) without an NPU.
 // Usage: npu_bfp_device_test <bfpgemm dir>
@@ -19,7 +19,7 @@
 
 #include "src/platform/npu/bfp_gemm.hpp"
 
-namespace npu = gufo::npu;
+namespace npu = bainova::npu;
 
 namespace {
 

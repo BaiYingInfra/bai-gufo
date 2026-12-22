@@ -1,7 +1,7 @@
 // Frozen copy of src/serving/vision/video_jobs.hpp before the Rust video job
 // service; only the namespace and the include differ.
-#ifndef GUFO_TESTS_VIDEO_JOBS_REFERENCE_HPP_
-#define GUFO_TESTS_VIDEO_JOBS_REFERENCE_HPP_
+#ifndef BAINOVA_TESTS_VIDEO_JOBS_REFERENCE_HPP_
+#define BAINOVA_TESTS_VIDEO_JOBS_REFERENCE_HPP_
 
 #include <chrono>
 #include <cstddef>
@@ -16,7 +16,7 @@
 
 #include "src/ext/video.hpp"
 
-namespace gufo::server::video_jobs_reference {
+namespace bainova::server::video_jobs_reference {
 
 enum class VideoJobStatus : std::uint8_t {
   kQueued,
@@ -146,6 +146,6 @@ private:
   std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace gufo::server::video_jobs_reference
+}  // namespace bainova::server::video_jobs_reference
 
-#endif  // GUFO_TESTS_VIDEO_JOBS_REFERENCE_HPP_
+#endif  // BAINOVA_TESTS_VIDEO_JOBS_REFERENCE_HPP_

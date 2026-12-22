@@ -60,8 +60,8 @@ def component(path):
     parts = PurePosixPath(path).parts
     if len(parts) >= 3 and parts[0] == "src" and parts[1] in LAYERS + ("cli",):
         return "/".join(parts[:3]) if len(parts) > 3 else "/".join(parts[:2])
-    if path.startswith("include/gufo/ext/"):
-        return "include/gufo/ext"
+    if path.startswith("include/bainova/ext/"):
+        return "include/bainova/ext"
     return None
 
 
@@ -251,8 +251,8 @@ def history_model(history):
 def include_graph(root=ROOT):
     """Map each component to the components that include it, transitively."""
     headers = {}
-    for path in root.glob("src/**/include/gufo/*.h"):
-        headers["gufo/" + path.name] = component(path.relative_to(root).as_posix())
+    for path in root.glob("src/**/include/bainova/*.h"):
+        headers["bainova/" + path.name] = component(path.relative_to(root).as_posix())
     direct = collections.defaultdict(set)
     for path in list(root.glob("src/**/*")) + list(root.glob("include/**/*")):
         if path.suffix not in {".c", ".cc", ".cpp", ".h", ".hpp", ".hip", ".inc"}:
@@ -263,7 +263,7 @@ def include_graph(root=ROOT):
             continue
         for include in re.findall(r'#\s*include\s*[<"]([^">]+)[">]', path.read_text(errors="ignore")):
             target = (component(include) if include.startswith("src/") else
-                      "include/gufo/ext" if include.startswith("gufo/ext/") else headers.get(include))
+                      "include/bainova/ext" if include.startswith("bainova/ext/") else headers.get(include))
             if target and target != owner:
                 direct[target].add(owner)
     closure = {}

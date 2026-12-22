@@ -1,5 +1,5 @@
 [package]
-name = "gufo-embedding-request"
+name = "bainova-embedding-request"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -7,8 +7,8 @@ publish.workspace = true
 license.workspace = true
 
 [dependencies]
-gufo-ffi = { path = "../../platform/ffi" }
-gufo-json = { path = "../../formats/json" }
+bainova-ffi = { path = "../../platform/ffi" }
+bainova-json = { path = "../../formats/json" }
 
 [dev-dependencies]
-gufo-ffi = { path = "../../platform/ffi", features = ["testing"] }
+bainova-ffi = { path = "../../platform/ffi", features = ["testing"] }

@@ -1,14 +1,14 @@
 #include "src/models/qwen/hip/lora.hpp"
 
 #include <algorithm>
-#include <gufo/ext/experimental/text_lora.hpp>
+#include <bainova/ext/experimental/text_lora.hpp>
 #include <stdexcept>
 #include <string>
 
 #include "src/families/qwen/config/hadamard_metadata.hpp"
 #include "src/models/qwen/hip/executor.hpp"
 
-namespace gufo::hip {
+namespace bainova::hip {
 namespace {
 std::vector<lora::TextSite> Sites(const QwenGpuModel& model,
                                   const std::string& path) {
@@ -74,4 +74,4 @@ bool QwenGpuExecutor::InstallLora(
   stock_batch_model_ = lora_ ? nullptr : model_.get();
   return changed;
 }
-}  // namespace gufo::hip
+}  // namespace bainova::hip

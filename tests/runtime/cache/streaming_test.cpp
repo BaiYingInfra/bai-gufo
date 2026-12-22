@@ -17,14 +17,14 @@
 #include "src/runtime/cache/prefetch_cursor.hpp"
 #include "tests/runtime/cache/fake_adapter.hpp"
 
-using namespace gufo::cache;
-using namespace gufo::cache::testing;
+using namespace bainova::cache;
+using namespace bainova::cache::testing;
 namespace fs = std::filesystem;
 namespace {
 struct Directory {
   fs::path path;
   Directory() {
-    char pattern[] = "/tmp/gufo-streaming-test-XXXXXX";
+    char pattern[] = "/tmp/bainova-streaming-test-XXXXXX";
     path = mkdtemp(pattern);
   }
   ~Directory() { fs::remove_all(path); }
@@ -1748,7 +1748,7 @@ void ConcurrentStop() {
 }
 void PrefetchReaderCanOvertakeHintWorkers() {
   const std::array<std::uint64_t, 9> offsets{0, 4, 8, 12, 16, 20, 24, 28, 32};
-  gufo::cache::detail::PrefetchCursor cursor;
+  bainova::cache::detail::PrefetchCursor cursor;
   assert(cursor.Ready(offsets, 8));
   assert(cursor.Take() == 0);
   assert(cursor.Ready(offsets, 8));
@@ -1770,7 +1770,7 @@ void PrefetchReaderCanOvertakeHintWorkers() {
   cursor.Reading(8);
   assert(!cursor.Ready(offsets, 8));
 
-  gufo::cache::detail::PrefetchCursor empty;
+  bainova::cache::detail::PrefetchCursor empty;
   const std::array<std::uint64_t, 1> no_files{0};
   assert(!empty.Ready(no_files, 8));
 }

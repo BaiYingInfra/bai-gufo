@@ -19,7 +19,7 @@
 #include "src/serving/text/inference_backend.hpp"
 #endif
 
-namespace gufo::cli {
+namespace bainova::cli {
 namespace {
 
 double Seconds(std::chrono::steady_clock::time_point start) {
@@ -340,4 +340,4 @@ int RunRunnerBench(const ext::TextBenchOptions& opt,
 #endif
 }
 
-}  // namespace gufo::cli
+}  // namespace bainova::cli

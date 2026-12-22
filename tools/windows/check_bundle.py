@@ -2,7 +2,7 @@
 """Reject Windows bundles that rely on non-system DLLs outside the bundle.
 
 Requires pefile==2024.8.26. Checks normal and delay imports in every top-level
-EXE/DLL, including SDK libraries that Gufo loads indirectly. Never resolves DLLs
+EXE/DLL, including SDK libraries that Bainova loads indirectly. Never resolves DLLs
 against the inspection host's PATH or System32.
 """
 
@@ -20,7 +20,7 @@ SYSTEM_DLLS = frozenset(
 )
 
 # Installed by a device driver with plugins it loads from the driver's own
-# folder: a bundled copy cannot find them. Gufo must delay-load these, so it
+# folder: a bundled copy cannot find them. Bainova must delay-load these, so it
 # starts without the driver, and the bundle must not ship them.
 DRIVER_DLLS = frozenset({"xrt_coreutil.dll"})  # AMD NPU driver (XRT)
 
@@ -51,12 +51,12 @@ def check_bundle(directory):
         for path in directory.iterdir()
         if path.is_file() and path.suffix.lower() in (".exe", ".dll")
     }
-    if "gufo.exe" not in images:
-        raise ValueError("bundle is missing gufo.exe")
+    if "bainova.exe" not in images:
+        raise ValueError("bundle is missing bainova.exe")
     missing = []
-    # Lazy-loaded video libraries do not appear in gufo.exe's import table.
+    # Lazy-loaded video libraries do not appear in bainova.exe's import table.
     # Older releases have no manifest and retain their import-only contract.
-    manifest = directory / "gufo-video-libraries.txt"
+    manifest = directory / "bainova-video-libraries.txt"
     if manifest.is_file():
         names = manifest.read_text(encoding="utf-8").splitlines()
         if not names or any(not name.lower().endswith(".dll") or

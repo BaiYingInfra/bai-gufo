@@ -1,11 +1,11 @@
-//! The `#[repr(C)]` values shared with `include/gufo/logit_sampler.h`.
+//! The `#[repr(C)]` values shared with `include/bainova/logit_sampler.h`.
 
 use std::cmp::Ordering;
 
-/// The numeric controls of `gufo::sampling::SamplingConfig`.
+/// The numeric controls of `bainova::sampling::SamplingConfig`.
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct GufoSamplingConfig {
+pub struct BainovaSamplingConfig {
     pub temperature: f32,
     pub top_k: i32,
     pub top_p: f32,
@@ -16,7 +16,7 @@ pub struct GufoSamplingConfig {
     pub presence_penalty: f32,
 }
 
-impl Default for GufoSamplingConfig {
+impl Default for BainovaSamplingConfig {
     fn default() -> Self {
         Self {
             temperature: 0.0,
@@ -31,7 +31,7 @@ impl Default for GufoSamplingConfig {
     }
 }
 
-impl GufoSamplingConfig {
+impl BainovaSamplingConfig {
     /// `min(size, max(min_keep, 1))`: the fewest candidates a filter keeps.
     #[inline]
     pub fn minimum_kept(&self, size: usize) -> usize {
@@ -43,7 +43,7 @@ impl GufoSamplingConfig {
 /// Penalty spans are sorted by token, with unique tokens.
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct GufoSamplingPenalty {
+pub struct BainovaSamplingPenalty {
     pub token: u32,
     pub generated_count: u32,
     pub repeated: u32,
@@ -52,7 +52,7 @@ pub struct GufoSamplingPenalty {
 /// A token and its logit or probability.
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
-pub struct GufoSamplingProbability {
+pub struct BainovaSamplingProbability {
     pub token: u32,
     pub value: f64,
 }
@@ -60,7 +60,7 @@ pub struct GufoSamplingProbability {
 /// A compact-target candidate: vocabulary ID and raw logit.
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
-pub struct GufoSamplingCandidate {
+pub struct BainovaSamplingCandidate {
     pub token: u32,
     pub value: f32,
 }
@@ -68,7 +68,7 @@ pub struct GufoSamplingCandidate {
 /// A token and its log probability.
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
-pub struct GufoSamplingLogprob {
+pub struct BainovaSamplingLogprob {
     pub token: u32,
     pub logprob: f64,
 }
@@ -77,7 +77,7 @@ pub struct GufoSamplingLogprob {
 /// exception type and message of the public sampling API.
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum GufoSamplingStatus {
+pub enum BainovaSamplingStatus {
     Ok = 0,
     NoFiniteLogits = 1,
     NonFinitePenalty = 2,
@@ -98,14 +98,14 @@ pub enum GufoSamplingStatus {
     MissingRng = 17,
 }
 
-/// A failed sampler call; never `GufoSamplingStatus::Ok`.
-pub type Error = GufoSamplingStatus;
+/// A failed sampler call; never `BainovaSamplingStatus::Ok`.
+pub type Error = BainovaSamplingStatus;
 pub type Result<T> = std::result::Result<T, Error>;
 
 /// The order of `IsBetterProbability`: larger value first, then smaller token.
 /// Values are never NaN where it is used.
 #[inline]
-pub fn better(left: &GufoSamplingProbability, right: &GufoSamplingProbability) -> Ordering {
+pub fn better(left: &BainovaSamplingProbability, right: &BainovaSamplingProbability) -> Ordering {
     if left.value == right.value {
         left.token.cmp(&right.token)
     } else if left.value > right.value {
@@ -144,19 +144,19 @@ pub fn with_capacity<T>(len: usize) -> Result<Vec<T>> {
 
 /// Receives entries in batches.
 pub trait Sink {
-    fn append(&mut self, entries: &[GufoSamplingProbability]) -> Result<()>;
+    fn append(&mut self, entries: &[BainovaSamplingProbability]) -> Result<()>;
 }
 
 #[cfg(test)]
-impl Sink for Vec<GufoSamplingProbability> {
-    fn append(&mut self, entries: &[GufoSamplingProbability]) -> Result<()> {
+impl Sink for Vec<BainovaSamplingProbability> {
+    fn append(&mut self, entries: &[BainovaSamplingProbability]) -> Result<()> {
         self.extend_from_slice(entries);
         Ok(())
     }
 }
 
 /// A heap entry whose maximum is the worst candidate.
-pub struct Worst(pub GufoSamplingProbability);
+pub struct Worst(pub BainovaSamplingProbability);
 
 impl PartialEq for Worst {
     fn eq(&self, other: &Self) -> bool {
@@ -184,7 +184,7 @@ impl Ord for Worst {
 /// through a bounded heap, as `std::partial_sort` does; most of them through
 /// a selection.
 pub fn partial_sort_truncate(
-    entries: &mut Vec<GufoSamplingProbability>,
+    entries: &mut Vec<BainovaSamplingProbability>,
     keep: usize,
 ) -> Result<()> {
     if keep == 0 {
@@ -228,7 +228,7 @@ mod tests {
     fn partial_sort_matches_a_full_sort() {
         let mut state = 11u64;
         let entries: Vec<_> = (0..2000)
-            .map(|token| GufoSamplingProbability {
+            .map(|token| BainovaSamplingProbability {
                 token,
                 value: (crate::rng::uniform(&mut state) * 16.0).floor(),
             })

@@ -14,7 +14,7 @@
 
 #include "src/runtime/cache/token_trie.hpp"
 
-namespace gufo::cache {
+namespace bainova::cache {
 namespace {
 // Per-node state of a catalog trie: the tracked records whose tokens end at
 // the node, and the depth-first interval Rank numbers it with.
@@ -1054,7 +1054,7 @@ std::size_t DiskCatalog::MetadataAllowance() const {
 std::size_t DiskCatalog::Size() const {
   return impl_->records.size();
 }
-#ifdef GUFO_CACHE_TESTING
+#ifdef BAINOVA_CACHE_TESTING
 std::vector<DiskCatalogRankForTesting> DiskCatalog::RankForTesting() {
   impl_->Rank();
   return RecordsForTesting();
@@ -1099,4 +1099,4 @@ std::uint64_t DiskCatalog::AdmittedBytesForTesting() const {
   return impl_->admitted_bytes;
 }
 #endif
-}  // namespace gufo::cache
+}  // namespace bainova::cache

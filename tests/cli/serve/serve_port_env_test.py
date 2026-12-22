@@ -25,7 +25,7 @@ import re
 import subprocess
 import sys
 
-MODEL = "/nonexistent/gufo-serve-port-env-model.gguf"
+MODEL = "/nonexistent/bainova-serve-port-env-model.gguf"
 PORT_ERROR = "Error: --port must be between 0 and 65535"
 DEFAULT_PORT = 8080
 WHOLE_INTEGER = re.compile(r"-?[0-9]+\Z")
@@ -108,7 +108,7 @@ def observe(result, applied, port):
 
 def main():
     if len(sys.argv) < 2:
-        print("usage: serve_port_env_test.py <gufo-binary> [--control-only]")
+        print("usage: serve_port_env_test.py <bainova-binary> [--control-only]")
         return 2
     binary = sys.argv[1]
     control_only = "--control-only" in sys.argv[2:]
@@ -158,7 +158,7 @@ def main():
               % applied)
 
     contract = {
-        "api": "gufo serve: without --host/--port, nonempty HOST and a "
+        "api": "bainova serve: without --host/--port, nonempty HOST and a "
                "whole-integer PORT apply (src/cli/serve/serve_request.hpp); "
                "any applied port outside [0,65535] yields the visible "
                "'Error: --port must be between 0 and 65535' before model "
@@ -173,7 +173,7 @@ def main():
     contract_sha = hashlib.sha256(json.dumps(
         contract, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
     status = "pass" if not failures else "fail"
-    print("GUFO_CHECK " + json.dumps(
+    print("BAINOVA_CHECK " + json.dumps(
         {"case_id": "GF0001", "status": status,
          "contract_sha256": contract_sha, "executed": True}))
     sys.stdout.flush()

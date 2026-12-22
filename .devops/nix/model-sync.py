@@ -1,4 +1,4 @@
-"""Reconcile declared IDs through the Gufo CLI without managing extensions.
+"""Reconcile declared IDs through the Bainova CLI without managing extensions.
 
 With clean, a sync in which every model succeeded then deletes what no declared
 model needs, undeclared installed models included."""
@@ -15,10 +15,10 @@ def sync(binary, models, clean=False):
     for model in models:
         row = rows.get(model)
         if row is None:
-            errors.append(f"{model}: not in gufo model list")
+            errors.append(f"{model}: not in bainova model list")
         elif row.get("extensionStatus") not in ("built-in", "installed"):
             errors.append(f"{model}: requires extension {row['extension']}; "
-                          f"run gufo extension install {row['extension']} as the sync user")
+                          f"run bainova extension install {row['extension']} as the sync user")
         elif not row.get("downloadable", False):
             errors.append(f"{model}: extension {row['extension']} has no pinned download metadata")
     if errors:
@@ -40,5 +40,5 @@ if __name__ == "__main__":
     try:
         sys.exit(sync(sys.argv[1], json.loads(sys.argv[2]), sys.argv[3:] == ["clean"]))
     except (OSError, RuntimeError, ValueError, subprocess.CalledProcessError) as error:
-        print(f"gufo model sync: {error}", file=sys.stderr)
+        print(f"bainova model sync: {error}", file=sys.stderr)
         sys.exit(1)

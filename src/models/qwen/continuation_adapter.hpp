@@ -1,16 +1,16 @@
-#ifndef GUFO_MODELS_QWEN_CONTINUATION_ADAPTER_HPP_
-#define GUFO_MODELS_QWEN_CONTINUATION_ADAPTER_HPP_
+#ifndef BAINOVA_MODELS_QWEN_CONTINUATION_ADAPTER_HPP_
+#define BAINOVA_MODELS_QWEN_CONTINUATION_ADAPTER_HPP_
 
 #include <atomic>
 #include <functional>
-#include <gufo/ext/adapter.hpp>
-#include <gufo/ext/transfer_pool.hpp>
+#include <bainova/ext/adapter.hpp>
+#include <bainova/ext/transfer_pool.hpp>
 
 #include "src/models/qwen/continuation_layout.hpp"
 #include "src/models/qwen/hip/dflash.hpp"
 #include "src/models/qwen/hip/executor.hpp"
 
-namespace gufo::models::qwen {
+namespace bainova::models::qwen {
 
 struct ContinuationFrontier {
   std::optional<tokenization::TokenId> token;
@@ -118,7 +118,7 @@ private:
       cache::Rows position) const;
   [[nodiscard]] cache::Completion Transfer(
       State&, bool load, cache::Stream&,
-      const std::function<void(gufo::hip::TransferStream&)>&);
+      const std::function<void(bainova::hip::TransferStream&)>&);
   [[nodiscard]] cache::Completion TransferRows(State&,
                                                const ContinuationComponent&,
                                                bool load, cache::Rows first,
@@ -137,5 +137,5 @@ private:
   std::vector<cache::ComponentDescriptor> descriptors_;
   cache::Identity identity_;
 };
-}  // namespace gufo::models::qwen
+}  // namespace bainova::models::qwen
 #endif

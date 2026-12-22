@@ -1,5 +1,5 @@
-#ifndef GUFO_MODELS_EMBEDDING_GEMMA2_REFERENCE_CPU_ENCODER_HPP_
-#define GUFO_MODELS_EMBEDDING_GEMMA2_REFERENCE_CPU_ENCODER_HPP_
+#ifndef BAINOVA_MODELS_EMBEDDING_GEMMA2_REFERENCE_CPU_ENCODER_HPP_
+#define BAINOVA_MODELS_EMBEDDING_GEMMA2_REFERENCE_CPU_ENCODER_HPP_
 
 #include <cstdint>
 #include <span>
@@ -8,7 +8,7 @@
 #include "config.hpp"
 #include "tensor.hpp"
 
-namespace gufo::models::embedding_gemma2::reference {
+namespace bainova::models::embedding_gemma2::reference {
 
 /// Float32 CPU implementation of the text embedding path. It is the
 /// independent oracle for the HIP runtime: slow, single-threaded, and written
@@ -32,6 +32,6 @@ private:
   const TensorStore& store_;
 };
 
-}  // namespace gufo::models::embedding_gemma2::reference
+}  // namespace bainova::models::embedding_gemma2::reference
 
-#endif  // GUFO_MODELS_EMBEDDING_GEMMA2_REFERENCE_CPU_ENCODER_HPP_
+#endif  // BAINOVA_MODELS_EMBEDDING_GEMMA2_REFERENCE_CPU_ENCODER_HPP_

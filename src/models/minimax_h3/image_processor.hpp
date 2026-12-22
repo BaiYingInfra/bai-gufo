@@ -1,5 +1,5 @@
-#ifndef GUFO_MODELS_MINIMAX_H3_IMAGE_PROCESSOR_HPP_
-#define GUFO_MODELS_MINIMAX_H3_IMAGE_PROCESSOR_HPP_
+#ifndef BAINOVA_MODELS_MINIMAX_H3_IMAGE_PROCESSOR_HPP_
+#define BAINOVA_MODELS_MINIMAX_H3_IMAGE_PROCESSOR_HPP_
 
 // Keyframe image preprocessing for MiniMax H3 FL2VA conditioning (upstream
 // issue #177). Two responsibilities:
@@ -26,13 +26,13 @@
 // (#177 gates pixel parity).
 
 #include <cstdint>
-#include <gufo/ext/image.hpp>
+#include <bainova/ext/image.hpp>
 #include <string>
 #include <vector>
 
 #include "src/models/minimax_h3/vision_tower.hpp"
 
-namespace gufo::minimax_h3::image_processor {
+namespace bainova::minimax_h3::image_processor {
 
 enum class KeyframeFit {
   kStretch,   // Packed index 0: exact (canvas_width, canvas_height) resize.
@@ -63,6 +63,6 @@ inline constexpr std::int64_t kVisionMinimumPixels = 65536;
                                        KeyframeVision* output,
                                        std::string* error);
 
-}  // namespace gufo::minimax_h3::image_processor
+}  // namespace bainova::minimax_h3::image_processor
 
-#endif  // GUFO_MODELS_MINIMAX_H3_IMAGE_PROCESSOR_HPP_
+#endif  // BAINOVA_MODELS_MINIMAX_H3_IMAGE_PROCESSOR_HPP_

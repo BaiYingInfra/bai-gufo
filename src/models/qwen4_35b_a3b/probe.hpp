@@ -4,10 +4,10 @@
 #include <string>
 #include <string_view>
 
-#include "gufo/ext/gguf_reader.hpp"
-#include "gufo/ext/text.hpp"
+#include "bainova/ext/gguf_reader.hpp"
+#include "bainova/ext/text.hpp"
 
-namespace gufo::models::qwen4_35b_a3b {
+namespace bainova::models::qwen4_35b_a3b {
 
 [[nodiscard]] bool ProbeQwen4(std::string_view model_root);
 /// A Qwen4-35B-A3B `qwen4exp` GGUF (2048-wide stream) whose trunk experts
@@ -21,4 +21,4 @@ Qwen4SamplingDefaults();
 [[nodiscard]] std::optional<sampling::TextSamplingDefaults>
 Qwen4SamplingDefaults(const core::GgufReader& reader);
 
-}  // namespace gufo::models::qwen4_35b_a3b
+}  // namespace bainova::models::qwen4_35b_a3b

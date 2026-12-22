@@ -14,7 +14,7 @@
 #include "src/runtime/logging/logging.hpp"
 #endif
 
-namespace gufo::ext {
+namespace bainova::ext {
 
 struct DeviceProbe::Impl {
 #if defined(ENGINE_ENABLE_HIP)
@@ -88,4 +88,4 @@ bool DeviceProbe::WaitUsable(std::chrono::seconds bound,
   }
 }
 
-}  // namespace gufo::ext
+}  // namespace bainova::ext

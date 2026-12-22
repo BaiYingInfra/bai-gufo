@@ -1,14 +1,14 @@
-#ifndef GUFO_MODELS_QWEN_HIP_PROMPT_HIDDEN_BUFFER_HPP_
-#define GUFO_MODELS_QWEN_HIP_PROMPT_HIDDEN_BUFFER_HPP_
+#ifndef BAINOVA_MODELS_QWEN_HIP_PROMPT_HIDDEN_BUFFER_HPP_
+#define BAINOVA_MODELS_QWEN_HIP_PROMPT_HIDDEN_BUFFER_HPP_
 
 #include <cstddef>
-#include <gufo/ext/experimental/host_allocations.hpp>
-#include <gufo/ext/ledger.hpp>
+#include <bainova/ext/experimental/host_allocations.hpp>
+#include <bainova/ext/ledger.hpp>
 #include <memory>
 #include <span>
 #include <vector>
 
-namespace gufo::hip {
+namespace bainova::hip {
 
 /// Host destination of the DFlash2 prompt capture. Up to a bound (one prompt
 /// batch of every captured layer) it is pinned, so the per-layer device-to-host
@@ -54,5 +54,5 @@ private:
   std::size_t size_{};
 };
 
-}  // namespace gufo::hip
+}  // namespace bainova::hip
 #endif

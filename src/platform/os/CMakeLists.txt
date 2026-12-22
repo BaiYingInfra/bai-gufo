@@ -1,6 +1,6 @@
 # The OS leaves. The Linux build and the Windows platform-only build
-# (GUFO_PLATFORM_ONLY) share this list.
-add_library(gufo_platform STATIC
+# (BAINOVA_PLATFORM_ONLY) share this list.
+add_library(bainova_platform STATIC
   env.cpp
   library.cpp
   module.cpp
@@ -20,16 +20,16 @@ add_library(gufo_platform STATIC
   "$<$<PLATFORM_ID:Windows>:${CMAKE_CURRENT_SOURCE_DIR}/page_pin_windows.cpp>"
   "$<$<PLATFORM_ID:Windows>:${CMAKE_CURRENT_SOURCE_DIR}/process_windows.cpp>"
   "$<$<PLATFORM_ID:Windows>:${CMAKE_CURRENT_SOURCE_DIR}/gpu_budget_windows.cpp>")
-target_include_directories(gufo_platform PRIVATE ${PROJECT_SOURCE_DIR})
-target_compile_definitions(gufo_platform PRIVATE
-  GUFO_FFMPEG_EXECUTABLE="${GUFO_FFMPEG_EXECUTABLE}"
-  GUFO_FFPROBE_EXECUTABLE="${GUFO_FFPROBE_EXECUTABLE}")
-target_link_libraries(gufo_platform PUBLIC Threads::Threads ${CMAKE_DL_LIBS})
+target_include_directories(bainova_platform PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_definitions(bainova_platform PRIVATE
+  BAINOVA_FFMPEG_EXECUTABLE="${BAINOVA_FFMPEG_EXECUTABLE}"
+  BAINOVA_FFPROBE_EXECUTABLE="${BAINOVA_FFPROBE_EXECUTABLE}")
+target_link_libraries(bainova_platform PUBLIC Threads::Threads ${CMAKE_DL_LIBS})
 if (WIN32)
   # WinSock (net), process memory counters (logging), BCrypt and the registry
   # (os_info). The leaf owns them so every project adding it links them,
   # including the platform-only build and the isolated extension fixture.
-  set(GUFO_PLATFORM_LIBS ws2_32 iphlpapi bcrypt advapi32)
-  set(GUFO_PLATFORM_LIBS ${GUFO_PLATFORM_LIBS} PARENT_SCOPE)
-  target_link_libraries(gufo_platform PUBLIC ${GUFO_PLATFORM_LIBS})
+  set(BAINOVA_PLATFORM_LIBS ws2_32 iphlpapi bcrypt advapi32)
+  set(BAINOVA_PLATFORM_LIBS ${BAINOVA_PLATFORM_LIBS} PARENT_SCOPE)
+  target_link_libraries(bainova_platform PUBLIC ${BAINOVA_PLATFORM_LIBS})
 endif()

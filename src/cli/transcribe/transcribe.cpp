@@ -13,16 +13,16 @@
 #include <string_view>
 #include <vector>
 
-#include "gufo/ext/asr.hpp"
-#include "gufo/ext/options.hpp"
-#include "gufo/ext/registry.hpp"
+#include "bainova/ext/asr.hpp"
+#include "bainova/ext/options.hpp"
+#include "bainova/ext/registry.hpp"
 #include "src/formats/json/cpp/json.hpp"
 #include "src/serving/audio/audio_buffer.hpp"
 
-namespace gufo::cli {
+namespace bainova::cli {
 namespace {
 
-namespace json = gufo::json;
+namespace json = bainova::json;
 
 constexpr std::uintmax_t kMaximumAudioBytes = 256U << 20U;
 volatile std::sig_atomic_t g_cancel_requested = 0;  // NOLINT
@@ -136,7 +136,7 @@ int RunLiveTranscription(ext::AsrRunner& runtime,
     return 0;
   }
   json::Value report = json::Value::object();
-  report["schema"] = "gufo.live-transcription.v1";
+  report["schema"] = "bainova.live-transcription.v1";
   report["text"] = stream->text();
   report["audio_seconds"] = rate ? double(pcm.size()) / rate : 0.0;
   json::Value timings = json::Value::object();
@@ -274,7 +274,7 @@ int RunTranscribe(const ext::Registry& registry, TranscribeRequest arguments) {
     return 0;
   }
   json::Value report = json::Value::object();
-  report["schema"] = "gufo.qwen3-asr.transcription.v1";
+  report["schema"] = "bainova.qwen3-asr.transcription.v1";
   report["backend"] = "native-hip";
   report["language"] = result.language;
   report["text"] = result.text;
@@ -303,4 +303,4 @@ int RunTranscribe(const ext::Registry& registry, TranscribeRequest arguments) {
   return 0;
 }
 
-}  // namespace gufo::cli
+}  // namespace bainova::cli

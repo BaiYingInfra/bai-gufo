@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "api_version": ">= 0.3.0",
   "entry": "embedding_gemma2_register",
-  "registration_target": "gufo_embedding_gemma2",
+  "registration_target": "bainova_embedding_gemma2",
   "depends": [],
   "platforms": [
     "linux",
@@ -21,7 +21,7 @@
       "model_ids": [
         "embeddinggemma-2"
       ],
-      "target": "gufo_embedding_gemma2_hip",
+      "target": "bainova_embedding_gemma2_hip",
       "entry": "embedding_gemma2_provider_register"
     }
   ],
@@ -70,10 +70,10 @@
     }
   ],
   "targets": {
-    "gufo_embedding_gemma2": {
+    "bainova_embedding_gemma2": {
       "requires": []
     },
-    "gufo_embedding_gemma2_hip": {
+    "bainova_embedding_gemma2_hip": {
       "requires": [
         "hip"
       ]
@@ -102,7 +102,7 @@
     }
   ],
   "runtime_libraries": [
-    "gufo-video-libraries.txt"
+    "bainova-video-libraries.txt"
   ],
   "production_paths": {
     "include": [
