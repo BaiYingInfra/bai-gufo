@@ -679,13 +679,14 @@ public:
   /// Most logit rows a session pins for shared verification.
   static constexpr std::uint32_t kMaxFrontierRows = 8;
   static_assert(kWideRows <= hip::kLoraScratchFloats / hip::kLowRankMaxRank);
-  /// Every decode route, wide copy verification and batched MTP chains
-  /// included, stays below this row of the shared scratch; a layer hook
-  /// parks these rows of the prefill pass it interrupts.
+  /// A prefill hook permits only eight chains. Wider decode batches
+  /// execute outside hooks, with the full scratch available.
   static constexpr std::uint32_t kHookParkedRows = kWideRows;
   /// Sessions and rows of a decode batch's attention tables.
-  static constexpr std::uint32_t kAttentionBatchSessions = 8;
-  static constexpr std::uint32_t kAttentionBatchRows = 64;
+  static constexpr std::uint32_t kAttentionBatchSessions = 64;
+  static constexpr std::uint32_t kAttentionBatchRows =
+      kAttentionBatchSessions * kMaxFrontierRows;
+  [[nodiscard]] std::uint32_t max_batch_sessions() const noexcept;
   [[nodiscard]] std::uint32_t max_copy_rows() const noexcept {
     return speculative()
                ? std::min({kWideRows, options_.max_batch, copy_rows_cap_})
@@ -1974,7 +1975,7 @@ private:
   /// projection's slot order and runs (kRouteRows rows at most).
   std::int32_t* route_groups_{nullptr};
   std::int32_t* route_order_{nullptr};
-  static constexpr std::uint32_t kRouteRows = 64;  // MMVQ_MAX_ROUTED_BATCH
+  static constexpr std::uint32_t kRouteRows = 128;  // MMVQ_MAX_ROUTED_BATCH
   /// The shared expert's down projection input in MoeBatch while the routed
   /// gate/up reads x's Q8_1 rows from the activation scratch.
   void* moe_side_q8_{nullptr};

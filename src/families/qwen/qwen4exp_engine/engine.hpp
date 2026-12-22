@@ -222,6 +222,7 @@ public:
   /// regions); zero without demand mapping.
   [[nodiscard]] std::size_t DemandMappedBytes(core::SessionMode mode,
                                               std::uint32_t context) const;
+  [[nodiscard]] std::uint32_t DecodeBatchWidth() const noexcept;
   [[nodiscard]] std::size_t DeferredScratchBytes() const;
   /// Caps wide copy verification (Executor::LimitCopyRows); call before any
   /// session is created.

@@ -272,9 +272,8 @@ private:
 // Beside decoders, prompts keep the 4,096-row pass and split it into layer
 // groups: one pass takes about 2.1 s, a decode step about 34 ms.
 constexpr std::size_t kMaxPrefillLayerGroups = 8;
-// Every batched plan runs inside a layer hook (Executor::kHookParkedRows),
-// so each round decodes all decoders at once rather than one in turn.
-constexpr std::size_t kMaxBatchWidth = 8;
+// A prefill yield parks only eight chains. Normal decode runs independently.
+constexpr std::size_t kYieldWidth = 8;
 
 class Qwen4expTextRunner final : public HipTextModelRunner,
                                  public TextLoraCapability,
@@ -370,7 +369,7 @@ public:
                 .multi_token_decode = speculative_,
                 .batched_multi_token_decode = speculative_,
                 .batched_multi_token_decode_max_width =
-                    speculative_ ? kMaxBatchWidth : 0u,
+                    speculative_ ? model_->DecodeBatchWidth() : 0u,
                 .prefix_reuse = true,
                 // Under TP=2, both ranks would have to capture the same
                 // points (Session::PrefillCheckpointBytes).
@@ -388,7 +387,7 @@ public:
             TextSchedulingProfile{
                 .pass_tokens = model_->PrefillCapacity(),
                 .max_layer_groups = kMaxPrefillLayerGroups,
-                .max_yield_decode_width = kMaxBatchWidth,
+                .max_yield_decode_width = kYieldWidth,
             },
     };
   }
@@ -452,7 +451,8 @@ public:
   [[nodiscard]] std::vector<TextExecutionPlan> SupportedPlans() const override {
     std::vector<TextExecutionPlan> plans{
         {.kind = TextExecutionPlanKind::kSerial, .physical_width = 1}};
-    for (std::size_t width = 2; width <= kMaxBatchWidth; ++width) {
+    const auto limit = model_->DecodeBatchWidth();
+    for (std::size_t width = 2; width <= limit; ++width) {
       plans.push_back(
           {.kind = TextExecutionPlanKind::kBatched, .physical_width = width});
     }

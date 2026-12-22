@@ -1,9 +1,11 @@
 # Qwen4 35B-A3B experiments
 
-As of December 21, 2026.
+As of December 22, 2026.
 
 | Change | Outcome |
 | --- | --- |
+| Dynamic Q4 decode on gfx1151, December 22 | Kept up to 64 ready sessions with a shared MTP pass, 128-row top-eight expert routing and tiled output verification. See [measurements](BENCHMARKS.md#dynamic-q4-decode-on-windows-december-22-2026). |
+| Wide IQ4_XS expert projection, December 22 | Rejected after three rows disagreed with the single-row reference. Kept the original route. |
 | Q8 mixed output and admission on gfx1151, December 21 | Retained a nine-row sketch and bounded multi-pass admission. The 8,241-token staggered workload cut short-request mean TTFT in both screens. The intermediate closed-loop build still had one 774 ms gap. The delayed-preview change needs another full-width comparison. See [measurements](BENCHMARKS.md#mixed-q8-output-on-windows-december-21-2026). |
 | Five to eight greedy Q8 streams on gfx1151, December 21 | Extended the 16-row limit to five streams (two neural drafts each) and six to eight streams (one each). [Five Windows pairs](BENCHMARKS.md#eight-way-q8-on-windows-december-21-2026) improved eight-stream throughput. Five to seven streams have one screening pair each. |
 | Four greedy Q8 streams on gfx1151, December 18 | Kept for testing on the optimization branch. Limit neural drafts to three per anchor before pricing the batch so the four chains fit one 16-row gate/up launch. The [Windows measurements](BENCHMARKS.md#four-way-q8-on-windows-december-18-2026) show a small gain. Lowering the confidence gate from 0.85 to 0.75 alone gave 129.93 versus 129.32 tok/s in the common window and was dropped. |

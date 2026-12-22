@@ -950,7 +950,7 @@ struct RouterBatchState {
 
 constexpr std::uint32_t kRouterBatchSlots = 1024;
 
-/// A 9-64-token decode batch's router in one launch, phase after phase:
+/// A 9-128-token decode batch's router in one launch, phase after phase:
 /// SmallGemmKernel's whole-pass rows over `group`-token groups (each row the
 /// same as its own 1-8 row call), RouterTopKKernel's block per token, then
 /// the routed vector kernels' groupings from the ids: the gate/up expert
@@ -1069,7 +1069,7 @@ bool RouterBatch(const void* w, WeightType type, const float* x, float* logits,
                            16 ==
                        0;
   if (state == nullptr || groups == nullptr || order == nullptr ||
-      n_tokens <= 8 || n_tokens > 64 || !aligned || k % (32 * 4 * 4) != 0 ||
+      n_tokens <= 8 || n_tokens > 128 || !aligned || k % (32 * 4 * 4) != 0 ||
       n_experts > 512 || n_experts > m || top_k == 0 || top_k > 32 ||
       n_tokens * top_k > kRouterBatchSlots)
     return false;

@@ -257,7 +257,7 @@ public:
 
   [[nodiscard]] std::uint32_t Choose(std::span<const Row> rows,
                                      std::uint32_t context) const noexcept {
-    if (rows.empty() || rows.size() > 8)
+    if (rows.empty() || rows.size() > 64)
       return 0;
     const auto& cell = CellFor(rows.size(), context);
     std::uint32_t cap = kMaxMtpDraftTokens;
@@ -316,7 +316,7 @@ public:
 
   void Observe(std::size_t concurrency, std::uint32_t context,
                std::uint32_t drafts, float ms) noexcept {
-    if (concurrency == 0 || concurrency > 8 || drafts > kMaxMtpDraftTokens ||
+    if (concurrency == 0 || concurrency > 64 || drafts > kMaxMtpDraftTokens ||
         !std::isfinite(ms) || ms <= 0)
       return;
     const auto bin = ContextBin(context);
@@ -367,7 +367,7 @@ private:
     return cells_[concurrency - 1][ContextBin(context)];
   }
   const MtpCostTable* costs_;
-  std::array<std::array<Cell, 8>, 8> cells_{};
+  std::array<std::array<Cell, 8>, 64> cells_{};
   std::size_t last_concurrency_{0};
   unsigned last_context_bin_{0};
   unsigned stable_cycles_{0};

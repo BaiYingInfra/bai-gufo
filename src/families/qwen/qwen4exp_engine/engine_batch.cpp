@@ -1,7 +1,7 @@
 // Batched decode and evaluation across sessions: one shared pass, with each
 // member's failure kept to that member where the pass did not touch it.
 
-#include <array>
+#include <algorithm>
 #include <cstdint>
 #include <exception>
 #include <gufo/ext/experimental/device_lora.hpp>
@@ -31,14 +31,15 @@ template<class Request>
 bool Session::RunIsolatedBatch(std::span<const Request> requests,
                                std::string* error_msg,
                                const std::optional<std::uint32_t>* plan) {
-  if (requests.empty() || requests.size() > 8) {
-    AssignError(error_msg, "batch must contain 1..8 sessions");
+  if (requests.empty() || requests.size() > 64) {
+    AssignError(error_msg, "batch must contain 1..64 sessions");
     return false;
   }
-  std::array<BatchOutcome, 8> outcomes{};
-  std::array<std::uint64_t, 8> epochs{};
-  std::array<sampling::SamplerState::DrawState, 8> draws{};
-  std::array<speculative::PromptLookup<>::State, 8> lookup_states{};
+  std::vector<BatchOutcome> outcomes(requests.size());
+  std::vector<std::uint64_t> epochs(requests.size());
+  std::vector<sampling::SamplerState::DrawState> draws(requests.size());
+  std::vector<speculative::PromptLookup<>::State> lookup_states(
+      requests.size());
   std::vector<Request> active;
   active.reserve(requests.size());
   const Session* first = nullptr;
@@ -116,10 +117,25 @@ bool Session::RunIsolatedBatch(std::span<const Request> requests,
   }
   try {
     if (!active.empty()) {
-      if constexpr (std::is_same_v<Request, DecodeRequest>)
-        (void)DecodeBatchImpl(active, plan, &shared_error);
-      else
-        (void)EvaluateBatchImpl(active, &shared_error);
+      // Adapter projections use a fixed scratch of eight chains. Validate
+      // independence across the entire batch before splitting it.
+      const std::size_t limit =
+          active.front().session->session_->lora_
+              ? 8
+              : active.front().session->model_->DecodeBatchWidth();
+      auto remaining = std::span<const Request>(active);
+      while (!remaining.empty()) {
+        const auto group = remaining.first(std::min(limit, remaining.size()));
+        if constexpr (std::is_same_v<Request, DecodeRequest>)
+          (void)DecodeBatchImpl(group,
+                                group.size() == active.size() ? plan : nullptr,
+                                &shared_error);
+        else
+          (void)EvaluateBatchImpl(group, &shared_error);
+        if (!shared_error.empty())
+          break;
+        remaining = remaining.subspan(group.size());
+      }
     }
   } catch (const std::exception& exception) {
     shared_error = exception.what();

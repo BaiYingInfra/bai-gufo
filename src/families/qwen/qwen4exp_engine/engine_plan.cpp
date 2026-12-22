@@ -40,7 +40,7 @@ std::optional<std::uint32_t> Session::PlanDecode(
 
 std::optional<std::uint32_t> Session::PlanBatch(
     std::span<const DecodeRequest> requests) {
-  if (requests.size() < 2 || requests.size() > 8 ||
+  if (requests.size() < 2 || requests.size() > 64 ||
       !std::ranges::all_of(requests,
                            [](const auto& r) {
                              return r.session != nullptr &&
@@ -52,7 +52,7 @@ std::optional<std::uint32_t> Session::PlanBatch(
       }))
     return std::nullopt;
   const auto& exec = *requests.front().session->model_->executor_;
-  std::array<MtpBatchController::Row, 8> rows{};
+  std::array<MtpBatchController::Row, 64> rows{};
   std::uint32_t batch_context = 0;
   for (std::size_t i = 0; i < requests.size(); ++i) {
     const auto& r = requests[i];

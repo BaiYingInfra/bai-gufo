@@ -553,6 +553,10 @@ std::size_t Model::DemandMappedBytes(core::SessionMode mode,
   return executor_->DemandMappedBytes(mode, context);
 }
 
+std::uint32_t Model::DecodeBatchWidth() const noexcept {
+  return executor_->max_batch_sessions();
+}
+
 std::size_t Model::DeferredScratchBytes() const {
   return executor_->DeferredScratchBytes();
 }
@@ -2727,7 +2731,7 @@ bool Session::DecodeBatchImpl(std::span<const DecodeRequest> requests,
     bool any = false;
     for (std::size_t i = 0; i < requests.size(); ++i)
       any |= batch_greedy(pending[i], requests[i]);
-    if (any && rows <= rocm::kArgmaxParts) {
+    if (any && rows <= rocm::Executor::kAttentionBatchRows) {
       predictions.resize(rows);
       if (!exec.BatchGreedyPredictions(predictions, error_msg))
         return false;

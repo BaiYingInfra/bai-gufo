@@ -707,7 +707,7 @@ struct GdnBatchItem {
 /// With `fused_state` (`count` zeroed GdnFusedStateBytes() blocks), the
 /// requests run in one launch with the same bytes.
 bool GatedDeltaNetBatch(const GdnBatchItem* items, std::uint32_t count,
-                        std::uint32_t max_tokens, std::uint32_t active,
+                        std::uint32_t max_tokens, std::uint64_t active,
                         std::uint32_t qkv_stride, std::uint32_t z_stride,
                         const float* conv_w, const float* a, const float* dt,
                         const float* norm_w, std::uint32_t k_heads,
@@ -1043,7 +1043,7 @@ bool IndexerDecodeFused(const IndexerFusedArgs& args, hipStream_t stream);
 
 /// Bytes of the zeroed device state RouterBatch takes.
 std::size_t RouterBatchStateBytes();
-/// A 9-64-token decode batch's router in one launch: the logits [t][m] as
+/// A 9-128-token decode batch's router in one launch: the logits [t][m] as
 /// SmallGemmWholeRows writes them, ids and weights as RouterTopK selects
 /// them, the gate/up expert groups of qwen4exp_mmq_moe_gated_vec_routed and
 /// the down projection's slot order and runs of

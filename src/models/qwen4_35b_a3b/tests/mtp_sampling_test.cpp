@@ -434,6 +434,21 @@ void CheckBatchProfitability() {
     a.Observe(7, 7);
     b.Observe(7, 7);
   }
+  // Check every admitted occupancy, including ragged groups, and the
+  // first rejected width. No lane may exceed the tightest draft budget.
+  std::array<qfn::MtpBatchController::Row, 65> cohort{};
+  cohort.fill({&a, 7});
+  qfn::MtpBatchController wide{kCosts};
+  for (std::size_t n = 2; n <= cohort.size(); ++n) {
+    const auto group = std::span(cohort).first(n);
+    group.back().budget = 1;
+    const auto drafts = wide.Choose(group, 0);
+    Require(drafts == (n <= 64 ? 1U : 0U), "wrong wide MTP budget");
+    wide.Observe(n, 0, drafts, 10.0F);
+    group.back().budget = 0;
+    Require(wide.Choose(group, 0) == 0, "exhausted lane got extra drafts");
+    group.back().budget = 7;
+  }
   qfn::MtpBatchController policy{kCosts};
   std::array<qfn::MtpBatchController::Row, 2> rows{{{&a, 7}, {&b, 7}}};
   Require(policy.Choose(rows, 0) > 0,

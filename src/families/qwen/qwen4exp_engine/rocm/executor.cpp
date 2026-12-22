@@ -833,8 +833,8 @@ std::unique_ptr<Executor> Executor::Create(const DeviceModel& model,
       a, e->options_.ops->hc_mix_q8_fused_state_bytes(), error_msg);
   e->gdn_fused_state_ = Alloc<std::uint8_t>(a, GdnFusedStateBytes(), error_msg);
   // One per request of a decode batch (GatedDeltaNetBatch, up to eight).
-  e->gdn_batch_fused_state_ =
-      Alloc<std::uint8_t>(a, 8 * GdnFusedStateBytes(), error_msg);
+  e->gdn_batch_fused_state_ = Alloc<std::uint8_t>(
+      a, kAttentionBatchSessions * GdnFusedStateBytes(), error_msg);
   e->router_fused_state_ =
       Alloc<std::uint8_t>(a, RouterFusedStateBytes(), error_msg);
   e->router_batch_state_ =
@@ -2125,11 +2125,31 @@ std::size_t Executor::SessionBytes(core::SessionMode mode,
          RollbackBytes(rollback_depth);
 }
 
+std::uint32_t Executor::max_batch_sessions() const noexcept {
+  // Only the single-device Qwen4 35B vector expert path has been
+  // qualified for wide decoding. A full verification chain must fit.
+  if (model_->tp_world_size() != 1 || dflash2() || model_->layers().empty())
+    return 8;
+  // UD quantizations can put IQ4_XS in the first layers and Q4_K
+  // in the middle. The first tensor alone cannot identify this route.
+  const auto& c = config();
+  if (c.hidden_size != kQwen4_35B_A3BGeometry.hidden ||
+      c.expert_ff != kQwen4_35B_A3BGeometry.expert_ff ||
+      c.num_experts_used != kQwen4_35B_A3BGeometry.experts_used ||
+      !std::ranges::any_of(model_->layers(), [](const auto& layer) {
+        return layer.ffn_gate_exps.type == GgmlType::kQ4_K &&
+               layer.ffn_up_exps.type == GgmlType::kQ4_K;
+      }))
+    return 8;
+  return std::clamp(narrow_batch_ / kMaxFrontierRows, 8U,
+                    kAttentionBatchSessions);
+}
+
 std::size_t Executor::DeferredScratchBytes() const {
   const auto& c = config();
   const auto& heads = model_->trunk_heads();
   std::size_t bytes = batch_logits_ == nullptr
-                          ? std::size_t{8} *
+                          ? std::size_t{max_batch_sessions()} *
                                 std::min(8U, options_.max_speculative) *
                                 c.vocab_size * sizeof(float)
                           : 0;

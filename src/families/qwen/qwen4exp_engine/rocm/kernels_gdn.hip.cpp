@@ -97,9 +97,9 @@ template<bool kBatch>
 __global__ void GdnPrepKernel(const float* conv_out, float* qn, float* kn,
                               std::uint32_t n_rows, std::uint32_t k_heads,
                               std::uint32_t channels, float eps,
-                              const GdnBatchItem* batch, std::uint32_t active) {
+                              const GdnBatchItem* batch, std::uint64_t active) {
   if constexpr (kBatch) {
-    if ((active & (1U << blockIdx.z)) == 0)
+    if ((active & (1ULL << blockIdx.z)) == 0)
       return;
     const auto& item = batch[blockIdx.z];
     conv_out = item.conv_scratch;
@@ -220,9 +220,9 @@ __global__ void GdnKernel(const float* conv_out, const float* qn,
                           float* raw, RollbackRows snapshots,
                           std::uint32_t n_tokens, std::uint32_t k_heads,
                           std::uint32_t v_heads, const GdnBatchItem* batch,
-                          std::uint32_t active, GdnCheckpoint checkpoint) {
+                          std::uint64_t active, GdnCheckpoint checkpoint) {
   if constexpr (kBatch) {
-    if ((active & (1U << blockIdx.z)) == 0)
+    if ((active & (1ULL << blockIdx.z)) == 0)
       return;
     const auto& item = batch[blockIdx.z];
     conv_out = item.conv_scratch;
@@ -602,10 +602,10 @@ __global__ void GdnEpilogueKernel(const float* raw, const float* z,
                                   float* out, void* out_q8, __half* out_half,
                                   std::uint32_t n_rows, std::uint32_t v_heads,
                                   float eps, const GdnBatchItem* batch,
-                                  std::uint32_t active, void* out_q8_1,
+                                  std::uint64_t active, void* out_q8_1,
                                   std::uint32_t out_half_stride = 0) {
   if constexpr (kBatch) {
-    if ((active & (1U << blockIdx.z)) == 0)
+    if ((active & (1ULL << blockIdx.z)) == 0)
       return;
     const auto& item = batch[blockIdx.z];
     raw = item.raw;
@@ -1117,9 +1117,9 @@ __global__ void SsmConv4Kernel(const float* qkv, std::uint32_t qkv_stride,
                                std::uint32_t n_tokens, std::uint32_t channels,
                                RollbackRows snapshots,
                                const GdnBatchItem* batch,
-                               std::uint32_t active) {
+                               std::uint64_t active) {
   if constexpr (kBatch) {
-    if ((active & (1U << blockIdx.z)) == 0)
+    if ((active & (1ULL << blockIdx.z)) == 0)
       return;
     const auto& item = batch[blockIdx.z];
     qkv = item.qkv;
@@ -1280,7 +1280,7 @@ __launch_bounds__(kThreads) __global__ void GdnDecodeFusedKernel(
     void* out_q8_1, RollbackRows state_snapshots, RollbackRows conv_snapshots,
     std::uint32_t n_tokens, std::uint32_t k_heads, std::uint32_t v_heads,
     float eps, GdnFusedState* st, GdnPending pending, const GdnBatchItem* items,
-    std::uint32_t active, const float* out_base, const uint4* next_weights,
+    std::uint64_t active, const float* out_base, const uint4* next_weights,
     GdnZTail tail) {
   constexpr std::uint32_t d = kGdnDim;
   constexpr std::uint32_t kWaves = kThreads / 32;
@@ -1301,7 +1301,7 @@ __launch_bounds__(kThreads) __global__ void GdnDecodeFusedKernel(
   const float* conv_history = nullptr;
   if constexpr (kBatch) {
     static_assert(ab_tokens == 0);
-    if ((active & (1U << blockIdx.y)) == 0)
+    if ((active & (1ULL << blockIdx.y)) == 0)
       return;
     const GdnBatchItem& item = items[blockIdx.y];
     qkv = item.qkv;
@@ -2013,14 +2013,14 @@ bool GatedDeltaNet(const float* qkv, std::uint32_t qkv_stride, const float* z,
 }
 
 bool GatedDeltaNetBatch(const GdnBatchItem* items, std::uint32_t count,
-                        std::uint32_t max_tokens, std::uint32_t active,
+                        std::uint32_t max_tokens, std::uint64_t active,
                         std::uint32_t qkv_stride, std::uint32_t z_stride,
                         const float* conv_w, const float* a, const float* dt,
                         const float* norm_w, std::uint32_t k_heads,
                         std::uint32_t v_heads, float eps, hipStream_t stream,
                         const float* out_base, void* out_q8_1,
                         void* fused_state) {
-  if (items == nullptr || count == 0 || count > 8 || max_tokens == 0 ||
+  if (items == nullptr || count == 0 || count > 64 || max_tokens == 0 ||
       max_tokens > kSsmConvTokensPerThread ||
       (out_q8_1 != nullptr && out_base == nullptr))
     return false;

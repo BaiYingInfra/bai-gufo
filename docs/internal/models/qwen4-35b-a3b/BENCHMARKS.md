@@ -1,5 +1,24 @@
 # Qwen4 35B-A3B benchmarks
 
+## Dynamic Q4 decode on Windows, December 22, 2026
+
+On gfx1151, use UD-Q4_K_M with built-in MTP, greedy decoding, context
+2048, thinking and RAM cache off. Warm up once, then start one wave of
+distinct 512-token prompts with 1000 output tokens each. Rates in tok/s
+use the first output across clients through the last response. The shared
+window counts only events while every stream is decoding.
+
+| Clients | Earlier bbdaefa1 | Dynamic up to 64 | Shared window | TTFT p95 (s) |
+| ---: | ---: | ---: | ---: | ---: |
+| 8 | 141.72 | 186.46 | 203.45 | 2.08 |
+| 16 | 183.78 | 216.89 | 234.30 | 4.59 |
+| 32 | 185.22 | 249.96 | 269.76 | 10.33 |
+| 64 | 180.94 | 284.11 | 313.86 | 27.15 |
+
+Each dynamic result is one wave. The earlier eight-wide build ran at
+a different time on the same host and prompts. Use its repeat for eight
+and sixteen clients. Background load varied. See [output checks](QUALITY.md#dynamic-q4-decode-on-windows-december-22-2026).
+
 ## Mixed Q8 output on Windows, December 21, 2026
 
 Compared with `cd5147b4` using UD-Q8_K_XL and built-in MTP on gfx1151,

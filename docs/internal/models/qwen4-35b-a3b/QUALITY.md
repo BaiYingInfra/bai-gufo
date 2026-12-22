@@ -1,5 +1,15 @@
 # Qwen4 35B-A3B quality
 
+## Dynamic Q4 decode on Windows, December 22, 2026
+
+All 64 concurrent greedy streams repeated their own three-digit number
+80 times as expected. Q4_K and Q5_K routed projections matched single-row
+references bit for bit through 128 rows. The GDN test includes lane 63
+and rollback. In the [timed waves](BENCHMARKS.md#dynamic-q4-decode-on-windows-december-22-2026)
+all 120 responses reached 1000 tokens. All differed from the earlier
+eight-wide responses. Repeating the earlier build at eight and sixteen
+clients also changed all 24 responses. Semantic quality remains unmeasured.
+
 ## Mixed Q8 head on gfx1151, December 21, 2026
 
 The HIP MTP operator test compared all 4133 vocabulary entries at K=2048

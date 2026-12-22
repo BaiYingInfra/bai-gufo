@@ -119,7 +119,7 @@ void CheckFusedBatch(
   for (const auto& [p, n] : buffers)
     CheckHip(hipMemcpy(p, before[i++].data(), n, hipMemcpyHostToDevice),
              "fused check restore");
-  const std::size_t state_bytes = 8 * q::GdnFusedStateBytes();
+  const std::size_t state_bytes = 64 * q::GdnFusedStateBytes();
   void* state = nullptr;
   CheckHip(hipMalloc(&state, state_bytes), "fused batch state");
   CheckHip(hipMemset(state, 0, state_bytes), "fused batch state");
@@ -133,7 +133,7 @@ void CheckFusedBatch(
     if (fused != unfused[i++])
       throw std::runtime_error("fused GDN batch changed a buffer");
   }
-  for (std::size_t r = 0; r < 8; ++r) {
+  for (const std::size_t r : {0U, 1U, 2U, 3U, 4U, 5U, 6U, 7U, 63U}) {
     std::array<unsigned, 5> counters{};
     CheckHip(hipMemcpy(counters.data(),
                        static_cast<std::uint8_t*>(state) +
@@ -467,7 +467,7 @@ int RunCase(std::uint32_t kTokens, bool extreme_gates = false) {
              std::vector<float>(saved * kConvState + kGuard, kSentinel));
       HipBuffer<float> current_state(kStateCount), current_conv(kConvState);
       HipBuffer<float> current_out(kOut);
-      HipBuffer<q::GdnBatchItem> batch_items(3);
+      HipBuffer<q::GdnBatchItem> batch_items(64);
       // The batch epilogue's Q8_1 rows, one row of padding in front so the
       // item's offset from the batch's first row is exercised.
       const std::size_t q8_bytes = qwen4exp_mmq_q8_1_bytes(kTokens + 1, kZ);
@@ -487,22 +487,22 @@ int RunCase(std::uint32_t kTokens, bool extreme_gates = false) {
         if (batch) {
           // Cancelled peers have no valid pointers. Every batch stage must
           // skip them before reading or mutating any request-local state.
-          std::array<q::GdnBatchItem, 3> items{};
-          items[1] = {d_qkv.get(),
-                      d_z.get(),
-                      d_alpha_beta.get(),
-                      current_conv.get(),
-                      d_scratch.get(),
-                      d_qn.get(),
-                      d_kn.get(),
-                      d_raw.get(),
-                      current_state.get(),
-                      current_out.get(),
-                      states,
-                      convs,
-                      n};
-          CheckHip(hipMemcpy(batch_items.get(), items.data(),
-                             batch_items.bytes(), hipMemcpyHostToDevice),
+          std::array<q::GdnBatchItem, 64> items{};
+          items[63] = {d_qkv.get(),
+                       d_z.get(),
+                       d_alpha_beta.get(),
+                       current_conv.get(),
+                       d_scratch.get(),
+                       d_qn.get(),
+                       d_kn.get(),
+                       d_raw.get(),
+                       current_state.get(),
+                       current_out.get(),
+                       states,
+                       convs,
+                       n};
+          CheckHip(hipMemcpy(batch_items.get(), items.data(), sizeof(items),
+                             hipMemcpyHostToDevice),
                    "batch descriptors");
           CheckHip(hipMemset(out_q8.get(), 0x5A, q8_bytes), "clear Q8 rows");
           // The batch's first row one row before the item's own: only the
@@ -510,8 +510,8 @@ int RunCase(std::uint32_t kTokens, bool extreme_gates = false) {
           CheckFusedBatch(
               [&](void* fused) {
                 if (!q::GatedDeltaNetBatch(
-                        batch_items.get(), items.size(), kTokens, 2U, kChannels,
-                        kZ, d_conv_w.get(), d_a.get(), d_dt.get(),
+                        batch_items.get(), items.size(), kTokens, 1ULL << 63,
+                        kChannels, kZ, d_conv_w.get(), d_a.get(), d_dt.get(),
                         d_norm_w.get(), kKHeads, kVHeads, kEps, nullptr,
                         current_out.get() - kZ, out_q8.get(), fused))
                   throw std::runtime_error("GDN batch launch failed");
@@ -644,8 +644,8 @@ int RunCase(std::uint32_t kTokens, bool extreme_gates = false) {
         const auto run = [&](q::GdnBatchItem item) {
           std::array<q::GdnBatchItem, 3> items{};
           items[1] = item;
-          CheckHip(hipMemcpy(batch_items.get(), items.data(),
-                             batch_items.bytes(), hipMemcpyHostToDevice),
+          CheckHip(hipMemcpy(batch_items.get(), items.data(), sizeof(items),
+                             hipMemcpyHostToDevice),
                    "batch descriptors");
           CheckFusedBatch(
               [&](void* fused) {

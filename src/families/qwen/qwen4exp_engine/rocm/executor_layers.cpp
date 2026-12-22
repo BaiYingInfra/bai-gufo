@@ -210,10 +210,19 @@ bool Executor::HeadQ8Sketch(const float* x, float* out, std::uint32_t n_tokens,
   for (std::uint32_t r0 = 0; r0 < n_tokens; r0 += kRows) {
     const std::uint32_t rows = std::min(kRows, n_tokens - r0);
     const float* src = x + static_cast<std::size_t>(r0) * w.cols;
-    Q8Input q{};
-    if (rows <= kVecBatch && !Quantize(src, rows, w.cols, &q, error_msg))
-      return false;
-    const void* input = q.data;
+    // HcMixBatch can already have produced the full packed activation.
+    // Reuse its Q8_1 rows instead of quantizing each head tile again.
+    const void* input = nullptr;
+    if (n_tokens > kVecBatch && q8t_src_ == x && q8t_rows_ == n_tokens &&
+        q8t_cols_ == w.cols) {
+      input = static_cast<const std::uint8_t*>(s_.x_q8t) +
+              qwen4exp_mmq_q8_1_bytes(r0, w.cols);
+    } else if (rows <= kVecBatch) {
+      Q8Input q{};
+      if (!Quantize(src, rows, w.cols, &q, error_msg))
+        return false;
+      input = q.data;
+    }
     if (input == nullptr) {
       // The ordinary activation slots hold only eight rows. The head
       // workspace is sized for the wider Q6_K projection.
