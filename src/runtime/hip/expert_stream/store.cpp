@@ -2452,6 +2452,7 @@ bool prepare(Store::Impl* store, uint32_t layer, const int32_t* routes,
     if (!counts[e])
       continue;
     Entry& entry = store->entry(layer, e);
+    const uint64_t prev_last = entry.last;
     store->stats.uses += counts[e];
     if (entry.slot != kNoSlot)
       store->stats.hits += counts[e];
@@ -2465,9 +2466,11 @@ bool prepare(Store::Impl* store, uint32_t layer, const int32_t* routes,
     entry.last = store->tick;
     // A large prefill scans most experts. Admit its final rows and unusually
     // frequent experts, rather than displacing the decode working set.
-    admit[e] =
-        n_tokens <= policy.recent_rows || recent[e] ||
-        counts[e] >= std::max(4u, std::min(n_tokens, policy.narrow_rows) / 32);
+    admit[e] = n_tokens <= policy.recent_rows || recent[e] ||
+               counts[e] >=
+                   std::max(4u, std::min(n_tokens, policy.narrow_rows) / 32) ||
+               (policy.admit_recurring && missing[e] && prev_last != 0 &&
+                store->tick - prev_last <= store->n_layer + 1);
   }
   /* Resolve the background job before planning the phase: the table and the
    * demand reads both need its compact row assignment. */
@@ -2779,7 +2782,13 @@ bool prepare(Store::Impl* store, uint32_t layer, const int32_t* routes,
   }
   // After admission: a victim's age counts this batch's tokens only from the
   // next prepare of its layer on, which measured best on DeepSeek V4.1 Flash.
-  store->clock[layer] += std::min<uint64_t>(n_tokens, policy.clock_rows);
+  const uint64_t clock_step = std::min<uint64_t>(n_tokens, policy.clock_rows);
+  if (policy.shared_clock && n_tokens > policy.recent_rows) {
+    for (uint64_t& clock : store->clock)
+      clock += clock_step;
+  } else {
+    store->clock[layer] += clock_step;
+  }
   return true;
 }
 

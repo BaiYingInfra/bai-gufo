@@ -85,6 +85,10 @@ struct Policy {
   uint32_t use_cap = 4;
   double max_class = 7.0;
   uint32_t clock_rows = 16;
+  /* Advance every layer's clock on each large prompt batch instead of only
+   * the prepared layer's, so layers a prompt pass skips age and yield their
+   * slots to the layers it runs. */
+  bool shared_clock = false;
   /* Seeded experts start with seed_uses * min(8, log2(1 + count)) uses. */
   double seed_uses = 0.5;
   /* Once full, a batch larger than recent_rows tokens admits only the
@@ -94,6 +98,10 @@ struct Policy {
    * tokens (decode) evict within their size class; larger ones may take
    * larger classes' slots. */
   uint32_t recent_rows = 16;
+  /* Large batches also admit a miss their layer used within the last n_layer
+   * prepares (the previous prompt pass), so recurring prompt experts stop
+   * being re-read every pass. */
+  bool admit_recurring = false;
   /* Rows of a default (narrow) prompt pass. Batches of more than
    * recent_rows and at most narrow_rows tokens feed the narrow prompt
    * counters of Stats. */

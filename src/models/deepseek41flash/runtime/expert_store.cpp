@@ -170,6 +170,11 @@ ds41_expert_store* ds41_expert_store_create(const ds41_model* model,
   }
   gufo::expert_stream::Policy policy;
   policy.cache_limit_bytes = cache_limit_bytes;
+  // A prompt pass runs only the encoder layers and revisits the same experts
+  // every pass, while decode runs the decoder layers too: admit recurring
+  // prompt experts and let idle layers' entries age.
+  policy.admit_recurring = true;
+  policy.shared_clock = true;
   owner->headroom = kReserve;
   if (prefill_batch > kReserveBatch)
     owner->headroom += (prefill_batch - kReserveBatch) * kReservePerToken;
