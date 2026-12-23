@@ -410,6 +410,8 @@ static int expert_block_bytes(uint32_t type) {
       return 82;  // IQ2_S
     case 29:
       return 56;  // IQ1_M
+    case 39:
+      return 136;  // MXFP4
     default:
       return 0;
   }
