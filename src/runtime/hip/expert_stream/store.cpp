@@ -1862,47 +1862,77 @@ static bool seed_cache(Store::Impl* store) {
   std::vector<std::vector<uint32_t>> by_layer(n_layer);
   for (size_t i = 0; i < target; ++i)
     by_layer[ranked[i].layer].push_back(ranked[i].expert);
-  for (uint32_t l = 0; l < n_layer; ++l)
+  /* Pipeline SSD reads behind device-page mapping: as soon as one layer's
+   * slots finish acquiring, enqueue its read tasks (file-sorted, pointing into
+   * stable hipMemMap virtual addresses) to a single reader thread calling
+   * RunPhase while the main thread continues mapping the remaining layers. */
+  std::mutex q_mu;
+  std::condition_variable q_cv;
+  std::vector<std::vector<ReadTask>> pending_batches;
+  bool map_done = false;
+  std::atomic<bool> read_ok{true};
+  uint64_t bytes = 0;
+  std::thread reader([&] {
+    while (true) {
+      std::vector<ReadTask> batch;
+      {
+        std::unique_lock lock(q_mu);
+        q_cv.wait(lock, [&] { return !pending_batches.empty() || map_done; });
+        if (pending_batches.empty())
+          break;
+        batch = std::move(pending_batches.front());
+        pending_batches.erase(pending_batches.begin());
+      }
+      if (!batch.empty() && read_ok.load()) {
+        if (!store->readers->RunPhase(0, batch, nullptr, nullptr, {}))
+          read_ok.store(false);
+      }
+    }
+  });
+  for (uint32_t l = 0; l < n_layer; ++l) {
+    std::vector<std::pair<uint32_t, uint32_t>> layer_list;
     for (uint32_t e : by_layer[l]) {
       if (store->entry(l, e).slot != kNoSlot)
         continue;
       const uint32_t slot_id = store->acquire(l, false, no_hits);
-      if (slot_id != kNoSlot)
+      if (slot_id != kNoSlot) {
         allocated.push_back({l, e, slot_id});
-    }
-  const auto t_map = std::chrono::steady_clock::now();
-
-  std::vector<std::vector<std::pair<uint32_t, uint32_t>>> by_layer_alloc(
-      n_layer);
-  for (const SeedSlot& a : allocated)
-    by_layer_alloc[a.layer].push_back({a.expert, a.slot});
-
-  std::vector<ReadTask> tasks;
-  uint64_t bytes = 0;
-  for (uint32_t l = 0; l < n_layer; ++l) {
-    auto& layer_list = by_layer_alloc[l];
-    if (layer_list.empty())
-      continue;
-    std::sort(layer_list.begin(), layer_list.end());
-    const auto& src = store->source[l];
-    const uint32_t n_pieces = store->n_pieces;
-    const std::array<uint32_t, kMaxPieces> order = piece_order(store, l);
-    std::array<uint64_t, kMaxPieces> within{};
-    for (uint32_t p = 1; p < n_pieces; ++p)
-      within[p] = within[p - 1] + src[p - 1].bytes;
-    for (uint32_t pi = 0; pi < n_pieces; ++pi) {
-      const uint32_t p = order[pi];
-      for (const auto& [e, slot_id] : layer_list) {
-        append_projection(store, l, p, e,
-                          store->slots[slot_id].data + within[p], tasks,
-                          kReadBytes);
-        bytes += src[p].bytes;
+        layer_list.push_back({e, slot_id});
       }
     }
+    if (!layer_list.empty()) {
+      std::sort(layer_list.begin(), layer_list.end());
+      const auto& src = store->source[l];
+      const uint32_t n_pieces = store->n_pieces;
+      const std::array<uint32_t, kMaxPieces> order = piece_order(store, l);
+      std::array<uint64_t, kMaxPieces> within{};
+      for (uint32_t p = 1; p < n_pieces; ++p)
+        within[p] = within[p - 1] + src[p - 1].bytes;
+      std::vector<ReadTask> layer_tasks;
+      for (uint32_t pi = 0; pi < n_pieces; ++pi) {
+        const uint32_t p = order[pi];
+        for (const auto& [e, slot_id] : layer_list) {
+          append_projection(store, l, p, e,
+                            store->slots[slot_id].data + within[p], layer_tasks,
+                            kReadBytes);
+          bytes += src[p].bytes;
+        }
+      }
+      {
+        std::lock_guard lock(q_mu);
+        pending_batches.push_back(std::move(layer_tasks));
+      }
+      q_cv.notify_one();
+    }
   }
-
-  const bool ok =
-      tasks.empty() || store->readers->RunPhase(0, tasks, nullptr, nullptr, {});
+  const auto t_map = std::chrono::steady_clock::now();
+  {
+    std::lock_guard lock(q_mu);
+    map_done = true;
+  }
+  q_cv.notify_one();
+  reader.join();
+  const bool ok = read_ok.load();
   const auto t_read = std::chrono::steady_clock::now();
 
   if (ok) {
