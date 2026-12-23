@@ -56,6 +56,25 @@ void VisitMappedChunks(
 void PopulateWritablePages(void* data, std::size_t bytes,
                            std::size_t worker_limit = 4) noexcept;
 
+/// Disables transparent huge pages for anonymous mappings made while this
+/// object is alive, restoring the previous process setting afterwards (Linux
+/// PR_SET_THP_DISABLE; a no-op where the platform has no such switch).
+class ScopedNoTransparentHugePages {
+public:
+  ScopedNoTransparentHugePages() noexcept;
+  ~ScopedNoTransparentHugePages();
+  ScopedNoTransparentHugePages(const ScopedNoTransparentHugePages&) = delete;
+  ScopedNoTransparentHugePages& operator=(const ScopedNoTransparentHugePages&) =
+      delete;
+
+private:
+  bool restore_ = false;
+};
+
+/// Opts an existing mapping out of later transparent huge-page promotion
+/// (Linux MADV_NOHUGEPAGE; a no-op where the platform has no such advice).
+void ExcludeTransparentHugePages(void* data, std::size_t bytes) noexcept;
+
 /// Returns a human-readable summary of resident pages in `[data, data +
 /// bytes)`.
 std::string DescribeResidentPages(void* data, std::size_t bytes);

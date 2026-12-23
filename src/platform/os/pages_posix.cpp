@@ -1,4 +1,5 @@
 #include <sys/mman.h>
+#include <sys/prctl.h>
 #include <unistd.h>
 
 #include <algorithm>
@@ -214,6 +215,29 @@ void PopulateWritablePages(void* raw_data, std::size_t bytes,
     (void)madvise(data + skip, pages / workers * page, MADV_POPULATE_WRITE);
   }
   (void)madvise(data + skip, length, MADV_HUGEPAGE);
+}
+
+ScopedNoTransparentHugePages::ScopedNoTransparentHugePages() noexcept {
+#ifdef PR_SET_THP_DISABLE
+  const int disabled = prctl(PR_GET_THP_DISABLE, 0, 0, 0, 0);
+  if (disabled == 0 && prctl(PR_SET_THP_DISABLE, 1, 0, 0, 0) == 0) {
+    restore_ = true;
+  }
+#endif
+}
+
+ScopedNoTransparentHugePages::~ScopedNoTransparentHugePages() {
+#ifdef PR_SET_THP_DISABLE
+  if (restore_) {
+    (void)prctl(PR_SET_THP_DISABLE, 0, 0, 0, 0);
+  }
+#endif
+}
+
+void ExcludeTransparentHugePages(void* data, std::size_t bytes) noexcept {
+  if (data != nullptr && bytes > 0) {
+    (void)madvise(data, bytes, MADV_NOHUGEPAGE);
+  }
 }
 
 std::string DescribeResidentPages(void* pointer, std::size_t size) {

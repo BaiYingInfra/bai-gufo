@@ -91,6 +91,12 @@ void PopulateWritablePages(void* data, std::size_t bytes,
   }
 }
 
+ScopedNoTransparentHugePages::ScopedNoTransparentHugePages() noexcept {}
+
+ScopedNoTransparentHugePages::~ScopedNoTransparentHugePages() = default;
+
+void ExcludeTransparentHugePages(void*, std::size_t) noexcept {}
+
 std::string DescribeResidentPages(void*, std::size_t) {
   return "mincore unavailable on Windows";
 }

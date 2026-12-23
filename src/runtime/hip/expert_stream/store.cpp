@@ -1159,9 +1159,17 @@ struct Store::Impl {
       range.used += count * slot_bytes;
     } else {
       void* allocation = nullptr;
-      if (gufo::hip::AllocateManaged(
-              &allocation, count * slot_bytes + read_margin) != hipSuccess)
-        return false;
+      {
+        // Small pages: once the host runs short of free 2 MiB blocks, THP
+        // faults compact for every later chunk and map a large cache 3-8x
+        // slower; the GPU reads both mappings at the same speed.
+        const platform::ScopedNoTransparentHugePages no_huge_pages;
+        if (gufo::hip::AllocateManaged(
+                &allocation, count * slot_bytes + read_margin) != hipSuccess)
+          return false;
+      }
+      platform::ExcludeTransparentHugePages(allocation,
+                                            count * slot_bytes + read_margin);
       chunk.base = static_cast<uint8_t*>(allocation);
       chunk.bytes = count * slot_bytes + read_margin;
       first = chunk.base;
