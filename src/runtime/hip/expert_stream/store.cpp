@@ -903,13 +903,10 @@ struct Store::Impl {
   std::vector<uint64_t> class_bytes;
   std::vector<uint32_t> layer_class;              // per layer
   std::vector<std::vector<uint32_t>> free_slots;  // per class
-  /* Slots lent to misses past the demand stage's rows that the batch does
-   * not admit: unoccupied, but outside free_slots, which any miss may fill.
-   * A lent slot comes from here or evicts the lowest keep value, serves its
-   * prepare call (`borrowed`), and returns here at the next call, when the
-   * kernels that read it have finished. Admitted experts take spare slots
-   * before they evict, so the slots a cold prompt set aside go back to the
-   * cache as decode admits its misses. */
+  /* Slots lent to misses past the demand stage: unoccupied but outside
+   * free_slots; borrowed returns them next prepare. Admitted experts take
+   * spare slots before evicting, so a cold prompt's spare slots return to
+   * the cache as decode admits its misses. */
   std::vector<std::vector<uint32_t>> spare_slots;  // per class
   std::vector<uint32_t> borrowed;
   /* Rows for such misses when no slot can be lent (a cache smaller than a
@@ -919,11 +916,9 @@ struct Store::Impl {
   uint64_t emergency_row_bytes = 0;
   uint64_t read_margin = 0;            // Layout::read_margin_bytes
   std::vector<uint64_t> grow_failure;  // tick, per class
-  /* Eviction candidates, one list per size class: the kVictims lowest
-   * keep values at build time of the occupied slots an expert of that
-   * class could take, ascending. Pops skip slots freed, reoccupied or used
-   * since the build, so the lists need no invalidation; one
-   * full scan rebuilds a list when it runs dry or ages out. */
+  /* Per class, the kVictims lowest keep values at build time among slots an
+   * expert of that class can take; pops skip stale slots, and a scan rebuilds
+   * the list when dry or aged. */
   struct Victim {
     double score;  // keep value at build
     uint32_t slot;
@@ -939,16 +934,9 @@ struct Store::Impl {
   };
   uint32_t prefix_slots = 0;  // occupied slots with layer < prefix_layer_end
   std::vector<VictimList> victims;  // per class, indexed like free_slots
-  /* Whether evictions keep to the own class (above). A prompt batch, of
-   * more than Policy::recent_rows tokens, may take larger classes' slots, so
-   * the cache follows a prompt's expert mix; decode keeps each class's
-   * slots, which a prompt's small-class experts would otherwise fill. The
-   * bound is decode scale rather than sweep_tokens: a long prompt's last
-   * pass is often shorter than sweep_tokens (21,101 tokens in 4,096-row
-   * passes end with 621), and evicting it like decode handed the prompt's
-   * slots back before the next prompt (the following prompts' prefill
-   * 4-6% slower on DeepSeek V4.1 Flash at a 92 GiB cache). Set per
-   * prepare. */
+  /* Whether evictions keep to the own class: prompts above recent_rows may
+   * take larger classes' slots to follow their expert mix, while decode
+   * keeps each class (set per prepare, not per sweep_tokens). */
   bool class_bound = true;
   std::array<uint8_t*, kReadWorkers> read_buffers{};
   std::unique_ptr<ReadPool> readers;
@@ -960,10 +948,8 @@ struct Store::Impl {
   uint64_t released = 0;         // freed by Release since Fit or Restore
   uint64_t tick = 0;
   uint64_t logged_tokens = 0;
-  /* Policy::trace_path: binary routing trace (Store::Tracing). The next
-   * prepare writes a snapshot of the cache when trace_started is false: the
-   * first one, and the first after Fit, Release or Restore changed the
-   * cache outside a prepare. */
+  /* Policy::trace_path: binary routing trace (Store::Tracing), written by the
+   * next prepare when trace_started is false (first, or after Fit/Release). */
   std::FILE* trace = nullptr;
   bool trace_started = false;
   Stats stats;
@@ -1188,17 +1174,11 @@ struct Store::Impl {
     return true;
   }
 
-  /* Refills the class's victim list: the kVictims lowest keep values among
-   * occupied slots of class `own`, ascending, or among larger classes when
-   * `own` has none, so a smaller class does not take a larger class's slots
-   * while its own can be reused. Without class_bound, among class `own`
-   * and larger at once. With class_bound, a smaller class's expert in the
-   * class's slots (a prompt's) competes on its keep value per byte of the
-   * slot: evicting all of those first made each decode hand back slots the
-   * next prompt read again (2-4K-token prompts after 128-token answers
-   * 8-9% slower on DeepSeek V4.1 Flash), and plain keep values kept most of
-   * them through decode (decode +2% instead of +7%). A batch's protected
-   * hits are handled at pop time (the protection differs per prepare). */
+  /* Refills `own`'s victim list with the kVictims lowest keep values,
+   * ascending: own class, else larger classes unless class_bound; without
+   * class_bound own and larger compete, and larger slots weigh by byte ratio
+   * so decode doesn't evict a prompt's small-class experts. Protected hits
+   * are filtered at pop time. */
   void set_slot(uint32_t slot_id, uint32_t layer, uint32_t expert) {
     Slot& s = slots[slot_id];
     if (policy.prefix_layer_end > 0) {
@@ -1263,10 +1243,8 @@ struct Store::Impl {
     std::sort(list.entries.begin(), list.entries.end(), lower);
   }
 
-  /* `hits` marks the experts of `layer` the current batch found resident:
-   * its weight table points at their slots and its kernels run after the
-   * admission copies, so they are never victims. (A miss admitted earlier
-   * in the same batch may be: its table entry is the stage row.) */
+  /* `hits` marks resident experts of `layer`: their table points at slots
+   * and kernels run after admission copies, so they are never victims. */
   uint32_t acquire(uint32_t layer, bool allow_evict,
                    const std::vector<uint8_t>& hits) {
     const uint32_t own = layer_class[layer];
@@ -1340,12 +1318,10 @@ struct Store::Impl {
     uint32_t chunks_dropped = 0;
   };
 
-  /* Frees the newest chunks until the cache fits `limit`, keeping the
-   * highest keep values of each size class: survivors in the freed chunks
-   * move into the kept slots of the lowest, which are evicted.
-   * No prepare or prefetch may be running (Fit, or Release). A survivor
-   * whose copy fails is evicted instead, so the cache stays consistent and
-   * fits `limit` even then; false reports the failure. */
+  /* Frees newest chunks until the cache fits `limit`, keeping the highest
+   * keep values per class; survivors move to kept slots of evicted ones. No
+   * prepare/prefetch may run (Fit or Release). A failed copy evicts the
+   * survivor; false reports the failure. */
   bool shrink_to(uint64_t limit, ShrinkTiming* timing = nullptr) {
     if (stats.cache_bytes <= limit || chunks.empty())
       return true;
@@ -2614,11 +2590,9 @@ bool prepare(Store::Impl* store, uint32_t layer, const int32_t* routes,
     }
     direct[e] = store->emergency_rows[emergency_used++];
   }
-  /* Map every expert of the layer to its weights: the cache slot when
-   * resident, the adopted job's compact stage row when it stages one, else
-   * the demand stage row or slot the phase's reads fill. The kernels index
-   * the table, so resident experts are read in place without a staging
-   * copy. An expert the batch does not route gets a row nothing reads. */
+  /* Map each expert to its weights: resident cache slot, adopted job's
+   * stage row, else demand stage row or read slot; unrouted experts get a
+   * row nothing reads. */
   const auto& src = store->source[layer];
   std::array<const uint8_t**, kMaxPieces> mirror{};
   std::array<const uint8_t**, kMaxPieces> device_table{};
