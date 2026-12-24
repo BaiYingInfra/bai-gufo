@@ -175,6 +175,10 @@ ds41_expert_store* ds41_expert_store_create(const ds41_model* model,
   // prompt experts and let idle layers' entries age.
   policy.admit_recurring = true;
   policy.shared_clock = true;
+  // The ranking chooses the initial working set, not its priority: seeded
+  // entries start at one use (protect 1), as an expert routed once, so
+  // observed routes decide which of them stay.
+  policy.seed_uses = 0.125;
   owner->headroom = kReserve;
   if (prefill_batch > kReserveBatch)
     owner->headroom += (prefill_batch - kReserveBatch) * kReservePerToken;

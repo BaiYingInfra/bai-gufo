@@ -91,12 +91,13 @@ struct Policy {
   bool shared_clock = false;
   /* Seeded experts start with seed_uses * min(8, log2(1 + count)) uses. */
   double seed_uses = 0.5;
-  /* Once full, a batch larger than recent_rows tokens admits only the
-   * experts its last recent_rows tokens route and those it routes at least
-   * max(4, min(tokens, narrow_rows) / 32) times: a wide prefill pass admits
-   * what the narrow passes it replaces would have. Batches up to recent_rows
-   * tokens (decode) evict within their size class; larger ones may take
-   * larger classes' slots. */
+  /* Once full, a full prompt batch (at least narrow_rows tokens) or any
+   * prompt batch on a layer prepared before admits every miss; a layer's
+   * first narrower prompt batch admits only the experts its last recent_rows
+   * tokens route and those it routes at least max(4, min(tokens, narrow_rows)
+   * / 32) times, so one pass does not displace later layers' seeds. Batches
+   * up to recent_rows tokens (decode) also admit every miss and evict within
+   * their size class; larger ones may take larger classes' slots. */
   uint32_t recent_rows = 16;
   /* Large batches also admit a miss their layer used within the last n_layer
    * prepares (the previous prompt pass), so recurring prompt experts stop

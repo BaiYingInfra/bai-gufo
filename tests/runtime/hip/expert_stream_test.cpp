@@ -537,6 +537,48 @@ void EvictionWeighsBytes(int32_t* routes) {
         "eviction-bytes decode evicts the class's colder expert");
 }
 
+void AdmissionShapesScan(int32_t* routes) {
+  // A layer's first narrow prompt batch keeps the scan-resistant rule; its
+  // repeated batch, or a full-width prompt batch, admits every miss.
+  const auto check = [&](uint32_t narrow_rows, uint64_t second, uint64_t third,
+                         const char* label) {
+    Model m(4, 1, {{512}});
+    Check(m.ok, "admission-scan fixture");
+    if (!m.ok)
+      return;
+    Policy policy;
+    policy.cache_limit_bytes = m.Slot(0);
+    policy.recent_rows = 0;
+    policy.narrow_rows = narrow_rows;
+    policy.log_tag = "expert_stream_test";
+    policy.ranking_source = "test ranking";
+    policy.ranking = {{0, 0, 1}};
+    auto store = Store::Create(m.layout, policy);
+    Check(store != nullptr, "admission-scan create");
+    if (!store)
+      return;
+    Runner run{m, *store, routes};
+    const uint64_t stage = uint64_t{512} * policy.prefetch_stage_rows;
+    Check(store->Fit(stage + policy.cache_limit_bytes) &&
+              store->GetStats().cache_bytes == policy.cache_limit_bytes,
+          "admission-scan fit");
+    Check(run.Run(0, {2, 2}), "admission-scan first batch");
+    uint64_t before = store->GetStats().hits;
+    Check(run.Run(0, {2, 2}), "admission-scan second batch");
+    Check(store->GetStats().hits - before == second, label);
+    if (!third)
+      return;
+    before = store->GetStats().hits;
+    Check(run.Run(0, {2, 2}), "admission-scan third batch");
+    Check(store->GetStats().hits - before == third, label);
+  };
+  // n=2 < narrow_rows=3: the first batch does not admit the miss; the
+  // second batch does after its first pass, so the third hits.
+  check(3, 0, 2, "admission-scan narrow first batch stays scan-resistant");
+  // n=2 >= narrow_rows=2: the first batch admits the miss, so the second hits.
+  check(2, 2, 0, "admission-scan full batch admits every miss");
+}
+
 void CallerStream(int32_t* routes) {
   // Two pieces, a read margin, and every call on a non-blocking stream: each
   // miss is staged and admitted through copies on that stream.
@@ -886,6 +928,7 @@ int main() {
   EvictionKeepsClass(routes);
   EvictionFollowsBatch(routes);
   EvictionWeighsBytes(routes);
+  AdmissionShapesScan(routes);
   CallerStream(routes);
   FailedPrepareCachesNothing(routes);
   PrefetchWindowWraps(routes);

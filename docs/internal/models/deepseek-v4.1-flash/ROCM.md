@@ -49,14 +49,18 @@ sets its policy:
   expert takes a slot of its class, or the smallest larger free slot once its
   class can no longer grow.
 - **Admission and eviction.** Uses decay with a half-life of 2,048 tokens of
-  the layer's clock. Once the cache is full, a large prefill admits only its
-  final 16 rows and its unusually frequent experts, so a scan doesn't displace
-  the decode working set. The victim has the largest age / 2^class.
+  the layer's clock. Once the cache is full, a full prompt pass (at least
+  2,048 rows) and any later pass on a layer admit all of their misses, so a
+  repeated scan follows the experts it uses; a layer's first narrower pass (a
+  decoder replay or a short cold prompt) admits only its final 16 rows and
+  unusually frequent experts, so it doesn't displace later layers' seeds.
+  The victim has the largest age / 2^class.
 - **Ranking.** The cache starts filled from the built-in ranking of all
   15,360 experts (`runtime/expert_rank.inc`), or from
   `MODEL.gguf.expert-histogram` when it exists
   (`tools/models/deepseek41flash/expert_histogram.py` builds one from oracle
-  routes).
+  routes). Seeded experts start at one use (protect 1): the ranking chooses
+  the initial working set, and observed routes decide what stays.
 - **Fit after the sessions.** The runner claims the store's memory after
   `gufo serve` has created its sessions and committed the prompt cache's
   backing, keeping 2 GiB of headroom. Below a 1 GiB host floor the idle server

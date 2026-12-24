@@ -796,6 +796,7 @@ struct Store::Impl {
   std::vector<std::array<Source, kMaxPieces>> source;  // per layer
   std::unique_ptr<Entry[]> entry_table;  // [layer * n_expert + expert]
   std::vector<uint64_t> clock;           // per layer, see Policy::clock_rows
+  std::vector<uint32_t> layer_passes;    // prepares completed per layer
   Entry& entry(uint32_t l, uint32_t x) {
     return entry_table[uint64_t{l} * n_expert + x];
   }
@@ -1513,6 +1514,7 @@ std::unique_ptr<Store> Store::Create(const Layout& layout,
   store->source.resize(n_layer);
   store->tail.resize(n_layer);
   store->clock.assign(n_layer, 0);
+  store->layer_passes.assign(n_layer, 0);
   store->layer_class.assign(n_layer, 0);
   store->entry_table =
       std::make_unique<Entry[]>(uint64_t{n_layer} * layout.experts);
@@ -2443,6 +2445,10 @@ bool prepare(Store::Impl* store, uint32_t layer, const int32_t* routes,
       store->stats.narrow_tokens += n_tokens;
   }
   const uint64_t now = store->clock[layer];
+  // A full or later pass admits misses; first narrow stays scan-resistant.
+  const bool admit_scan =
+      n_tokens >= policy.narrow_rows ||
+      (n_tokens > policy.recent_rows && store->layer_passes[layer] != 0);
   std::vector<uint8_t>& missing = store->missing;
   std::vector<uint8_t>& admit = store->admit;
   std::vector<uint8_t>& hits = store->hits;
@@ -2464,16 +2470,13 @@ bool prepare(Store::Impl* store, uint32_t layer, const int32_t* routes,
     entry.protect = protect_of(entry.uses, policy.max_class);
     entry.used_at = now;
     entry.last = store->tick;
-    // A large prefill scans most experts. Admit its final rows and unusually
-    // frequent experts, rather than displacing the decode working set.
-    admit[e] = n_tokens <= policy.recent_rows || recent[e] ||
+    admit[e] = admit_scan || n_tokens <= policy.recent_rows || recent[e] ||
                counts[e] >=
                    std::max(4u, std::min(n_tokens, policy.narrow_rows) / 32) ||
                (policy.admit_recurring && missing[e] && prev_last != 0 &&
                 store->tick - prev_last <= store->n_layer + 1);
   }
-  /* Resolve the background job before planning the phase: the table and the
-   * demand reads both need its compact row assignment. */
+  /* Resolve the background job first: the table and demand reads need it. */
   uint32_t misses = 0;
   for (uint32_t e = 0; e < n_expert; ++e)
     misses += missing[e] ? 1u : 0u;
@@ -2540,8 +2543,7 @@ bool prepare(Store::Impl* store, uint32_t layer, const int32_t* routes,
     placed[e] = true;
     return true;
   };
-  /* A failed call caches nothing its reads may not have filled, and leaves
-   * the layer's mirror null so the next call uploads its whole table. */
+  /* A failed call caches no unfilled reads and leaves the layer mirror null. */
   const auto abandon = [&] {
     for (uint32_t slot_id : claimed) {
       const Slot& slot = store->slots[slot_id];
@@ -2780,15 +2782,14 @@ bool prepare(Store::Impl* store, uint32_t layer, const int32_t* routes,
     store->logged_stats = s;
     store->logged_tokens = store->stats.tokens;
   }
-  // After admission: a victim's age counts this batch's tokens only from the
-  // next prepare of its layer on, which measured best on DeepSeek V4.1 Flash.
+  // After admission: age counts this batch from the layer next prepare.
   const uint64_t clock_step = std::min<uint64_t>(n_tokens, policy.clock_rows);
-  if (policy.shared_clock && n_tokens > policy.recent_rows) {
+  if (policy.shared_clock && n_tokens > policy.recent_rows)
     for (uint64_t& clock : store->clock)
       clock += clock_step;
-  } else {
+  else
     store->clock[layer] += clock_step;
-  }
+  ++store->layer_passes[layer];
   return true;
 }
 
