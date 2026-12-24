@@ -164,22 +164,61 @@ public:
   void Acquire(Session& session, std::size_t remaining) {
     const std::lock_guard lock(mutex_);
     auto* store = model_->ExpertStore();
-    const std::uint64_t bytes = session.WideScratchBytes(remaining);
+    constexpr std::size_t kComputeWideCap = 4096;
+    std::size_t width = remaining;
+    std::uint64_t bytes = session.WideScratchBytes(width);
     if (owner_ || refused_ == &session || !bytes)
       return;
     const auto start = std::chrono::steady_clock::now();
-    const std::uint64_t need =
-        bytes + (store ? store->FloorBytes() : 0) + kWidePrefillMarginBytes;
+    const std::uint64_t floor = store ? store->FloorBytes() : 0;
+    std::uint64_t need = bytes + floor + kWidePrefillMarginBytes;
     const std::uint64_t available = ext::HostAvailableBytes();
-    if (store && !Worthwhile(store->GetStats(), remaining, bytes,
-                             available < need ? need - available : 0))
-      return;
+    if (store) {
+      const auto stats = store->GetStats();
+      if (!Worthwhile(stats, remaining, bytes,
+                      available < need ? need - available : 0)) {
+        // Low-miss long prompts regress if they expand to 16K rows (route
+        // hits drop and GTT mapping stalls). Use a 4K wide pass instead when
+        // it fits without evicting cached experts.
+        const std::uint64_t narrow =
+            std::max<std::uint64_t>(model_->PrefillBatch(), 1);
+        if (kComputeWideCap <= narrow || remaining < 2 * kComputeWideCap)
+          return;
+        const std::uint64_t small_bytes =
+            session.WideScratchBytes(kComputeWideCap);
+        const std::uint64_t small_need =
+            small_bytes + floor + kWidePrefillMarginBytes;
+        if (!small_bytes || available < small_need)
+          return;
+        const double map_rate =
+            map_ns_
+                ? static_cast<double>(map_bytes_) / static_cast<double>(map_ns_)
+            : stats.map_ns ? static_cast<double>(stats.map_bytes) /
+                                 static_cast<double>(stats.map_ns)
+                           : 0.0;
+        const double cost_ns =
+            map_rate > 0 ? static_cast<double>(small_bytes) / map_rate : 0.0;
+        // Measured 2K -> 4K prefill compute saving is ~30 us/row (0.61 -> 0.58
+        // ms/tok routes wait); require 2x margin over mapping cost.
+        constexpr double kComputeSaveNsPerRow = 30000.0;
+        constexpr double kCostMargin = 2.0;
+        const double saved_ns =
+            static_cast<double>(remaining) * kComputeSaveNsPerRow *
+            (1.0 - static_cast<double>(narrow) /
+                       static_cast<double>(kComputeWideCap));
+        if (!(saved_ns > kCostMargin * cost_ns))
+          return;
+        width = kComputeWideCap;
+        bytes = small_bytes;
+        need = small_need;
+      }
+    }
     const std::uint64_t released =
         store && available < need ? store->Release(need - available) : 0;
     const bool held = store && available < need;
     const auto mapping = std::chrono::steady_clock::now();
     const std::uint64_t after = ext::HostAvailableBytes();
-    const bool mapped = after >= need && session.MapWideScratch(remaining);
+    const bool mapped = after >= need && session.MapWideScratch(width);
     const auto end = std::chrono::steady_clock::now();
     if (mapped) {
       map_bytes_ += bytes;
