@@ -45,6 +45,25 @@ struct FromQ8_0 {
   }
 };
 
+/// The same values for row `row` of a Q8_0 table, where `ids[row]` names the
+/// source row in the full output head rather than the gathered copy.
+struct IndexedFromQ8_0 {
+  const Q8_0Block* q8;
+  const std::int32_t* ids;
+  std::size_t superblocks_per_row;
+  std::size_t blocks_per_row;
+  __device__ void operator()(std::size_t superblock, unsigned j,
+                             float (&x)[32]) const {
+    const std::size_t row = superblock / superblocks_per_row;
+    const std::size_t block = (superblock % superblocks_per_row) * 8 + j;
+    const Q8_0Block& b =
+        q8[static_cast<std::size_t>(ids[row]) * blocks_per_row + block];
+    const float d = __half2float(b.d);
+    for (int i = 0; i < 32; ++i)
+      x[i] = static_cast<float>(b.qs[i]) * d;
+  }
+};
+
 __device__ __forceinline__ int NearestInt(float value) {
   return static_cast<int>(__builtin_rintf(value));  // ggml: ties to even
 }
@@ -222,6 +241,20 @@ __global__ void QuantizeQ4KKernel(Src src, Q4KBlock* __restrict__ q4k,
                                     (codes_s[local][64 * pair + 32 + l] << 4));
     }
   }
+}
+
+/// Copies the selected rows of `src` into consecutive rows of `dst`: one
+/// block per output row, `ids[row]` selecting the source row.
+__global__ void GatherDraftRowsKernel(const std::uint8_t* src,
+                                      std::uint8_t* dst,
+                                      const std::int32_t* ids,
+                                      std::size_t row_bytes) {
+  const std::size_t row = blockIdx.x;
+  const std::uint8_t* from =
+      src + static_cast<std::size_t>(ids[row]) * row_bytes;
+  std::uint8_t* to = dst + row * row_bytes;
+  for (std::size_t i = threadIdx.x; i < row_bytes; i += blockDim.x)
+    to[i] = from[i];
 }
 
 /// One block per Q4_K draft head row, one thread per 32-weight group: the
@@ -427,6 +460,29 @@ void QuantizeQ8_0ToQ4K(const void* q8, void* q4k, std::size_t rows,
       dim3(static_cast<unsigned>((superblocks + kPerBlock - 1) / kPerBlock)),
       dim3(kThreads), 0, stream, FromQ8_0{static_cast<const Q8_0Block*>(q8)},
       static_cast<Q4KBlock*>(q4k), superblocks);
+}
+
+void QuantizeQ8_0ToQ4KIndexed(const void* q8, const std::int32_t* ids,
+                              void* q4k, std::size_t rows, std::uint32_t cols,
+                              hipStream_t stream) {
+  const std::size_t superblocks = rows * (cols / 256);
+  constexpr std::size_t kPerBlock = kThreads / 8;
+  hipLaunchKernelGGL(
+      QuantizeQ4KKernel<IndexedFromQ8_0>,
+      dim3(static_cast<unsigned>((superblocks + kPerBlock - 1) / kPerBlock)),
+      dim3(kThreads), 0, stream,
+      IndexedFromQ8_0{static_cast<const Q8_0Block*>(q8), ids, cols / 256,
+                      cols / 32},
+      static_cast<Q4KBlock*>(q4k), superblocks);
+}
+
+void GatherDraftRows(const void* src, const std::int32_t* ids, void* dst,
+                     std::size_t rows, std::size_t row_bytes,
+                     hipStream_t stream) {
+  hipLaunchKernelGGL(
+      GatherDraftRowsKernel, dim3(static_cast<unsigned>(rows)),
+      dim3(kThreads), 0, stream, static_cast<const std::uint8_t*>(src),
+      static_cast<std::uint8_t*>(dst), ids, row_bytes);
 }
 
 }  // namespace gufo::models::qwen4exp::rocm
