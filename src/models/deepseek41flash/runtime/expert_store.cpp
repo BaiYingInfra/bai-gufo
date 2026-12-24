@@ -179,6 +179,11 @@ ds41_expert_store* ds41_expert_store_create(const ds41_model* model,
   // entries start at one use (protect 1), as an expert routed once, so
   // observed routes decide which of them stay.
   policy.seed_uses = 0.125;
+  // Encoder layers 0..19 run every prompt pass while decoder layers 20..39
+  // stay idle until replay and decode: cap encoder occupancy at 60% of slots
+  // so long prefills keep decoder layers' seeded working set resident.
+  policy.prefix_layer_end = DS41_FIRST_DECODER_LAYER;
+  policy.prefix_max_share = 0.60;
   owner->headroom = kReserve;
   if (prefill_batch > kReserveBatch)
     owner->headroom += (prefill_batch - kReserveBatch) * kReservePerToken;

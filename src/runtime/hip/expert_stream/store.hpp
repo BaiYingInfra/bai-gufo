@@ -91,6 +91,12 @@ struct Policy {
   bool shared_clock = false;
   /* Seeded experts start with seed_uses * min(8, log2(1 + count)) uses. */
   double seed_uses = 0.5;
+  /* When prefix_layer_end > 0 and prefix_max_share > 0, layers below
+   * prefix_layer_end may occupy at most prefix_max_share of the cache's
+   * slots before evicting from layers at or above prefix_layer_end, so a
+   * long encoder-only prompt pass keeps idle decoder layers' working set. */
+  uint32_t prefix_layer_end = 0;
+  double prefix_max_share = 0.0;
   /* Once full, a full prompt batch (at least narrow_rows tokens) or any
    * prompt batch on a layer prepared before admits every miss; a layer's
    * first narrower prompt batch admits only the experts its last recent_rows

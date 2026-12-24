@@ -933,9 +933,11 @@ struct Store::Impl {
   struct VictimList {
     std::vector<Victim> entries;
     size_t next = 0;
-    uint64_t built = 0;       // tick of the build; 0 never built
-    bool class_bound = true;  // the rule it was built with
+    uint64_t built = 0;        // tick of the build; 0 never built
+    bool class_bound = true;   // the rule it was built with
+    bool prefix_only = false;  // built to evict only prefix layers
   };
+  uint32_t prefix_slots = 0;  // occupied slots with layer < prefix_layer_end
   std::vector<VictimList> victims;  // per class, indexed like free_slots
   /* Whether evictions keep to the own class (above). A prompt batch, of
    * more than Policy::recent_rows tokens, may take larger classes' slots, so
@@ -1197,20 +1199,34 @@ struct Store::Impl {
    * 8-9% slower on DeepSeek V4.1 Flash), and plain keep values kept most of
    * them through decode (decode +2% instead of +7%). A batch's protected
    * hits are handled at pop time (the protection differs per prepare). */
-  void rebuild_victims(uint32_t own) {
+  void set_slot(uint32_t slot_id, uint32_t layer, uint32_t expert) {
+    Slot& s = slots[slot_id];
+    if (policy.prefix_layer_end > 0) {
+      if (s.layer != kNoSlot && s.layer < policy.prefix_layer_end)
+        --prefix_slots;
+      if (layer != kNoSlot && layer < policy.prefix_layer_end)
+        ++prefix_slots;
+    }
+    s.layer = layer;
+    s.expert = expert;
+  }
+
+  void rebuild_victims(uint32_t own, bool prefix_only) {
     VictimList& list = victims[own];
     list.class_bound = class_bound;
+    list.prefix_only = prefix_only;
     list.entries.clear();
     list.next = 0;
     list.built = tick;
     const auto lower = [](const Victim& a, const Victim& b) {
       return a.score < b.score;  // max-heap of the kVictims smallest
     };
-    const auto scan = [&](bool larger) {
+    const auto scan = [&](bool larger, bool restrict_prefix) {
       for (uint32_t i = 0; i < slots.size(); ++i) {
         const Slot& s = slots[i];
         if (s.layer == kNoSlot ||
-            (larger ? s.size_class <= own : s.size_class != own))
+            (larger ? s.size_class <= own : s.size_class != own) ||
+            (restrict_prefix && s.layer >= policy.prefix_layer_end))
           continue;
         const Entry& e = entry(s.layer, s.expert);
         /* Decode weighs an expert held in a larger class's slot by the
@@ -1234,9 +1250,16 @@ struct Store::Impl {
         }
       }
     };
-    scan(false);
+    scan(false, prefix_only);
     if (list.entries.empty() || !class_bound)
-      scan(true);
+      scan(true, prefix_only);
+    if (prefix_only && list.entries.empty()) {
+      // Fallback when no eligible prefix-layer slot exists in this class.
+      list.prefix_only = false;
+      scan(false, false);
+      if (list.entries.empty() || !class_bound)
+        scan(true, false);
+    }
     std::sort(list.entries.begin(), list.entries.end(), lower);
   }
 
@@ -1272,13 +1295,20 @@ struct Store::Impl {
         spare_slots[c].pop_back();
         return slot;
       }
+    const bool cap_prefix =
+        policy.prefix_layer_end > 0 && policy.prefix_max_share > 0.0 &&
+        layer < policy.prefix_layer_end &&
+        prefix_slots >=
+            static_cast<uint32_t>(static_cast<double>(slots.size()) *
+                                  policy.prefix_max_share);
     bool rebuilt = false;
     for (;;) {
       VictimList& list = victims[own];
-      if (!rebuilt && (list.built == 0 || tick - list.built >= kVictimsTicks ||
-                       list.class_bound != class_bound ||
-                       list.next >= list.entries.size())) {
-        rebuild_victims(own);
+      if (!rebuilt &&
+          (list.built == 0 || tick - list.built >= kVictimsTicks ||
+           list.class_bound != class_bound || list.prefix_only != cap_prefix ||
+           list.next >= list.entries.size())) {
+        rebuild_victims(own, cap_prefix);
         rebuilt = true;
       }
       while (list.next < list.entries.size()) {
@@ -1287,11 +1317,13 @@ struct Store::Impl {
         const Slot& s = slots[victim];
         if (s.layer != v.layer || s.expert != v.expert || s.size_class < own ||
             entry(s.layer, s.expert).last != v.last ||
-            (s.layer == layer && hits[s.expert]))
+            (s.layer == layer && hits[s.expert]) ||
+            (cap_prefix && list.prefix_only &&
+             s.layer >= policy.prefix_layer_end))
           continue;  // freed, reoccupied, used since the build, or protected
         // The incoming expert was just used (age 0), so it outranks any victim.
         entry(s.layer, s.expert).slot = kNoSlot;
-        slots[victim].layer = slots[victim].expert = kNoSlot;
+        set_slot(victim, kNoSlot, kNoSlot);
         return victim;
       }
       if (rebuilt)
@@ -1382,7 +1414,7 @@ struct Store::Impl {
           open.push_back(i);
         } else if (!keep[i]) {
           entry(slots[i].layer, slots[i].expert).slot = kNoSlot;
-          slots[i].layer = slots[i].expert = kNoSlot;
+          set_slot(i, kNoSlot, kNoSlot);
           open.push_back(i);
         }
       }
@@ -1402,12 +1434,11 @@ struct Store::Impl {
           moved.slot = kNoSlot;
         } else {
           const uint32_t to_idx = open[next++];
-          to.layer = from.layer;
-          to.expert = from.expert;
+          set_slot(to_idx, from.layer, from.expert);
           moved.slot = to_idx;
           pending.push_back({to_idx, to.layer, to.expert});
         }
-        from.layer = from.expert = kNoSlot;
+        set_slot(i, kNoSlot, kNoSlot);
       }
     }
     if (!pending.empty() && hipStreamSynchronize(copy_stream) != hipSuccess) {
@@ -1415,7 +1446,7 @@ struct Store::Impl {
       copied = false;
       for (const PendingMove& m : pending) {
         entry(m.layer, m.expert).slot = kNoSlot;
-        slots[m.to].layer = slots[m.to].expert = kNoSlot;
+        set_slot(m.to, kNoSlot, kNoSlot);
       }
       pending.clear();
     }
@@ -1460,9 +1491,8 @@ struct Store::Impl {
   }
 
   void release(uint32_t slot_id) {
-    Slot& slot = slots[slot_id];
-    slot.layer = slot.expert = kNoSlot;
-    free_slots[slot.size_class].push_back(slot_id);
+    set_slot(slot_id, kNoSlot, kNoSlot);
+    free_slots[slots[slot_id].size_class].push_back(slot_id);
   }
 };
 
@@ -1947,9 +1977,7 @@ static bool seed_cache(Store::Impl* store) {
 
   if (ok) {
     for (const SeedSlot& a : allocated) {
-      Slot& s = store->slots[a.slot];
-      s.layer = a.layer;
-      s.expert = a.expert;
+      store->set_slot(a.slot, a.layer, a.expert);
       store->entry(a.layer, a.expert).slot = a.slot;
     }
     uint32_t resident = 0;
@@ -2534,8 +2562,7 @@ bool prepare(Store::Impl* store, uint32_t layer, const int32_t* routes,
     if (slot_id == kNoSlot)
       return false;
     Slot& slot = store->slots[slot_id];
-    slot.layer = layer;
-    slot.expert = e;
+    store->set_slot(slot_id, layer, e);
     store->entry(layer, e).slot = slot_id;
     claimed.push_back(slot_id);
     hits[e] = true;  // the table points at it: never a victim of this call
@@ -2726,8 +2753,7 @@ bool prepare(Store::Impl* store, uint32_t layer, const int32_t* routes,
       }
       dst += src[p].bytes;
     }
-    slot.layer = layer;
-    slot.expert = e;
+    store->set_slot(slot_id, layer, e);
     store->entry(layer, e).slot = slot_id;
   }
   for (uint32_t p = 0; p < n_pieces; ++p)

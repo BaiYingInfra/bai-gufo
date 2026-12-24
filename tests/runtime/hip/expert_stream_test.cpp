@@ -579,6 +579,47 @@ void AdmissionShapesScan(int32_t* routes) {
   check(2, 2, 0, "admission-scan full batch admits every miss");
 }
 
+void PrefixCapProtectsSuffix(int32_t* routes) {
+  // With prefix_max_share=0.5 on 4 slots, layer 0 may hold at most 2 slots and
+  // cannot evict layer 1's seeded entries. With prefix_max_share=0.0 (off),
+  // layer 0 evicts aged layer 1 entries normally.
+  const auto check = [&](double max_share, uint64_t expected_layer1_hits,
+                         const char* label) {
+    Model m(6, 2, {{512}, {512}});
+    Check(m.ok, "prefix-cap fixture");
+    if (!m.ok)
+      return;
+    Policy policy;
+    policy.cache_limit_bytes = 4 * m.Slot(0);
+    policy.shared_clock = true;
+    policy.recent_rows = 0;
+    policy.narrow_rows = 1;
+    policy.prefix_layer_end = 1;
+    policy.prefix_max_share = max_share;
+    policy.log_tag = "expert_stream_test";
+    policy.ranking_source = "test ranking";
+    policy.ranking = {{0, 0, 1}, {0, 1, 1}, {1, 0, 1}, {1, 1, 1}};
+    auto store = Store::Create(m.layout, policy);
+    Check(store != nullptr, "prefix-cap create");
+    if (!store)
+      return;
+    Runner run{m, *store, routes};
+    const uint64_t stage = uint64_t{512} * policy.prefetch_stage_rows;
+    Check(store->Fit(stage + policy.cache_limit_bytes) &&
+              store->GetStats().cache_bytes == policy.cache_limit_bytes,
+          "prefix-cap fit");
+    // Touch layer 0 entries and introduce misses so layer 1 ages.
+    Check(run.Run(0, {2, 2}) && run.Run(0, {3, 3}) && run.Run(0, {4, 4}) &&
+              run.Run(0, {5, 5}),
+          "prefix-cap layer 0 churn");
+    const uint64_t before = store->GetStats().hits;
+    Check(run.Run(1, {0, 1}), "prefix-cap layer 1 probe");
+    Check(store->GetStats().hits - before == expected_layer1_hits, label);
+  };
+  check(0.5, 2, "prefix-cap protects suffix layers");
+  check(0.0, 0, "prefix-cap disabled lets prefix evict suffix layers");
+}
+
 void CallerStream(int32_t* routes) {
   // Two pieces, a read margin, and every call on a non-blocking stream: each
   // miss is staged and admitted through copies on that stream.
@@ -929,6 +970,7 @@ int main() {
   EvictionFollowsBatch(routes);
   EvictionWeighsBytes(routes);
   AdmissionShapesScan(routes);
+  PrefixCapProtectsSuffix(routes);
   CallerStream(routes);
   FailedPrepareCachesNothing(routes);
   PrefetchWindowWraps(routes);

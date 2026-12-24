@@ -54,7 +54,9 @@ sets its policy:
   repeated scan follows the experts it uses; a layer's first narrower pass (a
   decoder replay or a short cold prompt) admits only its final 16 rows and
   unusually frequent experts, so it doesn't displace later layers' seeds.
-  The victim has the largest age / 2^class.
+  The victim has the largest age / 2^class. Encoder layers (`0–19`) are capped
+  at 60% of the cache's slots before evicting decoder layers (`20–39`), so long
+  prefills keep the decoder replay and decode working set resident.
 - **Ranking.** The cache starts filled from the built-in ranking of all
   15,360 experts (`runtime/expert_rank.inc`), or from
   `MODEL.gguf.expert-histogram` when it exists
