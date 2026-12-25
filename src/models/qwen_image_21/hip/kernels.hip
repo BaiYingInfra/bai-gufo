@@ -431,12 +431,14 @@ __global__ void Softmax(const float* scores, float* probabilities, int kv_rows,
   maximum = Reduce<true>(maximum, scratch);
   __syncthreads();
   float sum = 0;
-  for (int i = threadIdx.x; i < kv_rows; i += blockDim.x)
-    sum += expf(scores[offset + i] * scale - maximum);
+  for (int i = threadIdx.x; i < kv_rows; i += blockDim.x) {
+    const float value = expf(scores[offset + i] * scale - maximum);
+    probabilities[offset + i] = value;
+    sum += value;
+  }
   sum = Sum(sum, scratch);
   for (int i = threadIdx.x; i < kv_rows; i += blockDim.x)
-    probabilities[offset + i] =
-        expf(scores[offset + i] * scale - maximum) / sum;
+    probabilities[offset + i] /= sum;
 }
 
 __global__ void CopyColumns(const B* x, B* y, int rows, int in_cols, int start,
