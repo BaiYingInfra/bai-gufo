@@ -192,8 +192,12 @@ void ValidateRequest(const Request& request) {
     throw std::invalid_argument("image prompt exceeds 64 KiB");
   // 4.5 MiP admits every Qwen-Image-2.1 recommended size; the largest,
   // 2400 x 1792, is 4.1 MiP (#1324).
-  if (request.width < 32 || request.height < 32 || request.width % 32 ||
-      request.height % 32 || request.width > 4096 || request.height > 4096 ||
+  // Generate 80 x 45 latent tokens directly, without padding to 736 rows.
+  const bool hd = request.width == 1280 && request.height == 720 &&
+                  request.images.empty() && !request.init_image && !request.mask;
+  if (request.width < 32 || request.height < 32 ||
+      (!hd && (request.width % 32 || request.height % 32)) ||
+      request.width > 4096 || request.height > 4096 ||
       static_cast<std::uint64_t>(request.width) * request.height > 4718592)
     throw std::invalid_argument(
         "image size must be multiples of 32, at most 4096 per side and "

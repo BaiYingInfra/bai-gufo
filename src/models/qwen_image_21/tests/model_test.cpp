@@ -146,6 +146,7 @@ int main(int argc, char** argv) {
     assert(rejected);
   }
   ValidateRequest(Request{.prompt = "a red cube", .images = {}});
+  ValidateRequest(Request{.prompt = "lake", .images = {}, .width = 1280, .height = 720});
   // Every recommended Qwen-Image-2.1 size is accepted (#1324).
   for (const auto& [width, height] :
        {std::pair{2048, 2048}, std::pair{2400, 1792}, std::pair{2528, 1696},

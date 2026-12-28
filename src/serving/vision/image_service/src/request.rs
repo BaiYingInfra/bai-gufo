@@ -52,8 +52,12 @@ pub fn check(request: &Request<'_>) -> Result<(), Failure> {
         return invalid("image prompt exceeds 64 KiB");
     }
     let side = |side: i32| (32..=MAX_SIDE).contains(&side) && side % 32 == 0;
-    if !side(request.width)
-        || !side(request.height)
+    // Native 720p uses 80 x 45 latent tokens. Editing still requires 32px alignment.
+    let hd = (request.width, request.height) == (1280, 720)
+        && request.images.is_empty()
+        && request.init_image.is_none()
+        && request.mask.is_none();
+    if (!hd && (!side(request.width) || !side(request.height)))
         || i64::from(request.width) * i64::from(request.height) > MAX_OUTPUT_PIXELS
     {
         return invalid(

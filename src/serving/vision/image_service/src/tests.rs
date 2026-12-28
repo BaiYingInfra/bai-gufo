@@ -336,6 +336,10 @@ fn bounds_hold_at_their_edges() {
         (0, 32, size),
         (-32, -32, size),
         (48, 32, size),
+        (1280, 720, "ok"),
+        (1280, 719, size),
+        (1280, 721, size),
+        (1281, 720, size),
     ] {
         assert_eq!(edge(&|r| (r.width, r.height) = (width, height)), answer, "{width}x{height}");
     }
