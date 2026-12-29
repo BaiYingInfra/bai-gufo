@@ -458,6 +458,10 @@ bool Executor::Experts(const DeviceTensor& w, const float* x,
                               K, T, E, U, stream_);
   } else {
     switch (w.type) {
+      case GgmlType::kIQ4_XS:
+        rc = qwen4exp_mmq_iq4_xs_moe_raw(w.data, x, ids, out, M, K, T, E, U,
+                                         stream_);
+        break;
       case GgmlType::kQ4_K:
         rc = qwen4exp_mmq_q4_K_moe_raw(w.data, x, ids, out, M, K, T, E, U,
                                        stream_);
@@ -506,7 +510,8 @@ bool Executor::GatedExperts(const DeviceTensor& a, const DeviceTensor& b,
                           a.cols == b.cols && a.experts == b.experts;
   if (!MatrixRows(n_tokens) && n_used <= 32 && same_shape &&
       (a.type == GgmlType::kQ4_K || a.type == GgmlType::kQ5_K ||
-       a.type == GgmlType::kQ6_K || a.type == GgmlType::kQ8_0)) {
+       a.type == GgmlType::kQ6_K || a.type == GgmlType::kQ8_0 ||
+       a.type == GgmlType::kIQ4_XS)) {
     // The shared expert quantized the same rows (or their producer did).
     const void* ready = ReadyQ8(x, n_tokens, a.cols);
     if ((gate_groups_ != nullptr
@@ -575,7 +580,8 @@ bool Executor::FusedDownInput(const DeviceLayer& l) const {
          g.rows <= kMoeDownQ8Rows && c.num_experts_used > 1 &&
          c.num_experts_used <= 32 && d.cols == g.rows &&
          (g.type == GgmlType::kQ4_K || g.type == GgmlType::kQ5_K ||
-          g.type == GgmlType::kQ6_K || g.type == GgmlType::kQ8_0) &&
+          g.type == GgmlType::kQ6_K || g.type == GgmlType::kQ8_0 ||
+          g.type == GgmlType::kIQ4_XS) &&
          (d.type == GgmlType::kQ5_1 || d.type == GgmlType::kQ5_K ||
           d.type == GgmlType::kQ6_K || d.type == GgmlType::kQ8_0);
 }
@@ -2699,7 +2705,10 @@ bool Executor::WmmaExperts(const DeviceLayer& l, std::uint32_t n_tokens) const {
                     l.ffn_down_exps.type == GgmlType::kQ8_0;
   return ExpertMatrixRows(n_tokens) &&
          (l.ffn_gate_exps.type == GgmlType::kQ4_K ||
-          l.ffn_gate_exps.type == GgmlType::kQ5_K || q8_0) &&
+          l.ffn_gate_exps.type == GgmlType::kQ5_K ||
+          (l.ffn_gate_exps.type == GgmlType::kIQ4_XS &&
+           routed_wide_tiles_ != 0) ||
+          q8_0) &&
          l.ffn_up_exps.type == l.ffn_gate_exps.type &&
          (l.ffn_down_exps.type == GgmlType::kQ5_1 ||
           l.ffn_down_exps.type == GgmlType::kQ5_K ||
@@ -2755,9 +2764,10 @@ bool Executor::MoeExperts(const DeviceLayer& l, const float* x, float* out,
     // materializing the gate; decode-time batches keep separate projections.
     auto* up_half = reinterpret_cast<__half*>(s_.up_e);
     const WeightType gate_type =
-        l.ffn_gate_exps.type == GgmlType::kQ8_0   ? WeightType::kQ8_0
-        : l.ffn_gate_exps.type == GgmlType::kQ5_K ? WeightType::kQ5_K
-                                                  : WeightType::kQ4_K;
+        l.ffn_gate_exps.type == GgmlType::kQ8_0     ? WeightType::kQ8_0
+        : l.ffn_gate_exps.type == GgmlType::kQ5_K   ? WeightType::kQ5_K
+        : l.ffn_gate_exps.type == GgmlType::kIQ4_XS ? WeightType::kIQ4_XS
+                                                    : WeightType::kQ4_K;
     // The paired rows stay in expert order for the down projection, unless an
     // adapter reads them by slot or their padded buckets outgrow the scratch.
     const bool in_place =

@@ -2233,6 +2233,189 @@ bool CheckFusedDownInput() {
 
 }  // namespace
 
+/// IQ4_XS codes are nonlinear, with signed 6-bit scales per 32 elements.
+/// Independently expand the packed layout to the F16 operands of the WMMA.
+Experts MakeIQ4XS(std::size_t e, std::size_t m, std::size_t k,
+                  std::uint32_t seed) {
+  constexpr int kCodes[] = {-127, -104, -83, -65, -49, -35, -22, -10,
+                            1,    13,   25,  38,  53,  69,  89,  113};
+  Experts out;
+  const auto blocks = e * m * k / 256;
+  out.packed.resize(blocks * 136);
+  out.values.resize(blocks * 256);
+  for (std::size_t block = 0; block < blocks; ++block) {
+    auto* bytes = out.packed.data() + block * 136;
+    const auto d = __float2half(0.00002F * (1 + NextRandom(&seed) % 7));
+    std::memcpy(bytes, &d, 2);
+    std::uint16_t hi = 0;
+    for (int s = 0; s < 8; ++s) {
+      const int scale = static_cast<int>(NextRandom(&seed) & 63);
+      hi |= static_cast<std::uint16_t>((scale >> 4) << (2 * s));
+      bytes[4 + s / 2] |=
+          static_cast<std::uint8_t>((scale & 15) << (4 * (s % 2)));
+      for (int i = 0; i < 16; ++i) {
+        const int lo = static_cast<int>(NextRandom(&seed) & 15);
+        const int up = static_cast<int>(NextRandom(&seed) & 15);
+        bytes[8 + s * 16 + i] = static_cast<std::uint8_t>(lo | (up << 4));
+        const auto base = block * 256 + s * 32 + i;
+        const float sd = __half2float(d) * (scale - 32);
+        out.values[base] = __half2float(__float2half(sd * kCodes[lo]));
+        out.values[base + 16] = __half2float(__float2half(sd * kCodes[up]));
+      }
+    }
+    std::memcpy(bytes + 2, &hi, sizeof(hi));
+  }
+  return out;
+}
+
+void CheckIQ4XS() {
+  constexpr int experts = 3, rows = 65, cols = 512, tokens = 137;
+  const auto gate = MakeIQ4XS(experts, rows, cols, 0xB01);
+  const auto up = MakeIQ4XS(experts, rows, cols, 0xB02);
+  std::uint32_t seed = 0xB03;
+  std::vector<__half> x(tokens * cols);
+  for (auto& value : x)
+    value = __float2half(Uniform(&seed, 0.625F));
+  std::vector<std::int32_t> ids(tokens);
+  for (int i = 131; i < tokens; ++i)
+    ids[i] = i % 2 + 1;
+  auto* dg = Upload(gate.packed);
+  auto* du = Upload(up.packed);
+  auto* dx = Upload(x);
+  const Routing route(ids, 0, tokens, 1, experts);
+  const auto got =
+      PairedSwiglu(route, dg, du, q::WeightType::kIQ4_XS, dx, rows, cols);
+  double error = 0, norm = 0;
+  for (int t = 0; t < tokens; ++t) {
+    for (int r = 0; r < rows; ++r) {
+      const std::size_t offset = (ids[t] * rows + r) * cols;
+      double a = 0, b = 0;
+      for (int j = 0; j < cols; ++j) {
+        const double v = __half2float(x[t * cols + j]);
+        a += v * gate.values[offset + j];
+        b += v * up.values[offset + j];
+      }
+      const double ref = (a * b) / (1 + std::exp(-a));
+      const double diff = __half2float(got[t * rows + r]) - ref;
+      error += diff * diff;
+      norm += ref * ref;
+    }
+  }
+  const double rms = std::sqrt(error / norm);
+  std::cout << "IQ4_XS paired SwiGLU relative RMS: " << rms << '\n';
+  if (!(rms < 0.001))
+    throw std::runtime_error("IQ4_XS gate/up drifted from the F16 operands");
+  for (void* ptr :
+       {static_cast<void*>(dg), static_cast<void*>(du), static_cast<void*>(dx)})
+    CheckHip(hipFree(ptr), "release IQ4_XS fixture");
+
+  // Also verify in-place bucket panels (rows_out == nullptr) match the
+  // regular slot-ordered route bit for bit.
+  {
+    constexpr int p_experts = 4, p_rows = 512, p_cols = 512, p_tokens = 137,
+                  p_used = 2;
+    const auto pg = MakeIQ4XS(p_experts, p_rows, p_cols, 0xC01);
+    const auto pu = MakeIQ4XS(p_experts, p_rows, p_cols, 0xC02);
+    const auto pd = MakeQ5K(p_experts, p_cols, p_rows, 0xC03);
+    std::uint32_t pseed = 0xC04;
+    std::vector<__half> px(p_tokens * p_cols);
+    for (auto& value : px)
+      value = __float2half(Uniform(&pseed, 0.625F));
+    std::vector<std::int32_t> pids(p_tokens * p_used);
+    for (int t = 0; t < p_tokens; ++t) {
+      pids[t * p_used] = t % p_experts;
+      pids[t * p_used + 1] = (t + 1) % p_experts;
+    }
+    auto* dpg = Upload(pg.packed);
+    auto* dpu = Upload(pu.packed);
+    auto* dpd = Upload(pd.packed);
+    auto* dpx = Upload(px);
+    const Routing proute(pids, 0, p_tokens, p_used, p_experts);
+    const auto slot_gate = PairedSwiglu(proute, dpg, dpu,
+                                        q::WeightType::kIQ4_XS, dpx, p_rows,
+                                        p_cols);
+    auto* d_slot_gate = Upload(slot_gate);
+    const auto ref_down =
+        RoutedDown(proute, dpd, q::WeightType::kQ5_K, d_slot_gate, p_cols,
+                   p_rows, 128);
+    const auto panel_down =
+        PanelDown(proute, dpg, dpu, q::WeightType::kIQ4_XS, dpd,
+                  q::WeightType::kQ5_K, px, 0, p_rows, p_cols, p_used);
+    if (CountDiffs(ref_down, 0, panel_down, p_cols,
+                   "IQ4_XS panel vs slot route") != 0)
+      throw std::runtime_error("IQ4_XS panel route differs from slot route");
+    for (void* ptr :
+         {static_cast<void*>(dpg), static_cast<void*>(dpu),
+          static_cast<void*>(dpd), static_cast<void*>(dpx),
+          static_cast<void*>(d_slot_gate)})
+      CheckHip(hipFree(ptr), "release IQ4_XS panel fixture");
+  }
+
+  // Verify IQ4_XS gated vector tier is batch-invariant across 1, 4 (grouped)
+  // and 12 (wave32 split) tokens.
+  {
+    constexpr int v_experts = 8, v_rows = 512, v_cols = 2048, v_tokens = 12,
+                  v_used = 8;
+    const auto vg = MakeIQ4XS(v_experts, v_rows, v_cols, 0xD01);
+    const auto vu = MakeIQ4XS(v_experts, v_rows, v_cols, 0xD02);
+    std::uint32_t vseed = 0xD03;
+    std::vector<float> vx(v_tokens * v_cols);
+    for (auto& value : vx)
+      value = Uniform(&vseed, 0.5F);
+    std::vector<std::int32_t> vids(v_tokens * v_used);
+    for (int t = 0; t < v_tokens; ++t)
+      for (int s = 0; s < v_used; ++s)
+        vids[t * v_used + s] = (t * 3 + s) % v_experts;
+    auto* dvg = Upload(vg.packed);
+    auto* dvu = Upload(vu.packed);
+    auto* dvx = Upload(vx);
+    auto* dvids = Upload(vids);
+    const std::size_t out_n = std::size_t{v_tokens} * v_used * v_rows;
+    auto* d_single = Upload(std::vector<float>(out_n, 0.0F));
+    auto* d_batch = Upload(std::vector<float>(out_n, 0.0F));
+    for (int t = 0; t < v_tokens; ++t) {
+      if (qwen4exp_mmq_moe_gated_vec(
+              static_cast<int>(q::WeightType::kIQ4_XS), dvg, dvu,
+              dvx + t * v_cols, dvids + t * v_used,
+              d_single + t * v_used * v_rows, v_rows, v_cols, 1, v_experts,
+              v_used, nullptr) != 0)
+        throw std::runtime_error("IQ4_XS single gated vector failed");
+    }
+    const auto ref_vec = Download(d_single, out_n);
+    for (const int n : {4, 12}) {
+      CheckHip(hipMemset(d_batch, 0, out_n * sizeof(float)), "zero batch");
+      if (qwen4exp_mmq_moe_gated_vec(
+              static_cast<int>(q::WeightType::kIQ4_XS), dvg, dvu, dvx, dvids,
+              d_batch, v_rows, v_cols, n, v_experts, v_used, nullptr) != 0)
+        throw std::runtime_error("IQ4_XS batched gated vector failed");
+      const auto got_vec =
+          Download(d_batch, static_cast<std::size_t>(n) * v_used * v_rows);
+      std::size_t diffs = 0, first = 0;
+      double max_abs = 0.0;
+      for (std::size_t i = 0; i < got_vec.size(); ++i) {
+        if (std::memcmp(&ref_vec[i], &got_vec[i], sizeof(float)) != 0) {
+          if (diffs == 0)
+            first = i;
+          ++diffs;
+          max_abs = std::max(max_abs, std::fabs(double{ref_vec[i]} - got_vec[i]));
+        }
+      }
+      if (diffs != 0) {
+        std::cerr << "IQ4_XS n=" << n << ": " << diffs << "/" << got_vec.size()
+                  << " differ; first idx=" << first << " ref=" << ref_vec[first]
+                  << " got=" << got_vec[first] << " max_abs=" << max_abs << '\n';
+        throw std::runtime_error(
+            "IQ4_XS batched gated vector differs from single-token launch");
+      }
+    }
+    for (void* ptr : {static_cast<void*>(dvg), static_cast<void*>(dvu),
+                      static_cast<void*>(dvx), static_cast<void*>(dvids),
+                      static_cast<void*>(d_single),
+                      static_cast<void*>(d_batch)})
+      CheckHip(hipFree(ptr), "release IQ4_XS vector fixture");
+  }
+}
+
 int main() {
   try {
     CheckGatedDecodeShape();
@@ -2255,6 +2438,7 @@ int main() {
     if (!CheckQ6KWide())
       throw std::runtime_error(
           "Q6_K routed F16 rows drifted from the reference");
+    CheckIQ4XS();
     if (!CheckQ6KVector())
       throw std::runtime_error("Q6_K vector rows drifted from the reference");
     if (!CheckQ6KGateUp())

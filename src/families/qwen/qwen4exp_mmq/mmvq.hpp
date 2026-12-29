@@ -116,4 +116,5 @@ void mul_mat_vec_moe_batch_wave32_split(const void* gate, const void* up,
                                        const int32_t* storage, float* output,
                                        int k, int rows, int tokens,
                                        int experts_used, int input_stride,
-                                       hipStream_t stream, bool q5k = false);
+                                       hipStream_t stream,
+                                       ggml_type type = GGML_TYPE_Q4_K);

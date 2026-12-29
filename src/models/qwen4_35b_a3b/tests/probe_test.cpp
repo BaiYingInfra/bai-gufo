@@ -25,8 +25,10 @@ void Require(bool condition, const char* message) {
 }
 
 // A metadata-only fixture plus one trunk expert tensor of `type`.
-std::vector<std::uint8_t> Gguf(std::uint32_t width, GgmlType type,
-                               const std::string& architecture = "qwen4exp") {
+std::vector<std::uint8_t> Gguf(
+    std::uint32_t width, GgmlType type,
+    const std::string& architecture = "qwen4exp",
+    const std::string& tensor_name = "blk.39.ffn_down_exps.weight") {
   std::vector<std::uint8_t> bytes;
   const auto pod = [&]<class T>(T value) {
     const auto offset = bytes.size();
@@ -52,7 +54,7 @@ std::vector<std::uint8_t> Gguf(std::uint32_t width, GgmlType type,
     pod(std::uint32_t{4});
     pod(value);
   }
-  text("blk.39.ffn_down_exps.weight");
+  text(tensor_name);
   pod(std::uint32_t{1});
   pod(std::uint64_t{256});
   pod(static_cast<std::uint32_t>(type));
@@ -65,9 +67,11 @@ struct Claims {
   bool qwen4;
 };
 
-Claims Probe(std::uint32_t width, GgmlType type,
-             const std::string& architecture = "qwen4exp") {
-  const auto bytes = Gguf(width, type, architecture);
+Claims Probe(
+    std::uint32_t width, GgmlType type,
+    const std::string& architecture = "qwen4exp",
+    const std::string& tensor_name = "blk.39.ffn_down_exps.weight") {
+  const auto bytes = Gguf(width, type, architecture, tensor_name);
   std::string error;
   const auto reader =
       gufo::core::GgufReader::OpenMemory(bytes.data(), bytes.size(), &error);
@@ -85,9 +89,14 @@ int main() {
       Require(!Probe(2560, type).qwen4,
               "Flash-Next's 2560-wide geometry is left to its extension");
     }
+    for (const auto& name :
+         {"blk.39.ffn_gate_exps.weight", "blk.39.ffn_up_exps.weight"}) {
+      Require(Probe(2048, GgmlType::kIQ4_XS, "qwen4exp", name).qwen4,
+              "IQ4_XS gate/up experts are claimed for UD-Q4_K_M");
+    }
     const auto unsupported = Probe(2048, GgmlType::kIQ4_XS);
     Require(!unsupported.qwen4,
-            "an expert format the engine cannot load is not claimed");
+            "IQ4_XS down experts the engine cannot load are not claimed");
     if (const std::filesystem::path path = gufo::testing::ModelPath(
             "qwen4-35b-a3b-q4/UD-Q4_K_XL/"
             "Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
