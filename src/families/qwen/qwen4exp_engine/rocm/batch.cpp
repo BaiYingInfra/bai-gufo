@@ -155,6 +155,9 @@ bool Executor::HcMixBatch(const DeviceMixer& m, const float* res, bool normed,
                           float* mixed, float* inject, std::uint32_t rows,
                           std::string* error) const {
   const auto& c = config();
+  // HcMix's single launch, which rounds each row alike.
+  if (!normed && rows <= kDecodeRows && FusedMixer(m, rows))
+    return HcMix(m, res, normed, mixed, inject, rows, error);
   xn_half_ = false;
   mixed_q8_ready_ = {};
   if (!normed) {
@@ -398,6 +401,7 @@ bool Executor::MtpForwardBatch(std::span<const MtpBatchItem> items,
       // its F16 rows.
       kv.c12 = nullptr;
       kv.c12_side = nullptr;
+      kv.c11 = {};
       if (!DenseBatch(kv, base.mixed, base.qg, rows, error) ||
           !DenseBatch(l.indexer_k, base.mixed, base.ik, rows, error))
         return false;
@@ -662,15 +666,34 @@ bool Executor::MtpHeads(std::span<const MtpHeadItem> items,
   // The Q4_K sketch, decode quantization slots and dense fallback take
   // eight rows per launch. Tile just this projection, not the sessions:
   // every prefix keeps its one-request sketch and the same packed stride.
-  const auto prefix_logits = [&](float* staged) {
+  // The tables' logits go straight to their rows, behind the prefix's.
+  const auto small_logits = [&](float* staged) {
     for (std::uint32_t r = 0; r < subset_rows; r += kDecodeRows) {
       const auto count = std::min(kDecodeRows, subset_rows - r);
+      const auto in_tile = [&](std::uint32_t i) {
+        return slot[i] >= r && slot[i] < r + count;
+      };
+      std::uint32_t extended = 0;
+      for (std::uint32_t i = 0; i < n; ++i)
+        if (in_tile(i) && SketchedExtension(*items[i].session))
+          extended |= 1U << (slot[i] - r);
       const auto* input = base.mixed + std::size_t{r} * prefix_head.cols;
       auto* output = staged + r * prefix;
       bool sketched = false;
-      if (!DraftSketchLogits(input, count, output, &sketched, error) ||
+      if (!DraftSketchLogits(input, count, output, extended, &sketched,
+                             error) ||
           (!sketched && !DenseBatch(prefix_head, input, output, count, error)))
         return false;
+      // Each request's table before the next tile: its largest sketch logit
+      // stays in the counters the tiles share.
+      for (std::uint32_t i = 0; i < n; ++i)
+        if (in_tile(i) &&
+            !DraftTableLogits(
+                *items[i].session,
+                base.mixed + std::size_t{slot[i]} * full_head.cols,
+                logits_of(i) + prefix,
+                model_->draft_sketch().counters + 2 + (slot[i] - r), error))
+          return false;
     }
     return true;
   };
@@ -691,22 +714,13 @@ bool Executor::MtpHeads(std::span<const MtpHeadItem> items,
     if (subset_rows != 0) {
       float* staged =
           batch_logits_ + capacity - std::size_t{subset_rows} * prefix;
-      if (!prefix_logits(staged) ||
+      if (!small_logits(staged) ||
           !Check(
               hipMemcpy2DAsync(batch_logits_, kSmall * sizeof(float), staged,
                                prefix * sizeof(float), prefix * sizeof(float),
                                subset_rows, hipMemcpyDeviceToDevice, stream_),
               error))
         return false;
-      for (std::uint32_t i = 0; i < n; ++i) {
-        if (slot[i] >= subset_rows)
-          continue;
-        const Session& session = *items[i].session;
-        if (!DraftTableLogits(
-                session, base.mixed + std::size_t{slot[i]} * full_head.cols,
-                logits_of(i) + prefix, error))
-          return false;
-      }
     }
     if (subset_rows != n &&
         !DenseBatch(full_head,
@@ -794,27 +808,38 @@ bool Executor::QuantizeBatch(const float* x, std::uint32_t rows,
   return true;
 }
 
+bool Executor::DenseC12(const DeviceTensor& w, const float* x, float* out,
+                        std::uint32_t rows) const {
+  const C12Weights c12{w.c12, w.c12_side, w.type == core::GgmlType::kBF16};
+  // Up to sixteen rows share one read of the copy (two tokens per wave), eight
+  // of a narrow one.
+  const std::uint32_t group =
+      w.cols < kC12ChunkK ? kDecodeRows : 2 * kDecodeRows;
+  for (std::uint32_t r0 = 0, n = 0; r0 < rows; r0 += n) {
+    n = std::min(group, rows - r0);
+    if (!SmallGemmC12(c12, x + static_cast<std::size_t>(r0) * w.cols,
+                      out + static_cast<std::size_t>(r0) * w.rows, n, w.rows,
+                      w.cols, stream_))
+      return false;
+  }
+  return true;
+}
+
 bool Executor::DenseBatch(const DeviceTensor& w, const float* x, float* out,
                           std::uint32_t rows, std::string* error) const {
   if (rows <= kDecodeRows || w.format_state != nullptr ||
-      (&w == &model_->output() && !model_->output_q6k().empty()))
+      (&w == &model_->output() &&
+       (!model_->output_q6k().empty() || !model_->output_bf16().empty())))
     return Dense(w, x, out, rows, error);
   if (w.type != core::GgmlType::kQ8_0) {
     // A BF16 projection's 12.25-bit copy in groups of decode rows: the
     // decode GEMV's bytes and order for every row, a quarter fewer bytes
     // than the F16 rows.
     if (w.c12 != nullptr) {
-      const C12Weights c12{w.c12, w.c12_side, w.type == core::GgmlType::kBF16};
-      bool done = true;
-      // Up to sixteen rows share one read of the copy (two tokens per wave).
-      for (std::uint32_t r0 = 0, n = 0; r0 < rows && done; r0 += n) {
-        n = std::min(2 * kDecodeRows, rows - r0);
-        done = SmallGemmC12(c12, x + static_cast<std::size_t>(r0) * w.cols,
-                            out + static_cast<std::size_t>(r0) * w.rows, n,
-                            w.rows, w.cols, stream_);
-      }
-      if (done)
+      if (DenseC12(w, x, out, rows))
         return true;
+      if (w.data == nullptr)
+        return Fail(error, "C12 projection refused its input");
     }
     // The whole-pass route where it takes the shape: each row as its own
     // 1-8 row call computes it, and the small projections in fuller blocks.

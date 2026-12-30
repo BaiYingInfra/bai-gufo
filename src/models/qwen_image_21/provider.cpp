@@ -2,6 +2,14 @@
 #include <gufo/ext/image.hpp>
 #include <gufo/ext/registry.hpp>
 
+#include <atomic>
+#include <chrono>
+#include <cstdio>
+#include <cstdlib>
+#include <exception>
+#include <string_view>
+#include <thread>
+
 #include "model.hpp"
 #include "probe.hpp"
 
@@ -12,6 +20,19 @@ class QwenImage21RunnerImpl : public ext::ImageRunner {
 public:
   explicit QwenImage21RunnerImpl(std::unique_ptr<Model> model)
       : model_(std::move(model)) {}
+
+  ~QwenImage21RunnerImpl() override {
+    stop_.store(true, std::memory_order_relaxed);
+    if (warmup_.joinable())
+      warmup_.join();
+  }
+
+  void MaybeStartPrewarm() {
+    const char* enabled = std::getenv("GUFO_QWEN_PREWARM");
+    if (!enabled || !*enabled || std::string_view(enabled) == "0")
+      return;
+    warmup_ = std::thread([this] { RunWarmup(); });
+  }
 
   ext::ImageResult Generate(
       const ext::ImageRequest& request,
@@ -85,14 +106,46 @@ public:
   bool DeviceLost() const override { return model_->DeviceLost(); }
 
 private:
+  void RunWarmup() {
+    const auto started = std::chrono::steady_clock::now();
+    try {
+      ext::ImageRequest request;
+      request.prompt = "warmup";
+      request.width = 256;
+      request.height = 256;
+      request.seed = 0;
+      ext::CancellationCheck cancelled = [this] {
+        return stop_.load(std::memory_order_relaxed);
+      };
+      (void)Generate(request, cancelled);
+      const auto ms = std::chrono::duration<double, std::milli>(
+                          std::chrono::steady_clock::now() - started)
+                          .count();
+      std::fprintf(stderr,
+                   "[INFO] [image] event=prewarm status=ok elapsed_ms=%.1f\n",
+                   ms);
+    } catch (const std::exception& error) {
+      std::fprintf(stderr,
+                   "[INFO] [image] event=prewarm status=error reason=%s\n",
+                   error.what());
+    } catch (...) {
+      std::fprintf(stderr, "[INFO] [image] event=prewarm status=error\n");
+    }
+    std::fflush(stderr);
+  }
+
   std::unique_ptr<Model> model_;
+  std::atomic<bool> stop_{false};
+  std::thread warmup_;
 };
 
 std::unique_ptr<ext::ImageRunner> CreateQwenImage21Runner(
     const std::string& model_root, std::string* error) {
   (void)error;
   auto model = std::make_unique<Model>(model_root);
-  return std::make_unique<QwenImage21RunnerImpl>(std::move(model));
+  auto runner = std::make_unique<QwenImage21RunnerImpl>(std::move(model));
+  runner->MaybeStartPrewarm();
+  return runner;
 }
 #endif
 
