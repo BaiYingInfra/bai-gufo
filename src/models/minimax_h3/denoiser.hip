@@ -24,6 +24,7 @@
 #include "src/models/minimax_h3/denoiser.hpp"
 #include "src/models/minimax_h3/dit.hpp"
 #include "src/models/minimax_h3/dit_ops.hip.hpp"
+#include "src/models/minimax_h3/h3_lora_fold.hpp"
 #include "src/models/minimax_h3/weight_loader.hpp"
 
 namespace gufo::minimax_h3 {
@@ -42,6 +43,9 @@ constexpr std::size_t kFinalModulationWidth =
     kFinalModulationSlots * kDitHiddenSize;
 constexpr std::size_t kRopeFrequencies = 16;
 constexpr rocblas_int kGfx1151RocblasBf16Solution = -1162085109;
+// The rows of one batch of blocks, about 0.15 s of work on gfx1151. A block
+// with more rows is a batch of its own.
+constexpr std::size_t kRowsPerBatch = 8192;
 
 void SetError(std::string* error, std::string message) {
   if (error != nullptr) {
@@ -518,6 +522,8 @@ struct DenoiserSession::Impl {
 
   int device{0};
   hipStream_t stream{nullptr};
+  // The ends of the last two batches of blocks; see BoundQueuedBlocks.
+  std::array<hipEvent_t, 2> batch_done{};
   Bf16Gemm gemm;
   F32Gemm projection_gemm;
 
@@ -547,10 +553,17 @@ struct DenoiserSession::Impl {
   int active_blocks{static_cast<int>(kDitBlocks)};
   int reuse_interval{1};
   bool row_parallel_attention{true};
+  // Kept until all weights are loaded.
+  std::unique_ptr<LoraFold> lora_fold;
   // Declared last: its readers stop before the weights are freed.
   std::unique_ptr<WeightLoader> loader;
 
   ~Impl() {
+    for (hipEvent_t event : batch_done) {
+      if (event != nullptr) {
+        (void)hipEventDestroy(event);
+      }
+    }
     if (stream != nullptr) {
       (void)hipStreamDestroy(stream);
     }
@@ -611,6 +624,19 @@ struct DenoiserSession::Impl {
                 &weights->fc2);
   }
 
+  bool FoldRefinerBlock(std::size_t block, RefinerWeights* weights,
+                        std::string* error) {
+    const std::string prefix =
+        "token_refiner.blocks." + std::to_string(block) + ".";
+    const auto apply = [&](const char* name, DeviceBuffer& weight) {
+      return lora_fold->Apply(prefix + name, weight.As<std::uint16_t>(), error);
+    };
+    return apply("attn.qkv_proj.weight", weights->qkv) &&
+           apply("attn.out_proj.weight", weights->output) &&
+           apply("mlp.fc1.weight", weights->fc1) &&
+           apply("mlp.fc2.weight", weights->fc2);
+  }
+
   bool RefineText(std::span<const std::uint16_t> conditioning,
                   const CancellationToken* cancellation, std::string* error) {
     const auto begin = Clock::now();
@@ -663,6 +689,8 @@ struct DenoiserSession::Impl {
         !LoadRefinerBlock(0, &refiner[0], cancellation, error) ||
         !LoadRefinerBlock(1, &refiner[1], cancellation, error) ||
         !loader->Finish(error) ||
+        (lora_fold != nullptr && (!FoldRefinerBlock(0, &refiner[0], error) ||
+                                  !FoldRefinerBlock(1, &refiner[1], error))) ||
         !CopyAsync(source.data(), conditioning.data(),
                    conditioning.size_bytes(), hipMemcpyHostToDevice,
                    "copy H3 text conditioning", error)) {
@@ -1026,7 +1054,10 @@ struct DenoiserSession::Impl {
       const std::size_t width = projection.output_width;
       if (!projection.output->Allocate(rows * width * sizeof(std::uint16_t),
                                        error) ||
-          !loader->Wait(slot.loaded, error)) {
+          !loader->Wait(slot.loaded, error) ||
+          (lora_fold != nullptr &&
+           !lora_fold->Apply(projection.prefix + ".linear.weight",
+                             slot.weight.As<std::uint16_t>(), error))) {
         return false;
       }
       base_telemetry.cumulative_allocation_bytes += projection.output->bytes();
@@ -1146,15 +1177,16 @@ struct DenoiserSession::Impl {
     if (reuse->weights == nullptr ||
         !reuse->weights->Holds(selected_blocks, row_parallel_attention)) {
       reuse->weights.reset();
-      reuse->weights =
-          DitWeights::Load(*inventory, *loader, selected_blocks,
-                           row_parallel_attention, cancellation, error);
+      reuse->weights = DitWeights::Load(*inventory, *loader, selected_blocks,
+                                        row_parallel_attention, cancellation,
+                                        error, lora_fold.get());
       if (reuse->weights == nullptr) {
         return false;
       }
       base_telemetry.cumulative_allocation_bytes += reuse->weights->bytes();
     }
     const auto weights = reuse->weights;
+    lora_fold.reset();
     std::vector<std::uint16_t> rope_cos;
     std::vector<std::uint16_t> rope_sin;
     if (!BuildRope(&rope_cos, &rope_sin, error)) {
@@ -1360,6 +1392,39 @@ struct DenoiserSession::Impl {
     return block_row_maps.As<std::uint32_t>() + step * layout.rows();
   }
 
+  // Comes after the launch of each block. One batch of blocks runs while the
+  // next one is queued: the GPU never waits for the host, and the host sees a
+  // cancellation within two batches instead of queueing the whole step ahead
+  // of it. Each batch is a submission with a fixed cost, so short blocks share
+  // one.
+  bool BoundQueuedBlocks(std::size_t block, std::string* error) {
+    const std::size_t blocks_per_batch =
+        std::max<std::size_t>(1U, kRowsPerBatch / layout.rows());
+    if ((block + 1U) % blocks_per_batch != 0) {
+      return true;
+    }
+    const std::size_t batch = block / blocks_per_batch;
+    hipEvent_t event = batch_done[batch % batch_done.size()];
+    hipError_t status = hipEventRecord(event, stream);
+    if (status == hipSuccess) {
+      // HIP on Windows submits queued work when asked for its state.
+      status = hipEventQuery(event);
+      if (status == hipErrorNotReady) {
+        (void)hipGetLastError();
+        status = hipSuccess;
+      }
+    }
+    if (status == hipSuccess && batch != 0) {
+      status =
+          hipEventSynchronize(batch_done[(batch - 1U) % batch_done.size()]);
+    }
+    if (status != hipSuccess) {
+      SetError(error, HipError("wait for H3 denoiser blocks", status));
+      return false;
+    }
+    return true;
+  }
+
   bool ForwardDevice(int step, const CancellationToken* cancellation,
                      bool read_velocity, DenoiserVelocity* velocity,
                      std::string* error) {
@@ -1434,6 +1499,8 @@ struct DenoiserSession::Impl {
     std::uint16_t* hidden_input = hidden_device.As<std::uint16_t>();
     for (std::size_t block = 0; block < blocks.size(); ++block) {
       if (IsCancelled(cancellation)) {
+        // The session stays usable, so nothing of this step may keep running.
+        (void)hipStreamSynchronize(stream);
         SetError(error, "MiniMax H3 denoiser cancelled after block " +
                             std::to_string(block));
         return false;
@@ -1442,7 +1509,9 @@ struct DenoiserSession::Impl {
       if (!blocks[block]->RunPreparedDevice(
               hidden_input, row_map, hidden_input, static_cast<void*>(stream),
               block != 0, block + 1U < blocks.size(), cancellation,
-              &block_telemetry, error)) {
+              &block_telemetry, error) ||
+          !BoundQueuedBlocks(block, error)) {
+        (void)hipStreamSynchronize(stream);
         return false;
       }
       block_dispatches += block_telemetry.dispatches;
@@ -1616,8 +1685,13 @@ std::unique_ptr<DenoiserSession> DenoiserSession::Create(
   if (!ValidateTarget(&impl->device, error)) {
     return nullptr;
   }
-  const hipError_t status =
+  hipError_t status =
       hipStreamCreateWithFlags(&impl->stream, hipStreamNonBlocking);
+  for (hipEvent_t& event : impl->batch_done) {
+    if (status == hipSuccess) {
+      status = hipEventCreateWithFlags(&event, hipEventDisableTiming);
+    }
+  }
   if (status != hipSuccess) {
     SetError(error, HipError("create MiniMax H3 denoiser resources", status));
     return nullptr;
@@ -1625,6 +1699,12 @@ std::unique_ptr<DenoiserSession> DenoiserSession::Create(
   impl->loader = WeightLoader::Create(inventory, error);
   if (impl->loader == nullptr) {
     return nullptr;
+  }
+  if (options.loras != nullptr) {
+    impl->lora_fold = LoraFold::Create(*options.loras, error);
+    if (impl->lora_fold == nullptr) {
+      return nullptr;
+    }
   }
   DenoiserReuse unshared;
   if (reuse == nullptr) {

@@ -11,6 +11,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <gufo/ext/experimental/buffer_sink.hpp>
 #include <gufo/ext/experimental/host_allocations.hpp>
 #include <gufo/ext/sampling.hpp>
 #include <optional>
@@ -63,6 +64,8 @@ public:
   ~CoupledPicker();
   CoupledPicker(const CoupledPicker&) = delete;
   CoupledPicker& operator=(const CoupledPicker&) = delete;
+  /// Adds what a picker allocates to `sink`, without allocating.
+  static void Count(hip::CountingSink& sink);
 
   /// The coupled picks of `rows` (at most hipk::kCoupledMaxRows) logits rows
   /// of Config::kVocab floats, row r for position positions[r]: ids (-1: no
@@ -98,6 +101,11 @@ public:
   [[nodiscard]] GuidedStats& guided_stats() { return guided_; }
 
 private:
+  struct Unallocated {};
+  explicit CoupledPicker(Unallocated) {}
+  /// Every buffer of a picker; false when one is missing.
+  [[nodiscard]] bool TakeBuffers(hip::BufferSink& sink);
+
   hipk::CoupledScratch* scratch_{nullptr};
   hip::HostAllocations host_storage_;  // host_*, kept out of compaction
   float* host_row_{nullptr};           // [Config::kVocab], copies only
@@ -350,6 +358,30 @@ struct GuidedDrafting {
   const ::nemochonk::text::Tokenizer* tok{nullptr};
 };
 
+/// The longest suffix of a context found earlier in it, and what followed it
+/// there (repeated from its start when it reaches the context's end).
+struct ContextCopy {
+  std::size_t match{0};  // tokens of the suffix; 0: none
+  std::vector<std::int32_t> tokens;
+};
+/// Suffixes of `least` to 32 tokens of `history` and then `current`, the
+/// latest of equal ones, within the last 16,384 tokens; `depth` tokens.
+[[nodiscard]] ContextCopy FindCopy(std::span<const std::int32_t> history,
+                                   std::int32_t current, std::size_t least,
+                                   std::size_t depth);
+
+/// How a session that decodes alone drafts from a ContextCopy. From kCopySure
+/// matching tokens on, kCopyDepth tokens without the MTP head; from kCopyLeast
+/// on, kLookupDepth tokens if the head's first draft is the copy's too: then
+/// half to three quarters of the copies run past four tokens, else one in
+/// twenty past one (12,000 positions of replies that edit a file).
+inline constexpr std::size_t kCopyLeast = 4, kCopySure = 16;
+/// kCopyLeast of guided requests: a tool call's or JSON's framing alone
+/// matches a few tokens, whatever follows it.
+inline constexpr std::size_t kGuidedCopyLeast = 8;
+/// The shortest copy that replaces the head's further drafts.
+inline constexpr std::size_t kCopyUseful = 4;
+
 /// One MTP step of at most `max_rows` rows: drafts and rows by VerifyPlanner,
 /// a chain [a, d0, d1, ...] or a tree [a, d0, d1, d0_alt] or [a, d0, d1,
 /// d1_alt], verified in one pass and accepted (Engine::AcceptTree; the
@@ -362,7 +394,7 @@ struct GuidedDrafting {
 /// `screen`: the verification rows' margin. `guide` (or null): guided
 /// drafts (GuidedDraftPick, each after the drafts before it); where the
 /// grammar forces enough tokens after the current token or a draft, the step
-/// is a chain ending with them.
+/// is a chain ending with them. `copy`: a context match, or none.
 struct NemoChonkTreeStep {
   std::vector<std::int32_t> rows;
   int mode{0};
@@ -379,6 +411,7 @@ using NemoChonkPredict = std::function<std::vector<std::int32_t>(
     std::optional<float> screen,
     const std::function<void(std::size_t)>& begin_pass,
     const NemoChonkPredict& predict,
-    const std::function<bool(std::int32_t)>& is_stop);
+    const std::function<bool(std::int32_t)>& is_stop,
+    const ContextCopy& copy = {});
 
 }  // namespace gufo::models::nemochonk

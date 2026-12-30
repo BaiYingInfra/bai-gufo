@@ -26,6 +26,11 @@ gufo_add_test(minimax_h3_sampling_test
   LIBS gufo_core ${gufo_minimax_h3_test_libraries}
   LABELS cpu models minimax-h3 layout schedule rng quality)
 
+gufo_add_test(minimax_h3_lora_test
+  SOURCES h3_lora_test.cpp
+  LIBS gufo_core ${gufo_minimax_h3_test_libraries}
+  LABELS cpu models minimax-h3 lora safetensors)
+
 gufo_add_test(minimax_h3_presentation_test
   SOURCES presentation_test.cpp
   LIBS gufo_core ${gufo_minimax_h3_test_libraries}
@@ -36,6 +41,21 @@ gufo_add_test(minimax_h3_generation_test
   SOURCES generation_test.cpp
   LIBS gufo_core ${gufo_minimax_h3_test_libraries}
   LABELS cpu models minimax-h3 generation cli quality cancellation)
+
+# The production runner and probe on a fake HIP. A HIP build's library needs the
+# real one.
+if(NOT ENGINE_ENABLE_HIP)
+  gufo_add_test(minimax_h3_device_loss_test
+    SOURCES device_loss_test.cpp
+      ${PROJECT_SOURCE_DIR}/src/models/minimax_h3/provider.cpp
+      ${PROJECT_SOURCE_DIR}/src/ext/device_probe.cpp
+    LIBS gufo_minimax_h3
+    LABELS cpu models minimax-h3 failure-injection)
+  target_compile_definitions(minimax_h3_device_loss_test PRIVATE ENGINE_ENABLE_HIP=1)
+  target_include_directories(minimax_h3_device_loss_test BEFORE PRIVATE
+    ${PROJECT_SOURCE_DIR}/tests/runtime/cache/fake_hip
+    ${PROJECT_BINARY_DIR}/extensions/gufo)
+endif()
 
 add_executable(minimax_h3_video_vae_test video_vae_test.cpp)
 target_link_libraries(minimax_h3_video_vae_test PRIVATE gufo_core ${gufo_minimax_h3_test_libraries})
@@ -90,6 +110,15 @@ add_test(NAME minimax_h3_sampling_hip_test
   WORKING_DIRECTORY ${PROJECT_BINARY_DIR})
 set_tests_properties(minimax_h3_sampling_hip_test PROPERTIES
   LABELS "gpu;hip;rdna35;minimax-h3;sampling;euler;analytic")
+
+add_executable(minimax_h3_lora_hip_test h3_lora_hip_test.hip)
+target_link_libraries(minimax_h3_lora_hip_test PRIVATE
+  gufo_core gufo_minimax_h3 gufo_minimax_h3_hip hip::host)
+add_test(NAME minimax_h3_lora_hip_test
+  COMMAND minimax_h3_lora_hip_test
+  WORKING_DIRECTORY ${PROJECT_BINARY_DIR})
+set_tests_properties(minimax_h3_lora_hip_test PROPERTIES
+  LABELS "gpu;hip;rdna35;minimax-h3;lora;analytic")
 
 add_executable(minimax_h3_dit_hip_test dit_hip_test.hip)
 target_compile_definitions(minimax_h3_dit_hip_test PRIVATE

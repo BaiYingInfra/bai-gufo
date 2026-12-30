@@ -310,7 +310,8 @@ The startup line `event=vision_prepared` reports `resident_bytes`,
 encoding scratch is still allocated per image.
 
 `SIGINT` and `SIGTERM` cancel active requests and drain accepted disk writes
-before exiting. `--cache-disk DIR` defaults to 8 GiB retained on disk.
+before exiting. An answer that was finished before is still written, for at
+most 2 s. `--cache-disk DIR` defaults to 8 GiB retained on disk.
 
 `--cache-disk-bytes` counts every file the cache manages,
 including temporary files of unfinished writes and files a crash left
@@ -493,7 +494,7 @@ and supported modes.
 
 ## Process and State Ownership
 
-HTTP workers submit requests through `TextGenerationBackend`. The text
+HTTP workers submit requests through the `gufo-text-backend` crate. The text
 scheduler owns request state and serializes model execution. Model runners own
 weights, tokenization, prefill/decode, speculative verification and complete
 cache snapshots. HTTP handlers do not implement model kernels.
@@ -510,7 +511,7 @@ cache snapshots. HTTP handlers do not implement model kernels.
 | `POST` | `/v1/completions` | Optional legacy text completion adapter |
 | `GET` | `/health` | Process liveness and GPU context (aliases: `/v1/health`, `/healthz`, `/`) |
 | `GET` | `/ready` | Model and backend readiness (aliases: `/v1/ready`, `/readyz`) |
-| `GET` | `/metrics` | Prometheus-format operational metrics (text LLM, embedding, ASR and rerank serving) |
+| `GET` | `/metrics` | Prometheus-format operational metrics (text LLM, embedding, ASR, TTS and rerank serving) |
 
 ### Other model services
 
@@ -655,12 +656,18 @@ running synthesis (`SynthesisRequest::next_text`) instead of waiting for
 request. Qwen3-TTS then uses the dual-track prompt, cuts the text only where
 no token can span the cut and projects each text token alone, so the codes do
 not depend on how the text arrived (they differ from the HTTP prompt's). A
-slot waiting for text sits out of the batch. Live requests leave one slot for
-the rest and have their own queue bound; `--max-connections` still bounds
-live sessions together with every other connection. The session's
+Base clone with a transcript adds one text token, the transcript's first, to
+every reference codec row (12.5 per second), as upstream does. It holds no
+slot until the text covers those rows, and a text that ends before that runs
+like an HTTP request. A slot waiting for text sits out of the batch. Live
+requests leave one slot for the rest and have their own queue bound;
+`--max-connections` still bounds live sessions together with every other
+connection. The session's
 16384-byte utterance cap bounds the queued text. Qwen3-TTS fails a live
 request that gets no text for 10 seconds (before its first word, while
-queued or while its slot waits), or whose speech ends (EOS or
+queued or while its slot waits), whose slot has waited 10 minutes in total
+(`TextWait::kTotalLimit`; a long text at fewer than about two tokens per
+second can reach it), or whose speech ends (EOS or
 `max_new_tokens`) before text it has received; the synthesis thread then
 reports the error itself and closes the socket (1011). Otherwise output
 streaming does not change model prompt construction.
@@ -813,8 +820,10 @@ documented by the model's provider (for example the LFM3-Audio extension).
 
 `POST /v1/systemone` (`gufo serve decision`) answers one JSON decision
 request with the loaded model; a `model` field, when present, must name it.
-Malformed JSON and requests the model rejects return 400, and requests are
-serialized over the one loaded model. A request whose client disconnects while
+Malformed JSON and requests the model rejects return 400. Requests are
+serialized over the one loaded model. A runner may take several that wait
+together (`DecisionRunner::MaxBatch`), in the order of their arrival; this
+changes no answer. A request whose client disconnects while
 it waits for its turn never reaches the model and is recorded as 499
 `cancelled`; one that already runs finishes.
 
@@ -840,7 +849,10 @@ data URL or upload, is empty, exceeds 20 MiB, or does not decode returns 400
 and return 400 `unsupported_input_reference`. See
 [keyframe conditioning](models/minimax-h3/README.md#cli-and-server).
 H3 accepts `seconds` as a JSON number or string (including multipart), at
-`512x512` or `1344x768`. Durations from 5 seconds are converted to 24-fps frames
+`512x512`, `1344x768` or `960x544`; the last one selects `turbo-960x544`, and
+every Turbo preset answers 400 `invalid_preset` on a server without a LoRA.
+`gufo.steps` (2 to 100) replaces the preset's number of denoising steps.
+Durations from 5 seconds are converted to 24-fps frames
 and rounded up to the official VAE grid (`17n + 5`), within upstream's
 15-second ceiling: 5 → 124 frames, 10 → 243, 14 → 345. The maximum is
 `14.375` seconds (345 frames); `15` would round to 362 frames and is rejected,
@@ -1012,7 +1024,7 @@ On both routes, `embd_normalize` is accepted only as `2`, the Euclidean default 
 ## Internal Request Model
 
 Text endpoints use `ChatRequest` and `SamplingConfig` at the
-[backend boundary](../../src/serving/text/text_generation_backend.hpp).
+[model boundary](../../src/serving/text/backend/include/gufo/text_model.h).
 Chat messages retain roles, reasoning, tool calls and image content until the
 model's tokenizer and template turn them into model input. The scheduler owns
 request limits, cancellation, cache accounting and completion state.
@@ -1072,8 +1084,8 @@ functions are rejected. Mid-conversation `system` and `developer` message
 items are accepted as in Chat Completions. Standard Responses request fields
 with
 no native effect are accepted and ignored so conforming clients interoperate
-(for example Codex): `reasoning.summary`, `text.verbosity`,
-`client_metadata` and `prompt_cache_key`.
+(for example Codex): `reasoning.summary`, `reasoning.context`,
+`text.verbosity`, `client_metadata` and `prompt_cache_key`.
 `include: ["message.output_text.logprobs"]` enables generated-token scores;
 other string entries in `include` are accepted without native effect.
 `store` and `background` must be false when present; server-side conversations
@@ -1475,6 +1487,10 @@ Schemas are limited to 2 MiB, 5,000 properties, 1,000 enum values and 120,000
 characters in names and enum/const strings. Patterns use ECMA-262 Unicode
 semantics; lookbehind, backreferences, inline flags and unbounded repetition
 of assertions are unsupported.
+All tool schemas of a request share one fixed compile budget. When it is used
+up, the remaining strict schemas are refused with status 400, and the remaining
+non-strict tools accept any arguments. A response schema has a budget of its
+own. The cost depends only on the request.
 
 Function `strict:true` constrains tool arguments independently of the response
 schema. Chat Completions and Responses preserve the supplied parameter schema
@@ -1505,7 +1521,8 @@ image, and embedding services. Entries provide `id`, `object`, `created` and `ow
 entry also provides `context_length` and `architecture.input_modalities`: `["text"]`
 for text-only serving or `["text", "image"]` when a vision encoder is loaded.
 Image support reflects the loaded projector, not the model name; launching a
-vision-capable model without its projector advertises text only. Audio/video
+vision-capable model without its projector advertises text only. A decision
+model's entry lists text and the media its runner declares. Audio/video
 entries describe their capability. Send the returned model ID in requests.
 Repeat `--served-model-name` to serve one model under several IDs; the
 first is primary. Text routes report the ID the request named; the other
@@ -1650,9 +1667,13 @@ and keeps its half of rank 0's checkpoints. Other models refuse
   the two ranks sum their partial results over an RDMA link after each mixer
   and MoE block.
 - DeepSeek V4.1 Flash: each host holds its half of the rows of every split
-  tensor, routed experts included, all resident in memory (about 93 GiB per
-  host for `UD-Q2_K_XL`; the Engram tables stay on disk). The ranks exchange
-  their halves of each split output over the link, so each one sees the full
+  tensor, routed experts included (about 93 GiB per host for `UD-Q2_K_XL`; the
+  Engram tables stay on disk). The hosts may differ in memory size: while they
+  load, rows of the routed experts move to the one with more room, and a rank
+  whose share still doesn't fit streams it from its own SSD through an expert
+  cache. Each rank reads the share of the Engram rows its drive's measured
+  speed allows. The log line `tp_rank_weights` has the split. The ranks exchange
+  their parts of each split output over the link, so each one sees the full
   result one host computes, and greedy output matches one host's. With
   `--speculative dspark` the drafter loads on the rank with more memory left,
   which logs `tp_drafter_placement`; the pair fails to start when it fits
@@ -1799,10 +1820,11 @@ reference. What it configures, and why:
 - **Link kick** (`linkKick`, one host of the pair). When both hosts reset
   their routers at nearly the same time, a cable can stay down. Five minutes
   after boot, once a cable has had no XDomain for 4 min, the timer resets that
-  router alone, up to three times per boot. It never touches a cable that is up,
-  slow or stale, or a domain with any XDomain entry or `usb4_rdma` device: an
-  unbind while the XDomain is being torn down can block with the NHI device
-  lock held.
+  router alone, up to three times per boot. It only resets the Strix Halo NHIs
+  (1022:158d/158e), never another Thunderbolt controller in the host. It never
+  touches a cable that is up, slow or stale, or a domain with any XDomain entry
+  or `usb4_rdma` device: an unbind while the XDomain is being torn down can
+  block with the NHI device lock held.
 - **Tools.** `gufo-usb4-status` is read-only: partners, lane speed and lanes,
   stale XDomains, port link state and this boot's H2H and link-kick lines.
   `gufo-usb4-tune` sets the three run-time DMA-BUF parameters (range-checked)
@@ -1846,7 +1868,11 @@ exist, rank 1 sends rank 0 the most cache backing it can hold
 stays within it (`ram_cache_limited` when that is below rank 0's own size).
 Rank 1 then sizes its checkpoint store from the backing rank 0's cache
 committed; only an explicit `--cache-ram-bytes` on rank 0 can exceed what
-rank 1 holds, and rank 1 then refuses to start. Its disk tier
+rank 1 holds, and rank 1 then refuses to start. A rank 1 that streams experts
+offers the size its own automatic cache would take, and fills its expert cache
+once its store exists. Rank 0 reports ready only when rank 1 has loaded, that
+fill included. Between requests, each rank gives expert cache memory back when
+other programs need it, and takes it again later. Rank 1's disk tier
 holds rank 1's half of what rank 0's retains, so both need `--cache-disk` with
 the same `--cache-disk-bytes`, or neither.
 
@@ -2027,9 +2053,13 @@ loss permanent for the process:
   `/v1/images/edits` carry it as the error's `code`, `/sdapi/v1/txt2img` and
   `/sdapi/v1/img2img` as `status` beside their `error` string. A request refused
   with 400 and one whose images were finished keep their answer;
-- `gufo serve` logs `event=device_lost_shutdown`, runs the `SIGTERM` shutdown
+- `gufo serve video` asks the model's runner as well
+  (`VideoRunner::DeviceLost`). MiniMax H3 probes the device after each failed
+  generation;
+- `gufo serve` logs `event=device_lost_shutdown`, lets the requests in progress
+  answer for up to 1 s, runs the `SIGTERM` shutdown
   and exits with status 75 (`EX_TEMPFAIL`), also when an external `SIGTERM`
-  stops it after the loss. Teardown can block on the dead device, so the
+  stops it after the loss, whether or not a request reported it. Teardown can block on the dead device, so the
   process exits with status 75 after 10 s regardless.
 
 A device call that never returns is a different failure: nothing fails, so
@@ -2257,14 +2287,14 @@ and service without a socket, and `TestRerankService` in
 `/metrics` renders a registry that lives in Rust (`src/serving/metrics`, wrapped
 for C++ by `src/serving/metrics/cpp/metrics.hpp`) in the Prometheus text format. A process
 serves one model class, and the server answers `GET /metrics` and
-`GET /v1/metrics` from that class's registry. `MetricsEndpoint` in
-`src/serving/api/model_facts_host.cpp` picks the registry once, from the text backend, then the
-embedding service, then the ASR service, then the rerank service. A server
-with none of them, such as the TTS, image, video and decision servers, answers
-404.
+`GET /v1/metrics` from that class's registry. `Host::metrics` in
+`src/serving/api/router/src/host.rs` picks the registry, from the text backend, then the
+embedding service, then the ASR or TTS service, then the rerank service. A
+server with none of them, such as the image, video and decision servers,
+answers 404.
 
 The text server registers its families once, in `TextMetrics`
-(`src/serving/text/generation_metrics.hpp`), and the scheduler and request paths
+(`src/serving/text/scheduler/src/metrics.rs`), and the scheduler and request paths
 update them through typed handles. An embedding, ASR or rerank server never
 constructs `TextMetrics`, so no `llamacpp:*` family appears there. An update
 neither locks nor allocates. A text scrape sets the process-global gauges and
@@ -2344,6 +2374,50 @@ The service returns each realtime session wrapped in an object that holds the
 gauge for the session's lifetime, so every path that destroys the session
 releases it. The ASR path does not detect a lost device, so an ASR server
 exports no `gufo_device_lost_total`.
+
+The TTS service owns its registry the same way, built in `SpeechMetrics`
+(`src/serving/audio/src/speech_metrics.rs`) when the service is constructed. A
+request is admitted by `Speech::admit`, which returns a `Flight`. Every holder of
+a clone keeps the request in flight, and the last holder to drop it counts the
+request. `Speech::run_with`, which every speech request goes through, records how
+the runner left it. The code that sends the reply records whether the client got
+all of it. The HTTP route, the speech WebSocket and extension callers therefore
+count alike. The counters cover requests that reach the service. The readiness
+gate (503), the routes' rejections of a malformed request body, and the
+WebSocket's own message errors run before the service, so those answers count
+nowhere.
+
+A request counts once, as:
+
+- `ok`, when the runner succeeded and the client got all of the reply.
+- `cancelled`, when the runner failed and the caller's cancellation check is true
+  afterwards, or when the client left before it got all of the reply.
+- `error`, otherwise. This includes a service that is not ready, a full queue,
+  audio at a rate other than the service's, audio that has no encoding, and a
+  reply that nobody reported as sent.
+
+The client has all of a reply at these points:
+
+| Reply | Point |
+|---|---|
+| HTTP WAV, PCM and server-sent events | hyper has taken the last frame of the body, which `Delivered` in `gufo-http-server` reports. A WAV body goes to hyper in pieces of 64 KiB, and hyper takes the next piece only while its write buffer has room. What stays unsent is what hyper and the socket hold. `GufoHttpServer::stop` still writes an answer that is finished. |
+| WebSocket `synthesize` | the `audio.done` event was sent, after the audio (`Audio::on_delivered` in `gufo-speech-stream`). |
+| WebSocket dual track | the `audio.done` event of the utterance was sent (`Host::dual_track_sent`). |
+
+| Family | Type | Meaning |
+|---|---|---|
+| `gufo_tts_requests_total{status}` | counter | Requests by `ok`, `error` or `cancelled`. |
+| `gufo_tts_input_characters_total` | counter | Unicode characters of text in successful requests, counted as the runner takes the text, so text that arrives while the speech plays is included. Bytes stand in for text that is not UTF-8. |
+| `gufo_tts_audio_seconds_total` | counter | Seconds of audio in each successful request, at the service's sample rate: the samples of the runner's final result, or those it streamed when the final result holds none. |
+| `gufo_tts_request_seconds` | histogram | Wall time from admission to the last byte of the reply, in buckets from 50 ms to 120 s. It includes time queued behind other requests and, for a request whose text arrives while it plays, time spent waiting for that text. |
+| `gufo_tts_queue_seconds` | histogram | Time from admission until the runner starts, in buckets from 1 ms to 1,200 s. Observed for every request that reaches the runner, but only when the runner takes one request at a time. A runner that admits overlapping requests has no queue in the service, so it observes nothing. |
+| `gufo_tts_time_to_first_audio_seconds` | histogram | Time from admission to the first audio the runner hands over, in buckets from 50 ms to 120 s. Observed only for requests that stream their audio (`pcm` and server-sent events over HTTP, and the WebSocket's non-WAV formats), whatever their outcome, and never for a request that returns one WAV file. It includes queue time and, when the text arrives while the speech plays, the wait for that text. |
+| `gufo_tts_real_time_factor` | histogram | Seconds from admission to the last byte of the reply of a successful request, less its queue wait, divided by the seconds of audio, in buckets from 0.05 to 5. The time includes writing the audio to the client. Not observed when the text arrives while the speech plays, because the wall time then includes waits for text. |
+| `gufo_tts_requests_in_flight` | gauge | Requests admitted and not yet delivered. A request that waits for its text counts until it ends. A live session that gets no text holds the gauge until its socket closes, which happens after 120 s without a client message or sent audio. Pings do not count. |
+
+The runner reports no timings of its own,
+so every time is the service's wall clock. The TTS path does not detect a lost device, so a TTS server exports no
+`gufo_device_lost_total`.
 
 The rerank service owns its registry the same way, built in the same module when
 the service is constructed, and
@@ -2563,6 +2637,128 @@ signal that asked for a stop) are INFO-tier, so `--log-level=warn` and
 `--log-level=error` start and stop with no output at all. Keep the default
 `info` for systemd units and CI that read the startup banner, or confirm boot
 with `GET /health` or `GET /ready`.
+
+On Linux the servers of one user find each other through a socket in
+`$XDG_DATA_HOME/gufo/peers`, by default `~/.local/share/gufo/peers`, and log what
+they learn: `event=peer_joined`, `peer_changed` and `peer_left` with
+the other server's kind, model, state, PID and memory. A change of the memory
+alone is DEBUG-tier, the rest INFO. `held_mib` is the
+GPU memory the kernel counts for it, and with `--npu` its NPU memory. `expected_mib` is what it will probably
+take on top: while it loads, the need its model announced or, for a model that
+announces none, the size of its weight files; then what is promised to sessions
+and the prompt cache. `state=not_responding` means
+that its connection is open but was silent for 15 seconds. The servers also
+tell each other the most their caches give back when the machine runs short of
+memory, which `gufo diagnose` lists. This is information only: budgets and requests do not depend on it, and a server alone logs nothing.
+Up to 65 servers meet. `event=peers_unavailable` says once why a server does not
+take part, for example because the data directory belongs to another user; it
+keeps trying. With a data directory it can't write to, a server joins one that is
+already there, but can't be the first. Servers of different users do not meet.
+
+The names of the socket and its lock file carry the boot ID of the machine, so
+machines that share the data directory over a network drive each have their own
+list. A boot leaves its empty lock file, and its socket when the last server was
+killed. The server that keeps the list refreshes the time of its lock file every
+hour. The next one to keep a list removes the files of other boots whose lock file
+is older than two days. If a machine was suspended for longer, its server sees
+within 5 seconds of waking up that the files are gone and makes them again; on a
+network drive with cached file attributes this can take about a minute.
+
+While the
+server that hosts the socket is stopped but not ended (`event=peers_silent`), the
+others learn nothing new.
+
+A server warns before it loads a model that does not fit (`Not enough memory for
+this model`), and goes on loading it. Such a load may fail, as the prompt cache
+has to leave 4 GiB free. When the model announces its need, before it takes any
+memory, the server reads the machine. The load waits for that, under 1 ms and at
+most 1 second. The server adds what other servers still loaded at that time, and
+compares that with the available memory and
+all that the caches of the other servers could give back. GPU memory that no
+listed server holds counts as if it could come back, as it may belong to a
+server of another user. While another server loads, or loads for a request, this
+leaves out what the driver has booked and not yet filled with pages (`GPUActive`
+in `/proc/meminfo`, from Linux 7.1 on). An older kernel does not tell, and a
+shortage can then go unnoticed while another server takes a very large buffer.
+What another server still takes on the NPU as it loads is left out, as no number
+of the machine tells how much of it is there already.
+The warning names what is missing, who uses the memory
+and only the steps that would make enough room. It stays silent when a number is
+missing: a need without an error, a server of an older version on the
+bus, no bus, a container that shows its own `/proc/meminfo`, a machine with ZFS,
+whose cache is missing in the available memory, or GPU memory reserved by the
+BIOS. The 4 GiB at which servers begin
+to give back their caches are not asked for on top; they cover the
+error of the needs, and a larger error raises the threshold. The need is that of
+the moment at which a model is ready. For a model that loads on demand it also
+has the peak of a default request (`later_mib`), and what such a server does not
+hold yet counts as taken for the others. The buffers of the first passes and
+conversations (`growth_mib`) take more later, so two servers that fit now can
+still run short.
+
+Under a memory limit of a cgroup, as in a container, the server also warns on a
+line of its own (`Not enough memory for this model below the memory limit`). It
+checks when the model announces its need, before the model allocates, and needs
+no bus. It reads the room below the limit at the level on the path of its cgroup
+that leaves the least. The room is the limit less what the cgroup holds, with
+file pages and reclaimable slab counted as free. It warns when the host memory
+of the need (`host_mib`), its managed memory (`managed_mib`) and its NPU buffers
+(`npu_mib`, with what a request takes there later, `later_mib`) exceed that room
+by 1 GiB or more, and says how far to raise the limit. The kernel charges host and managed memory as anonymous memory, and NPU
+buffers as shared memory. GPU memory is left out because the kernel does not
+always charge it to the cgroup. The check assumes one server per memory cgroup,
+and counts another server in it as any other program. It stays silent for a need
+without an error, where the cgroup can swap, where a number of the cgroup is
+missing, and on cgroup v1 (no `memory.max`). The host and managed parts are what
+the model planned for the GPU memory free at the announcement. If that changes
+during the load, more or less of the model goes there.
+
+A model whose weights find no room below the driver's limit for the GPU puts them
+into managed memory. That counts against the memory of the machine and not
+against the limit, so it alone is no reason to warn. What such a model needs
+beside its weights still has to fit below the limit.
+
+`event=model_need` follows `event=load_completed` for a model that announces
+its need. `announced_mib` is the GPU memory the model computed before it loaded
+anything, `held_mib` what the process holds once it is loaded, and
+`difference_mib` the second minus the first. `held_mib` leaves out
+`flexible_mib`, the state pages made ahead and the prompt cache's, whose size
+follows the free memory. `host_mib` is pinned host memory, which the kernel does
+not count as GPU memory, so neither number includes it. An n-gram table kept in
+RAM is in none of them. `growth_mib` is session state that is mapped only as
+conversations grow. `later_mib` is what a default request takes at its peak
+beside the ready model, for image, video and music models, which load or
+allocate on demand. A larger image or more inputs take more.
+It stands for one image of the default size, for the longest song of the default
+limits, and for a MiniMax H3 video of five seconds at 512x512 with the `exact`
+preset. A video request has to name its duration, and a longer or larger one
+needs more. The 9.2 GiB of the video decoder are not in it: the server keeps them
+beside the transformer only while memory is free. For EmbeddingGemma 2 with
+`--npu` it is the most that images, video and audio take on the NPU, whose
+programs for them open with the first such request; 0 when the model's files
+allow none of them. It is 0 for all others. `growth_mib` of speech synthesis
+with `--npu` is the cache of its talker at eight long outputs at once.
+`error_mib` is how far the need may be off: 1 GiB for every engine that counts
+its need with the code that allocates. It is absent where the
+need cannot be relied on, for example with adapters, whose memory it does not
+count, and for a load that streams its experts, which makes itself fit. If the
+difference is larger, the line ends with a `note`; the model serves as usual.
+`managed_mib` is the part of the weights that takes managed memory, because the
+device heap has no room for it. The kernel does not count it for the process:
+`announced_mib` and `held_mib` leave it out, `weights_mib` includes it. The cache
+of streamed experts is not in it. The line is information, however large the
+difference.
+
+A server with `--npu` holds its memory in buffers of the NPU driver. The kernel
+counts them as shared memory of the process (`RssShmem`, and `Shmem` in
+`/proc/meminfo`) and not as GPU memory. `npu_mib` is that part of the need;
+`announced_mib` includes it, and `held_mib` then includes what the driver says it
+holds for the process (in `/proc/<pid>/fdinfo`, `drm-total-memory` without
+`amdxdna_accel_driver-heap-alloc`, which that total counts twice). For every other
+server `npu_mib` is 0, and `held_mib` leaves out the 64 MiB that ROCm has on the
+NPU. The need covers the default path: image and audio towers of the embedding
+model, further speeches at once and voice registration take their memory with the
+first request that uses them.
 
 The `debug` tier adds:
 

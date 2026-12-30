@@ -721,7 +721,8 @@ def check_batches(client, model, checks, width, vision=False, speculative="off")
                     "value": {"type": "string", "const": value}},
                     "required": ["value"], "additionalProperties": False}}}],
                 tool_choice="auto", parallel_tool_calls=False, max_completion_tokens=128,
-                messages=[{"role": "user", "content": f"Call {name} once with its required value."}])
+                messages=[{"role": "user", "content": f"Call the {name} tool once with its "
+                           "required value. Reply only with the tool call."}])
         elif index % 3 == 2:
             body.update(response_format={"type": "json_schema", "json_schema": {
                 "name": name, "strict": True, "schema": {"type": "object",
@@ -3079,7 +3080,7 @@ def main():
                 args.server_log),
             "cache-rotation": lambda: check_cache_rotation(client, args.model, checks, chat_result),
             "cache-concurrency": lambda: check_cache_concurrency(
-                client, args.model, checks, chat_result, args.concurrency),
+                client, args.model, checks, chat_result, args.concurrency, args.server_log),
             "cache-shared-prefix": lambda: check_cache_shared_prefix(
                 client, args.model, checks, chat_result),
             "cache-bridge": lambda: check_cache_bridge(

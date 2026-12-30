@@ -29,6 +29,12 @@ struct VideoParameters {
   std::vector<int> selected_frames;
 };
 
+/// A LoRA file and how strongly it changes the model.
+struct VideoLora {
+  std::filesystem::path path;
+  float strength{1.0F};
+};
+
 struct VideoRequest {
   std::filesystem::path model_root;
   std::filesystem::path source_manifest;
@@ -51,6 +57,9 @@ struct VideoRequest {
   /// silently ignore these anchors.
   std::filesystem::path first_frame_path;
   std::filesystem::path last_frame_path;
+  /// LoRAs to apply in this order. A runner that does not support them MUST
+  /// report an error rather than silently ignore them.
+  std::vector<VideoLora> loras;
 };
 
 struct VideoTelemetry {
@@ -88,6 +97,11 @@ public:
                                       void* progress_opaque,
                                       VideoTelemetry* telemetry,
                                       std::string* error) = 0;
+
+  /// Whether a failed generation left the device unusable. The server then
+  /// shuts down, so the process can be restarted. Called from any thread,
+  /// also while a generation runs.
+  [[nodiscard]] virtual bool DeviceLost() const { return false; }
 };
 
 using VideoProbe = bool (*)(std::string_view model_root);
@@ -112,6 +126,10 @@ struct VideoProvider {
                                  std::uint64_t seed,
                                  std::string_view prompt_sha256) = nullptr;
   std::string (*telemetry_json)(const VideoTelemetry& telemetry) = nullptr;
+  /// Whether the runner can apply `loras`, checked before a server starts.
+  /// Null when the provider does not support LoRAs.
+  bool (*check_loras)(std::span<const VideoLora> loras,
+                      std::string* error) = nullptr;
 };
 
 void RegisterVideoProvider(VideoProvider provider);

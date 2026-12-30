@@ -79,6 +79,8 @@ std::shared_ptr<Model> Model::Load(const std::string& model_path,
   engine_options.expert_cache_bytes = options.expert_cache_bytes;
   engine_options.tp = options.tp;
   engine_options.sessions = options.sessions;
+  engine_options.context = options.max_context;
+  engine_options.beside_bytes = options.beside_bytes;
   engine_options.dspark_model_path = options.dspark_model_path.empty()
                                          ? nullptr
                                          : options.dspark_model_path.c_str();
@@ -488,6 +490,10 @@ bool Session::CanContinue(std::size_t prompt_end) const {
   return prompt_end <= std::numeric_limits<std::uint32_t>::max() &&
          ds41_session_can_continue(session_,
                                    static_cast<std::uint32_t>(prompt_end));
+}
+
+bool Session::HasLogits() const {
+  return ds41_session_has_logits(session_);
 }
 
 bool Session::DsparkStep(std::size_t max_tokens, std::uint32_t max_draft_tokens,
