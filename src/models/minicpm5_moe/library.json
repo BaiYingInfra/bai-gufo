@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "name": "minicpm5_moe",
+  "target": "gufo_minicpm5_moe",
+  "kind": "static",
+  "purpose": "MiniCPM5-15B-A2.5B (minicpm5_moe) decoder extension.",
+  "consumers": []
+}

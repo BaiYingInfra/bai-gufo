@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "name": "minicpm5_moe",
+  "version": "0.1.0",
+  "api_version": ">= 0.3.90",
+  "entry": "minicpm5_moe_register",
+  "registration_target": "gufo_minicpm5_moe",
+  "depends": [],
+  "platforms": [
+    "linux",
+    "windows"
+  ],
+  "providers": [
+    {
+      "id": "minicpm5-moe-q4",
+      "capability": "text_generation",
+      "keys": [
+        "gguf:minicpm5_moe"
+      ],
+      "model_ids": [
+        "minicpm5-moe-q4"
+      ],
+      "target": "gufo_minicpm5_moe_hip",
+      "entry": "minicpm5_moe_provider_register"
+    }
+  ],
+  "options": [],
+  "targets": {
+    "gufo_minicpm5_moe": {
+      "requires": []
+    },
+    "gufo_minicpm5_moe_hip": {
+      "requires": [
+        "hip"
+      ]
+    }
+  }
+}

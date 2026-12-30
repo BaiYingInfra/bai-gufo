@@ -19,6 +19,7 @@
 #include <string_view>
 #include <unordered_map>
 #include <utility>
+#include <variant>
 #include <vector>
 
 #include "src/families/qwen/control_tokens/control_tokens.hpp"
@@ -702,11 +703,40 @@ std::unique_ptr<QwenTokenizer> QwenTokenizer::CreateFromGguf(
     merges.emplace_back(mv);
   }
 
+  const auto tokenizer_pre = reader.GetMetadataString("tokenizer.ggml.pre");
+  const bool minicpm5 =
+      tokenizer_pre == std::optional<std::string_view>{"minicpm5"};
+
   std::unordered_map<std::string, TokenId> special_tokens;
-  // Dynamic lookup of special tokens from GGUF vocabulary table
+  // Dynamic lookup of special tokens from GGUF vocabulary table. MiniCPM5
+  // stores its control tokens (including "<s>", the chat markers and the
+  // "<function"/"<param" tool tags) with the GGUF control/user-defined token
+  // types, while its names fall outside the Qwen control-token catalogue.
   for (std::size_t i = 0; i < tokens.size(); ++i) {
     if (IsSpecialTokenName(tokens[i])) {
       special_tokens[tokens[i]] = static_cast<TokenId>(i);
+    }
+  }
+  if (minicpm5) {
+    const auto* token_types = reader.FindMetadata("tokenizer.ggml.token_type");
+    if (token_types != nullptr) {
+      const auto add_typed = [&](const auto& types) {
+        for (std::size_t i = 0;
+             i < types.size() && i < tokens.size(); ++i) {
+          const auto type = static_cast<std::int64_t>(types[i]);
+          if (type == 2 || type == 3 || type == 4) {
+            special_tokens.emplace(tokens[i], static_cast<TokenId>(i));
+          }
+        }
+      };
+      if (const auto* types =
+              std::get_if<std::vector<std::int64_t>>(&token_types->value)) {
+        add_typed(*types);
+      } else if (const auto* types =
+                     std::get_if<std::vector<std::uint64_t>>(
+                         &token_types->value)) {
+        add_typed(*types);
+      }
     }
   }
 
@@ -716,12 +746,14 @@ std::unique_ptr<QwenTokenizer> QwenTokenizer::CreateFromGguf(
     return nullptr;
   }
   // Qwen4 keeps the Qwen3.5 vocabulary and split, but its reference encoder
-  // (tiktoken) applies no Unicode normalization.
-  if (const auto pre = reader.GetMetadataString("tokenizer.ggml.pre");
-      pre == std::optional<std::string_view>{"qwen35"}) {
+  // (tiktoken) applies no Unicode normalization. MiniCPM5 has its own split
+  // and `ignore_merges`, and likewise applies no normalizer.
+  if (tokenizer_pre == std::optional<std::string_view>{"qwen35"}) {
     tokenizer->pre_tokenizer_ = PreTokenizer::kQwen35;
-  } else if (pre == std::optional<std::string_view>{"qwen4"}) {
+  } else if (tokenizer_pre == std::optional<std::string_view>{"qwen4"}) {
     tokenizer->pre_tokenizer_ = PreTokenizer::kQwen4;
+  } else if (minicpm5) {
+    tokenizer->pre_tokenizer_ = PreTokenizer::kMinicpm5;
   }
 
   if (auto eos = reader.GetMetadataUint32("tokenizer.ggml.eos_token_id")) {
@@ -811,6 +843,8 @@ std::unique_ptr<QwenTokenizer> QwenTokenizer::CreateFromVocabulary(
 
   tokenizer->endoftext_token_id_ =
       tokenizer->FindSpecialToken(kEndOfText).value_or(kInvalidTokenId);
+  tokenizer->im_end_token_id_ =
+      tokenizer->FindSpecialToken(kImEnd).value_or(kInvalidTokenId);
   tokenizer->eos_token_id_ = tokenizer->FindSpecialToken(kImEnd).value_or(
       tokenizer->endoftext_token_id_);
   tokenizer->bos_token_id_ =
@@ -976,8 +1010,10 @@ std::vector<TokenId> QwenTokenizer::BpeEncodeText(std::string_view text) const {
 
   // Qwen's tokenizer.json normalizes each non-special span before applying
   // its Unicode split regex. ASCII needs neither conversion nor allocation.
+  // Qwen4 (tiktoken) and MiniCPM5 have no normalizer.
   std::string normalized;
   if (pre_tokenizer_ != PreTokenizer::kQwen4 &&
+      pre_tokenizer_ != PreTokenizer::kMinicpm5 &&
       std::ranges::any_of(text,
                           [](unsigned char byte) { return byte >= 0x80; })) {
     UErrorCode status = U_ZERO_ERROR;
@@ -1001,12 +1037,34 @@ std::vector<TokenId> QwenTokenizer::BpeEncodeText(std::string_view text) const {
   // Qwen4 (tiktoken, tokenizer.json ignore_merges) emits a piece that is a
   // vocabulary entry as that entry, even where no merge chain reaches it.
   std::string whole;
+  const bool ignore_merges = pre_tokenizer_ == PreTokenizer::kQwen4 ||
+                             pre_tokenizer_ == PreTokenizer::kMinicpm5;
   std::size_t offset = 0;
   while (offset < text.size()) {
-    const std::size_t end =
-        Qwen35PieceEnd(text, offset, pre_tokenizer_ != PreTokenizer::kQwen3);
+    std::size_t end = 0;
+    if (pre_tokenizer_ == PreTokenizer::kMinicpm5) {
+      const Utf8CodePoint first = DecodeUtf8(text, offset);
+      if (IsUnicodeNumber(first.value)) {
+        // `\p{N}{1,3}`: a digit run is split into groups of up to three from
+        // the left, ahead of the word/symbol split.
+        end = offset + first.length;
+        std::size_t digits = 1;
+        while (end < text.size() && digits < 3) {
+          const Utf8CodePoint next = DecodeUtf8(text, end);
+          if (!IsUnicodeNumber(next.value)) {
+            break;
+          }
+          end += next.length;
+          ++digits;
+        }
+      } else {
+        end = Qwen35PieceEnd(text, offset, /*marks_in_words=*/false);
+      }
+    } else {
+      end = Qwen35PieceEnd(text, offset, pre_tokenizer_ != PreTokenizer::kQwen3);
+    }
     const auto piece = text.substr(offset, end - offset);
-    if (pre_tokenizer_ == PreTokenizer::kQwen4 && piece.size() > 1) {
+    if (ignore_merges && piece.size() > 1) {
       whole.clear();
       for (const unsigned char byte : piece)
         whole += ByteToGpt2Utf8(byte);

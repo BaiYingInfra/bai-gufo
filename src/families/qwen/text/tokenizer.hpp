@@ -90,7 +90,8 @@ public:
   [[nodiscard]] TokenId GetPadTokenId() const noexcept { return pad_token_id_; }
   [[nodiscard]] bool IsStopToken(TokenId token) const noexcept {
     return token != kInvalidTokenId &&
-           (token == eos_token_id_ || token == endoftext_token_id_);
+           (token == eos_token_id_ || token == endoftext_token_id_ ||
+            token == im_end_token_id_);
   }
 
   [[nodiscard]] std::optional<TokenId> FindSpecialToken(
@@ -113,6 +114,10 @@ private:
     /// is that entry (Qwen4's tiktoken encoder; tokenizer.json
     /// `ignore_merges`).
     kQwen4,
+    /// MiniCPM5: no normalizer, digit runs split into groups of up to three
+    /// before the Qwen3 word/symbol split, and `ignore_merges` (a piece that
+    /// is a vocabulary entry is that entry).
+    kMinicpm5,
   };
 
   struct PairHash {
@@ -149,6 +154,7 @@ private:
   TokenId bos_token_id_{kInvalidTokenId};
   TokenId eos_token_id_{kInvalidTokenId};
   TokenId endoftext_token_id_{kInvalidTokenId};
+  TokenId im_end_token_id_{kInvalidTokenId};
   TokenId pad_token_id_{kInvalidTokenId};
   PreTokenizer pre_tokenizer_{PreTokenizer::kNone};
 };
